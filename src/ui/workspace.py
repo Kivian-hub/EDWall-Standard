@@ -6,7 +6,7 @@ from datetime import datetime
 from PySide6.QtCore import Qt, QSize, QSignalBlocker
 from PySide6.QtGui import QIcon, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+    QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QMainWindow, QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
@@ -62,6 +62,9 @@ class Workspace(QMainWindow):
         layout = QHBoxLayout(surface)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
+        files = self.menuBar().addMenu("Проект")
+        files.addAction("Создать резервную копию…", lambda: self.copy_project(False))
+        files.addAction("Восстановить из копии…", lambda: self.copy_project(True))
         layout.addWidget(self.sidebar())
         layout.addWidget(self.editor(), 1)
         for shortcut, action in (("Ctrl+N", self.new_project), ("Ctrl+S", self.save),
@@ -70,6 +73,41 @@ class Workspace(QMainWindow):
         self.reload_list()
         first = self.listing.item(0)
         self.display(first.data(Qt.UserRole) if first else None)
+
+    def copy_project(self, restore):
+        from src.adapters.backup import ExistingProject, transfer
+        from src.adapters.projects import ProjectStore
+        if not self.can_leave():
+            return
+        root = self.store.folder.parent
+        backups = root / "backups"
+        try:
+            if restore:
+                source, _ = QFileDialog.getOpenFileName(
+                    self, "Открыть доверенную копию", str(backups), "Soma (*.soma.sqlite)",
+                    options=QFileDialog.DontUseNativeDialog)
+                if not source:
+                    return
+                target = self.store
+            else:
+                if not self.project:
+                    raise ProjectError("Сначала выберите проект.")
+                source = self.store.path(self.project.id)
+                target = ProjectStore(backups / datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
+            try:
+                project = transfer(source, target)
+            except ExistingProject:
+                if not restore:
+                    raise
+                target = ProjectStore(root / "restored" / datetime.now().strftime("%Y%m%d-%H%M%S-%f") / "projects")
+                project = transfer(source, target)
+            if target is self.store:
+                self.reload_list()
+                self.display(project)
+                self.select_current()
+            QMessageBox.information(self, "Копия проверена", str(target.path(project.id)))
+        except (*ERRORS, ValueError, TypeError, KeyError) as exc:
+            QMessageBox.warning(self, "Копирование не выполнено", str(exc))
 
     def sidebar(self):
         rail = QFrame()
