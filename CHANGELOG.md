@@ -2,6 +2,11 @@
 
 ## Ещё не выпущено
 
+- [35 · CSV → Synapse](docs/acceptance/35.md)
+- [36 · XLSX → Synapse](docs/acceptance/36.md)
+- [37 · Отказы и восстановление](docs/acceptance/37.md)
+- [38 · Четыре маршрута обмена](docs/acceptance/38.md)
+
 - XLSX → SQL в независимой базе. [Этап 34](docs/acceptance/34.md).
 
 - CSV → SQL из опубликованной редакции. [Этап 33](docs/acceptance/33.md).
