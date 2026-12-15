@@ -109,6 +109,14 @@ async function save(data) {
     await refresh();
 }
 el('login').onsubmit = run(async () => { token = el('token').value.trim(); await refresh(); });
+if (location.hash.startsWith('#open=')) {
+    token = location.hash.slice(6);
+    history.replaceState(null, '', '/');
+    run(async () => {
+        token = (await api({op:'redeem'})).token;
+        await refresh();
+    })();
+}
 el('exit').onclick = () => location.reload();
 el('refresh').onclick = el('projects').onchange = run(refresh);
 el('attribute').onchange = showAttribute;
