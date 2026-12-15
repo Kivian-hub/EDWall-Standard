@@ -18,7 +18,11 @@ def write_csv(data, path, progress):
     for n, name in enumerate(TABLES):
         progress(n, name)
         with (path / (name + ".csv")).open("x", newline="", encoding="utf-8") as stream:
-            csv.writer(stream).writerows(records(name, data[name]))
+            writer = csv.writer(stream)
+            for i, row in enumerate(records(name, data[name])):
+                if i and i % 256 == 0:
+                    progress(n, name)
+                writer.writerow(row)
 
 
 def write_xlsx(data, path, progress):
@@ -40,6 +44,8 @@ def write_xlsx(data, path, progress):
                 sheet.set_column(0, len(columns(name)) - 1, 25)
                 sheet.autofilter(0, 0, len(data[name]), len(columns(name)) - 1)
                 for i, row in enumerate(records(name, data[name])):
+                    if i and i % 256 == 0:
+                        progress(n, name)
                     for j, value in enumerate(row):
                         where = f"{name} · строка {i+1}, столбец {j+1}"
                         if len(value.encode("utf-16-le")) > 65534:

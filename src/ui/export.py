@@ -1,6 +1,10 @@
 import sqlite3
 from datetime import datetime
-from PySide6.QtCore import Qt
+from concurrent.futures import ThreadPoolExecutor
+from queue import SimpleQueue
+from threading import Event
+
+from PySide6.QtCore import Qt, QTimer, QEventLoop
 from PySide6.QtWidgets import QProgressDialog
 from src.exchange.files import save
 
@@ -74,14 +78,34 @@ class Export(QWidget):
         bar.setAutoReset(False)
         bar.setMinimumDuration(0)
 
+        pending = SimpleQueue()
+        cancelled = Event()
+        bar.canceled.connect(cancelled.set)
+        loop = QEventLoop()
+        timer = QTimer()
+
         def progress(n, table):
-            bar.setLabelText(table)
-            bar.setValue(n)
-            if bar.wasCanceled():
+            if cancelled.is_set():
                 raise InterruptedError("Выгрузка отменена")
+            pending.put((n, table))
+
+        def refresh():
+            while not pending.empty():
+                n, table = pending.get()
+                bar.setLabelText(table)
+                bar.setValue(n)
+            if task.done():
+                loop.quit()
 
         try:
-            save(self.data, path, fmt, progress)
+            bar.show()
+            with ThreadPoolExecutor(max_workers=1) as executor:
+                task = executor.submit(save, self.data, path, fmt, progress)
+                timer.timeout.connect(refresh)
+                timer.start(15)
+                loop.exec()
+                timer.stop()
+                task.result()
             self.result.setText(str(path))
         except (OSError, ValueError) as exc:
             self.result.setText(str(exc))

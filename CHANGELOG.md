@@ -2,6 +2,8 @@
 
 ## Ещё не выпущено
 
+- [39 · Резервная копия и миграция](docs/acceptance/39.md)
+
 - [35 · CSV → Synapse](docs/acceptance/35.md)
 - [36 · XLSX → Synapse](docs/acceptance/36.md)
 - [37 · Отказы и восстановление](docs/acceptance/37.md)

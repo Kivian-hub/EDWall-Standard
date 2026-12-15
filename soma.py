@@ -8,7 +8,7 @@ from pathlib import Path
 def data_root():
     if getattr(sys, "frozen", False):
         path = Path(sys.executable).resolve()
-        return next(p for p in path.parents if p.name == ".local")
+        return path.parent / ".local"
     return Path(__file__).resolve().parent / ".local"
 
 
@@ -27,9 +27,19 @@ def main():
     from src.adapters.library import LIBRARY
 
     app = QApplication(sys.argv)
+    app.setApplicationVersion("1.0.0-rc.1")
     app.setApplicationName("Soma")
     configure_app(app)
     try:
+        if "--diagnostics" in sys.argv:
+            from src.ui.diagnostics import measure
+            import traceback
+            try:
+                measure(app, root)
+                return 0
+            except Exception:
+                (root / "tmp/diagnostics-error.txt").write_text(traceback.format_exc(), "utf8")
+                return 2
         if "--library" in sys.argv:
             window = Browser(root / "library" / LIBRARY.name)
         else:
