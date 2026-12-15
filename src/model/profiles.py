@@ -1,0 +1,62 @@
+"""Destination settings are independent of engineering definitions."""
+import hashlib
+import json
+
+from src.model.classes import require_text
+from src.model.expressions import parse
+
+DESTINATIONS = {
+    "SQL": "PostgreSQL хранит выражение. Полное совпадение проверяет клиент.",
+    "Synapse": "Для применения нужен импорт стандарта. Загрузка таблиц его не заменяет.",
+}
+DIALECTS = ("Soma-1", "Soma-1 без альтернатив")
+
+
+def digest(data):
+    return hashlib.sha256(json.dumps(data, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
+def value_id(attr, code):
+    return attr + ":" + code
+
+
+def targets(model, catalog):
+    rows = {"Classes/" + c.id: f"{c.role} · {c.code} · {c.name}" for c in catalog.classes}
+    for key, a in model.attributes.items():
+        rows["Attributes/" + key] = f"Атрибут · {a.code} · {a.ru}"
+        if a.unit:
+            rows["Units/" + a.unit] = f"Единица · {a.unit}"
+        if a.values:
+            rows["Lists/" + key] = "Справочник · " + a.code
+            for code, title in a.values.items():
+                rows["ListValues/" + value_id(key, code)] = f"{a.code} · {code} · {title}"
+    return rows
+
+
+def settings(mappings, dialect=DIALECTS[0], limit=32767):
+    if dialect not in DIALECTS or type(limit) is not int or not 1 <= limit <= 32767:
+        raise ValueError("Проверьте диалект и длину выражения.")
+    for name in mappings.values():
+        require_text(имя=name)
+    return dict(mappings=dict(mappings), dialect=dialect, limit=limit)
+
+
+def check_profile(model, catalog, destination):
+    if destination not in DESTINATIONS or destination not in model.profiles:
+        raise ValueError(f"Настройте профиль {destination}.")
+    config = settings(**model.profiles[destination])
+    missing = config["mappings"].keys() - targets(model, catalog).keys()
+    if missing:
+        raise ValueError(f"{destination} · удалите устаревшее сопоставление {min(missing)}.")
+    masks = model.resolved(catalog)
+    names = {c.id: c.code for c in catalog.classes}
+    for key, (rule, owner, mask) in masks.items():
+        length = 2
+        for i, fragment in enumerate(mask.fragments, 1):
+            length += len(fragment.expression)
+            context = f"{destination} · {names[key]} · {model.rules[rule]['name']} · блок {i}"
+            if config["dialect"] == DIALECTS[1] and len(parse(fragment.source)) > 1:
+                raise ValueError(context + " · профиль не поддерживает альтернативы.")
+            if length > config["limit"]:
+                raise ValueError(context + f" · превышен предел {config['limit']} знаков.")
+    return masks

@@ -71,6 +71,9 @@ class Editor(QDialog):
         self.tabs.addTab(self.tags, "Тегирование")
         self.references = References(self)
         self.tabs.addTab(self.references, "Связи масок")
+        from src.ui.profiles import Profiles
+        self.profiles = Profiles(self)
+        self.tabs.addTab(self.profiles, "Профили")
         self.reload()
 
     def reload(self):

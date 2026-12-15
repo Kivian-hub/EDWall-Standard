@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QApplication
 
 from src.adapters.projects import ProjectStore
 from src.ui.appearance import configure_app
+from src.model.profiles import settings
 from src.ui.standard import Editor
 from tests.integration.standard import choose, read
 from tests.unit.test_tagging import example
@@ -244,8 +245,8 @@ def run():
         m.assign(plant, stage, mech, src)
         for obj in (pump, motor):
             m.decide("/".join((obj, plant, stage)), "required", "Условное решение")
-        m.profiles["SQL"] = dict(mappings={"Attributes/" + plant: "unit_code"})
-        m.profiles["Synapse"] = dict(mappings={"Classes/" + motor: "MOTOR_EXT"})
+        m.profiles["SQL"] = settings(mappings={"Attributes/" + plant: "unit_code"})
+        m.profiles["Synapse"] = settings(mappings={"Classes/" + motor: "MOTOR_EXT"})
 
     ui, t = reopen()
     choose(t.obj, pump)
