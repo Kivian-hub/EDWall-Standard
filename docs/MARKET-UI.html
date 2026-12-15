@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Soma · Три сценария управления стандартом</title>
+<style>
+:root{font:15px/1.48 "Segoe UI",Arial,sans-serif;color:#182d43;background:#f1f4f8;--line:#d6e0ec;--blue:#174bc2;--muted:#51657c}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}button,select{font:inherit;cursor:pointer;border:1px solid #becde0;border-radius:6px;padding:8px 14px;color:#173763;background:white;font-weight:600}
+button:focus-visible,select:focus-visible{outline:3px solid #ce7200;outline-offset:2px}button:hover,select:hover{background:#f0f6ff;border-color:#74a2de}
+button:disabled{cursor:default;background:#ebeff5;color:var(--muted);border-color:var(--line)}
+header{background:#112e51;color:#fff}main,.bar,nav{width:min(1210px,94%);margin:auto}
+.bar,.line,.actions,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.bar{min-height:64px;padding:10px 0}
+.brand{display:flex;gap:9px;align-items:center;font-size:23px;letter-spacing:-.6px}
+.scope{border-left:1px solid #49627b;padding-left:18px;color:#d9e5f7}
+#reset{margin-left:auto;background:transparent;color:white;border-color:#6883a4;font-size:14px}
+#reset:hover{background:#284e78}.tabs{background:white;border-bottom:1px solid var(--line)}nav{display:flex;gap:28px}
+nav button{border-radius:0;padding:15px 2px 12px;border:0;border-bottom:3px solid transparent;color:var(--muted)}
+nav button[aria-pressed=true]{color:var(--blue);border-color:var(--blue)}
+main{padding:30px 0}.line{justify-content:space-between;margin-bottom:18px}
+h1{font-size:clamp(24px,3vw,30px);letter-spacing:-.6px;line-height:1.26}h2{font-size:21px;line-height:1.3;margin:12px 0 8px}h3{font-size:16px}
+.sub,small,footer{color:var(--muted)}.sub{margin-top:6px}small{font-size:13px;display:block}
+.split{display:grid;grid-template-columns: minmax(305px, 38%) 1fr;gap:18px;align-items:start}
+.card{border:1px solid var(--line);border-radius:10px;background:white;box-shadow:0 2px 3px #1d385505;min-width:0;overflow:hidden}
+.pad{padding:24px}.top{padding:15px 18px;background:#fbfcff;border-bottom:1px solid var(--line)}
+.choice{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:17px 20px;font-weight:400;color:inherit}
+.choice:last-child{border-bottom:0}.choice[aria-pressed=true]{background:#edf4ff;box-shadow:inset 4px 0 var(--blue)}.choice:focus-visible{outline-offset:-4px}.choice strong{display:block;font-size:16px;margin:7px 0 3px}
+.tag{display:inline-block;border-radius:4px;background:#e8f1ff;color:#174994;font-weight:600;font-size:13px;padding:3px 8px}
+.bad{background:#ffe9e6;color:#9e301e}.warn{background:#fff2d2;color:#78500d}.ok{background:#ddf6ea;color:#116345}
+code{font:13px Consolas,monospace;color:#435e7a}p{max-width:76ch}.actions{margin-top:22px}
+.primary{color:white;background:var(--blue);border-color:var(--blue)}.primary:hover:enabled{background:#123d9f}
+.note{padding:15px 18px;margin-top:20px;background:#f4f7fb;border-left:3px solid #7394c7}.note p{margin-top:5px}
+label{display:block;margin:18px 0 6px;font-weight:600}select{max-width:100%;font-weight:400}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{font-size:14px;border-color:transparent;padding:6px 10px;background:transparent}
+.seg button[aria-pressed=true]{background:#e5eeff;color:#103fae}.seg button:hover{border-color:#88a9de}
+table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:16px 18px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f6f8fc;font-size:13px;color:#445972}td small{margin-top:4px}tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#f8faff}td .tag{margin-top:6px}.result{background:#f4f8ff;font-weight:600}
+.decision select{display:block;margin-top:8px;padding:6px 8px;font-size:14px}
+footer{margin-top:28px;font-size:14px;padding:16px 0;border-top:1px solid var(--line)}
+#announce{color:#145941;font-weight:600;margin-top:14px}#announce:empty{display:none}
+@media(max-width:970px){
+.split{grid-template-columns:1fr}.pad{padding:18px}.line{align-items:start}
+table,tbody,tr,td{display:block}thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+tr{padding:10px;border-bottom:1px solid var(--line)}tr:last-child{border:0}td{border:0;display:grid;grid-template-columns:33% 1fr;gap:6px;padding:7px 8px;overflow-wrap:anywhere}
+td:before{content:attr(data-label);font-size:13px;color:var(--muted)}td>div{min-width:0}}
+@media(max-width:620px){.scope{order:3;width:100%;border:0;padding:0;font-size:14px}nav{gap:8px;justify-content:space-between}nav button{font-size:14px;line-height:1.25}main{padding-top:22px}.bar{gap:6px}td{grid-template-columns:30% minmax(0,1fr)}.actions{gap:8px}.actions button{width:100%}.top{padding:10px}.choice{padding:14px}}
+</style>
+<header><div class="bar"><strong class="brand"><svg width="28" height="28" viewBox="0 0 30 27" aria-hidden="true"><path fill="#81adff" d="M0 19l15-7 15 7-15 7z"/><path fill="#b7d0ff" d="M0 13l15-7 15 7-15 7z"/><path fill="white" d="M0 7l15-7 15 7-15 7z"/></svg>Soma</strong>
+<span class="scope">Макет · Условный проект «Север» · РД</span><button id="reset">Сбросить пример</button></div></header>
+<div class="tabs"><nav aria-label="Экраны макета"><button data-screen="0">Проверка модели</button><button data-screen="1">Где используется</button><button data-screen="2">Обновление основы</button></nav></div>
+<main>
+<section id="screen"></section><p id="announce" role="status"></p>
+<footer>Исследование рынка · 15 декабря 2026 года. Данные и правила вымышлены. Все действия происходят в памяти страницы. Изменения не передаются в Soma и исчезают при перезагрузке.</footer>
+</main>
+<script>
+const screenEl=document.querySelector('#screen');
+const issues=[
+ ['FLOW','Не выбрана единица расхода','Объёмный расход · 3 назначения','В корпоративном справочнике указана физическая величина. Для проектного атрибута ещё нужно выбрать единицу измерения.','Изменение общего определения затронет два функциональных класса и один класс оборудования.'],
+ ['BASE','Обновление требует решения','Корпоративный стандарт · 2.3 → 2.4','Проект и новая основа по-разному изменили требование к паспорту насоса.','Уточните требование до согласования перехода. Текущая утверждённая редакция останется на версии 2.3.'],
+ ['LABEL','Отсутствует перевод','Электродвигатель · EN','Для английского представления пока будет использовано русское название класса.','Это предупреждение не мешает согласованию. Добавление перевода не меняет код класса.']
+];
+const uses=[
+ ['Функциональная позиция','Центробежный насос','Насосы → Центробежные','Обязательно','Из основы 2.3','Прямое'],
+ ['Функциональная позиция','Винтовой насос','Насосы → Объёмные','Обязательно','От класса «Объёмный насос»','Унаследовано'],
+ ['Оборудование','Насосный агрегат','Агрегаты → Насосные','Необязательно','Исключение проекта','Прямое']
+];
+const changes=[
+ ['Паспорт насоса','Обязательность · РД','Необязательно','Обязательно','Не применяется','Конфликт'],
+ ['Код установки','Формат · UP и EM','4 цифры','5 цифр','4 цифры','Из основы'],
+ ['Объёмный расход','Агрегат · РД','Обязательно','Обязательно','Необязательно','Исключение']
+];
+let draftUnit,view,selected,only,filter,decision,solved,unit,review,conflicts;
+function reset(){
+ view=selected=filter=0;only=review=conflicts=false;draftUnit=decision=unit='';solved=[false,false,false];render();
+}
+function badge(s,c=''){return '<span class="tag '+c+'">'+s+'</span>'}
+function button(s,action,cls='',disabled=false){return '<button class="'+cls+'" data-action="'+action+'" '+(disabled?'disabled':'')+'>'+s+'</button>'}
+function toggles(items,active,action){return '<div class="seg">'+items.map((s,i)=>'<button data-action="'+action+i+'" aria-pressed="'+(active===i)+'">'+s+'</button>').join('')+'</div>'}
+function title(name,hint,extra=''){return '<div class="line"><div><h1 tabindex="-1">'+name+'</h1><p class="sub">'+hint+'</p></div>'+extra+'</div>'}
+function table(headers,rows){return '<div class="card"><table><thead><tr>'+headers.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((x,i)=>'<td data-label="'+headers[i]+'" class="'+(i===4?'result':'')+'"><div>'+x+'</div></td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+function pending(){return solved.slice(0,2).filter(x=>!x).length}
+function check(){
+ const ids=issues.map((_,i)=>i).filter(i=>!only||i<2&&!solved[i]);
+ if(!ids.includes(selected)) selected=ids[0]??0;
+ const items=ids.map(i=>'<button class="choice" aria-pressed="'+(i===selected)+'" data-action="issue'+i+'">'+(solved[i]?badge('Исправлено','ok'):i===2?badge('Предупреждение','warn'):badge('Блокировка','bad'))+'<strong>'+issues[i][1]+'</strong><small>'+issues[i][2]+'</small></button>').join('');
+ const [code,name,who,why,effect]=issues[selected];
+ let actions='';
+ if(selected===0){
+  if(!unit)actions='<label for="unit">Единица измерения</label><select id="unit"><option value="">Выберите из справочника</option><option>м³/ч</option><option>л/с</option></select>';
+  actions+='<div class="actions">'+(unit?'':button('Применить и проверить','apply','primary',true))+button('Где используется · 3','uses')+'</div>';
+ }else if(selected===1)actions='<div class="actions">'+button('Сравнить версии','compare','primary')+'</div>';
+ else if(!solved[2]&&!review)actions='<div class="actions">'+button('Добавить перевод «Electric motor»','translate','primary')+'</div>';
+ const result=selected===0?'Для всех трёх назначений выбрана единица '+unit+'.':selected===1?'Решение по паспорту насоса — '+decision+'.':'Добавлен перевод «Electric motor».';
+ return title('Проверка модели','Черновик проекта · Переход на основу 2.4','<div class="row">'+badge('Блокировок · '+pending(),pending()?'bad':'ok')+badge('Предупреждений · '+Number(!solved[2]),solved[2]?'ok':'warn')+'</div>')+
+ '<div class="split"><div class="card"><div class="top">'+toggles(['Все причины','Только блокировки'],Number(only),'only')+'</div>'+(items||'<p class="pad">Нет открытых блокировок.</p>')+'</div><div class="card pad">'+
+ (ids.length?'<code>'+code+' / '+who+'</code><h2>'+(solved[selected]?'Замечание закрыто':name)+'</h2><p>'+(solved[selected]?result:why)+'</p>'+(!solved[selected]?'<div class="note"><h3>На что влияет</h3><p>'+effect+'</p></div>':'')+actions:'<h2>Блокировки устранены</h2><p>Можно проверить итоговые значения перед согласованием.</p><div class="actions">'+button('К сравнению','compare','primary')+'</div>')+'</div></div>';
+}
+function usage(){
+ const rows=uses.filter(r=>!filter||r[0]===['','Функциональная позиция','Оборудование'][filter]).map(r=>['<b>'+r[1]+'</b><small>'+r[2]+'</small>',r[0],'РД',r[3]+'<small>'+r[5]+'</small>',r[4]]);
+ return title('Объёмный расход','FLOW · Черновик проекта «Север» · 3 назначения',unit?badge('Единица · '+unit,'ok'):badge('Нет единицы','bad'))+
+ '<div class="line">'+toggles(['Все роли','Позиции','Оборудование'],filter,'role')+'<small>Показано '+rows.length+' из 3</small></div>'+
+ table(['Класс','Роль','Стадия','Требование','Источник'],rows)+
+ '<div class="note"><h3>Общее определение</h3><p>Единица измерения действует для всех трёх назначений, в том числе скрытых фильтром. Обязательность задаётся отдельно для каждого класса и стадии.</p></div><div class="actions">'+button(unit?'К определению':'Выбрать единицу','flow','primary')+'</div>';
+}
+function update(){
+ const result=[decision||'Требуется решение','5 цифр','Необязательно'];
+ const rows=changes.slice(0,conflicts?1:3).map(([name,detail,old,next,project,state],i)=>{
+ const select='<select aria-label="Решение по паспорту насоса" id="resolution" '+(review?'disabled':'')+'><option value="">Выбрать…</option><option value="'+project+'" '+(decision===project?'selected':'')+'>Оставить проект</option><option value="'+next+'" '+(decision===next?'selected':'')+'>Принять основу</option></select>';
+ return ['<b>'+name+'</b><small>'+detail+'</small>'+badge(i===0&&decision?'Решено':state,i?'':decision?'ok':'warn'),old,next,project,result[i]+(i===0?'<div class="decision">'+select+'</div>':'')];
+ });
+ const hint=decision==='Обязательно'?'Исключение будет снято. Для насоса на РД потребуется паспорт.':decision?'Проектное исключение сохранится. Для насоса на РД паспорт по-прежнему не применяется.':'Пока нет решения по паспорту, передать изменения на согласование нельзя.';
+ return title('Обновление основы','Корпоративный стандарт · 2.3 → 2.4 · Проект «Север»',toggles(['Все изменения','Спорные поля'],Number(conflicts),'conflict'))+
+ table(['Поле','Основа 2.3','Основа 2.4','Проект','Итог'],rows)+
+ '<div class="note"><h3>Последствия для проекта</h3><p>'+hint+'</p><p>Общий код установки изменится у насоса и электродвигателя. Примеры тегов для новой основы — <b>01140-UP-001A</b> и <b>01140-EM-001A</b>.</p></div>'+
+ '<div class="actions">'+button('К проверке · блокировок осталось '+pending(),'back')+(review?badge('Макет · передача смоделирована','ok'):button('Передать на согласование в макете','review','primary',!!pending()))+'</div>';
+}
+function render(message='',focus=''){
+ document.querySelectorAll('[data-screen]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.screen)===view)));
+ screenEl.innerHTML=[check,usage,update][view]();
+ if(document.querySelector('#unit')&&draftUnit){
+  document.querySelector('#unit').value=draftUnit;
+  screenEl.querySelector('[data-action=apply]').disabled=false;
+ }
+ document.querySelector('#announce').textContent=message;
+ if(focus)screenEl.querySelector(focus)?.focus({preventScroll:true});
+}
+function show(i){view=i;render('','h1');window.scrollTo(0,0)}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='reset')return reset();
+ if(b.dataset.screen!==undefined)return show(Number(b.dataset.screen));
+ const a=b.dataset.action;
+ if(a==='uses')return show(1);
+ if(a==='compare')return show(2);
+ if(a==='back'||a==='flow'){selected=a==='back'?1:0;only=false;return show(0)}
+ if(a==='apply'){
+   unit=document.querySelector('#unit').value;if(!unit)return;
+   solved[0]=true;return render('Проверено. Единица выбрана для трёх назначений.','h1');
+ }
+ if(a==='translate'){solved[2]=true;return render('Предупреждение устранено.','h1')}
+ if(a==='review'&&!pending()){review=true;return render('Учебный сценарий завершён. Никаких сообщений не отправлено.','h1')}
+ if(a.startsWith('role'))filter=Number(a.at(-1));
+ if(a.startsWith('issue'))selected=Number(a.at(-1));
+ if(a.startsWith('only'))only=a==='only1';
+ if(a.startsWith('conflict'))conflicts=a==='conflict1';
+ render('','[data-action="'+a+'"]');
+});
+screenEl.addEventListener('change',e=>{
+ if(e.target.id==='unit'){draftUnit=e.target.value;screenEl.querySelector('[data-action=apply]').disabled=!draftUnit;}
+ if(e.target.id==='resolution'){
+  decision=e.target.value;solved[1]=!!decision;render(decision?'Итог обновлён в черновике.':'Решение снято.','#resolution');
+ }
+});
+reset();
+</script>
+</html>
