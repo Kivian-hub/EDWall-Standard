@@ -120,6 +120,7 @@ try {
     await p.setViewportSize({width:1440,height:900});
     await click('.hub [data-key=properties]');
     await go('matrix');await action('transpose');
+    await p.selectOption('#stage',{label:'FEED'});
     await p.selectOption('#gridGroup',{label:'Механика'});
     assert.equal(await p.locator('.byClass tbody tr').count(),5);
     await action('branchOnly');
