@@ -138,6 +138,31 @@ def run():
     assert "PUMP" in ui.notice.text() and "блок 1" in ui.notice.text() and "недоступен" in ui.notice.text()
     assert free not in read(store, p.id)["nominations"]
     print("22 OK", flush=True)
+    choose(t.obj, pump)
+    assert t.sample.text() == "1140-UP-001A" and "UP" in t.expression.text()
+    choose(t.obj, motor)
+    assert t.sample.text() == "1140-EM-001A" and "EM" in t.expression.text()
+    choose(t.obj, pump)
+    for value, message in (("1140-UP-001", "Соответствует"), ("1140-UP-001!", "лишний"),
+                           ("1140-UP-001А", "кириллица"), ("1140-up-001", "регистр"),
+                           ("1140-UP-01", "не хватает"), ("1140-UP-001AA", "лишний")):
+        t.trial.setText(value)
+        assert message in t.result.text(), t.result.text()
+    t.order.setCurrentRow(5)
+    t.repeat.click()
+    t.trial.setText("1140-UP-001A")
+    assert "Неоднозначный" in t.result.text()
+    t.delete.click()
+    assert t.result.text() == "Соответствует"
+    before = ui.project
+    t.title.setText("Ошибка")
+    t.regex.setText("(a+)+$")
+    t.save_block.click()
+    app.processEvents()
+    assert ui.project == before and "позиции" in ui.notice.text()
+    t.regex.clear()
+    assert t.result.text() == "Соответствует"
+    print("23 OK", flush=True)
     ui.close()
 
 

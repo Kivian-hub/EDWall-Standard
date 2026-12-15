@@ -112,6 +112,16 @@ class Tags(QWidget):
         self.enable = action("Разрешить", lambda: self.bind(True))
         self.disable = action("Исключить", lambda: self.bind(False))
         row(right, self.enable, self.disable)
+        self.sample = QLineEdit(readOnly=True, placeholderText="Образец")
+        self.expression = QLineEdit(readOnly=True, placeholderText="Итоговое выражение")
+        self.trial = QLineEdit(placeholderText="Введите тег для проверки")
+        self.result = caption("", "muted")
+        right.addWidget(caption("Испытание выбранной маски"))
+        for widget in (self.sample, self.expression, self.trial, self.result):
+            right.addWidget(widget)
+        right.addStretch()
+        self.trial.textChanged.connect(self.preview)
+        self.regex.textChanged.connect(self.check_fragment)
         self.obj.currentIndexChanged.connect(self.context)
         self.attr.currentIndexChanged.connect(self.load_binding)
         self.library.currentRowChanged.connect(self.buttons)
@@ -188,6 +198,33 @@ class Tags(QWidget):
         else:
             self.origin.setText("Маска не назначена")
         self.load_binding()
+        self.preview()
+
+    def check_fragment(self):
+        if self.source.currentData() or not self.regex.text():
+            self.preview()
+            return
+        try:
+            Block("Черновик", regex=self.regex.text())
+        except ValueError as exc:
+            self.result.setText(str(exc))
+            return
+        self.preview()
+
+    def preview(self):
+        self.expression.clear()
+        self.sample.clear()
+        try:
+            mask = self.model.calculate(self.editor.catalog, self.obj.currentData(), self.current)
+            self.sample.setText(mask.example)
+            self.expression.setText(mask.expression)
+            for widget in (self.sample, self.expression):
+                widget.setCursorPosition(0)
+                widget.setToolTip(widget.text())
+            detail = mask.inspect(self.trial.text()) if self.trial.text() else "Строка целиком · с учётом регистра"
+            self.result.setText(detail)
+        except ValueError as exc:
+            self.result.setText(str(exc))
 
     def follow_rule(self):
         key, owner = self.model.effective(self.editor.catalog, self.obj.currentData())

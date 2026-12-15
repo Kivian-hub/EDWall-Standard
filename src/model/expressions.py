@@ -82,3 +82,58 @@ class Mask:
     @property
     def example(self):
         return "".join(f.example for f in self.fragments)
+
+    def inspect(self, text):
+        """Count distinct block boundaries, saturating at two parses."""
+        if len(text) > LIMIT:
+            raise ValueError("Для испытания введите не более 512 знаков.")
+        budget = 50000
+        ways = {0: 1}
+        farthest = 0
+        failed = 1
+        expected = ""
+        for i, part in enumerate(self.fragments, 1):
+            following = {}
+            for start, count in ways.items():
+                ends = set()
+                for branch in parse(part.source):
+                    offsets = {start}
+                    for atom in branch:
+                        steps = set()
+                        for offset in offsets:
+                            pos = offset
+                            budget -= 1
+                            while pos-offset < atom.high and pos < len(text) and atom.pattern.fullmatch(text[pos]):
+                                pos += 1
+                                budget -= 1
+                            if budget < 0:
+                                raise ValueError("Слишком много вариантов разбора. Уточните повторы.")
+                            steps.update(range(offset + atom.low, pos + 1))
+                            if pos >= farthest and pos-offset < atom.high:
+                                farthest, failed, expected = pos, i, atom.pattern.pattern
+                        offsets = steps
+                        if not offsets:
+                            break
+                    ends.update(offsets)
+                for end in ends:
+                    following[end] = min(2, following.get(end, 0) + count)
+            ways = following
+            if not ways:
+                break
+        if len(text) in ways:
+            return "Неоднозначный разбор по блокам" if ways[len(text)] > 1 else "Соответствует"
+        pos = max(ways, default=-1)
+        if pos >= farthest:
+            farthest = pos
+            failed = len(self.fragments)
+        prefix = f"Блок {failed} · позиция {farthest+1} · "
+        if farthest == len(text):
+            return prefix + f"не хватает знаков, ожидается {expected}"
+        char = text[farthest]
+        if "А" <= char <= "я" or char in "Ёё":
+            return prefix + f"кириллица «{char}» (U+{ord(char):04X})"
+        if char.swapcase() != char and re.fullmatch(expected, char.swapcase()):
+            return prefix + f"неверный регистр «{char}»"
+        if pos >= farthest:
+            return prefix + f"лишний символ {char!r}"
+        return prefix + f"лишний или неверный символ {char!r}, ожидается {expected}"

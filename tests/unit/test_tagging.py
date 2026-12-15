@@ -85,17 +85,20 @@ class Calculation(unittest.TestCase):
                     re.findall(r"^\| (R[12]) \| (.*?) \| \x60([^\x60]+)\x60 \|", before, re.M)}
         rows = re.findall(r"^\| \x60([^\x60]+)\x60 \| (.*?) \|", after.split("## 4.")[0], re.M)
         actual = {}
+        masks = {}
         for rev, length, sample in (("R1", "4", "1140"), ("R2", "5", "01140")):
             a = replace(self.m.attributes[self.plant], length=length, example=sample)
             self.m.save_attribute(a, self.plant)
             for obj, code, name in (("p", "UP", "Насос"), ("m", "EM", "Электродвигатель")):
                 mask = self.mask(obj)
+                masks[rev + " " + name] = mask
                 actual[rev + " " + name] = mask.expression
                 self.assertEqual(mask.example, sample + "-" + code + "-001A")
         self.assertEqual(actual, expected)
         self.assertEqual(len(actual) * len(rows), 48)
         for text, accept in rows + [("1140-UP-001\n", "—"), ("1140-UP-001 ", "—")]:
             for key, pattern in actual.items():
+                self.assertEqual(masks[key].inspect(text) == "Соответствует", key == accept, (pattern, text))
                 self.assertEqual(bool(re.fullmatch(pattern, text)), key == accept, (pattern, text))
 
     def test_codes(self):
