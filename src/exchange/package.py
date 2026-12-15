@@ -180,7 +180,7 @@ class Package:
         for table in TABLES:
             self.add("Manifest", project_id=self.snapshot.project, revision=self.revision,
                      table_name=table, schema_version=VERSION, profile=self.destination,
-                     profile_version=digest(self.config),
+                     profile_version="1" if self.config["dialect"] == "ECMAScript" else digest(self.config),
                      row_count=len(TABLES) if table == "Manifest" else len(self.rows[table]))
         validate(self.rows)
         return self.rows

@@ -36,7 +36,8 @@ class Profiles(QWidget):
     def refresh(self):
         model, catalog = self.editor.model, self.editor.catalog
         dest = self.destination.currentText()
-        cfg = settings(**model.profiles.get(dest, {"mappings": {}}))
+        default = settings({}, "ECMAScript", 2048) if dest == "Synapse" else settings({})
+        cfg = settings(**model.profiles.get(dest, default))
         self.dialect.setCurrentText(cfg["dialect"])
         self.limit.setValue(cfg["limit"])
         rows = targets(model, catalog)

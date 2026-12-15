@@ -1,0 +1,166 @@
+// Same Playwright runtime and startPortal entry point as Synapse's Desktop tests.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+import { registerHooks } from 'node:module';
+const fmt = process.argv[2];
+// Resolve third-party dependencies read-only, keep all Portal code local.
+registerHooks({resolve(specifier, context, next) {
+  if (/^[@a-z]/.test(specifier) && !specifier.startsWith('node:') &&
+      context.parentURL?.startsWith(pathToFileURL(process.cwd()).href)) {
+    return next(specifier, {...context, parentURL:'file:///D:/Synapse/Portal/server.mjs'});
+  }
+  return next(specifier, context);
+}});
+const base = 'D:/Synapse/Portal';
+const asset = 'index-CbQGF74k.js';
+const digest = 'e2c183ccd288047daa5341719093e744a87e4cf439cecfc3d8663482dd692272';
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+assert.equal(hash(await readFile(join(base, 'dist/assets', asset))), digest);
+assert.ok(process.permission.has('fs.write', resolve('tags.sqlite')));
+assert.ok(!process.permission.has('fs.write', join(base, 'data/tags.sqlite')));
+const { startPortal } = await import(pathToFileURL(resolve('server.mjs')));
+const { chromium } = await import(pathToFileURL(join(base, 'node_modules/playwright-core/index.mjs')));
+const code = '1140-UP-001';
+const geometry = '0000000000000000000017';
+const paths = {};
+const unexpected = [];
+const launch = () => startPortal({ port: 0, dbPath: resolve('tags.sqlite'), lanConfigPath: resolve('lan.json') });
+let portal;
+let browser;
+
+async function api(path, body) {
+  const url = new URL(path, portal.url);
+  assert.equal(url.origin, portal.url);
+  const response = await fetch(url, {redirect: 'error', ...(body && {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
+  })});
+  const data = await response.json();
+  assert.ok(response.ok, path + ' ' + JSON.stringify(data));
+  return data;
+}
+
+async function seed(format) {
+  const {path} = await api('/api/projects', {name: 'DEMO-02 ' + format});
+  assert.match(path, /^\/projects\/[a-z0-9-]+$/);
+  assert.deepEqual((await api(path + '/api/tags')).tags, []);
+  await api(path + '/api/excel-import', {
+    name:'Замер А', source:'Замер А.xlsx', sheet:'Факт', tagColumn:0, headerRow:1,
+    headers:['Тег','Класс','Synapse_flow','Единица'], mapping:{1:'category'},
+    rows:[[code,'Synapse-T-PUMP','125','м³/ч'],['1140-EM-001','Synapse-T-PUMP','120','м³/ч'],
+      ['01140-UP-001','Synapse-T-PUMP','120','м³/ч'],['1140-UP-002','PUMP','120','м³/ч']]
+  });
+  await api(path + '/api/tags/' + code + '/geometry', {globalId:geometry});
+  return path;
+}
+
+async function openProject(path) {
+  const page = await browser.newPage({viewport:{width:1500,height:960},serviceWorkers:'block'});
+  page.setDefaultTimeout(6000);
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin === portal.url) return route.continue();
+    unexpected.push(url.origin);
+    return route.abort();
+  });
+  const bundle = page.waitForResponse(r => r.url().endsWith('/assets/' + asset));
+  await page.goto(portal.url + path);
+  assert.equal(hash(await (await bundle).body()), digest);
+  await page.locator('#catalog-toggle-data').waitFor();
+  return page;
+}
+
+async function section(page, name) {
+  const toggle = page.locator('#catalog-toggle-' + name);
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+}
+
+try {
+  portal = await launch();
+  assert.ok(!portal.lanUrl);
+  browser = await chromium.launch({executablePath:process.env.SOMA_BROWSER, headless:true, args:[
+    '--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
+    '--disable-component-update','--disable-sync','--disable-breakpad','--disable-crash-reporter'
+  ]});
+  console.log('Chromium',browser.version(),portal.url);
+
+  const path = await seed(fmt);
+  const codes = [code,'1140-UP-002','1140-EM-001','01140-UP-001'];
+  const facts = () => Promise.all(codes.map(tag=>api(path+'/api/tags/'+tag)));
+  const initial = await facts();
+  const state = () => api(path+'/api/soma');
+  let page = await openProject(path);
+  async function upload(name, rejection='', repeat=false) {
+    await section(page,'data');
+    await page.locator('#soma-open').click();
+    const dialog = page.locator('.soma-dialog');
+    const csv = fmt==='csv';
+    const file = resolve('..','Synapse-'+name+(csv?'':'.xlsx'));
+    await dialog.locator(csv?'input[webkitdirectory]':'input[accept=".xlsx"]').setInputFiles(file);
+    const apply = dialog.getByText('Применить',{exact:true});
+    try {
+      await dialog.getByText(rejection || (repeat?'уже сохранена':'Строк — 252')).first().waitFor();
+      if (rejection || repeat) {
+        assert.ok(await apply.isDisabled());
+        await dialog.getByText('Закрыть',{exact:true}).click();
+      } else {
+        assert.equal(await dialog.locator('tbody tr').count(),22);
+        await apply.click();
+        await dialog.waitFor({state:'hidden'});
+      }
+    } catch(e) {console.error((await dialog.innerText()).slice(0,900));throw e;}
+    console.log(fmt,name,rejection||'OK');
+  }
+  async function check(rev) {
+    assert.equal((await state()).data.Manifest[0].revision,rev);
+    assert.deepEqual(await facts(),initial);
+    await section(page,'search');
+    const card=page.locator('#tag-card .soma-card');
+    for (const tag of codes) {
+      await page.locator('#search').fill(tag);
+      await page.locator('button.tag-button').filter({hasText:new RegExp('^'+tag)}).first().click();
+      await page.locator('#tag-card').getByRole('heading',{name:new RegExp('^'+tag)}).waitFor();
+      const ok = tag===(rev==='R1'?code:codes[3]);
+      const result=tag===codes[1]?'Класс не определён':ok?'Соответствует':'Не соответствует';
+      try {
+        await card.getByText(result,{exact:ok}).first().waitFor();
+        if (tag!==code) continue;
+        await card.getByLabel('Дисциплина').selectOption({label:'Механика'});
+        for(const [stage,need] of [['FEED','Необязательно'],['РД','Обязательно'],['Поставка','Паспорт насоса']]) {
+          await card.getByLabel('Стадия').selectOption({label:stage});
+          await card.getByText(need).first().waitFor();
+          if(stage!=='Поставка') {
+            const text=await card.innerText();
+            for (const part of ['Расход','125',need]) assert.ok(text.includes(part),text);
+            await card.screenshot({path:resolve(rev+stage+'.png'),animations:'disabled'});
+          }
+        }
+      } catch(e){console.error(await card.textContent());throw e;}
+    }
+    console.log(fmt,rev,'cards OK');
+  }
+  await upload('R1');
+  await upload('R1','',true);
+  await check('R1');
+  const saved = await state();
+  for(const [name,reason] of [['missing','ClassRules'],['schema','9.9.9'],
+    ['duplicate','повтор ключа'],['broken','UNKNOWN']]) {
+    await upload(name,reason);
+    assert.deepEqual(await state(),saved);
+  }
+  await upload('R2');
+  await upload('R1-repeat','',true);
+  await page.close();
+  await portal.close();
+  portal=await launch();
+  assert.ok(!portal.lanUrl);
+  page=await openProject(path);
+  await check('R2');
+  assert.deepEqual(unexpected,[]);
+} finally {
+  try { await browser?.close(); }
+  finally { await portal?.close(); }
+}

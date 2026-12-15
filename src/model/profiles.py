@@ -1,5 +1,6 @@
 """Destination settings are independent of engineering definitions."""
 import hashlib
+import re
 import json
 
 from src.model.classes import require_text
@@ -7,9 +8,9 @@ from src.model.expressions import parse
 
 DESTINATIONS = {
     "SQL": "PostgreSQL хранит выражение. Полное совпадение проверяет клиент.",
-    "Synapse": "Для применения нужен импорт стандарта. Загрузка таблиц его не заменяет.",
+    "Synapse": "Импорт стандарта Synapse 1 требует ECMAScript, до 2048 знаков. Soma-1 сохраняет прежний формат.",
 }
-DIALECTS = ("Soma-1", "Soma-1 без альтернатив")
+DIALECTS = ("Soma-1", "Soma-1 без альтернатив", "ECMAScript")
 
 
 def digest(data):
@@ -45,6 +46,9 @@ def check_profile(model, catalog, destination):
     if destination not in DESTINATIONS or destination not in model.profiles:
         raise ValueError(f"Настройте профиль {destination}.")
     config = settings(**model.profiles[destination])
+    if config["dialect"] == "ECMAScript":
+        if destination != "Synapse" or config["limit"] > 2048:
+            raise ValueError("ECMAScript доступен для Synapse с пределом до 2048 знаков.")
     missing = config["mappings"].keys() - targets(model, catalog).keys()
     if missing:
         raise ValueError(f"{destination} · удалите устаревшее сопоставление {min(missing)}.")
@@ -53,6 +57,10 @@ def check_profile(model, catalog, destination):
     for key, (rule, owner, mask) in masks.items():
         length = 2
         for i, fragment in enumerate(mask.fragments, 1):
+            if config["dialect"] == "ECMAScript":
+                # Only the shared subset. Unicode shorthands and dot differ across engines.
+                if re.search(r"\\[a-zA-Z0-9]|(?<!\\)\.|[\U00010000-\U0010ffff]", fragment.source):
+                    raise ValueError(context + " · используйте явные диапазоны для ECMAScript.")
             length += len(fragment.expression)
             context = f"{destination} · {names[key]} · {model.rules[rule]['name']} · блок {i}"
             if config["dialect"] == DIALECTS[1] and len(parse(fragment.source)) > 1:

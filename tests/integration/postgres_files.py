@@ -24,6 +24,18 @@ def receiver(out, project, expected, ext):
             for rev in ("R1", "R2"):
                 path = out / ("SQL-" + rev + ext)
                 data = read_files(path)
+                if rev == "R2":
+                    from tests.integration.rejections import damage
+                    for name, table, bad in damage(out, "SQL", ext):
+                        try:
+                            load(loader, read_files(bad))
+                        except PackageError as exc:
+                            assert table in str(exc), exc
+                            print(name, exc)
+                        else:
+                            raise AssertionError(name)
+                        assert db.execute("SELECT package_id FROM soma.active").fetchall() == [(key,)]
+                        assert same_rows(read_package(db, key), observed["R1"])
                 if rev == "R2" and ext:
                     from openpyxl import load_workbook
                     book = load_workbook(path)

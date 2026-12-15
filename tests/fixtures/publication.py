@@ -39,6 +39,7 @@ def station(store, profiles=True):
         delivery = m.add_term("stages", "Поставка")
         m.require_document(pump, doc, delivery, mech, "Поставка с паспортом")
         if profiles:
-            for dest in ("SQL", "Synapse"):
-                m.profiles[dest] = settings({"Attributes/" + flow: dest + "_flow"})
+            m.profiles["SQL"] = settings({"Attributes/" + flow: "SQL_flow"})
+            m.profiles["Synapse"] = settings({"Attributes/" + flow: "Synapse_flow",
+                                              "Classes/" + pump: "Synapse-T-PUMP"}, "ECMAScript", 2048)
     return store.open(p.id)
