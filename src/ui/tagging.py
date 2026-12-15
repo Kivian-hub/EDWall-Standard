@@ -93,6 +93,27 @@ class Tags(QWidget):
         row(center, self.up, self.down, self.repeat, self.delete)
         self.tip = caption("Новая маска начинается с выбранного блока. Изменения порядка сохраняются сразу.", "muted")
         center.addWidget(self.tip)
+        right.addWidget(caption("Класс и назначение"))
+        self.obj = combo({})
+        right.addWidget(self.obj)
+        self.origin = caption("", "muted")
+        right.addWidget(self.origin)
+        self.reason = QLineEdit(placeholderText="Основание назначения")
+        right.addWidget(self.reason)
+        self.assign = action("Назначить", self.nominate, True)
+        self.reset = action("Снять", self.unassign)
+        self.follow = action("Открыть", self.follow_rule)
+        row(right, self.assign, self.reset, self.follow)
+        right.addWidget(caption("Атрибут для тегирования"))
+        self.attr = combo({})
+        right.addWidget(self.attr)
+        self.codes = QLineEdit(placeholderText="Коды через | или формат атрибута")
+        right.addWidget(self.codes)
+        self.enable = action("Разрешить", lambda: self.bind(True))
+        self.disable = action("Исключить", lambda: self.bind(False))
+        row(right, self.enable, self.disable)
+        self.obj.currentIndexChanged.connect(self.context)
+        self.attr.currentIndexChanged.connect(self.load_binding)
         self.library.currentRowChanged.connect(self.buttons)
         self.library.itemDoubleClicked.connect(self.append_block)
         self.order.moved.connect(self.move_block)
@@ -120,6 +141,9 @@ class Tags(QWidget):
     def refresh(self):
         fill(self.source, {"": "Регулярное выражение",
                            **{k: a.code + " · " + a.ru for k, a in self.model.attributes.items()}})
+        self.labels = self.editor.matrix.rows
+        fill(self.obj, self.labels)
+        fill(self.attr, {k: a.code + " · " + a.ru for k, a in self.model.attributes.items()})
         self.toggle()
         old = self.selected
         self.library.clear()
@@ -148,6 +172,49 @@ class Tags(QWidget):
             self.order.addItem(item)
         self.order.setCurrentRow(max(0, min(old, len(self.keys)-1)))
         self.buttons()
+        self.context()
+
+    def context(self):
+        obj = self.obj.currentData()
+        key, owner = self.model.effective(self.editor.catalog, obj)
+        self.reset.setEnabled(obj is not None and obj == owner)
+        self.follow.setEnabled(bool(key))
+        self.assign.setEnabled(bool(obj and self.current))
+        self.reason.clear()
+        if key:
+            reason = self.model.nominations[owner]["reason"]
+            source = "Проект" if obj == owner else "От " + self.labels[owner]
+            self.origin.setText(f"{self.model.rules[key]['name']} · {source} · {reason}")
+        else:
+            self.origin.setText("Маска не назначена")
+        self.load_binding()
+
+    def follow_rule(self):
+        key, owner = self.model.effective(self.editor.catalog, self.obj.currentData())
+        if key:
+            choose(self.rule, key)
+
+    def load_binding(self):
+        obj, attr = self.obj.currentData(), self.attr.currentData()
+        link = self.model.bindings.get(f"{obj}/{attr}")
+        self.codes.setText("|".join(link["codes"]) if link else "")
+        self.enable.setEnabled(bool(obj and attr))
+        self.disable.setEnabled(bool(obj and attr))
+        self.enable.setText("Разрешить" if not link or not link["enabled"] else "Сохранить")
+        self.disable.setText("Исключить" if not link or link["enabled"] else "Исключён")
+
+    def bind(self, enabled):
+        text = self.codes.text()
+        codes = text.split("|") if enabled and text else []
+        self.editor.commit(lambda m: m.bind(self.obj.currentData(), self.attr.currentData(), codes, enabled))
+
+    def nominate(self):
+        if self.current:
+            self.editor.commit(lambda m: m.nominate(self.editor.catalog, self.obj.currentData(),
+                                                   self.current, self.reason.text()))
+
+    def unassign(self):
+        self.editor.commit(lambda m: m.nominate(self.editor.catalog, self.obj.currentData(), None, ""))
 
     def buttons(self):
         i = self.order.currentRow()

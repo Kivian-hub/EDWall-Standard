@@ -118,6 +118,8 @@ class Draft(QDialog):
         self.notice = caption("", "saved")
         footer.addWidget(self.notice, 1)
         self.docs = action("Документы класса", self.show_documents)
+        self.tags = action("Тегирование", self.show_tags)
+        footer.addWidget(self.tags)
         footer.addWidget(self.docs)
         footer.addWidget(action("Закрыть", self.accept))
         right.addLayout(footer)
@@ -177,6 +179,7 @@ class Draft(QDialog):
         self.code.setReadOnly(bool(c))
         self.name.setReadOnly(bool(c))
         self.docs.setEnabled(bool(c))
+        self.tags.setEnabled(bool(c))
         self.remove.setVisible(own)
         self.save.setVisible(not c or own)
         self.save.setText("Сохранить родителя" if c else "Добавить в проект")
@@ -184,6 +187,18 @@ class Draft(QDialog):
         if c:
             self.role.setCurrentIndex(self.role.findData(c.role))
         self.options()
+
+    def show_tags(self):
+        from src.ui.standard import Editor
+
+        dialog = Editor(self.store, self.project, self)
+        dialog.tabs.setCurrentWidget(dialog.tags)
+        field = dialog.tags.obj
+        field.setCurrentIndex(field.findData(self.key))
+        dialog.tags.follow_rule()
+        dialog.exec()
+        dialog.deleteLater()
+        self.reload(self.key)
 
     def show_documents(self):
         from src.ui.standard import Editor

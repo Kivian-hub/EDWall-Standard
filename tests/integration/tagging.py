@@ -89,6 +89,55 @@ def run():
     choose(t.rule, rule)
     assert t.keys == order
     print("21 OK", flush=True)
+    for obj, code in ((pump, "UP"), (motor, "EM")):
+        choose(t.obj, obj)
+        for i in (0, 2, 4):
+            choose(t.attr, t.model.blocks[order[i]].attribute)
+            t.codes.setText(code if i == 2 else "")
+            t.enable.click()
+        t.reason.setText("Общая маска")
+        t.assign.click()
+        assert t.model.nominations[obj]["rule"] == rule, ui.notice.text()
+    choose(t.obj, child)
+    assert "От " in t.origin.text() and "PUMP" in t.origin.text()
+    choose(t.rule, copy)
+    t.order.setCurrentRow(0)
+    t.down.click()
+    t.order.setCurrentRow(5)
+    t.delete.click()
+    choose(t.source, "")
+    t.title.setText("Цифра")
+    t.regex.setText("[0-9]")
+    t.save_block.click()
+    t.insert.click()
+    t.reason.setText("Суффикс дочернего класса")
+    t.assign.click()
+    active = t.model.resolved(ui.catalog)
+    assert active[child][2].example == "1140-UP-0010", ui.notice.text()
+    assert active[pump][2].example == "1140-UP-001A"
+    assert active[motor][2].example == "1140-EM-001A"
+    assert free not in active
+    choose(t.rule, rule)
+    before = ui.project
+    t.reason.setText("Конфликт")
+    t.assign.click()
+    assert "конфликт" in ui.notice.text() and "PUMP-2" in ui.notice.text() and "блок" in ui.notice.text()
+    assert ui.project == before
+    ui.close()
+    ui, t = reopen()
+    choose(t.obj, child)
+    t.follow.click()
+    assert t.current == copy
+    t.reset.click()
+    t.follow.click()
+    assert t.current == rule and child not in read(store, p.id)["nominations"]
+    assert t.model.resolved(ui.catalog)[child] == t.model.resolved(ui.catalog)[pump]
+    choose(t.obj, free)
+    t.reason.setText("Проверка")
+    t.assign.click()
+    assert "PUMP" in ui.notice.text() and "блок 1" in ui.notice.text() and "недоступен" in ui.notice.text()
+    assert free not in read(store, p.id)["nominations"]
+    print("22 OK", flush=True)
     ui.close()
 
 

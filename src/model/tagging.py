@@ -115,8 +115,48 @@ class Tagging:
             raise ValueError("Образец превышает 512 знаков.")
         return mask
 
+    nominations: dict = field(default_factory=dict)
+
+    def effective(self, catalog, obj):
+        for key in ancestors(catalog, obj):
+            if key in self.nominations:
+                return self.nominations[key]["rule"], key
+        return None, None
+
+    def nominate(self, catalog, obj, rule, reason):
+        if not obj:
+            raise ValueError("Выберите класс.")
+        if rule is None:
+            self.nominations.pop(obj, None)
+            return
+        require_text(основание=reason)
+        self.calculate(catalog, obj, rule)
+        old = self.nominations.get(obj)
+        if old and old["rule"] != rule:
+            first = self.rules[old["rule"]]
+            second = self.rules[rule]
+            code = next(c.code for c in catalog.classes if c.id == obj)
+            a, b = first["order"], second["order"]
+            pos = next((i for i, pair in enumerate(zip(a, b), 1) if pair[0] != pair[1]),
+                       min(len(a), len(b))+1 if len(a) != len(b) else 1)
+            raise ValueError(f"{code} · конфликт назначений «{first['name']}» и "
+                             f"«{second['name']}» · блок {pos}. Снимите прежнее назначение.")
+        self.nominations[obj] = dict(rule=rule, reason=reason)
+
+    def resolved(self, catalog):
+        result = {}
+        for c in catalog.classes:
+            rule, owner = self.effective(catalog, c.id)
+            if rule:
+                result[c.id] = rule, owner, self.calculate(catalog, c.id, rule)
+        return result
+
     def validate_tags(self, catalog):
         ids = {c.id for c in catalog.classes}
+        for obj, entry in self.nominations.items():
+            if obj not in ids or entry["rule"] not in self.rules:
+                raise ValueError("Класс или маска используется в назначении.")
+            require_text(основание=entry["reason"])
         for key, link in self.bindings.items():
             obj, attr = key.split("/")
             if obj not in ids or attr not in self.attributes:
