@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID, uuid4
 
+from src.adapters import classes
+
 
 class ProjectError(Exception):
     pass
@@ -48,7 +50,7 @@ def connection(path, create=False):
         db.execute("PRAGMA trusted_schema=OFF")
         db.execute("PRAGMA synchronous=FULL")
         db.execute("PRAGMA temp_store=MEMORY")
-        if not create and db.execute("PRAGMA user_version").fetchone() != (1,):
+        if not create and db.execute("PRAGMA user_version").fetchone()[0] not in (1, 2):
             raise ProjectError("Неизвестная версия файла проекта.")
         yield db
 
@@ -123,6 +125,26 @@ class ProjectStore:
                 issues.append(f"{path.name} — {exc}")
         projects.sort(key=lambda p: p.modified, reverse=True)
         return projects, issues
+
+    def read_classes(self, key):
+        with connection(self.path(key)) as db, db:
+            db.execute("BEGIN")
+            read_project(db, key)
+            return classes.catalog(db)
+
+    @contextmanager
+    def edit_classes(self, current):
+        with connection(self.path(current.id)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            if read_project(db, current.id).generation != current.generation:
+                raise ProjectError("Проект изменён. Откройте актуальную версию перед правкой классов.")
+            classes.initialize(db)
+            yield classes.ClassWriter(db)
+            if db.total_changes:
+                db.execute("UPDATE project SET modified=?,generation=generation+1", (timestamp(),))
+            else:
+                # An empty edit must not upgrade a project from stage 06.
+                db.rollback()
 
     def save(self, current, name, code, description):
         name, code, description = fields(name, code, description)

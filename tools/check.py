@@ -36,6 +36,8 @@ def check_files():
         "tests/fixtures/control/project.json", "tests/fixtures/control/expected.json",
         "schemas/exchange/1.0.0/schema.json", "src/exchange/contract.py", "tests/unit/test_exchange.py",
         "docs/SYNAPSE_IMPORT.md", "docs/DESKTOP.md", "soma.py", "tools/build_desktop.py",
+        "docs/IDENTITY.md", "src/model/classes.py", "src/adapters/classes.py",
+        "tests/unit/test_identity.py", "tests/integration/identity_07.py",
         "src/adapters/projects.py", "src/ui/workspace.py", "src/ui/appearance.py",
         "tests/unit/test_projects.py", "tests/integration/desktop_06.py", "tests/integration/exe_06.py",
         "tools/check_control.py", "docs/RELEASES.md", ".github/workflows/check.yml", "tools/check.py",
