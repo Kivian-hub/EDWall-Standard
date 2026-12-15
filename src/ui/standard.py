@@ -62,6 +62,9 @@ class Editor(QDialog):
         self.tabs.addTab(self.matrix, "Матрица")
         self.documents = Documents(self)
         self.tabs.addTab(self.documents, "Документы")
+        from src.ui.tagging import Tags
+        self.tags = Tags(self)
+        self.tabs.addTab(self.tags, "Тегирование")
         self.reload()
 
     def reload(self):
