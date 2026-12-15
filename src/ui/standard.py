@@ -52,6 +52,8 @@ class Editor(QDialog):
         layout.addWidget(self.notice)
         self.attributes = Attributes(self)
         self.tabs.addTab(self.attributes, "Атрибуты и справочники")
+        self.inheritance = Inheritance(self)
+        self.tabs.addTab(self.inheritance, "Наследование")
         self.reload()
 
     def reload(self):
@@ -106,6 +108,10 @@ class Attributes(QWidget):
         form.addRow("Единица", self.unit)
         self.values = QPlainTextEdit(placeholderText="001 = Основное исполнение\n002 = Резервное исполнение")
         form.addRow("Код = название", self.values)
+        self.level = combo({"customer": "Заказчик", "project": "Проект"})
+        self.reason = QLineEdit(placeholderText="Основание отклонения")
+        form.addRow("Изменить на уровне", self.level)
+        form.addRow("Основание", self.reason)
         self.save = action("Сохранить атрибут", self.apply, True)
         form.addRow("", self.save)
         self.items.currentRowChanged.connect(self.select)
@@ -138,6 +144,9 @@ class Attributes(QWidget):
             widget.setCurrentIndex(max(0, widget.findData(value)))
         self.values.setPlainText("\n".join(f"{k} = {v}" for k, v in attr.values.items()) if attr else "")
         self.visibility()
+        self.reason.clear()
+        for widget in (self.level, self.reason):
+            self.form.setRowVisible(widget, self.key in self.editor.model.layers)
         self.save.setText("Сохранить изменения" if attr else "Создать атрибут")
 
     def apply(self):
@@ -154,8 +163,76 @@ class Attributes(QWidget):
                         raise ValueError("Повтор кода в справочнике.")
                     values[code.strip()] = name.strip()
                 fields["values"] = values
-            return model.save_attribute(Attribute(kind=kind, **fields), self.key)
+            value = Attribute(kind=kind, **fields)
+            if self.key in model.layers:
+                return model.override(self.key, self.level.currentData(), value, self.reason.text())
+            return model.save_attribute(value, self.key)
 
         key = self.editor.commit(save)
         if key:
             self.items.setCurrentRow(self.keys.index(key))
+
+
+class Inheritance(QWidget):
+    def __init__(self, editor):
+        super().__init__()
+        self.editor = editor
+        box = QVBoxLayout(self)
+        self.source = combo({})
+        self.attach = action("Принять основу", self.adopt, True)
+        box.addWidget(caption("Общая основа  ·  Снимок атрибутов другого проекта"))
+        box.addWidget(self.source)
+        box.addWidget(self.attach)
+        self.info = caption("", "muted")
+        box.addWidget(self.info)
+        self.attr = combo({})
+        box.addWidget(self.attr)
+        self.chain = QPlainTextEdit()
+        self.chain.setReadOnly(True)
+        box.addWidget(self.chain)
+        self.layer = combo({"customer": "Заказчик", "project": "Проект"})
+        self.reset = action("Снять отклонение выбранного уровня", self.remove)
+        box.addWidget(self.layer)
+        box.addWidget(self.reset)
+        self.attr.currentIndexChanged.connect(self.show_chain)
+        self.layer.currentIndexChanged.connect(self.show_chain)
+
+    def refresh(self):
+        model = self.editor.model
+        self.projects = {p.id: p for p in self.editor.store.catalog()[0] if p.id != self.editor.project.id}
+        fill(self.source, {k: f"{p.name} · {k[:8]} · №{p.generation}" for k, p in self.projects.items()})
+        self.attach.setEnabled(bool(self.projects) and not model.attributes)
+        self.source.setEnabled(self.attach.isEnabled())
+        b = model.basis
+        self.info.setText(f"Основа · {b['name']} · {b['id']} · №{b['version']}" if b else
+                          "Подключение доступно до создания первого атрибута.")
+        fill(self.attr, {k: model.attributes[k].code for k in model.layers})
+        self.show_chain()
+
+    def show_chain(self):
+        chain = self.editor.model.layers.get(self.attr.currentData(), {})
+        lines = []
+        for level, title in (("base", "Основа"), ("customer", "Заказчик"), ("project", "Проект")):
+            if level in chain:
+                row = chain[level]
+                a = Attribute(**row["value"])
+                lines.append(f"{title}  ·  {row['reason']}\n{a.code}  {a.ru}  {a.definition}\n"
+                             f"{a.en}  {a.english}  {KINDS[a.kind]}  {a.low}…{a.high} {a.unit}  "
+                             f"{a.length}  {a.values or ''}  {a.example}")
+            else:
+                lines.append(title + "  ·  нет решения")
+        self.chain.setPlainText("\n\n".join(lines))
+        self.reset.setEnabled(self.layer.currentData() in chain)
+
+    def remove(self):
+        self.editor.commit(lambda m: m.override(self.attr.currentData(), self.layer.currentData(), None, ""))
+
+    def adopt(self):
+        source = self.projects[self.source.currentData()]
+
+        def apply(model):
+            base = self.editor.store.read_standard(source.id)
+            if self.editor.store.open(source.id) != source:
+                raise ValueError("Основа изменилась. Откройте редактор заново.")
+            model.inherit(source, base)
+        self.editor.commit(apply)

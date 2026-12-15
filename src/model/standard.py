@@ -79,7 +79,38 @@ class Attribute:
 class Standard:
     attributes: dict[str, Attribute] = field(default_factory=dict)
 
+
+    basis: dict = field(default_factory=dict)
+    layers: dict = field(default_factory=dict)
+
+    def inherit(self, source, model):
+        if self.basis or self.attributes:
+            raise ValueError("Выберите основу до добавления атрибутов.")
+        if not model.attributes:
+            raise ValueError("В основе нет атрибутов.")
+        self.basis = dict(id=source.id, version=source.generation, name=source.name)
+        self.attributes = model.attributes.copy()
+        self.layers = {k: {"base": dict(value=asdict(a), reason=source.name)}
+                       for k, a in self.attributes.items()}
+
+    def override(self, key, layer, value, reason):
+        if key not in self.layers or layer not in ("customer", "project"):
+            raise ValueError("Выберите атрибут основы и уровень.")
+        chain = self.layers[key]
+        if value is None:
+            chain.pop(layer, None)
+        else:
+            require_text(основание=reason)
+            if value.code != self.attributes[key].code:
+                raise ValueError("Код унаследованного атрибута закреплён.")
+            chain[layer] = dict(value=asdict(value), reason=reason)
+        effective = next(chain[k] for k in ("project", "customer", "base") if k in chain)
+        self.attributes[key] = Attribute(**effective["value"])
+        return key
+
     def save_attribute(self, attribute, key=None):
+        if key in self.layers:
+            raise ValueError("Для правки основы укажите уровень и основание.")
         if key and key not in self.attributes:
             raise ValueError("Атрибут отсутствует.")
         if any(a.code == attribute.code and k != key for k, a in self.attributes.items()):

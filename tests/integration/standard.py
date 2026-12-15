@@ -85,6 +85,50 @@ def run():
     ui.close()
     print("12 OK")
 
+    def editor(p):
+        ui = Editor(store, store.open(p.id))
+        ui.setAttribute(Qt.WA_DontShowOnScreen)
+        ui.show()
+        app.processEvents()
+        return ui
+
+    first, second = store.create("Условный А"), store.create("Условный Б")
+    for p in (first, second):
+        ui = editor(p)
+        i = ui.inheritance
+        ui.tabs.setCurrentWidget(i)
+        choose(i.source, base.id)
+        i.attach.click()
+        assert flow in ui.model.layers, ui.notice.text()
+        ui.close()
+    original = read(store, first.id)
+    ui = editor(second)
+    a = ui.attributes
+    a.items.setCurrentRow(a.keys.index(flow))
+    a.fields["high"].setText("120")
+    a.save.click()
+    assert "основание" in ui.notice.text()
+    a.reason.setText("Предел заказчика")
+    a.save.click()
+    choose(a.level, "project")
+    a.fields["high"].setText("100")
+    a.reason.setText("Лимит линии")
+    a.save.click()
+    ui.close()
+    ui = editor(second)
+    i = ui.inheritance
+    ui.tabs.setCurrentWidget(i)
+    choose(i.attr, flow)
+    assert all(x in i.chain.toPlainText() for x in ("150", "120", "100", "Лимит линии"))
+    for level, expected in (("project", "120"), ("customer", "150")):
+        choose(i.layer, level)
+        i.reset.click()
+        assert read(store, second.id)["attributes"][flow]["high"] == expected
+    assert read(store, first.id) == original == read(store, second.id)
+    ui.close()
+
+    print("13 OK")
+
 
 if __name__ == "__main__":
     run()
