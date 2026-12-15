@@ -76,6 +76,13 @@ def run():
     ui.close()
     ui = reopen("revisions")
     assert "R1 · Опубликовано" in ui.revisions.state.text()
+    from tests.integration.standard import choose
+    pump = next(c.id for c in ui.catalog.classes if c.code == "PUMP" and c.role == "tag")
+    choose(ui.tags.obj, pump)
+    ui.tabs.setCurrentWidget(ui.export)
+    ui.export.inspect()
+    assert len(ui.export.data["Classes"]) == 5 and ui.tags.obj.currentData() == pump
+    print("29 OK")
     frozen = publication(store, p.id, "R1")
     assert frozen.model.profiles["SQL"]["limit"] == 300
     assert frozen.model.basis["version"] == 1 and len(frozen.catalog.classes) == 5

@@ -11,7 +11,7 @@ from src.model.standard import Standard
 
 ACTIONS = {"draft": ("review",), "review": ("returned", "approved"),
            "returned": ("review",), "approved": ("returned", "published"),
-           "published": ("review",)}
+           "published": ()}
 TITLES = dict(draft="Черновик", review="На согласовании", returned="Возвращено",
               approved="Согласовано", published="Опубликовано")
 
@@ -54,7 +54,7 @@ def transition(store, project, action, author, reason):
         if read_project(db, project.id) != project:
             raise ProjectError("Проект изменён. Откройте актуальную версию.")
         state, revision = status(history(db), project.generation)
-        if state == "published" or action not in ACTIONS[state]:
+        if action not in ACTIONS[state]:
             raise ProjectError("Переход недоступен для текущей редакции.")
         model, catalog = ProjectStore._standard(db), classes.catalog(db)
         if action != "returned":

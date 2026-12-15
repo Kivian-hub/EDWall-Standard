@@ -52,6 +52,8 @@ class Editor(QDialog):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 15, 20, 15)
         layout.addWidget(caption(project.name, "brand"))
+        self.author = QLineEdit(placeholderText="Автор отклонений и решений матрицы")
+        layout.addWidget(self.author)
         self.tabs = QTabWidget()
         layout.addWidget(self.tabs)
         self.notice = caption("", "saved")
@@ -77,6 +79,9 @@ class Editor(QDialog):
         from src.ui.revisions import Revisions
         self.revisions = Revisions(self)
         self.tabs.addTab(self.revisions, "Редакции")
+        from src.ui.export import Export
+        self.export = Export(self)
+        self.tabs.addTab(self.export, "Выгрузка")
         self.reload()
 
     def reload(self):
@@ -220,7 +225,7 @@ class Attributes(QWidget):
                 fields["values"] = values
             value = Attribute(kind=kind, **fields)
             if self.key in model.layers:
-                return model.override(self.key, self.level.currentData(), value, self.reason.text())
+                return model.override(self.key, self.level.currentData(), value, self.reason.text(), self.editor.author.text())
             return model.save_attribute(value, self.key)
 
         key = self.editor.commit(save)
@@ -421,7 +426,7 @@ class Matrix(QWidget):
 
         def apply(model):
             for key in changed:
-                model.decide(key, state, reason, local=False)
+                model.decide(key, state, reason, local=False, author=self.editor.author.text())
 
         if dialog.exec() and changed:
             self.editor.commit(apply)
@@ -491,7 +496,7 @@ class Matrix(QWidget):
 
     def apply(self):
         key = self.table.currentItem().data(Qt.UserRole)
-        self.editor.commit(lambda model: model.decide(key, self.state.currentData(), self.reason.text()))
+        self.editor.commit(lambda model: model.decide(key, self.state.currentData(), self.reason.text(), author=self.editor.author.text()))
 
 
 class Documents(QWidget):

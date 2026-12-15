@@ -96,7 +96,7 @@ class Standard(Tagging):
         self.layers = {k: {"base": dict(value=asdict(a), reason=source.name)}
                        for k, a in self.attributes.items()}
 
-    def override(self, key, layer, value, reason):
+    def override(self, key, layer, value, reason, author=''):
         if key not in self.layers or layer not in ("customer", "project"):
             raise ValueError("Выберите атрибут основы и уровень.")
         chain = self.layers[key]
@@ -107,6 +107,8 @@ class Standard(Tagging):
             if value.code != self.attributes[key].code:
                 raise ValueError("Код унаследованного атрибута закреплён.")
             chain[layer] = dict(value=asdict(value), reason=reason)
+            if author.strip():
+                chain[layer]['author'] = author.strip()
         effective = next(chain[k] for k in ("project", "customer", "base") if k in chain)
         self.attributes[key] = Attribute(**effective["value"])
         return key
@@ -151,7 +153,7 @@ class Standard(Tagging):
 
     requirements: dict = field(default_factory=dict)
 
-    def decide(self, key, state, reason, local=True):
+    def decide(self, key, state, reason, local=True, author=''):
         obj, attr, stage = key.split("/")
         if not obj or attr not in self.attributes or stage not in self.stages or state not in STATES:
             raise ValueError("Проверьте ячейку и состояние.")
@@ -159,6 +161,8 @@ class Standard(Tagging):
         if state in ("optional", "required") and attr + "/" + stage not in self.assignments:
             raise ValueError("Сначала назначьте дисциплину и источник на вкладке «Стадии».")
         self.requirements[key] = dict(state=state, reason=reason, local=local)
+        if author.strip():
+            self.requirements[key]['author'] = author.strip()
 
     def validate_classes(self, catalog):
         self.validate_tags(catalog)

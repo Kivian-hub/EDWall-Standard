@@ -23,7 +23,7 @@ def station(store, profiles=True):
                                          unit="м³/ч", low="0", high="120.00"))
     with store.edit_standard(store.open(p.id)) as m:
         m.inherit(SimpleNamespace(id="demo", generation=1, name="Условная основа"), base)
-        m.override(flow, "project", replace(m.attributes[flow], high="100.00"), "Предел насоса")
+        m.override(flow, "project", replace(m.attributes[flow], high="100.00"), "Предел насоса", "Учебный автор")
         rule, order = setup_model(m, pump, motor)
         for obj in (pump, motor):
             m.nominate(catalog, obj, rule, "Общая маска")
@@ -34,7 +34,7 @@ def station(store, profiles=True):
         for title, state in (("FEED", "optional"), ("РД", "required")):
             stage = m.add_term("stages", title)
             m.assign(flow, stage, mech, src)
-            m.decide("/".join((pump, flow, stage)), state, "Условие проекта")
+            m.decide("/".join((pump, flow, stage)), state, "Условие проекта", author="Учебный автор")
         m.decide("/".join((free, ref, stage)), "undetermined", "Уточнить")
         delivery = m.add_term("stages", "Поставка")
         m.require_document(pump, doc, delivery, mech, "Поставка с паспортом")

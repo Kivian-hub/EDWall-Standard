@@ -41,6 +41,7 @@ def main():
         sys.executable, "-B", "-m", "PyInstaller", "--onedir", "--windowed",
         "--name", "Soma", "--icon", str(icon), "--distpath", str(dist),
         "--specpath", str(build), "--workpath", str(build / "work"),
+        "--add-data", str(ROOT / "schemas/exchange/1.0.0/schema.json") + ";schemas/exchange/1.0.0",
         "--paths", str(ROOT), "--noupx", "--log-level", "WARN", str(ROOT / "soma.py"),
     ], cwd=ROOT, check=True)
     print(dist / "Soma" / "Soma.exe")
