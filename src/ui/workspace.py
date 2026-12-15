@@ -14,6 +14,7 @@ from src.adapters.library import LIBRARY
 from src.adapters.projects import ProjectError
 from src.ui.browser import Browser
 from src.ui.draft import Draft
+from src.ui.standard import Editor
 from src.ui.appearance import MUTED, STYLE, Blueprint, ProjectRow, icon, mark
 
 ERRORS = (ProjectError, OSError, sqlite3.Error)
@@ -93,10 +94,13 @@ class Workspace(QMainWindow):
         self.browse.setIcon(icon("library"))
         self.browse.setIconSize(QSize(19, 19))
         box.addWidget(self.browse)
-        self.classes = button(" Классы проекта", self.open_classes)
+        self.classes = button(" Классы проекта", lambda: self.open_classes())
         self.classes.setIcon(icon("folder"))
         self.classes.setToolTip("Доступно после сохранения карточки проекта")
         box.addWidget(self.classes)
+        self.standard = button(" Стандарт проекта", lambda: self.open_classes(Editor))
+        self.standard.setIcon(icon("library"))
+        box.addWidget(self.standard)
         box.addSpacing(5)
         head = QHBoxLayout()
         self.count = label("Проекты", "caption")
@@ -141,15 +145,15 @@ class Workspace(QMainWindow):
         box.addLayout(local)
         return rail
 
-    def open_classes(self):
+    def open_classes(self, dialog=Draft):
         try:
-            editor = Draft(self.store, self.project, self)
+            editor = dialog(self.store, self.project, self)
             editor.exec()
             editor.deleteLater()
             self.reload_list()
             self.display(self.store.open(self.project.id))
         except ERRORS as exc:
-            self.message(f"Не удалось открыть классы проекта. {exc}")
+            self.message(f"Не удалось открыть редактор проекта. {exc}")
 
     def open_browser(self):
         if self.browser:
@@ -236,6 +240,7 @@ class Workspace(QMainWindow):
     def edited(self):
         self.error.hide()
         dirty = self.values() != self.original
+        self.standard.setEnabled(bool(self.project) and not dirty)
         self.classes.setEnabled(bool(self.project) and not dirty)
         self.commit.setEnabled(dirty or not self.project)
         self.revert.setVisible(dirty)

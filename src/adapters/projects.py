@@ -9,6 +9,7 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 from src.adapters import classes
+from src.model.standard import Standard
 
 
 class ProjectError(Exception):
@@ -50,7 +51,7 @@ def connection(path, create=False):
         db.execute("PRAGMA trusted_schema=OFF")
         db.execute("PRAGMA synchronous=FULL")
         db.execute("PRAGMA temp_store=MEMORY")
-        if not create and db.execute("PRAGMA user_version").fetchone()[0] not in (1, 2, 3):
+        if not create and db.execute("PRAGMA user_version").fetchone()[0] not in (1, 2, 3, 4):
             raise ProjectError("Неизвестная версия файла проекта.")
         yield db
 
@@ -145,6 +146,38 @@ class ProjectStore:
             else:
                 # An empty edit must not upgrade a project from stage 06.
                 db.rollback()
+
+
+    @staticmethod
+    def _standard(db):
+        if db.execute("PRAGMA user_version").fetchone()[0] < 4:
+            return Standard()
+        try:
+            raw, = db.execute("SELECT body FROM standard WHERE id=1").fetchone()
+            return Standard.decode(raw)
+        except (TypeError, ValueError, KeyError, AttributeError) as exc:
+            raise ProjectError(f"Ошибка чтения стандарта проекта. {exc}") from exc
+
+    def read_standard(self, key):
+        with connection(self.path(key)) as db, db:
+            db.execute("BEGIN")
+            read_project(db, key)
+            return self._standard(db)
+
+    @contextmanager
+    def edit_standard(self, current):
+        with self.edit_classes(current) as writer:
+            db = writer._db
+            standard = self._standard(db)
+            before = standard.encode()
+            yield standard
+            after = standard.encode()
+            if before == after:
+                return
+            writer._draft()
+            db.execute("CREATE TABLE IF NOT EXISTS standard(id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL) STRICT")
+            db.execute("INSERT OR REPLACE INTO standard VALUES(1,?)", (after,))
+            db.execute("PRAGMA user_version=4")
 
     def save(self, current, name, code, description):
         name, code, description = fields(name, code, description)

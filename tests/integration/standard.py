@@ -1,0 +1,90 @@
+"""Exercise Qt against isolated project files, then check SQLite independently."""
+import json
+import sqlite3
+import tempfile
+from contextlib import closing
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication
+
+from src.adapters.projects import ProjectStore
+from src.ui.appearance import configure_app
+from src.ui.standard import Editor
+
+
+def read(store, key):
+    with closing(sqlite3.connect(store.path(key).as_uri() + "?mode=ro", uri=True)) as db:
+        assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+        return json.loads(db.execute("SELECT body FROM standard").fetchone()[0])
+
+
+def choose(box, key):
+    index = box.findData(key)
+    assert index >= 0, key
+    box.setCurrentIndex(index)
+
+
+def run():
+    app = QApplication([])
+    configure_app(app)
+    root = Path(__file__).resolve().parents[2] / ".local/qa"
+    root.mkdir(exist_ok=True, parents=True)
+    out = Path(tempfile.mkdtemp(dir=root))
+    print(out, flush=True)
+    store = ProjectStore(out)
+    base = store.create("Условная основа")
+    ui = Editor(store, base)
+    ui.setAttribute(Qt.WA_DontShowOnScreen)
+    ui.show()
+    app.processEvents()
+    a = ui.attributes
+
+    def attribute(code, name, kind, **fields):
+        a.new.click()
+        choose(a.kind, kind)
+        for k, v in dict(code=code, ru=name, definition="Определение " + name, **fields).items():
+            a.fields[k].setText(v)
+
+    attribute("FLOW", "Расход", "decimal", low="0", high="150", en="Flow", english="Volume per hour")
+    a.save.click()
+    assert a.key, ui.notice.text()
+    flow = a.key
+    before = ui.project
+    a.fields["low"].setText("151")
+    a.save.click()
+    assert "Минимум" in ui.notice.text()
+    a.fields["low"].setText("0")
+    choose(a.unit, "Па")
+    a.save.click()
+    assert "несовместима" in ui.notice.text() and store.open(base.id) == before
+    attribute("SEQ", "Номер", "asciiDigits", example="001", length="3")
+    a.save.click()
+    seq = a.key
+    attribute("D", "Исполнение", "list", example="003")
+    a.values.setPlainText("001 = Основное\n002 = Резервное")
+    a.save.click()
+    assert "отсутствует" in ui.notice.text()
+    a.fields["example"].setText("001")
+    a.save.click()
+    design = a.key
+    assert design, ui.notice.text()
+    ui.close()
+    raw = read(store, base.id)["attributes"]
+    assert raw[flow]["high"] == "150" and raw[flow]["unit"] == "м³/ч"
+    assert raw[seq]["example"] == "001" and raw[seq]["kind"] == "asciiDigits"
+    assert raw[design]["values"] == {"001": "Основное", "002": "Резервное"}
+    ui = Editor(store, store.open(base.id))
+    ui.setAttribute(Qt.WA_DontShowOnScreen)
+    ui.show()
+    a = ui.attributes
+    a.items.setCurrentRow(a.keys.index(flow))
+    assert a.fields["english"].text() == "Volume per hour"
+    assert a.fields["definition"].text() == "Определение Расход"
+    assert ui.grab().save(str(out / "attributes.png"))
+    ui.close()
+    print("12 OK")
+
+
+if __name__ == "__main__":
+    run()
