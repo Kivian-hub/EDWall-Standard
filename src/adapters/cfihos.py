@@ -47,7 +47,7 @@ def column(number):
     return letters
 
 
-def table_info(book, path, sheet, spec, strings):
+def table_info(book, path, sheet, spec, strings, output=None):
     raw = book.read(path)
     tree = ET.fromstring(raw)
     parts = tree.findall("{*}tableParts/{*}tablePart")
@@ -73,6 +73,8 @@ def table_info(book, path, sheet, spec, strings):
         check(f"{sheet}!{address}: поле таблицы", expected, name)
     status = cols[headers.index("status")]
     columns = set(cols)
+    if output is not None:
+        output[sheet] = []
     count = terminated = 0
     for row in rows[1:]:
         number = int(row.attrib["r"])
@@ -85,6 +87,8 @@ def table_info(book, path, sheet, spec, strings):
         state = values.get(status)
         if state not in ("STANDARD", "TERMINATED"):
             raise ValueError(f"{sheet}!{status}{number}: неизвестный статус {state!r}")
+        if output is not None:
+            output[sheet].append((number, tuple(values.get(c) for c in cols)))
         count += 1
         terminated += state == "TERMINATED"
     check(f"{sheet}: строки", spec["rows"], count)
@@ -93,7 +97,7 @@ def table_info(book, path, sheet, spec, strings):
             "sheet_xml_sha256": hashlib.sha256(raw).hexdigest()}
 
 
-def inspect_workbook(data, profile):
+def inspect_workbook(data, profile, output=None):
     with ZipFile(io.BytesIO(data)) as book:
         if sum(p.file_size for p in book.infolist()) > 64 * 1024 * 1024:
             raise ValueError("Размер содержимого превышает предел профиля 64 МиБ")
@@ -114,11 +118,11 @@ def inspect_workbook(data, profile):
         for addr, expected in (("D3", "Extended Reference Data Library (C-ST-001)"),
                                ("F4", profile["files"]["C-ST-001"]["version"])):
             check(f"Cover and Index!{addr}", expected, cell_text(cells[addr], strings) if addr in cells else None)
-        return {sheet: table_info(book, paths[sheet], sheet, spec, strings)
+        return {sheet: table_info(book, paths[sheet], sheet, spec, strings, output)
                 for sheet, spec in profile["tables"].items()}
 
 
-def verify(folder, profile):
+def verify(folder, profile, output=None):
     """Inspect bytes once. Report structural errors before a generic digest mismatch."""
     inventory = {}
     for code, spec in profile["files"].items():
@@ -126,12 +130,19 @@ def verify(folder, profile):
         try:
             data = path.read_bytes()
             if code == "C-ST-001":
-                inventory = inspect_workbook(data, profile)
+                inventory = inspect_workbook(data, profile, output)
             check("SHA-256", spec["sha256"], hashlib.sha256(data).hexdigest())
         except (OSError, BadZipFile, ET.ParseError, IndexError, KeyError, TypeError, ValueError,
                 RuntimeError, EOFError) as exc:
             raise ValueError(f"{code} ({path.name}): {exc}") from exc
     return inventory
+
+
+def read_rows(folder, profile):
+    """Only return rows after checking all four files, using the exact verified bytes."""
+    rows = {}
+    verify(folder, profile, rows)
+    return rows
 
 
 def verify_local(folder):
