@@ -6,6 +6,7 @@ from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 
 from src.model.classes import require_text
+from src.model.tagging import Block, Tagging
 
 UNITS = {"Расход": ("м³/ч", "л/с"), "Давление": ("Па", "кПа", "МПа"),
          "Длина": ("мм", "м"), "Масса": ("кг", "т"), "Температура": ("°C", "K")}
@@ -78,7 +79,7 @@ class Attribute:
 
 
 @dataclass
-class Standard:
+class Standard(Tagging):
     attributes: dict[str, Attribute] = field(default_factory=dict)
 
 
@@ -160,6 +161,7 @@ class Standard:
         self.requirements[key] = dict(state=state, reason=reason, local=local)
 
     def validate_classes(self, catalog):
+        self.validate_tags(catalog)
         roles = {c.id: c.role for c in catalog.classes}
         for key in self.documents:
             obj, doc, stage = key.split("/")
@@ -210,10 +212,14 @@ class Standard:
         return key
 
     def encode(self):
-        return json.dumps(asdict(self), ensure_ascii=False, sort_keys=True)
+        data = asdict(self)
+        if not self.blocks and not self.rules:
+            del data["blocks"], data["rules"]
+        return json.dumps(data, ensure_ascii=False, sort_keys=True)
 
     @classmethod
     def decode(cls, raw):
         data = json.loads(raw)
         data["attributes"] = {k: Attribute(**v) for k, v in data["attributes"].items()}
+        data["blocks"] = {k: Block(**v) for k, v in data.get("blocks", {}).items()}
         return cls(**data)
