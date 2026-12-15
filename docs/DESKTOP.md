@@ -79,7 +79,7 @@ $env:PIP_CACHE_DIR = "$PWD\.local\build\pip"
 $env:XDG_CACHE_HOME = "$PWD\.local\build\cache"
 $py = '.\.local\desktop-env\Scripts\python.exe'
 python -B -m venv --without-pip .local/desktop-env
-python -B -m pip --isolated --disable-pip-version-check --no-cache-dir --python $py install --no-input --only-binary=:all: --no-compile PySide6-Essentials==6.11.3 PyInstaller==6.22.3
+python -B -m pip --isolated --disable-pip-version-check --no-cache-dir --python $py install --no-input --only-binary=:all: --no-compile PySide6-Essentials==6.11.3 PyInstaller==6.22.3 XlsxWriter==3.2.9 openpyxl==3.1.5
 & $py -B soma.py
 ```
 

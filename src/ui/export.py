@@ -26,7 +26,7 @@ class Export(QWidget):
         self.dest = combo({k: k for k in DESTINATIONS})
         form.addRow("Редакция", self.revision)
         form.addRow("Назначение", self.dest)
-        self.format = combo({"CSV": "CSV · папка UTF-8"})
+        self.format = combo({"CSV": "CSV · папка UTF-8", "XLSX": "XLSX · книга"})
         form.addRow("Формат", self.format)
         self.preview = QPlainTextEdit(readOnly=True)
         layout.addWidget(self.preview)

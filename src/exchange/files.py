@@ -21,10 +21,51 @@ def write_csv(data, path, progress):
             csv.writer(stream).writerows(records(name, data[name]))
 
 
+def write_xlsx(data, path, progress):
+    import re
+    import zipfile
+    import xlsxwriter
+
+    raw = path.with_suffix(".xlsx")
+    options = {"tmpdir": str(path.parent), "strings_to_formulas": False, "strings_to_urls": False}
+    try:
+        with xlsxwriter.Workbook(raw, options) as book:
+            style = book.add_format({"bold": True, "bg_color": "#1647B8", "font_color": "white"})
+            for n, name in enumerate(TABLES):
+                progress(n, name)
+                if len(data[name]) > 1048575:
+                    raise ValueError(f"{name} · превышен предел XLSX в 1 048 575 строк данных.")
+                sheet = book.add_worksheet(name)
+                sheet.freeze_panes(1, 1)
+                sheet.set_column(0, len(columns(name)) - 1, 25)
+                sheet.autofilter(0, 0, len(data[name]), len(columns(name)) - 1)
+                for i, row in enumerate(records(name, data[name])):
+                    for j, value in enumerate(row):
+                        where = f"{name} · строка {i+1}, столбец {j+1}"
+                        if len(value.encode("utf-16-le")) > 65534:
+                            raise ValueError(where + " · превышен предел XLSX в 32 767 знаков.")
+                        if re.search(r"[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]", value):
+                            raise ValueError(where + " · недопустимый символ XLSX.")
+                        if sheet.write_string(i, j, value, style if not i else None):
+                            raise ValueError(where + " · ошибка записи текста.")
+    except xlsxwriter.exceptions.XlsxWriterException as exc:
+        raise ValueError(f"Ошибка XLSX · {exc}") from exc
+
+    # Preserve CR independently of LF, including in readers that do not unescape
+    # Excel's _x000D_. Skip escaped literal sequences, e.g. _x005F_x000D_.
+    with zipfile.ZipFile(raw) as source, zipfile.ZipFile(path, "x") as target:
+        for part in source.infolist():
+            content = source.read(part)
+            if part.filename == "xl/sharedStrings.xml":
+                content = re.sub(rb"_x[0-9a-fA-F]{4}_",
+                                 lambda m: b"&#13;" if m[0] == b"_x000D_" else m[0], content)
+            target.writestr(part, content)
+
+
 def save(data, path, fmt, progress=lambda n, name: None):
     validate(data)
     path = Path(path)
-    writer = {"CSV": write_csv}[fmt]
+    writer = {"CSV": write_csv, "XLSX": write_xlsx}[fmt]
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         raise FileExistsError(f"Уже существует {path}")

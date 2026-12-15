@@ -87,6 +87,9 @@ def run():
     from tests.unit.test_csv import read_csv
     assert read_csv(Path(ui.export.result.text())) == ui.export.data
     print("30 OK")
+    from tests.integration.workbook import verify
+    verify(ui)
+    print("31 OK")
     frozen = publication(store, p.id, "R1")
     assert frozen.model.profiles["SQL"]["limit"] == 300
     assert frozen.model.basis["version"] == 1 and len(frozen.catalog.classes) == 5
