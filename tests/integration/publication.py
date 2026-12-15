@@ -83,6 +83,10 @@ def run():
     ui.export.inspect()
     assert len(ui.export.data["Classes"]) == 5 and ui.tags.obj.currentData() == pump
     print("29 OK")
+    ui.export.save.click()
+    from tests.unit.test_csv import read_csv
+    assert read_csv(Path(ui.export.result.text())) == ui.export.data
+    print("30 OK")
     frozen = publication(store, p.id, "R1")
     assert frozen.model.profiles["SQL"]["limit"] == 300
     assert frozen.model.basis["version"] == 1 and len(frozen.catalog.classes) == 5

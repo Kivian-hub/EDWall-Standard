@@ -1,4 +1,8 @@
 import sqlite3
+from datetime import datetime
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QProgressDialog
+from src.exchange.files import save
 
 from PySide6.QtWidgets import QFormLayout, QPlainTextEdit, QVBoxLayout, QWidget
 
@@ -6,7 +10,7 @@ from src.adapters.projects import ProjectError
 from src.adapters.revisions import events_for
 from src.exchange.package import package
 from src.model.profiles import DESTINATIONS
-from src.ui.draft import caption
+from src.ui.draft import action, caption
 from src.ui.standard import combo, fill
 
 
@@ -22,8 +26,15 @@ class Export(QWidget):
         self.dest = combo({k: k for k in DESTINATIONS})
         form.addRow("Редакция", self.revision)
         form.addRow("Назначение", self.dest)
+        self.format = combo({"CSV": "CSV · папка UTF-8"})
+        form.addRow("Формат", self.format)
         self.preview = QPlainTextEdit(readOnly=True)
         layout.addWidget(self.preview)
+        self.save = action("Выгрузить в локальную папку exports", self.write, True)
+        layout.addWidget(self.save)
+        self.result = caption("")
+        self.result.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+        layout.addWidget(self.result)
         self.revision.currentIndexChanged.connect(self.inspect)
         self.dest.currentIndexChanged.connect(self.inspect)
 
@@ -37,12 +48,43 @@ class Export(QWidget):
         e = self.editor
         dest = self.dest.currentData()
         self.data = None
+        self.result.clear()
+        self.save.setEnabled(False)
         try:
             if not self.revision.currentData():
                 raise ValueError("Сначала опубликуйте редакцию стандарта.")
             self.data = package(e.store, e.project.id, self.revision.currentData(), dest)
+            self.save.setEnabled(True)
             sources = [row["name"] + " · " + row["version"] for row in self.data["Sources"]]
             counts = [f"{k}    {len(v)}" for k, v in self.data.items()]
             self.preview.setPlainText("\n".join([DESTINATIONS[dest], *sources, "", *counts]))
         except (ProjectError, ValueError, sqlite3.Error, OSError) as exc:
             self.preview.setPlainText(str(exc))
+
+    def write(self):
+        header = self.data["Manifest"][0]
+        name = "-".join([header["project_id"][:8], header["revision"], header["profile"],
+                         datetime.now().strftime("%Y%m%d-%H%M%S-%f")])
+        fmt = self.format.currentData()
+        folder = self.editor.store.folder
+        root = folder.parent if folder.name == "projects" else folder
+        path = root / "exports" / (name + (".xlsx" if fmt == "XLSX" else ""))
+        bar = QProgressDialog("Запись таблиц", "Отмена", 0, len(self.data), self)
+        bar.setWindowModality(Qt.WindowModal)
+        bar.setAutoReset(False)
+        bar.setMinimumDuration(0)
+
+        def progress(n, table):
+            bar.setLabelText(table)
+            bar.setValue(n)
+            if bar.wasCanceled():
+                raise InterruptedError("Выгрузка отменена")
+
+        try:
+            save(self.data, path, fmt, progress)
+            self.result.setText(str(path))
+        except (OSError, ValueError) as exc:
+            self.result.setText(str(exc))
+        finally:
+            bar.close()
+            bar.deleteLater()
