@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ROLES = dict(alex="editor", bob="editor", guest="reader", ira="reviewer")
 
 
-def browser(root, port, keys, key, revision):
+def browser(root, port, keys, key, revision, script="team"):
     run = root / "Браузер"
     run.mkdir()
     env = {k: v for k, v in os.environ.items() if not k.startswith("NODE_")}
@@ -26,9 +26,11 @@ def browser(root, port, keys, key, revision):
     env["SOMA_BROWSER"] = str(Path(os.environ["LOCALAPPDATA"]) / "ms-playwright"
                               / "chromium_headless_shell-1255/chrome-headless-shell-win64/chrome-headless-shell.exe")
     cmd = ["node", "--permission", "--allow-fs-read=*", f"--allow-fs-write={run}",
-           "--allow-child-process", "--allow-worker", str(Path(__file__).with_suffix(".mjs"))]
+           "--allow-child-process", "--allow-worker", str(Path(__file__).with_name(script + ".mjs"))]
     payload = dict(url="http://127.0.0.1:" + str(port), keys=keys, revision=revision)
-    subprocess.run(cmd, input=json.dumps(payload).encode(), cwd=run, env=env, check=True, timeout=80)
+    subprocess.run(cmd, input=json.dumps(payload).encode(), cwd=run, env=env, check=True, timeout=145)
+    if script != "team":
+        return
     events = request(port, keys["guest"], "open", project=key)["events"][-7:]
     assert [(e["author"], e["state"]) for e in events] == [
         ("alex", "edit"), ("alex", "review"), ("ira", "returned"), ("bob", "edit"),

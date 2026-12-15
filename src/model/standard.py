@@ -47,7 +47,9 @@ class Attribute:
         if self.kind not in KINDS:
             raise ValueError("Неизвестный тип атрибута.")
         if self.kind == "decimal":
-            if self.unit not in UNITS.get(self.quantity, ()):
+            external = self.quantity.startswith("CFIHOS · ") and self.code.startswith("CFIHOS-")
+            custom = self.quantity.startswith("Проект · ") and self.unit.strip()
+            if not external and not custom and self.unit not in UNITS.get(self.quantity, ()):
                 raise ValueError("Единица несовместима с физической величиной.")
             bounds = [number(v) for v in (self.low, self.high) if v]
             if len(bounds) == 2 and bounds[0] > bounds[1]:

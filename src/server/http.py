@@ -9,6 +9,7 @@ from src.server.access import Denied
 from src.server.service import Conflict, Service
 
 ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+          "/studio.js": ("studio.js", "text/javascript"), "/forms.js": ("forms.js", "text/javascript"),
           "/style.css": ("style.css", "text/css")}
 
 
@@ -65,10 +66,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, {"error": "Нет доступа. Проверьте ключ и права."})
         except Conflict as exc:
             return self.reply(409, {"error": str(exc)})
-        except (KeyError, TypeError, UnicodeError, RecursionError, json.JSONDecodeError):
+        except (KeyError, IndexError, TypeError, UnicodeError, RecursionError, json.JSONDecodeError):
             return self.reply(400, {"error": "Проверьте поля запроса."})
         except (ValueError, ProjectError) as exc:
             return self.reply(422, {"error": str(exc)})
+        except sqlite3.IntegrityError:
+            return self.reply(422, {"error": "Повтор кода или нарушение связей модели."})
         except (OSError, sqlite3.Error):
             return self.reply(500, {"error": "Ошибка хранилища."})
         if isinstance(result, bytes):

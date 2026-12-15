@@ -177,12 +177,12 @@ class ProjectStore:
             return self._standard(db)
 
     @contextmanager
-    def edit_standard(self, current, *, audit=None):
+    def edit_standard(self, current, *, audit=None, include_classes=False):
         with self.edit_classes(current) as writer:
             db = writer._db
             standard = self._standard(db)
             before = standard.encode()
-            yield standard
+            yield (standard, writer) if include_classes else standard
             try:
                 standard.validate_tags(classes.catalog(db))
             except ValueError as exc:
@@ -190,6 +190,8 @@ class ProjectStore:
             standard.record_rules(current.generation + 1)
             after = standard.encode()
             if before == after:
+                if audit is not None and db.total_changes:
+                    audit(db, current.generation + 1)
                 return
             writer._draft()
             db.execute("CREATE TABLE IF NOT EXISTS standard(id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL) STRICT")

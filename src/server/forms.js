@@ -1,0 +1,355 @@
+'use strict';
+const input = (name,text,value='',required=false,type='text') => '<label>'+esc(text)+'<input name="'+name+'" type="'+type+'" value="'+esc(value)+'"'+(required?' required':'')+'></label>';
+const area = (name,text,value='',rows=3) => '<label>'+esc(text)+'<textarea rows="'+rows+'" name="'+name+'">'+esc(value)+'</textarea></label>';
+const select = (name,text,values,value='',required=false) => '<label>'+esc(text)+'<select name="'+name+'"'+(required?' required':'')+'>'+options(values,value)+'</select></label>';
+const pair = (...items) => '<div class="pair">'+items.join('')+'</div>';
+function rowEditor(container,values,targets) {
+    const host=el(container);
+    const rows=document.createElement('div');
+    const mapping=!!targets;
+    host.append(rows);
+    function append(id='',name='') {
+        const row=document.createElement('div');
+        row.className='line entry';
+        row.innerHTML=(mapping?'<span>'+esc(targets[id])+'</span>':'<input aria-label="Код" placeholder="Код">')+
+            '<textarea aria-label="Значение" rows="1" placeholder="'+(mapping?'Внешнее имя':'Название')+'"></textarea>'+
+            (editable()?'<button type="button" aria-label="Удалить строку">×</button>':'');
+        row.dataset.key=id;
+        if(!mapping)row.querySelector('input').value=id;
+        row.querySelector('textarea').value=name;
+        if(editable())row.querySelector('button').onclick=()=>{row.remove();invalidate();};
+        else row.querySelectorAll('input,textarea').forEach(f=>f.readOnly=true);
+        rows.append(row);
+        return row;
+    }
+    entries(values).forEach(([id,name])=>append(id,name));
+    if(editable()) {
+        const addRow=document.createElement('button');
+        addRow.type='button';
+        addRow.textContent=mapping?'＋ Добавить сопоставление':'＋ Добавить значение';
+        addRow.onclick=()=>{
+            const key=mapping?el('mapTarget').value:'';
+            if(mapping&&!key)return;
+            append(key).querySelector('input,textarea').focus();invalidate();
+        };
+        host.append(addRow);
+    }
+    host.addEventListener('input',invalidate);
+    transaction=data=>{
+        if(!mapping&&data.kind!=='list')return;
+        data[container+'Rows']=JSON.stringify([...rows.children].map(row=>[
+            mapping?row.dataset.key:row.querySelector('input').value,row.querySelector('textarea').value]));
+    };
+}
+const F=el('editForm'), control=name=>F.elements.namedItem(name);
+let draft, savedRequest, afterOpen, transaction;
+function invalidate() {
+    savedRequest=null;
+    el('plan').hidden=true;
+    el('problem').textContent='';
+    el('submit').textContent=draft?.op==='create'?'Создать модель':'Проверить изменения';
+}
+F.oninput=e=>{if(e.target.name)invalidate();};
+el('close').onclick=el('cancel').onclick=()=>el('dialog').close();
+function popup(title,body,readOnly=false) {
+    el('dialogTitle').textContent=title;
+    el('controls').innerHTML=body;
+    el('why').hidden=readOnly || draft.op==='create';
+    control('reason').disabled=el('why').hidden;
+    control('reason').value='';
+    el('submit').hidden=readOnly;
+    el('submit').disabled=false;
+    if(readOnly) el('controls').querySelectorAll('input[name],textarea[name],select[name]').forEach(f=>f.disabled=true);
+    invalidate();
+    if (!el('dialog').open) el('dialog').showModal();
+    el('dialog').scrollTop=0;
+    afterOpen?.();
+}
+function installPicker(checked) {
+    const selectedIds=new Set(checked?[checked]:[]);
+    const out=el('matches');
+    function update() {
+        const role=el('chooseRole').value;
+        const rows=catalogData.items.filter(c=>(!role||c.role===role)&&matches(c,el('libSearch').value));
+        out.innerHTML=rows.slice(0,150).map(c=>'<label><input type="checkbox" value="'+c.uid+'"'+(selectedIds.has(c.uid)?' checked':'')+'>'+
+            '<span>'+esc(c.ru||c.name)+'<small>'+esc(c.code+' · '+roleNames[c.role]+' · '+c.count+' св.')+'</small></span></label>').join('')+
+            (rows.length>150?hint('Показаны первые 150. Уточните запрос.'):'');
+        el('chosen').textContent='Выбрано · '+selectedIds.size;
+    }
+    out.onchange=e=>{if(e.target.checked)selectedIds.add(e.target.value);else selectedIds.delete(e.target.value);invalidate();update();};
+    el('libSearch').oninput=el('chooseRole').onchange=update;
+    function toggle(){
+        const mode=control('mode').value;
+        el('selection').hidden=mode!=='some';
+        el('full').hidden=mode!=='all';
+        if(mode==='some')update();
+        if(control('edition')) {
+            control('edition').disabled=mode!=='published';
+            control('edition').parentElement.hidden=mode!=='published';
+        }
+    }
+    control('mode').onchange=toggle;
+    toggle();
+    transaction=d=>{
+        if(d.mode==='some'&&!selectedIds.size)throw Error('Отметьте один или несколько классов.');
+        d.selection=d.mode==='all'?'*':d.mode==='some'?[...selectedIds].join(','):'';
+        delete d.mode;
+    };
+}
+async function modelForm(action,key) {
+    const create=action==='create';
+    let info, warning='';
+    try {info=await library();} catch(e) {if(!create)throw e;warning=hint(e.message);}
+    const editions=current.role==='editor'?current.events.filter(e=>e.state==='published').map(e=>e.revision):[];
+    const choices={...(create?{empty:'С нуля'}:{}),...(info?{some:'Выбрать классы CFIHOS',all:'Вся действующая CFIHOS 2.0.0'}:{}),
+        ...(create&&editions.length?{published:'Опубликованная редакция · '+current.name}:{})};
+    const item=info?.items.find(c=>c.uid===key);
+    const fields=create?pair(input('name','Название модели','',true),input('code','Код проекта'))+area('description','Описание','',2):'';
+    afterOpen=()=>installPicker(key);
+    popup(create?'Новая модель':'Наследовать от CFIHOS',fields+warning+select('mode','Основа',choices,create?'empty':'some')+
+        (create&&editions.length?select('edition','Снимок основы',Object.fromEntries(editions.map(v=>[v,v])),editions.at(-1)):'')+
+        '<div id="selection">'+hint('В модель также войдут родительские классы и свойства. Исходная библиотека останется без изменений.')+
+        '<div class="line"><input type="search" id="libSearch" placeholder="Код или название" aria-label="Найти класс CFIHOS" value="'+esc(item?.code)+'">'+
+        pick('chooseRole','Роль',{'':'Все роли',...roleNames},'')+'</div><p id="chosen"></p><div id="matches"></div></div>'+
+        '<div id="full">'+hint((info?.items.length||0)+' классов и '+(info?.properties||0)+' атрибутов. Стадии и обязательность задаются в проекте. Неоднозначные справочники требуют проверки.')+'</div>');
+}
+async function card(key) {
+    const data=await api({op:'card',uid:key});
+    const c=data.item;
+    const rows=items=>items.map(r=>[r.target?link(r.cells[0],'card',r.target):esc(r.cells[0]),
+        esc(r.cells.slice(1).join(' · ')),esc(r.detail),esc(r.source)]);
+    popup(c.ru||c.name,code(c.code)+hint(roleNames[c.role]+' · '+c.name)+hint(c.definition)+editBtn('Добавить в модель','inherit',key)+
+        ['properties','relations','documents'].map((group,i)=>'<details'+(!i?' open':'')+'><summary>'+
+            ['Свойства','Связи','Документы и условия'][i]+' · '+data[group].length+'</summary>'+
+            tableView(['Название','Параметры','Описание','Источник'],rows(data[group]))+'</details>').join(''),true);
+}
+function attributeForm(key) {
+    const a=M.attributes[key] || {}, chain=M.layers[key];
+    const layerNames={base:'Основа',customer:'Заказчик',project:'Проект'};
+    const layers=chain?tableView(['Уровень','Название','Основание',''],entries(chain).map(([level,x])=>[
+        esc(layerNames[level]),esc(x.value.ru),esc(x.reason),level==='base'?'':editBtn('Снять','restore',key+'/'+level)]))+
+        (chain.base.datatype?hint([chain.base.datatype,chain.base.width,chain.base.dimension,chain.base.picklist].filter(Boolean).join(' · ')):'')+
+        (chain.base.unresolved?hint('Нет точной ссылки на список. Укажите проверенные значения в проекте.'):'')+
+        select('layer','Уровень изменения',{project:'Проект',customer:'Заказчик'}):'';
+    const uses=entries(M.rules).filter(([,r])=>r.order.some(b=>M.blocks[b].attribute===key));
+    afterOpen=()=>{
+        if(chain)control('code').readOnly=true;
+        rowEditor('values',a.values);
+        const kind=control('kind');
+        function toggle() {
+            for (const [id,types] of entries({bounds:['decimal'],digits:['asciiDigits','text'],codes:['list']})) {
+                const wrap=el(id);
+                wrap.hidden=!types.includes(kind.value);
+                wrap.querySelectorAll('input,textarea').forEach(f=>f.disabled=wrap.hidden || !editable());
+            }
+        }
+        kind.onchange=toggle;toggle();
+        control('quantity').oninput=()=>{
+            el('unitList').innerHTML=(current.units[control('quantity').value]||[]).map(u=>'<option>'+esc(u)+'</option>').join('');
+        };
+        control('quantity').oninput();
+    };
+    return layers+pair(input('code','Код',a.code,true),select('kind','Тип данных',current.kinds,a.kind))+
+        pair(input('ru','Название',a.ru,true),input('en','Название EN',a.en))+
+        area('definition','Определение',a.definition)+area('english','Определение EN',a.english,2)+
+        '<div id="bounds">'+pair(input('quantity','Величина',a.quantity,true).replace('<input','<input list="quantities"'),
+        input('unit','Единица',a.unit).replace('<input','<input list="unitList"'))+
+        '<datalist id="quantities">'+Object.keys(current.units).map(q=>'<option>'+esc(q)+'</option>').join('')+
+        '</datalist><datalist id="unitList"></datalist>'+hint('Для своей величины используйте «Проект · Мощность» и укажите единицу.')+
+        pair(input('low','Минимум',a.low),input('high','Максимум',a.high))+'</div>'+
+        '<div id="digits">'+input('length','Точная длина',a.length)+'</div>'+
+        '<div id="codes"><h3>Значения справочника</h3><div id="values"></div></div>'+
+        input('example','Пример',a.example)+(uses.length?'<h3>Использование в масках</h3>'+uses.map(([k,r])=>link(r.name,'rule',k)).join(' '):'')+
+        (key&&!chain?editBtn('Удалить атрибут','removeAttribute',key,'danger'):'');
+}
+function orderEditor(rule) {
+    const blocks=rule.order?.slice()||[];
+    const obj=el('testClass');
+    const host=el('sequence');
+    let start;
+    const inspect=tester(el('sample'),()=>{
+        if(!blocks.length)throw Error('Добавьте блок маски.');
+        return {obj:obj.value,order:blocks.join(',')};
+    });
+    obj.onchange=inspect;
+    function move(from,to) {
+        if(to<0||to>=blocks.length)return;
+        blocks.splice(to,0,blocks.splice(from,1)[0]);update();
+    }
+    function update() {
+        control('order').value=blocks.join(',');
+        host.innerHTML=blocks.map((id,i)=>'<div class="line step" draggable="'+editable()+'" data-index="'+i+'"><b>'+(i+1)+
+            '</b><span>'+esc(M.blocks[id].name)+'</span>'+code(M.blocks[id].regex||M.attributes[M.blocks[id].attribute].code)+
+            (editable()?['↑','↓','Копия','×'].map((s,n)=>'<button type="button" data-move="'+n+'">'+s+'</button>').join(''):'')+'</div>').join('');
+        invalidate();inspect();
+    }
+    host.onclick=e=>{
+        if(!e.target.hasAttribute('data-move'))return;
+        const i=Number(e.target.closest('.step').dataset.index),mode=Number(e.target.dataset.move);
+        if(mode<2)move(i,i+mode*2-1);
+        else {if(mode===2)blocks.splice(i+1,0,blocks[i]);else blocks.splice(i,1);update();}
+    };
+    host.ondragstart=e=>{start=e.target.closest('.step').dataset.index;};
+    host.ondragover=e=>e.preventDefault();
+    host.ondrop=e=>{e.preventDefault();if(start!==undefined&&editable()&&e.target.closest('.step'))move(+start,+e.target.closest('.step').dataset.index);start=undefined;};
+    if(editable())el('append').onclick=()=>{if(el('blockPick').value){blocks.push(el('blockPick').value);update();}};
+    update();
+}
+function buildForm(action,key) {
+    const c=C[key]||{}, sourceKey=key.split('/'), [obj,attr,s]=sourceKey;
+    const objOpts=classOptions();
+    const stages=Object.fromEntries(entries(M.stages).filter(([id])=>id!==M.basis.stage));
+    const opt=(name,title,list,value)=>select(name,title,{'':'Выберите…',...list},value,true);
+    const del=(group)=>key?editBtn('Удалить запись','delete',group+':'+key,'danger'):'';
+    switch(action) {
+        case 'metadata':return pair(input('name','Название',current.name,true),input('code','Код',current.code))+area('description','Описание',current.description)+hint('Идентификатор · '+current.id);
+        case 'class':case 'child':{
+            const child=action==='child', existing=key&&!child, own=!existing||c.origin.source==='PROJECT';
+            const parent=child?key:existing?parents[key]:'';
+            draft.action='class';if(child)draft.key='';
+            afterOpen=()=>{
+                control('role').disabled=!!existing || !editable();
+                control('code').readOnly=!own;
+                control('role').onchange=()=>{
+                    const choices=classOptions(control('role').value);
+                    if(existing)delete choices[key];
+                    control('parent').innerHTML=options({'':'Нет родителя',...choices},parent);
+                };
+                control('role').onchange();
+                control('parent').disabled=!own || !editable();
+            };
+            return pair(select('role','Роль',roleNames,c.role),input('code','Код',existing?c.code:'',true))+
+                input('name','Название',existing?titleOf(key):'',true)+select('parent','Родитель',{})+
+                (existing&&own?editBtn('Вывести класс','retire',key,'danger'):'')+
+                (!own?hint('Имя меняется на уровне проекта. Код и иерархия исходной библиотеки закреплены.'):'');
+        }
+        case 'attribute':return attributeForm(key);
+        case 'term':draft.group=dictionary;return input('name',groups[dictionary],M[dictionary][key],true)+
+            (key?editBtn('Удалить','removeTerm',key,'danger'):'');
+        case 'removeTerm':draft.group=dictionary;return hint(M[dictionary][key]);
+        case 'restore':draft.key=obj;draft.layer=attr;return hint('Убрать переопределение и пересчитать действующее значение.');
+        case 'delete':{
+            const pos=key.indexOf(':');draft.group=key.slice(0,pos);draft.key=key.slice(pos+1);
+            return hint('Раздел «'+groupNames[draft.group]+'». Перед удалением сервер проверит зависимости.');
+        }
+        case 'connect':return opt('tag','Функциональная позиция',classOptions('tag'),selected)+opt('equipment','Физическое оборудование',classOptions('equipment'),selected);
+        case 'document':{
+            const old=M.documents[key]||{};
+            return opt('obj','Класс объекта',{...classOptions('tag'),...classOptions('equipment')},obj||selected)+
+                opt('document','Класс документа',classOptions('document'),attr||selected)+pair(opt('stage','Стадия',stages,s||stage),
+                opt('discipline','Дисциплина',M.disciplines,old.discipline))+select('state','Обязательность',current.states,old.state||'required')+del('documents');
+        }
+        case 'assignment':case 'requirement':{
+            const req=action==='requirement', old=M.requirements[key];
+            const aid=req?attr||el('attribute').value:obj, sid=req?s||stage:attr;
+            afterOpen=()=>{
+                const assign=()=>{
+                    const row=M.assignments[control('attr').value+'/'+control('stage').value];
+                    for(const k of ['discipline','source'])control(k).value=row?.[k]||'';
+                };
+                control('attr').onchange=control('stage').onchange=assign;assign();
+            };
+            const multi=req && key==='bulk';
+            if(multi)transaction=data=>{data.obj=Array.from(control('obj').selectedOptions,o=>o.value).join(',');};
+            return (multi?'<label>Классы · Ctrl или Shift для выбора нескольких<select name="obj" multiple required size="6">'+options(objOpts,selected)+'</select></label>'+
+                select('replace','Локальные исключения',{no:'Сохранить',yes:'Заменить'}) :
+                req?opt('obj','Класс',objOpts,obj||selected):'')+opt('attr','Атрибут',attrOptions(),aid)+
+                pair(opt('stage','Стадия',stages,sid),req?select('state','Требование',current.states,old?.state||'required'):'')+
+                hint('Ответственность общая для атрибута на выбранной стадии. Списки настраиваются в «Справочниках».')+
+                pair(select('discipline','Дисциплина',{'':'Не задана',...M.disciplines}),select('source','Источник',{'':'Не задан',...M.sources}))+
+                (old?del('requirements'):!req?del('assignments'):'');
+        }
+        case 'bind':{
+            const item=M.bindings[key]||{};
+            return opt('obj','Класс',objOpts,obj||selected)+opt('attr','Атрибут',attrOptions(),attr||el('attribute').value)+
+                select('enabled','Применимость',{yes:'Доступен',no:'Недоступен'},item.enabled===false?'no':'yes')+
+                area('codes','Коды по одному на строке. Пусто для формата атрибута',(item.codes||[]).join('\n'))+del('bindings');
+        }
+        case 'nominate':return opt('obj','Класс',objOpts,selected)+select('rule','Маска',{'':'Снять назначение и наследовать',
+            ...Object.fromEntries(entries(M.rules).map(([k,r])=>[k,r.name]))},M.nominations[selected]?.rule);
+        case 'block':{
+            const block=M.blocks[key]||{};
+            return input('name','Название блока',block.name,true)+hint('Выберите один источник блока.')+
+                select('attr','Атрибут',{'':'Регулярное выражение',...attrOptions()},block.attribute)+input('regex','Фрагмент Regex',block.regex)+
+                entries(M.rules).filter(([,r])=>r.order.includes(key)).map(([k,r])=>link(r.name,'rule',k)).join(' ')+del('blocks');
+        }
+        case 'rule':case 'copyRule':{
+            const rule=M.rules[key]||{}, copy=action==='copyRule';
+            if(copy){draft.action='rule';draft.key='';}
+            afterOpen=()=>orderEditor(rule);
+            return input('name','Название маски',copy?rule.name+' · копия':rule.name,true)+
+                '<input type="hidden" name="order"><div id="sequence"></div>'+
+                (editable()?'<div class="line">'+pick('blockPick','Блок',Object.fromEntries(entries(M.blocks).map(([k,b])=>[k,b.name])))+
+                '<button type="button" id="append">＋ Вставить блок</button></div>':'')+
+                hint('Пример и проверка по классу')+pick('testClass','Испытание маски',objOpts,selected)+'<div id="sample"></div>'+
+                (M.rule_history[key]||[]).map((row,i)=>btn('Сравнить с версией '+row.generation,'compare',key+'/'+i)).join(' ')+
+                (copy?'':del('rules'));
+        }
+        case 'profile':{
+            draft.destination=key;
+            const old=M.profiles[key]||{};
+            afterOpen=()=>rowEditor('mappings',old.mappings,current.targets);
+            return pair(select('dialect','Диалект',{'Soma-1':'Soma-1','Soma-1 без альтернатив':'Soma-1 без альтернатив',...(key==='Synapse'?{ECMAScript:'ECMAScript'}:{})},old.dialect),
+                input('limit','Предел знаков',old.limit||2048,true,'number'))+
+                '<label>Элемент модели'+pick('mapTarget','Объект',current.targets)+'</label><div id="mappings"></div>'+(old.dialect?del('profiles'):'');
+        }
+        case 'retire':return hint('Вывести из действующих классов · '+cls(key));
+        case 'removeAttribute':return hint('Удалить · '+attrTitle(key));
+        case 'disconnect':return hint('Снять связь позиции с оборудованием.');
+        default:throw Error('Неизвестная команда.');
+    }
+}
+async function openForm(action,key='') {
+    afterOpen=transaction=null;
+    if(action==='compare'){
+        const [rule,index]=key.split('/');
+        const result=await api({op:'compare',project:current.id,rule,index});
+        el('problem').textContent=result.changes.join('\n')||'Совпадает с сохранённой маской';return;
+    }
+    draft={op:action==='create'?'create':'plan',project:current.id,generation:current.generation,action,key};
+    if(action==='create'||action==='inherit')return modelForm(action,key);
+    if(action==='card')return card(key);
+    const titles={metadata:'Параметры модели',class:'Класс',child:'Дочерний класс',attribute:'Атрибут',term:'Справочник',connect:'Связь',
+        document:'Требование к документу',assignment:'Ответственность',requirement:'Требование к атрибуту',bind:'Формат для класса',
+        nominate:'Назначить маску',rule:'Конструктор маски',copyRule:'Копия маски',block:'Блок маски',profile:'Профиль '+key,
+        restore:'Вернуться к наследованию'};
+    popup(titles[action]||'Подтвердите изменение',buildForm(action,key),!editable());
+    const immutable={requirement:['obj','attr','stage'],assignment:['attr','stage'],
+        document:['obj','document','stage'],bind:['obj','attr']};
+    if(key && key!=='bulk')for(const name of immutable[action]||[]){
+        const field=control(name);
+        for(const option of field.options)option.disabled=!option.selected;
+    }
+}
+F.onsubmit=async e=>{
+    e.preventDefault();
+    if(el('submit').disabled||el('submit').hidden)return;
+    el('problem').textContent='';
+    el('submit').disabled=true;
+    try {
+        const data={...draft,...Object.fromEntries(new FormData(F))};
+        transaction?.(data);
+        const confirm=JSON.stringify(data)===savedRequest;
+        if(confirm)data.op='apply';
+        el('submit').textContent='Обработка…';
+        const result=await api(data);
+        if(data.op==='plan'){
+            savedRequest=JSON.stringify(data);
+            el('plan').hidden=false;
+            el('plan').textContent=entries(result.counts).map(([k,v])=>(groupNames[k]||k)+' · '+v).join('\n')+'\n'+
+                (result.cells||[]).join('\n')+result.impact;
+            el('submit').textContent='Сохранить';
+            el('submit').scrollIntoView({block:'nearest'});
+            return;
+        }
+        el('dialog').close();
+        if(data.op==='create')resetStudio();
+        if(['class','inherit'].includes(data.action)) {selected=result.key;page='classes';tab='properties';filter='';}
+        await refresh(result.id);
+        if(data.action==='attribute'&&result.key){el('attribute').value=result.key;showAttribute();}
+        notify(data.op==='create'?'Модель создана':'Изменения сохранены');
+    } catch(err) {
+        el('problem').textContent=err.message;
+        el('submit').textContent=savedRequest?'Сохранить':draft.op==='create'?'Создать модель':'Проверить изменения';
+    } finally {el('submit').disabled=false;}
+};

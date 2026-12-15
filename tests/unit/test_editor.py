@@ -1,0 +1,95 @@
+"""No external library or browser needed for command-level regression."""
+from pathlib import Path
+import tempfile
+import unittest
+
+from src.server.access import exclusive, Denied
+from src.server.service import Service, Conflict
+from tests.fixtures.publication import station
+from tests.unit.test_publication import publish
+
+
+class EditorTest(unittest.TestCase):
+    def setUp(self):
+        root = Path(__file__).resolve().parents[2] / ".local/tmp"
+        root.mkdir(parents=True, exist_ok=True)
+        home = self.enterContext(tempfile.TemporaryDirectory(dir=root))
+        self.office = self.enterContext(exclusive(Path(home)))
+        self.service = Service(self.office)
+        self.store = self.office.store
+        self.p = publish(self.store, station(self.store))
+        self.editor = self.office.issue("editor")
+        self.office.grant(self.p.id, "editor", "editor")
+        self.reader = self.office.issue("reader")
+        self.office.grant(self.p.id, "reader", "reader")
+
+    def request(self, op, **data):
+        return self.service.request(self.editor, dict(op=op, project=self.p.id, **data))
+
+    def mutate(self, action, **data):
+        cmd = dict(action=action, generation=self.p.generation, reason="Условный проект", **data)
+        before = self.request("open")
+        result = self.request("plan", **cmd)
+        self.assertTrue(result["counts"])
+        self.assertEqual(self.request("open"), before)
+        saved = self.request("apply", **cmd)
+        self.p = self.store.open(self.p.id)
+        self.assertEqual(self.p.generation, cmd["generation"] + 1)
+        with self.assertRaises(Conflict):
+            self.request("apply", **cmd)
+        return saved["key"]
+
+    def test_private_model_from_edition(self):
+        original = self.p
+        for op in ("create","plan","apply"):
+            with self.assertRaises(Denied):
+                self.service.request(self.reader, dict(op=op, project=original.id))
+        copy = self.request("create", name="Новая", code="002", edition="R1")
+        self.p = self.store.open(copy["id"])
+        self.assertNotEqual(self.p.id, original.id)
+        with self.assertRaises(Denied):
+            self.service.request(self.reader, dict(op="open", project=self.p.id))
+        vertex = self.request("open")
+        self.assertEqual(vertex["events"], [])
+        self.assertEqual(vertex["state"], "Черновик")
+        self.assertEqual(vertex["model"]["basis"]["id"], original.id)
+        k, a = next((k,a) for k,a in vertex["attributes"].items() if a["code"]=="UNIT")
+        data = dict(key=k, code=a["code"], ru="Установка 5", definition=a["definition"],
+                    kind="asciiDigits", length="5", example="01140", layer="project")
+        self.mutate("attribute", **data)
+        self.assertEqual(self.store.read_standard(original.id).attributes[k].length, "4")
+        self.mutate("restore", key=k, layer="project")
+        self.assertEqual(self.request("open")["attributes"][k], a)
+
+    def test_blank_project(self):
+        self.p = self.store.open(self.request("create", name="Цех", code="003")["id"])
+        tag = self.mutate("class", role="tag", name="Позиция", code="P")
+        child = self.mutate("class", role="tag", name="Дочерний", code="X", parent=tag)
+        eq = self.mutate("class", role="equipment", name="Машина", code="P")
+        relation = self.mutate("connect", tag=tag, equipment=eq)
+        self.mutate("disconnect", key=relation)
+        stage = self.mutate("term", group="stages", name="FEED")
+        discipline = self.mutate("term", group="disciplines", name="Механика")
+        source = self.mutate("term", group="sources", name="Лист")
+        attr = self.mutate("attribute", code="TYPE", ru="Тип", definition="Код", kind="list",
+                           valuesRows='[["001","Первый"],["P+","Второй"]]')
+        self.mutate("requirement", obj=tag, attr=attr, stage=stage, discipline=discipline,
+                    source=source, state="optional")
+        self.mutate("requirement", obj=tag+","+child, attr=attr, stage=stage, state="required")
+        self.assertEqual(self.store.read_standard(self.p.id).requirements[
+            "/".join((tag,attr,stage))]["state"], "optional")
+        block = self.mutate("block", name="Код", attr=attr)
+        rule = self.mutate("rule", name="Тег", order=block)
+        self.mutate("nominate", obj=tag, rule=rule)
+        self.assertEqual(self.request("inspect",obj=child,sample="P+")["verdict"], "Соответствует")
+        self.assertNotEqual(self.request("inspect",obj=child,sample="PP")["verdict"], "Соответствует")
+        self.mutate("profile", destination="SQL", dialect="Soma-1", limit="300",
+                    mappingsRows='[["Classes/'+tag+'","Tag"]]')
+        before = self.request("open")
+        with self.assertRaises(ValueError):
+            self.request("apply", action="delete", group="blocks", key=block,
+                         reason="Ошибка", generation=self.p.generation)
+        with self.assertRaises(ValueError):
+            self.request("apply", action="class", key=tag, code="P", name="Насос", parent=child,
+                         reason="Цикл", generation=self.p.generation)
+        self.assertEqual(before, self.request("open"))

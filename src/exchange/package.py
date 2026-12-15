@@ -107,6 +107,9 @@ class Package:
                     self.add("ListValues", id=value_id(key, code), list_id=key, code=code,
                              name=title, status="active", layer_id=layer)
             fmt = compact(dict(code=a.code, kind=a.kind, example=a.example))
+            if "datatype" in chain.get("base", {}):
+                native = {k: chain["base"][k] for k in ("datatype", "width", "dimension", "picklist")}
+                fmt = compact(dict(code=a.code, kind=a.kind, example=a.example, cfihos=native))
             self.add("Attributes", id=key, name=a.ru, definition=a.definition, format=fmt,
                      data_type="decimal" if a.kind == "decimal" else "text",
                      length=int(a.length) if a.length else None, minimum=bound(a.low),
@@ -117,6 +120,23 @@ class Package:
                     self.add("Translations", id=key + lang, target_table="Attributes", target_id=key,
                              language=lang, name=name, definition=definition, layer_id=layer)
 
+    def expanded(self, rows):
+        if not self.model.basis.get("propagate"):
+            return rows
+        by_class = {}
+        for key, row in rows.items():
+            obj, rest = key.split("/", 1)
+            by_class.setdefault(obj, {})[rest] = row
+        result = rows.copy()
+        parents = dict(self.snapshot.catalog.parents)
+        for child in parents:
+            owner = parents[child]
+            while owner:
+                for suffix, row in by_class.get(owner, {}).items():
+                    result.setdefault(child + "/" + suffix, dict(row, inherited=owner))
+                owner = parents.get(owner)
+        return result
+
     def requirements(self):
         m = self.model
         for key, name in m.stages.items():
@@ -125,13 +145,15 @@ class Package:
             self.add("Disciplines", id=key, name=name)
         if any("/".join(k.split("/")[1:]) not in m.assignments for k in m.requirements):
             self.add("Disciplines", id="@unassigned", name="Не определена")
-        for key, row in m.requirements.items():
+        for key, row in self.expanded(m.requirements).items():
             obj, attr, stage = key.split("/")
             assignment = m.assignments.get(attr + "/" + stage, {})
             self.add("Requirements", id=key, class_id=obj, role=self.roles[obj],
                      attribute_id=attr, stage_id=stage, state=row["state"],
                      discipline_id=assignment.get("discipline", "@unassigned"),
-                     data_source=m.sources.get(assignment.get("source")))
+                     data_source=m.sources.get(assignment.get("source")),
+                     format=compact({**row.get("rdl", {}), "inherited": row.get("inherited")})
+                     if "rdl" in row or "inherited" in row else None)
             self.change("Requirements", key, "state", None, row["state"], "project", "project",
                         row.get("author"), row["reason"])
         if m.bindings:
@@ -144,7 +166,7 @@ class Package:
                      attribute_id=attr, stage_id="@tag", discipline_id="@tag",
                      state="required" if row["enabled"] else "notApplicable",
                      fixed_value=codes[0] if len(codes) == 1 else None, format=compact(row))
-        for key, row in m.documents.items():
+        for key, row in self.expanded(m.documents).items():
             obj, doc, stage = key.split("/")
             self.add("DocumentRequirements", id=key, class_id=obj, role=self.roles[obj],
                      document_id=doc, stage_id=stage, state=row["state"], condition=compact(row))
@@ -166,7 +188,7 @@ class Package:
             self.add("Mappings", id=target, target_table=table, target_id=key, external_name=name)
 
     def assemble(self):
-        basis = self.model.basis
+        basis = self.model.basis if self.model.basis.get("id") else {}
         self.layer("base", "base", (basis["name"] + " · " + basis["id"]) if basis else "Локальная основа",
                    str(basis.get("version", self.revision)), checksum=digest({k: v["base"] for k, v in self.model.layers.items()}) if basis else None)
         self.layer("customer", "customer", "Заказчик", self.revision, "base")

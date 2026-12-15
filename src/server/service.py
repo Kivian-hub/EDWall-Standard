@@ -8,6 +8,15 @@ from src.adapters.revisions import ACTIONS, TITLES, events_for, status, transiti
 from src.model.impact import impact
 from src.server.access import Denied
 from src.server.download import download
+from src.server import editor, rdl
+from src.adapters import classes
+from src.model.profiles import targets, check_profile
+from src.model.standard import UNITS, STATES, KINDS
+from src.model.tagging import compare
+
+
+class Preview(Exception):
+    pass
 
 
 class Conflict(ProjectError):
@@ -64,8 +73,11 @@ def record(db, generation, revision, user, data, changes):
     for op in ("UPDATE", "DELETE"):
         db.execute(f"""CREATE TRIGGER IF NOT EXISTS prevent_edit_{op} BEFORE {op}
                        ON server_edits BEGIN SELECT RAISE(ABORT,'immutable audit'); END""")
-    old, new = changes
-    details = dict(attribute=data["attribute"], before=asdict(old), after=asdict(new))
+    if isinstance(changes, dict):
+        details = changes
+    else:
+        old, new = changes
+        details = dict(attribute=data["attribute"], before=asdict(old), after=asdict(new))
     db.execute("INSERT INTO server_edits VALUES(?,?,?,?,?,?)",
                (generation, revision, user, timestamp(), data["reason"], json.dumps(details)))
 
@@ -74,6 +86,44 @@ class Service:
     def __init__(self, office):
         self.office = office
         self.lock = RLock()
+
+    def mutate(self, user, project, info, data):
+        store = self.office.store
+        def audit(db, generation):
+            rev = info["revision"]
+            if info["state"] == TITLES["published"]:
+                rev = "R" + str(int(rev[1:]) + 1)
+            record(db, generation, rev, user, data, details)
+        try:
+            with store.edit_standard(project, audit=audit, include_classes=True) as (model, writer):
+                db = writer._db
+                before = editor.snapshot(model, db)
+                original = store._standard(db)
+                key = editor.command(model, writer, data, user)
+                catalog = classes.catalog(db)
+                model.validate_classes(catalog)
+                model.resolved(catalog)
+                available = targets(model, catalog)
+                for profile in model.profiles.values():
+                    if profile["mappings"].keys() - available.keys():
+                        raise ValueError("Сначала снимите сопоставление в профиле выгрузки.")
+                diff = editor.differences(before, editor.snapshot(model, db))
+                if not diff:
+                    raise ValueError("Нет изменений.")
+                details = dict(action=data["action"], diff=diff)
+                if data["op"] == "plan":
+                    labels = {c.id: c.code + " · " + c.name for c in catalog.classes}
+                    result = dict(counts={k: len(v) for k,v in diff.items()},
+                                  impact=impact(project, catalog, original, model))
+                    if data["action"] == "requirement":
+                        result["cells"] = [
+                            labels[obj] + " · " + ("изменится" if "/".join((obj,data["attr"],data["stage"]))
+                                                    in diff.get("requirements", {}) else "без изменения")
+                            for obj in data["obj"].split(",")]
+                    raise Preview
+        except Preview:
+            return result
+        return dict(saved=True, key=key)
 
     def request(self, token, data):
         with self.lock:
@@ -87,7 +137,14 @@ class Service:
                         projects.append(describe(store, key, role)[2])
                     except Denied:
                         continue
-                return dict(user=user, projects=projects)
+                return dict(user=user, projects=projects, create="editor" in grants.values(),
+                            teaching=getattr(self.office, "teaching", False))
+            if op in ("create", "library", "card"):
+                if "editor" not in grants.values() and (op == "create" or "reader" not in grants.values()):
+                    raise Denied
+                if op == "create" and data.get("edition") and grants.get(data.get("project")) != "editor":
+                    raise Denied
+                return editor.create(self.office, user, data) if op == "create" else rdl.browse(data)
             key = data["project"]
             if key not in grants:
                 raise Denied
@@ -99,21 +156,40 @@ class Service:
                 if grants[key] == "reviewer":
                     raise Denied
                 return download(self.office, key, data)
-            if op == "open":
+            if op in ("open", "inspect", "validate", "compare"):
                 model = store.read_standard(key)
                 catalog = store.read_classes(key)
-                return dict(**info, reviewer=reviewer, attributes={
+                if op == "validate":
+                    if not model.profiles or not catalog.classes:
+                        raise ValueError("Добавьте классы и профиль выгрузки.")
+                    for destination in model.profiles:
+                        check_profile(model, catalog, destination)
+                    return dict(ok=True)
+                if op == "compare":
+                    return dict(changes=compare(model.rule_history[data["rule"]][int(data["index"])]["value"],
+                                                model.snapshot(data["rule"])))
+                if op == "inspect":
+                    rule = data.get("rule") or model.effective(catalog, data["obj"])[0]
+                    if data.get("order"):
+                        rule = model.save_rule("Предпросмотр", data["order"].split(","))
+                    mask = model.calculate(catalog, data["obj"], rule)
+                    return dict(expression=mask.expression, example=mask.example,
+                                verdict=mask.inspect(data.get("sample", mask.example)))
+                return dict(**info, reviewer=reviewer, code=project.code, description=project.description,
+                    units=UNITS, kinds=KINDS, states=STATES, targets=targets(model, catalog), attributes={
                     k: asdict(a) for k, a in model.attributes.items()},
                     classes=[c.name + " · " + c.role for c in catalog.classes],
                     model=json.loads(model.encode()), catalog=asdict(catalog),
                     events=trail(store, key, events))
-            action = "edit" if op == "preview" else op
+            action = "edit" if op in ("preview", "plan", "apply") else op
             if action not in info["actions"]:
                 raise Denied
             if data["generation"] != project.generation:
                 raise Conflict("Конфликт. Проект изменён. Скопируйте свои правки и обновите данные.")
             if not data["reason"].strip():
                 raise ValueError("Укажите основание.")
+            if op in ("plan", "apply"):
+                return self.mutate(user, project, info, data)
             if op == "preview":
                 old, new = store.read_standard(key), store.read_standard(key)
                 change(new, data, user)

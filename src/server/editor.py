@@ -1,0 +1,241 @@
+"""Typed project commands. Preview and commit share the same SQLite transaction path."""
+from dataclasses import asdict
+import json
+import os
+from tempfile import TemporaryDirectory
+
+from src.adapters import classes
+from src.adapters.projects import ProjectStore, fields
+from src.adapters.revisions import publication
+from src.model.classes import require_text
+from src.model.profiles import settings, targets, DESTINATIONS
+from src.model.standard import Attribute, STATES
+from src.model.tagging import Block
+from src.model.upgrade import retire
+from src.server import rdl
+
+
+def from_edition(office, model, writer, project, edition):
+    source = publication(office.store, project, edition)
+    writer._draft()
+    db = writer._db
+    for c in source.catalog.classes:
+        origin = c.origin
+        db.execute("""INSERT INTO class_record(id,role,code,original_name,source,version,record_id)
+                      VALUES(?,?,?,?,?,?,?)""", (c.id, c.role, c.code, c.name,
+                                                origin.source, origin.version, origin.record_id))
+    db.executemany("INSERT INTO class_parent VALUES(?,?)", source.catalog.parents)
+    for item in source.catalog.installations:
+        writer.install(item.tag_id, item.equipment_id, item.origin)
+    original = source.model
+    for name in ("attributes", "stages", "disciplines", "sources", "assignments", "requirements",
+                 "documents", "blocks", "rules", "bindings", "nominations", "profiles"):
+        setattr(model, name, getattr(original, name))
+    title = office.store.open(project).name + " · " + edition
+    model.basis = dict(id=project, version=source.event.generation, name=title,
+                       checksum=source.checksum, propagate=original.basis.get("propagate", False))
+    if original.basis.get("stage"):
+        model.basis["stage"] = original.basis["stage"]
+    for key, a in model.attributes.items():
+        base = original.layers.get(key, {}).get("base", {}).copy()
+        base.update(value=asdict(a), reason=title)
+        model.layers[key] = dict(base=base)
+
+
+def create(office, user, data):
+    # New projects are private except for the explicitly isolated teaching workspace.
+    with TemporaryDirectory(dir=office.root) as tmp:
+        stage = ProjectStore(tmp)
+        p = stage.create(data["name"], data["code"], data.get("description", ""))
+        with stage.edit_standard(p, include_classes=True) as (model, writer):
+            model.basis.update(propagate=True, name="Собственная модель", id="LOCAL", version=1)
+            model.profiles.update(SQL=settings({}), Synapse=settings({}, "ECMAScript", 2048))
+            if data.get("edition"):
+                from_edition(office, model, writer, data["project"], data["edition"])
+            elif data.get("selection"):
+                rdl.inherit(writer, model, data["selection"])
+        dest = office.store.path(p.id)
+        os.link(stage.path(p.id), dest)
+        try:
+            grants = [(p.id, user, "editor")]
+            if getattr(office, "teaching", False):
+                grants += [(p.id, role, role) for role in ("reviewer", "reader")]
+            with office.db as db:
+                db.executemany("INSERT INTO grants VALUES(?,?,?)", grants)
+        except Exception:
+            dest.unlink()
+            raise
+    return dict(id=p.id)
+
+
+def table(text):
+    result = {}
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        code, sep, value = line.partition("=")
+        if not sep or not code.strip() or not value.strip() or code in result:
+            raise ValueError("Нужны уникальные строки вида код=значение.")
+        result[code] = value
+    return result
+
+
+def pairs(data, name):
+    if name+"Rows" not in data:
+        return table(data.get(name, ""))
+    rows = json.loads(data[name+"Rows"])
+    if not isinstance(rows, list):
+        raise ValueError("Проверьте строки.")
+    result = {}
+    for row in rows:
+        if not isinstance(row, list) or len(row) != 2:
+            raise ValueError("В строке нужны два поля.")
+        code, label = row
+        require_text(код=code, наименование=label)
+        if code in result:
+            raise ValueError("Повтор кода " + code)
+        result[code] = label
+    return result
+
+
+def attribute(m, d, user):
+    key = d.get("key")
+    if d["action"] == "restore":
+        m.override(key, d["layer"], None, d["reason"], user)
+        return key
+    if d["action"] == "removeAttribute":
+        retire(m, key)
+        return ""
+    values = pairs(d, "values") if d["kind"] == "list" else {}
+    a = Attribute(**{k: d.get(k, "") for k in Attribute.__dataclass_fields__ if k != "values"},
+                  values=values)
+    if key in m.layers:
+        return m.override(key, d["layer"], a, d["reason"], user)
+    return m.save_attribute(a, key or None)
+
+
+def term(m, d):
+    group, key = d["group"], d.get("key")
+    terms = {"stages": m.stages, "sources": m.sources, "disciplines": m.disciplines}[group]
+    if not key:
+        return m.add_term(group, d["name"])
+    if key not in terms or key == m.basis.get("stage"):
+        raise ValueError("Служебная стадия основы закреплена.")
+    if d["action"] == "removeTerm":
+        if group == "stages":
+            m.remove_stage(key)
+        else:
+            if any(key in row.values() for row in [*m.assignments.values(), *m.documents.values()]):
+                raise ValueError("Сначала снимите назначения.")
+            del terms[key]
+    else:
+        require_text(название=d["name"])
+        if d["name"] in terms.values() and terms[key] != d["name"]:
+            raise ValueError("Такое название уже есть.")
+        terms[key] = d["name"]
+    return key
+
+
+def command(m, writer, d, user):
+    action, key, reason = d["action"], d.get("key", ""), d["reason"]
+    db = writer._db
+    if action == "inherit":
+        return rdl.inherit(writer, m, d["selection"])
+    if action == "metadata":
+        values = fields(d["name"], d["code"], d["description"])
+        db.execute("UPDATE project SET name=?,code=?,description=?", values)
+    elif action == "class":
+        if not key:
+            return writer.create(d["role"], d["code"], d["name"], d.get("parent") or None).id
+        old = next((c for c in classes.catalog(db).classes if c.id == key), None)
+        if not old:
+            raise ValueError("Нет такого класса.")
+        if old.name != d["name"]:
+            writer.rename(key, d["name"], user, reason)
+        if old.origin.source == "PROJECT":
+            if d["code"] != old.code:
+                require_text(код=d["code"])
+                db.execute("UPDATE class_record SET code=? WHERE id=?", (d["code"].strip(), key))
+            writer.set_parent(key, d.get("parent") or None)
+    elif action == "retire":
+        writer.retire(key)
+        return ""
+    elif action == "connect":
+        return writer.connect(d["tag"], d["equipment"]).id
+    elif action == "disconnect":
+        writer.disconnect(key)
+    elif action in ("attribute", "restore", "removeAttribute"):
+        return attribute(m, d, user)
+    elif action in ("term", "removeTerm"):
+        return term(m, d)
+    elif action == "assignment":
+        if d["stage"] == m.basis.get("stage"):
+            raise ValueError("Выберите проектную стадию.")
+        m.assign(d["attr"], d["stage"], d["discipline"], d["source"])
+    elif action == "requirement":
+        if d["stage"] == m.basis.get("stage"):
+            raise ValueError("Для изменения укажите проектную стадию.")
+        if d.get("discipline") or d.get("source"):
+            m.assign(d["attr"], d["stage"], d["discipline"], d["source"])
+        objects = set(d["obj"].split(","))
+        valid = {c.id for c in classes.catalog(db).classes}
+        for obj in objects:
+            cell = "/".join((obj, d["attr"], d["stage"]))
+            if obj not in valid:
+                raise ValueError("Выберите класс.")
+            if len(objects)>1 and m.requirements.get(cell, {}).get("local") and d.get("replace")!="yes":
+                continue
+            m.decide(cell, d["state"], reason, local=len(objects)==1, author=user)
+    elif action == "document":
+        m.require_document(d["obj"], d["document"], d["stage"], d["discipline"], reason)
+        if d["state"] not in STATES:
+            raise ValueError("Проверьте состояние документа.")
+        m.documents["/".join((d["obj"], d["document"], d["stage"]))]["state"] = d["state"]
+    elif action == "block":
+        return m.save_block(Block(d["name"], d.get("attr", ""), d.get("regex", "")), key or None)
+    elif action == "rule":
+        return m.save_rule(d["name"], d["order"].split(","), key or None)
+    elif action == "bind":
+        m.bind(d["obj"], d["attr"], d["codes"].splitlines(), d["enabled"] == "yes")
+    elif action == "nominate":
+        m.nominate(classes.catalog(db), d["obj"], d["rule"] or None, reason)
+    elif action == "profile":
+        if d["destination"] not in DESTINATIONS:
+            raise ValueError("Выберите получателя.")
+        config = settings(pairs(d, "mappings"), d["dialect"], int(d["limit"]))
+        if config["mappings"].keys() - targets(m, classes.catalog(db)).keys():
+            raise ValueError("Обнаружена ссылка на отсутствующее поле.")
+        if d["dialect"] == "ECMAScript" and (d["destination"] != "Synapse" or config["limit"] > 2048):
+            raise ValueError("ECMAScript доступен только для Synapse до 2048 знаков.")
+        m.profiles[d["destination"]] = config
+    elif action == "delete":
+        group = d["group"]
+        rows = {"rules": m.rules, "blocks": m.blocks, "bindings": m.bindings,
+                "assignments": m.assignments, "requirements": m.requirements,
+                "documents": m.documents, "profiles": m.profiles}[group]
+        if group == "requirements" and "rdl" in rows[key]:
+            raise ValueError("Нельзя удалить исходное свойство CFIHOS.")
+        del rows[key]
+        if group == "assignments" and any(k.endswith("/" + key) and
+                v["state"] in ("optional", "required") for k, v in m.requirements.items()):
+            raise ValueError("Назначение используется в матрице.")
+    else:
+        raise ValueError("Неизвестная операция.")
+    return key
+
+
+def snapshot(model, db):
+    catalog = classes.catalog(db)
+    return {**json.loads(model.encode()), "classes": {c.id: asdict(c) for c in catalog.classes},
+            "parents": dict(catalog.parents), "relations": {i.id: asdict(i) for i in catalog.installations},
+            "metadata": dict(db.execute("SELECT 'project',name||char(10)||code||char(10)||description FROM project"))}
+
+
+def differences(before, after):
+    result = {}
+    for group in before.keys() | after.keys():
+        a, b = before.get(group, {}), after.get(group, {})
+        for k in a.keys() | b.keys():
+            if a.get(k) != b.get(k):
+                result.setdefault(group, {})[k] = dict(before=a.get(k), after=b.get(k))
+    return result

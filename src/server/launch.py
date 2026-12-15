@@ -65,9 +65,11 @@ def running(root, seed=None):
             keys = check(office)
             if seed is not None:
                 if (not (root / "demo.id").is_file() or
-                        keys != [(root / "demo.id").read_text(encoding="ascii")] or
-                        set(office.db.execute("SELECT name,role FROM grants")) != {(r, r) for r in ROLES}):
+                        (root / "demo.id").read_text(encoding="ascii") not in keys or
+                        set(office.db.execute("SELECT project,name,role FROM grants")) !=
+                        {(key, r, r) for key in keys for r in ROLES}):
                     raise ValueError("Состав учебного проекта изменился. Автовход отключён.")
+                office.teaching = True
             with listen(office) as server:
                 address = f"http://127.0.0.1:{server.server_port}"
                 if seed is not None:

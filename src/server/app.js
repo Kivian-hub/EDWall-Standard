@@ -16,6 +16,10 @@ function cancel() {
     el('commit').hidden = el('impact').hidden = true;
 }
 function conflict() {
+    if (el('dialog').open) {
+        el('problem').textContent = 'Конфликт версий. Скопируйте изменения и обновите модель.';
+        el('submit').disabled = true;
+    }
     cancel();
     for (const b of el('actions').children) b.disabled = true;
     warn('Конфликт. Проект изменён. Скопируйте свои правки и нажмите «Обновить».');
@@ -40,7 +44,10 @@ function showAttribute() {
     for (const k of ['definition','length','example']) el(k).value = a?.[k] || '';
     el('fields').disabled = !a || !current.actions.includes('edit');
     el('length').disabled = !['text','asciiDigits'].includes(a?.kind);
-    el('format').textContent = a ? [a.kind,a.unit,a.low,a.high,...Object.keys(a.values)].filter(Boolean).join(' · ') : 'Нет атрибутов';
+    el('format').textContent = a ? [current.kinds[a.kind],a.unit,a.low,a.high].filter(Boolean).join(' · ') : 'Нет атрибутов';
+    el('more').hidden = !a;
+    el('origin').textContent = a ? originName(el('attribute').value) : '';
+    markSelection();
 }
 function details(title, value) {
     const d = document.createElement('details'), summary = document.createElement('summary');
@@ -50,11 +57,16 @@ function details(title, value) {
     d.append(summary, body);
     return d;
 }
-async function refresh() {
-    const previous = el('projects').value, attr = el('attribute').value;
+async function refresh(preferred) {
+    const previous = preferred || el('projects').value, attr = el('attribute').value;
     current = null;
     article.hidden = true;
-    const {user, projects} = await api({op:'list'});
+    const {user, projects, create, teaching} = await api({op:'list'});
+    el('newProject').hidden = !create;
+    el('projects').hidden = !projects.length;
+    el('navigation').hidden = !projects.length;
+    for (const field of el('bar').children) field.hidden = !projects.length && field.id !== 'refresh';
+    document.body.dataset.demo = teaching ? 'yes' : '';
     warn('');
     el('login').hidden = true;
     el('token').value = '';
@@ -68,16 +80,15 @@ async function refresh() {
     if (project !== el('projects').value) return;
     current = p;
     const editions = p.events.filter(e => e.state === 'published').map(e => e.revision);
-    el('exchange').hidden = p.role === 'reviewer' || !editions.length;
+    el('inventory').disabled = p.role === 'reviewer' || !editions.length;
     el('edition').replaceChildren(...editions.reverse().map(r => new Option(r,r)));
     el('downloads').hidden = true;
     el('title').textContent = p.name + ' / ' + p.revision + ' · ' + p.state;
-    el('context').textContent = labels[p.role] + ' · версия ' + p.generation + ' · ' + p.id;
+    el('context').textContent = labels[p.role] + ' · версия ' + p.generation + (teaching ? ' · Учебная установка' : '');
     el('assignment').textContent = 'Согласующий · ' + (p.reviewer || 'не назначен');
     el('attribute').replaceChildren(...Object.entries(p.attributes).map(([id,a]) => new Option(a.code + ' · ' + a.ru,id)));
     if (p.attributes[attr]) el('attribute').value = attr;
     showAttribute();
-    el('model').textContent = p.classes.join('\n') + '\n' + JSON.stringify([p.catalog,p.model],null,2);
     el('reason').value = '';
     el('basis').hidden = !p.actions.length;
     el('events').replaceChildren(...p.events.reverse().map(e => {
@@ -89,6 +100,8 @@ async function refresh() {
     el('actions').replaceChildren(...p.actions.map(op => {
         const b = document.createElement('button');
         b.textContent = labels[op];
+        b.dataset.op = op;
+        if (op === 'edit' && !Object.keys(p.attributes).length) b.hidden = true;
         b.onclick = run(async () => {
             const data = {op, project, generation:p.generation, reason:el('reason').value};
             if (op !== 'edit') return save(data);
@@ -103,12 +116,14 @@ async function refresh() {
         return b;
     }));
     article.hidden = false;
+    initStudio();
 }
 async function save(data) {
     await api(data);
     await refresh();
 }
 el('login').onsubmit = run(async () => { token = el('token').value.trim(); await refresh(); });
+document.addEventListener('DOMContentLoaded', () => {
 if (location.hash.startsWith('#open=')) {
     token = location.hash.slice(6);
     history.replaceState(null, '', '/');
@@ -117,8 +132,10 @@ if (location.hash.startsWith('#open=')) {
         await refresh();
     })();
 }
+});
 el('exit').onclick = () => location.reload();
-el('refresh').onclick = el('projects').onchange = run(refresh);
+el('refresh').onclick = run(() => refresh());
+el('projects').onchange = run(async () => { resetStudio(); await refresh(); });
 el('attribute').onchange = showAttribute;
 article.oninput = cancel;
 el('commit').onclick = run(() => save(prepared));

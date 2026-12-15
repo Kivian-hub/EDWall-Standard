@@ -54,7 +54,7 @@ try {
     await a.fill('#name',original + ' А');
     await action(a,'Проверить изменения','#commit:visible');
     await a.click('#commit');
-    await a.locator('#events li').filter({hasText:'Правка · alex'}).first().waitFor();
+    await a.locator('#events li').filter({hasText:'Правка · alex'}).first().waitFor({state:'attached'});
     await b.getByText(/Конфликт/).waitFor();
     assert.equal(await b.inputValue('#name'),'Второй вариант');
     assert.ok(await b.isHidden('#commit'));
@@ -77,7 +77,7 @@ try {
     await b.fill('#name', original + ' Б');
     await action(b,'Проверить изменения','#commit:visible');
     await b.click('#commit');
-    await b.locator('#events li').filter({hasText:'Правка · bob'}).first().waitFor();
+    await b.locator('#events li').filter({hasText:'Правка · bob'}).first().waitFor({state:'attached'});
     await action(b,'На согласование','#title:has-text("На согласовании")');
     await reviewer.click('#refresh');
     await field(reviewer);
@@ -93,6 +93,7 @@ try {
     assert.equal(await again.inputValue('#name'),original + ' Б');
     assert.ok((await again.innerText('#title')).includes('Опубликовано'));
     if (revision === 'R3') {
+        await again.click('[data-page=export]');
         await again.selectOption('#edition','R1');
         await again.click('#inventory');
         await again.locator('#manifest:has-text("ClassRules")').waitFor();

@@ -40,6 +40,7 @@ def check(exe):
             dom = page.read_text("utf-8")
             assert "Условная станция / R1 · Опубликовано" in dom and "Редактор · версия" in dom
             assert "Проверить изменения" in dom and "UNIT ·" in dom
+            assert "Новая модель" in dom and "Свойства класса · 4" in dom and "Матрица" in dom
             port = int(address.read_text().split(":")[-1])
             request(port, "wrong", "list", 403)
             db = ProjectStore(home / "demo/projects")

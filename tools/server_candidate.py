@@ -11,7 +11,7 @@ import zipfile
 
 from candidate import git, ROOT
 
-VERSION = "1.0.0-preview.1"
+VERSION = "1.0.0-preview.3"
 
 
 def main():
@@ -33,7 +33,7 @@ def main():
         cmd = [sys.executable, "-B", "-m", "PyInstaller", "--onedir", "--console",
                "--name", "SomaServer", "--noupx", "--log-level", "WARN",
                "--add-data", "schemas/exchange/1.0.0/schema.json;schemas/exchange/1.0.0"]
-        for file in ("index.html", "style.css", "app.js"):
+        for file in ("index.html", "style.css", "app.js", "studio.js", "forms.js"):
             cmd.extend(["--add-data", "src/server/" + file + ";src/server"])
         subprocess.run(cmd + ["soma_server.py"], cwd=src, env=env, check=True)
         folder = src / "dist/SomaServer"

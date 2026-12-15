@@ -65,7 +65,7 @@ class Installation:
             app = root / (folder + "-app") / "SomaServer"
             assert (app / "README.md").read_bytes() == (ROOT / "docs/SERVER.md").read_bytes()
             version, commit = (app / "VERSION.txt").read_text().splitlines()
-            assert version == "1.0.0-preview.1" and commit.startswith(archive.parent.name)
+            assert version == "1.0.0-preview.3" and commit.startswith(archive.parent.name)
             self.cmd = [app / "SomaServer.exe", self.root]
             self.env = {k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR")}
             self.env["PATH"] = os.environ["SYSTEMROOT"] + "/System32"

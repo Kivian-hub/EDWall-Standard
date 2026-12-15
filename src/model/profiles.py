@@ -43,6 +43,11 @@ def settings(mappings, dialect=DIALECTS[0], limit=32767):
 
 
 def check_profile(model, catalog, destination):
+    pending = [model.attributes[k].code for k, chain in model.layers.items()
+               if chain["base"].get("unresolved") and model.attributes[k].kind != "list"]
+    if pending:
+        raise ValueError(f"Уточните справочники CFIHOS без точной ссылки ({len(pending)}). "
+                         "Откройте «Атрибуты» → «Уточнить справочники». " + ", ".join(sorted(pending)[:3]))
     if destination not in DESTINATIONS or destination not in model.profiles:
         raise ValueError(f"Настройте профиль {destination}.")
     config = settings(**model.profiles[destination])
