@@ -6,6 +6,7 @@ import tempfile
 import psycopg
 
 from src.adapters.postgres import load, read_package, setup, same_rows, STANDARD_QUERY
+from src.exchange.contract import PackageError
 from src.exchange.reader import read_package as read_files
 from tests.integration.cluster_04 import isolated_postgres
 from tests.integration.exchange import ROOT, generate
@@ -23,6 +24,21 @@ def receiver(out, project, expected, ext):
             for rev in ("R1", "R2"):
                 path = out / ("SQL-" + rev + ext)
                 data = read_files(path)
+                if rev == "R2" and ext:
+                    from openpyxl import load_workbook
+                    book = load_workbook(path)
+                    book["ClassRules"]["A2"] = expected["SQL", "R1"]["Manifest"][0]["package_id"]
+                    mixed = out / "mixed.xlsx"
+                    book.save(mixed)
+                    book.close()
+                    try:
+                        load(loader, read_files(mixed))
+                    except PackageError as exc:
+                        assert "ClassRules" in str(exc) and "mixed" in str(exc), exc
+                        print(exc)
+                    else:
+                        raise AssertionError("Mixed editions")
+                    assert db.execute("SELECT package_id FROM soma.active").fetchall() == [(key,)]
                 assert load(loader, data)
                 assert not load(loader, read_files(path))
                 key = data["Manifest"][0]["package_id"]
@@ -55,6 +71,10 @@ def run():
         out = Path(folder)
         _, project, expected = generate(out)
         csv = receiver(out, project, expected, "")
+        xlsx = receiver(out, project, expected, ".xlsx")
+        for rev in ("R1", "R2"):
+            assert same_rows(csv[rev], xlsx[rev])
+        print("CSV and XLSX receivers agree")
 
 
 if __name__ == "__main__":

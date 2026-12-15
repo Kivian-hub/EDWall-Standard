@@ -14,7 +14,7 @@ def main():
     parser.add_argument("--port", type=int, default=5432)
     choice = parser.add_mutually_exclusive_group(required=True)
     choice.add_argument("--setup", action="store_true", help="Создать пустую схему soma")
-    choice.add_argument("--package", type=Path, help="Папка CSV")
+    choice.add_argument("--package", type=Path, help="Папка CSV или книга XLSX")
     args = parser.parse_args()
     try:
         data = None if args.setup else read_package(args.package)

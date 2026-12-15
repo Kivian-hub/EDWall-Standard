@@ -36,8 +36,35 @@ def read_folder(path):
     return result
 
 
+def read_book(path):
+    import zipfile
+    from xml.etree.ElementTree import ParseError
+    from openpyxl import load_workbook
+    from openpyxl.utils.exceptions import InvalidFileException
+
+    def text_rows(sheet):
+        sheet.reset_dimensions()
+        for pos, row in enumerate(sheet.rows, 1):
+            if any(cell.data_type != "s" for cell in row):
+                raise PackageError(f"{sheet.title}[{pos}]: требуется текст без формул")
+            yield [cell.value for cell in row]
+
+    try:
+        with path.open("rb") as stream:
+            book = load_workbook(stream, read_only=True, data_only=False, keep_links=False)
+            try:
+                check_names(book.sheetnames, TABLES, "XLSX")
+                if len(book.sheetnames) != len(TABLES):
+                    raise PackageError("XLSX: повтор листов")
+                return {name: decode_table(name, text_rows(book[name])) for name in TABLES}
+            finally:
+                book.close()
+    except (InvalidFileException, zipfile.BadZipFile, KeyError, IndexError, ParseError) as exc:
+        raise PackageError(f"XLSX: {exc}") from exc
+
+
 def read_package(path):
     path = Path(path)
-    data = read_folder(path)
+    data = read_folder(path) if path.is_dir() else read_book(path)
     validate(data)
     return data
