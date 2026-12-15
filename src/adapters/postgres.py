@@ -1,4 +1,4 @@
-"""Stage 04 pilot for decoded SQL packages. PostgreSQL 17, Psycopg 3."""
+"""Transactional receiver for decoded SQL packages. PostgreSQL 17, Psycopg 3."""
 
 from psycopg import sql
 from psycopg.pq import TransactionStatus
@@ -141,4 +141,27 @@ PUMP_QUERY = """
         AND cr.class_id = c.id AND cr.role = c.role
     WHERE e.project_id = %s AND e.revision = %s AND e.profile_version = %s
         AND c.id = %s AND c.role = %s AND s.id = %s AND a.id = %s AND r.discipline_id = %s
+"""
+
+
+# Return requested-stage properties alongside the delivery document, if any.
+STANDARD_QUERY = """
+    SELECT a.name, r.state, u.symbol, r.data_source, d.name, cr.expression,
+           l.level, coalesce(r.minimum,a.minimum), coalesce(r.maximum,a.maximum)
+    FROM soma.editions e
+    JOIN soma."Classes" c ON c.package_id=e.package_id
+    JOIN soma."Requirements" r ON r.package_id=c.package_id AND r.class_id=c.id AND r.role=c.role
+    JOIN soma."Attributes" a ON a.package_id=r.package_id AND a.id=r.attribute_id
+    JOIN soma."Stages" s ON s.package_id=r.package_id AND s.id=r.stage_id
+    JOIN soma."Layers" l ON l.package_id=r.package_id AND l.id=r.layer_id
+    LEFT JOIN soma."Units" u ON u.package_id=a.package_id AND u.id=coalesce(r.unit_id,a.unit_id)
+    LEFT JOIN soma."ClassRules" cr ON cr.package_id=c.package_id AND cr.class_id=c.id
+    LEFT JOIN (
+        SELECT req.package_id, req.class_id, doc.name
+        FROM soma."DocumentRequirements" req
+        JOIN soma."Classes" doc ON doc.package_id=req.package_id AND doc.id=req.document_id
+        JOIN soma."Stages" stage ON stage.package_id=req.package_id AND stage.id=req.stage_id
+        WHERE stage.name='Поставка' AND req.state='required'
+    ) d ON d.package_id=c.package_id AND d.class_id=c.id
+    WHERE e.project_id=%s AND e.revision=%s AND c.role=%s AND c.code=%s AND s.name=%s
 """
