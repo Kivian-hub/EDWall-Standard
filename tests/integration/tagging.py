@@ -2,7 +2,7 @@
 from pathlib import Path
 import tempfile
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -163,6 +163,61 @@ def run():
     t.regex.clear()
     assert t.result.text() == "Соответствует"
     print("23 OK", flush=True)
+    r = ui.references
+    t.compare.click()
+    assert r.links.count() == 9
+    r.open.click()
+    assert ui.attributes.key == t.model.blocks[order[0]].attribute
+    ui.attributes.where.click()
+    assert r.links.count() == 2
+    r.links.setCurrentRow(1)
+    r.open.click()
+    assert t.order.currentRow() == 0
+    choose(t.rule, rule)
+    t.locate(order[1])
+    t.where.click()
+    assert r.links.count() == 2
+    assert r.links.item(0).text().endswith("2") and r.links.item(1).text().endswith("4")
+    r.open.click()
+    assert t.order.currentRow() == 1
+    t.down.click()
+    t.compare.click()
+    assert "Перестановка" in r.diff.toPlainText(), r.diff.toPlainText()
+    ui.tabs.setCurrentWidget(t)
+    t.up.click()
+
+    def edit(text=None, attr=None):
+        def submit():
+            dialog = app.activeModalWidget()
+            if text:
+                dialog.text.setText(text)
+            if attr:
+                choose(dialog.source, attr)
+            dialog.save.click()
+            dialog.close()
+        QTimer.singleShot(0, submit)
+        t.edit.click()
+        t.compare.click()
+        ui.tabs.setCurrentWidget(t)
+        return r.diff.toPlainText()
+
+    assert "Regex" in edit(r"\.")
+    assert t.sample.text() == "1140.UP.001A"
+    edit("-")
+    t.locate(order[0])
+    assert "Атрибут" in edit(attr=t.model.blocks[order[4]].attribute)
+    edit(attr=t.model.blocks[copied[1]].attribute)
+    assert t.sample.text() == "1140-UP-001A"
+    t.compare.click()
+    r.links.setCurrentRow(6)
+    r.open.click()
+    assert t.obj.currentData() in (pump, motor, child)
+    ui.close()
+    ui, t = reopen()
+    choose(t.rule, rule)
+    t.compare.click()
+    assert "Атрибут" in ui.references.diff.toPlainText()
+    print("24 OK", flush=True)
     ui.close()
 
 

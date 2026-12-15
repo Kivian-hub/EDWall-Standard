@@ -175,6 +175,11 @@ class ProjectStore:
             standard = self._standard(db)
             before = standard.encode()
             yield standard
+            try:
+                standard.validate_tags(classes.catalog(db))
+            except ValueError as exc:
+                raise ProjectError(str(exc)) from exc
+            standard.record_rules(current.generation + 1)
             after = standard.encode()
             if before == after:
                 return

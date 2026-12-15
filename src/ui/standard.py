@@ -62,9 +62,11 @@ class Editor(QDialog):
         self.tabs.addTab(self.matrix, "Матрица")
         self.documents = Documents(self)
         self.tabs.addTab(self.documents, "Документы")
-        from src.ui.tagging import Tags
+        from src.ui.tagging import References, Tags
         self.tags = Tags(self)
         self.tabs.addTab(self.tags, "Тегирование")
+        self.references = References(self)
+        self.tabs.addTab(self.references, "Связи масок")
         self.reload()
 
     def reload(self):
@@ -99,6 +101,8 @@ class Attributes(QWidget):
         left.addWidget(self.items)
         self.new = action("Новый атрибут", self.begin)
         left.addWidget(self.new)
+        self.where = action("Маски атрибута", lambda: editor.tags.references("attr", self.key))
+        left.addWidget(self.where)
         form = self.form = QFormLayout()
         form.setVerticalSpacing(7)
         form.setContentsMargins(20, 0, 0, 0)
@@ -150,6 +154,7 @@ class Attributes(QWidget):
 
     def select(self, row):
         self.key = self.keys[row] if row >= 0 else None
+        self.where.setEnabled(bool(self.key))
         attr = self.editor.model.attributes.get(self.key)
         for key, widget in self.fields.items():
             widget.setText(getattr(attr, key, ""))

@@ -213,6 +213,8 @@ class Standard(Tagging):
 
     def encode(self):
         data = asdict(self)
+        if not self.rule_history:
+            del data["rule_history"]
         if not self.nominations:
             del data["nominations"]
         if not self.bindings:

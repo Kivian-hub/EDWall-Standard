@@ -1,6 +1,6 @@
 """Project-local reusable blocks and ordered occurrences."""
 import re
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from uuid import uuid4
 
 from src.model.classes import require_text
@@ -151,6 +151,24 @@ class Tagging:
                 result[c.id] = rule, owner, self.calculate(catalog, c.id, rule)
         return result
 
+    rule_history: dict = field(default_factory=dict)
+
+    def uses(self, block=None, attribute=None):
+        return [(key, n) for key, r in self.rules.items()
+                for n, b in enumerate(r["order"], 1)
+                if b == block or self.blocks[b].attribute == attribute]
+
+    def snapshot(self, key):
+        rule = self.rules[key]
+        return dict(name=rule["name"], items=[dict(id=b, **asdict(self.blocks[b])) for b in rule["order"]])
+
+    def record_rules(self, generation):
+        for key in self.rules:
+            history = self.rule_history.setdefault(key, [])
+            value = self.snapshot(key)
+            if not history or history[-1]["value"] != value:
+                history.append(dict(generation=generation, value=value))
+
     def validate_tags(self, catalog):
         ids = {c.id for c in catalog.classes}
         for obj, entry in self.nominations.items():
@@ -177,3 +195,39 @@ def ancestors(catalog, obj):
             raise ValueError("Цикл наследования маски.")
         path.append(obj)
     return path
+
+
+def compare(left, right):
+    """Match repeated occurrences one to one, preferring IDs over equal copied values."""
+    a, b = left["items"], right["items"]
+    used, pairs = set(), {}
+    for fields in (("id",), ("attribute", "regex", "name")):
+        for i, old in enumerate(a):
+            if i in pairs:
+                continue
+            for j, new in enumerate(b):
+                if j not in used and all(old[k] == new[k] for k in fields):
+                    used.add(j)
+                    pairs[i] = j
+                    break
+    for i, j in zip((i for i in range(len(a)) if i not in pairs),
+                    (j for j in range(len(b)) if j not in used)):
+        pairs[i] = j
+        used.add(j)
+    changes = []
+    for i, old in enumerate(a):
+        if i not in pairs:
+            changes.append(f"− {i+1} · {old['name']}")
+            continue
+        j = pairs[i]
+        new = b[j]
+        if i != j:
+            changes.append(f"Перестановка {i+1} → {j+1} · {old['name']}")
+        for field, label in (("attribute", "Атрибут"), ("regex", "Regex"), ("name", "Название"),
+                             ("id", "Ссылка на блок")):
+            if old[field] != new[field]:
+                changes.append(f"{j+1} · {label} · {old[field]} → {new[field]}")
+    for j, new in enumerate(b):
+        if j not in used:
+            changes.append(f"+ {j+1} · {new['name']}")
+    return changes

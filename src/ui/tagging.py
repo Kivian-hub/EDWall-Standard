@@ -1,7 +1,7 @@
 """Qt editor of reusable blocks and their occurrences in the draft."""
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QDialog, QFormLayout, QHBoxLayout, QLineEdit,
+    QApplication, QDialog, QHBoxLayout, QLineEdit,
     QListWidget, QListWidgetItem, QPlainTextEdit, QVBoxLayout, QWidget,
 )
 
@@ -65,6 +65,9 @@ class Tags(QWidget):
         left.addWidget(self.library, 1)
         self.insert = action("Вставить в маску", self.append_block, True)
         left.addWidget(self.insert)
+        self.edit = action("Изменить", self.edit_block)
+        self.where = action("Связи", lambda: self.references("block", self.selected))
+        row(left, self.edit, self.where)
         self.title = QLineEdit(placeholderText="Название блока")
         self.source = combo({})
         self.regex = QLineEdit(placeholderText="Фрагмент Regex")
@@ -93,6 +96,8 @@ class Tags(QWidget):
         row(center, self.up, self.down, self.repeat, self.delete)
         self.tip = caption("Новая маска начинается с выбранного блока. Изменения порядка сохраняются сразу.", "muted")
         center.addWidget(self.tip)
+        self.compare = action("Связи и сравнение", lambda: self.references())
+        center.addWidget(self.compare)
         right.addWidget(caption("Класс и назначение"))
         self.obj = combo({})
         right.addWidget(self.obj)
@@ -259,6 +264,9 @@ class Tags(QWidget):
         self.down.setEnabled(0 <= i < self.order.count()-1)
         self.delete.setEnabled(i >= 0 and self.order.count() > 1)
         self.repeat.setEnabled(i >= 0)
+        self.edit.setEnabled(bool(self.selected))
+        self.where.setEnabled(bool(self.selected))
+        self.compare.setEnabled(bool(self.current))
         self.insert.setEnabled(bool(self.selected and self.current))
         self.copy.setEnabled(bool(self.current))
         self.create.setEnabled(bool(self.selected))
@@ -331,3 +339,153 @@ class Tags(QWidget):
         keys = self.keys.copy()
         keys.insert(dest, keys.pop(source))
         self.change(keys, dest)
+
+    def references(self, source="rule", key=None):
+        page = self.editor.references
+        self.editor.tabs.setCurrentWidget(page)
+        choose(page.focus, source + "/" + (key or self.current or ""))
+        if self.current:
+            choose(page.left, self.current + "/now")
+            history = self.model.rule_history.get(self.current, [])
+            if len(history) > 1:
+                choose(page.right, self.current + "/" + str(len(history)-2))
+
+    def edit_block(self):
+        key = self.selected
+        block = self.model.blocks[key]
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Общий блок · " + block.name)
+        dialog.resize(610, 410)
+        box = QVBoxLayout(dialog)
+        box.addWidget(caption("Изменятся все вхождения блока"))
+        refs = QPlainTextEdit(readOnly=True)
+        refs.setPlainText("\n".join(f"{self.model.rules[k]['name']} · позиция {i}"
+                                    for k, i in self.model.uses(block=key)) or "Пока нет вхождений")
+        box.addWidget(refs)
+        dialog.title = QLineEdit(block.name)
+        dialog.source = combo({"": "Регулярное выражение",
+                               **{k: a.code + " · " + a.ru for k, a in self.model.attributes.items()}})
+        choose(dialog.source, block.attribute)
+        dialog.text = QLineEdit(block.regex)
+        dialog.text.setEnabled(not block.attribute)
+        dialog.source.currentIndexChanged.connect(lambda: dialog.text.setEnabled(not dialog.source.currentData()))
+        for w in (dialog.title, dialog.source, dialog.text):
+            box.addWidget(w)
+        message = caption("")
+        box.addWidget(message)
+
+        def apply():
+            attr = dialog.source.currentData()
+            updated = self.editor.commit(lambda m: m.save_block(
+                Block(dialog.title.text(), attr, "" if attr else dialog.text.text()), key))
+            if updated:
+                dialog.accept()
+            else:
+                message.setText(self.editor.notice.text())
+
+        dialog.save = action("Изменить общий блок", apply, True)
+        row(box, action("Отмена", dialog.reject), dialog.save)
+        dialog.exec()
+        dialog.deleteLater()
+
+
+class References(QWidget):
+    def __init__(self, editor):
+        super().__init__()
+        self.editor = editor
+        box = QVBoxLayout(self)
+        box.addWidget(caption("Где используется"))
+        self.focus = combo({})
+        box.addWidget(self.focus)
+        self.links = QListWidget()
+        box.addWidget(self.links)
+        self.open = action("Перейти к выбранной записи", self.visit)
+        box.addWidget(self.open)
+        box.addWidget(caption("Сравнить маски  ·  поколения черновика"))
+        self.left, self.right = combo({}), combo({})
+        row(box, self.left, self.right)
+        self.diff = QPlainTextEdit(readOnly=True)
+        box.addWidget(self.diff)
+        self.focus.currentIndexChanged.connect(self.populate)
+        self.links.itemDoubleClicked.connect(self.visit)
+        for box in (self.left, self.right):
+            box.currentIndexChanged.connect(self.compare)
+
+    def refresh(self):
+        model = self.editor.model
+        entries = {"rule/"+k: "Маска · " + v["name"] for k, v in model.rules.items()}
+        entries.update({"attr/"+k: "Атрибут · " + a.code + " · " + a.ru for k, a in model.attributes.items()})
+        entries.update({"block/"+k: "Блок · " + self.editor.tags.describe(k) + " · " + k[:8]
+                        for k in model.blocks})
+        fill(self.focus, entries)
+        versions = {}
+        self.values = {}
+        for key, rule in model.rules.items():
+            versions[key+"/now"] = rule["name"] + " · сейчас"
+            self.values[key+"/now"] = model.snapshot(key)
+            for i, version in enumerate(model.rule_history.get(key, [])):
+                uid = key + "/" + str(i)
+                versions[uid] = f"{rule['name']} · №{version['generation']}"
+                self.values[uid] = version["value"]
+        for widget in (self.left, self.right):
+            fill(widget, versions)
+        self.populate()
+        self.compare()
+
+    def compare(self):
+        from src.model.tagging import compare
+        if self.values:
+            a, b = (self.values[w.currentData()] for w in (self.left, self.right))
+            self.diff.setPlainText("\n".join(compare(a, b)) or "Блоки совпадают")
+        else:
+            self.diff.clear()
+
+    def populate(self):
+        self.links.clear()
+        self.targets = []
+        focus = self.focus.currentData()
+        m = self.editor.model
+
+        def add(title, *target):
+            self.links.addItem(title)
+            self.targets.append(target)
+
+        if focus:
+            kind, key = focus.split("/")
+            if kind == "rule":
+                for i, block in enumerate(m.rules[key]["order"], 1):
+                    b = m.blocks[block]
+                    if b.attribute:
+                        a = m.attributes[b.attribute]
+                        add(f"{i} · Атрибут · {a.code} · {a.ru}", "attr", b.attribute)
+                    else:
+                        add(f"{i} · Блок · {b.name} · {b.regex}", "block", block)
+                for obj, label in self.editor.tags.labels.items():
+                    rule, owner = m.effective(self.editor.catalog, obj)
+                    if rule == key:
+                        add(label + (" · унаследовано" if obj != owner else " · назначено"), "obj", obj)
+            else:
+                for rule, pos in m.uses(**{"attribute" if kind == "attr" else "block": key}):
+                    add(f"{m.rules[rule]['name']} · позиция {pos}", "position", rule, pos)
+        self.open.setEnabled(bool(self.targets))
+        self.links.setCurrentRow(0)
+
+    def visit(self):
+        if self.links.currentRow() < 0:
+            return
+        kind, key, *pos = self.targets[self.links.currentRow()]
+        t = self.editor.tags
+        if kind == "attr":
+            a = self.editor.attributes
+            self.editor.tabs.setCurrentWidget(a)
+            a.items.setCurrentRow(a.keys.index(key))
+            return
+        self.editor.tabs.setCurrentWidget(t)
+        if kind == "obj":
+            choose(t.obj, key)
+            t.follow_rule()
+        elif kind == "block":
+            t.locate(key)
+        else:
+            choose(t.rule, key)
+            t.order.setCurrentRow(pos[0]-1)
