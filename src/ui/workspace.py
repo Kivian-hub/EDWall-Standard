@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 from src.adapters.library import LIBRARY
 from src.adapters.projects import ProjectError
 from src.ui.browser import Browser
+from src.ui.draft import Draft
 from src.ui.appearance import MUTED, STYLE, Blueprint, ProjectRow, icon, mark
 
 ERRORS = (ProjectError, OSError, sqlite3.Error)
@@ -92,6 +93,10 @@ class Workspace(QMainWindow):
         self.browse.setIcon(icon("library"))
         self.browse.setIconSize(QSize(19, 19))
         box.addWidget(self.browse)
+        self.classes = button(" Классы проекта", self.open_classes)
+        self.classes.setIcon(icon("folder"))
+        self.classes.setToolTip("Доступно после сохранения карточки проекта")
+        box.addWidget(self.classes)
         box.addSpacing(5)
         head = QHBoxLayout()
         self.count = label("Проекты", "caption")
@@ -135,6 +140,16 @@ class Workspace(QMainWindow):
         local.addStretch()
         box.addLayout(local)
         return rail
+
+    def open_classes(self):
+        try:
+            editor = Draft(self.store, self.project, self)
+            editor.exec()
+            editor.deleteLater()
+            self.reload_list()
+            self.display(self.store.open(self.project.id))
+        except ERRORS as exc:
+            self.message(f"Не удалось открыть классы проекта. {exc}")
 
     def open_browser(self):
         if self.browser:
@@ -221,6 +236,7 @@ class Workspace(QMainWindow):
     def edited(self):
         self.error.hide()
         dirty = self.values() != self.original
+        self.classes.setEnabled(bool(self.project) and not dirty)
         self.commit.setEnabled(dirty or not self.project)
         self.revert.setVisible(dirty)
         self.status.setText("Есть несохранённые изменения" if dirty else

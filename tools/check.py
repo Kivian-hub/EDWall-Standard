@@ -46,6 +46,7 @@ def check_files():
         "tests/unit/test_cfihos.py", "tests/integration/cfihos_08.py", "tools/check_cfihos.py",
         "docs/IDENTITY.md", "src/model/classes.py", "src/adapters/classes.py",
         "tests/unit/test_identity.py", "tests/integration/identity_07.py",
+        "src/ui/draft.py", "tests/unit/test_draft.py", "tests/integration/desktop_11.py", "tests/integration/exe_11.py",
         "src/adapters/projects.py", "src/ui/workspace.py", "src/ui/appearance.py",
         "tests/unit/test_projects.py", "tests/integration/desktop_06.py", "tests/integration/exe_06.py",
         "tools/check_control.py", "docs/RELEASES.md", ".github/workflows/check.yml", "tools/check.py",

@@ -57,6 +57,8 @@ def initialize(db):
 def catalog(db):
     if db.execute("PRAGMA user_version").fetchone() == (1,):
         return ClassCatalog()
+    draft = db.execute("PRAGMA user_version").fetchone()[0] >= 3
+    parents = tuple(db.execute("SELECT child,parent FROM class_parent")) if draft else ()
     records = db.execute("""
         SELECT c.id,c.role,c.code,c.original_name,c.source,c.version,c.record_id,
                n.name,n.author,n.reason,n.changed_at
@@ -64,12 +66,12 @@ def catalog(db):
         LEFT JOIN class_name_change n ON n.seq=(
             SELECT max(seq) FROM class_name_change WHERE class_id=c.id
         )
-    """)
+    """ + (" WHERE c.retired=0" if draft else ""))
     links = db.execute("SELECT id,tag_id,equipment_id,source,version,record_id FROM installation")
     return ClassCatalog(
         tuple(ClassRecord(*row[:4], Origin(*row[4:7]), NameChange(*row[7:]) if row[7] else None)
               for row in records),
-        tuple(Installation(*row[:3], Origin(*row[3:])) for row in links),
+        tuple(Installation(*row[:3], Origin(*row[3:])) for row in links), parents,
     )
 
 
@@ -91,11 +93,14 @@ class ClassWriter:
             (origin.source, origin.version, role, origin.record_id),
         ).fetchone():
             raise ClassError(f"Повтор записи {origin.source} {origin.version}, {role}, {origin.record_id}.")
-        self._db.execute("INSERT INTO class_record VALUES(?,?,?,?,?,?,?)",
+        self._db.execute("INSERT INTO class_record(id,role,code,original_name,source,version,record_id) VALUES(?,?,?,?,?,?,?)",
                          (record.id, role, code, name, origin.source, origin.version, origin.record_id))
         return record
 
     def _role(self, key):
+        if self._db.execute("PRAGMA user_version").fetchone()[0] >= 3:
+            if self._db.execute("SELECT 1 FROM class_record WHERE id=? AND retired=1", (key,)).fetchone():
+                raise ClassError("Класс уже выведен из проекта.")
         row = self._db.execute("SELECT role FROM class_record WHERE id=?", (key,)).fetchone()
         if not row:
             raise ClassError(f"Класс {key} отсутствует в проекте.")
@@ -128,3 +133,99 @@ class ClassWriter:
         self._db.execute("""
             INSERT INTO class_name_change(class_id,name,author,reason,changed_at) VALUES(?,?,?,?,?)
         """, (class_id, name, author, reason, change.changed_at))
+
+    def _draft(self):
+        db = self._db
+        if db.execute("PRAGMA user_version").fetchone() == (2,):
+            db.execute("ALTER TABLE class_record ADD COLUMN retired INTEGER NOT NULL DEFAULT 0 CHECK(retired IN (0,1))")
+            db.execute("""
+                CREATE TABLE class_parent(
+                    child TEXT PRIMARY KEY REFERENCES class_record(id),
+                    parent TEXT NOT NULL REFERENCES class_record(id),
+                    CHECK(child<>parent)
+                ) STRICT
+            """)
+            db.execute("""
+                CREATE TABLE class_event(
+                    seq INTEGER PRIMARY KEY, action TEXT NOT NULL, object_id TEXT NOT NULL,
+                    left_id TEXT REFERENCES class_record(id), right_id TEXT REFERENCES class_record(id),
+                    changed_at TEXT NOT NULL
+                ) STRICT
+            """)
+            db.execute("PRAGMA user_version=3")
+
+    def _event(self, action, key, left=None, right=None):
+        self._db.execute("""
+            INSERT INTO class_event(action,object_id,left_id,right_id,changed_at) VALUES(?,?,?,?,?)
+        """, (action, key, left, right, datetime.now(timezone.utc).isoformat()))
+
+    def _own(self, key):
+        role = self._role(key)
+        if not self._db.execute(
+            "SELECT 1 FROM class_record WHERE id=? AND source='PROJECT' AND version='DRAFT'", (key,)
+        ).fetchone():
+            raise ClassError("Нельзя изменить исходный класс. Создайте проектный класс.")
+        return role
+
+    def create(self, role, code, name, parent=None):
+        self._draft()
+        item = self.add(role, code.strip(), name.strip(), Origin("PROJECT", "DRAFT", uuid4().hex))
+        self._event("create", item.id)
+        if parent is not None:
+            self.set_parent(item.id, parent)
+        return item
+
+    def set_parent(self, key, parent):
+        self._draft()
+        role = self._own(key)
+        if parent is not None and self._role(parent) != role:
+            raise ClassError("У родителя должна быть та же роль, что у дочернего класса.")
+        parents = dict(self._db.execute("SELECT child,parent FROM class_parent"))
+        before = parents.get(key)
+        if before == parent:
+            return
+        path = [key]
+        node = parent
+        while node is not None:
+            if node in path:
+                codes = [self._db.execute("SELECT code FROM class_record WHERE id=?", (i,)).fetchone()[0]
+                         for i in path + [node]]
+                raise ClassError("Цикл иерархии: " + " → ".join(codes))
+            path.append(node)
+            node = parents.get(node)
+        self._db.execute("DELETE FROM class_parent WHERE child=?", (key,))
+        if parent is not None:
+            self._db.execute("INSERT INTO class_parent VALUES(?,?)", (key, parent))
+        self._event("parent", key, before, parent)
+
+    def connect(self, tag, equipment):
+        self._draft()
+        link = self.install(tag, equipment, Origin("PROJECT", "DRAFT", uuid4().hex))
+        self._event("connect", link.id, tag, equipment)
+        return link
+
+    def disconnect(self, key):
+        self._draft()
+        pair = self._db.execute("""
+            SELECT tag_id,equipment_id FROM installation WHERE id=? AND source='PROJECT' AND version='DRAFT'
+        """, (key,)).fetchone()
+        if pair is None:
+            raise ClassError("Связь черновика отсутствует. Исходные связи менять нельзя.")
+        self._event("disconnect", key, *pair)
+        self._db.execute("DELETE FROM installation WHERE id=?", (key,))
+
+    def retire(self, key):
+        self._draft()
+        self._own(key)
+        data = catalog(self._db)
+        labels = {c.id: f"{c.code} · {c.name}" for c in data.classes}
+        used = ["дочерний класс " + labels[c] for c, p in data.parents if p == key]
+        for link in data.installations:
+            if key in (link.tag_id, link.equipment_id):
+                other = link.tag_id if key == link.equipment_id else link.equipment_id
+                used.append("связь с " + labels[other])
+        if used:
+            raise ClassError("Класс используется: " + ", ".join(used))
+        self.set_parent(key, None)
+        self._db.execute("UPDATE class_record SET retired=1 WHERE id=?", (key,))
+        self._event("retire", key)

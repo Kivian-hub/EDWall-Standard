@@ -50,7 +50,7 @@ def connection(path, create=False):
         db.execute("PRAGMA trusted_schema=OFF")
         db.execute("PRAGMA synchronous=FULL")
         db.execute("PRAGMA temp_store=MEMORY")
-        if not create and db.execute("PRAGMA user_version").fetchone()[0] not in (1, 2):
+        if not create and db.execute("PRAGMA user_version").fetchone()[0] not in (1, 2, 3):
             raise ProjectError("Неизвестная версия файла проекта.")
         yield db
 

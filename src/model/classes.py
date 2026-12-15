@@ -65,6 +65,7 @@ class Installation:
 class ClassCatalog:
     classes: tuple[ClassRecord, ...] = ()
     installations: tuple[Installation, ...] = ()
+    parents: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
