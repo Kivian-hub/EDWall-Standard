@@ -30,6 +30,8 @@ def check_files():
     required = {
         "README.md", "AGENTS.md", "CHANGELOG.md", "docs/CONCEPT.md",
         "docs/TAGGING.md", "docs/EXPORT.md", "docs/STATUS.md", "docs/ROADMAP.md",
+        "tests/fixtures/demo_package.py", "tests/integration/postgres_04.py",
+        "tests/integration/cluster_04.py", "src/adapters/postgres.py",
         "tests/fixtures/control/project.json", "tests/fixtures/control/expected.json",
         "schemas/exchange/1.0.0/schema.json", "src/exchange/contract.py", "tests/unit/test_exchange.py",
         "tools/check_control.py", "docs/RELEASES.md", ".github/workflows/check.yml", "tools/check.py",
