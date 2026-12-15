@@ -45,6 +45,8 @@ def settings(mappings, dialect=DIALECTS[0], limit=32767):
 def check_profile(model, catalog, destination):
     pending = [model.attributes[k].code for k, chain in model.layers.items()
                if chain["base"].get("unresolved") and model.attributes[k].kind != "list"]
+    pending.extend(model.attributes[k].code for k, source in model.basis.get("copies",{}).items()
+                   if k in model.attributes and source.get("unresolved") and model.attributes[k].kind != "list")
     if pending:
         raise ValueError(f"Уточните справочники CFIHOS без точной ссылки ({len(pending)}). "
                          "Откройте «Атрибуты» → «Уточнить справочники». " + ", ".join(sorted(pending)[:3]))

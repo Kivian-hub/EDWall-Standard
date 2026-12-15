@@ -65,53 +65,111 @@ function popup(title,body,readOnly=false) {
     el('dialog').scrollTop=0;
     afterOpen?.();
 }
-function installPicker(checked) {
-    const selectedIds=new Set(checked?[checked]:[]);
-    const out=el('matches');
-    function update() {
-        const role=el('chooseRole').value;
-        const rows=catalogData.items.filter(c=>(!role||c.role===role)&&matches(c,el('libSearch').value));
-        out.innerHTML=rows.slice(0,150).map(c=>'<label><input type="checkbox" value="'+c.uid+'"'+(selectedIds.has(c.uid)?' checked':'')+'>'+
-            '<span>'+esc(c.ru||c.name)+'<small>'+esc(c.code+' · '+roleNames[c.role]+' · '+c.count+' св.')+'</small></span></label>').join('')+
-            (rows.length>150?hint('Показаны первые 150. Уточните запрос.'):'');
-        el('chosen').textContent='Выбрано · '+selectedIds.size;
+function installPicker(key) {
+    const classes=new Map(catalogData?.items.map(c=>[c.uid,c]));
+    const children=new Map();
+    for(const c of classes.values()){
+        if(!children.has(c.parent))children.set(c.parent,[]);
+        children.get(c.parent).push(c.uid);
     }
-    out.onchange=e=>{if(e.target.checked)selectedIds.add(e.target.value);else selectedIds.delete(e.target.value);invalidate();update();};
+    const chosen=new Set(key&&!['?','*'].includes(key)?[key]:[]);
+    const out=el('matches'), target=control('target');
+    function summary(){
+        const nodes=new Set(), fields=new Set();
+        for(const uid of chosen){
+            if(uid.startsWith('@'))fields.add(uid.slice(1));
+            else for(let c=classes.get(uid);c&&!nodes.has(c.uid);c=classes.get(c.parent)){
+                nodes.add(c.uid);
+                c.fields.forEach(a=>fields.add(a));
+            }
+        }
+        el('chosen').textContent='Выбрано · '+chosen.size+'   /   С родителями и свойствами · классов '+nodes.size+', атрибутов '+fields.size;
+    }
+    function update() {
+        const role=el('chooseRole').value, attr=role==='attribute';
+        const rows=(attr?catalogData.attributes:catalogData.items).filter(c=>(attr||!role||role===c.role)&&
+            (!el('pickedOnly').checked||chosen.has((attr?'@':'')+c.uid))&&matches(c,el('libSearch').value));
+        out.innerHTML=rows.slice(0,150).map(c=>{
+            const id=(attr?'@':'')+c.uid;
+            const note=attr?'Атрибут':roleNames[c.role]+' · '+c.count+' св.';
+            return '<div class="pickRow"><label><input type="checkbox" value="'+esc(id)+'"'+(chosen.has(id)?' checked':'')+'>'+
+                '<span>'+esc(c.ru||c.name)+'<small>'+esc(c.code+' · '+note)+'</small></span></label>'+
+                (!attr&&children.has(id)?'<button type="button" class="link" data-branch="'+esc(id)+'">＋ Ветвь</button>':'')+'</div>';
+        }).join('')+(rows.length>150?hint('Показаны первые 150. Уточните запрос.'):rows.length?'':hint('Нет совпадений'));
+        summary();
+    }
+    out.onchange=e=>{if(e.target.checked)chosen.add(e.target.value);else chosen.delete(e.target.value);invalidate();summary();};
+    out.onclick=e=>{
+        const root=e.target.dataset.branch;
+        if(!root)return;
+        function visit(id){chosen.add(id);for(const child of children.get(id)||[])visit(child);}
+        visit(root);invalidate();update();
+    };
+    el('clearPicks').onclick=()=>{chosen.clear();el('pickedOnly').checked=false;invalidate();update();};
+    el('pickedOnly').onchange=()=>{if(el('pickedOnly').checked)el('libSearch').value='';update();};
     el('libSearch').oninput=el('chooseRole').onchange=update;
     function toggle(){
-        const mode=control('mode').value;
+        const mode=control('mode').value, existing=!!target?.value;
+        if(el('projectFields')){
+            el('projectFields').hidden=existing;
+            el('projectFields').disabled=existing;
+            el('why').hidden=!existing;
+            control('reason').disabled=!existing;
+        }
+        draft.op=existing||draft.action==='inherit'?'plan':'create';
+        invalidate();
         el('selection').hidden=mode!=='some';
         el('full').hidden=mode!=='all';
+        el('method').hidden=mode!=='some';
+        el('methodNote').textContent=control('method').value==='copy'?
+            'Собственные записи с новыми ID и суффиксом -LOCAL. Можно менять коды, родителей и свойства. Связи с обновлениями основы нет.':
+            'Исходные коды и иерархия закреплены. Переопределения свойств можно снять. Версия основы фиксируется в проекте.';
         if(mode==='some')update();
         if(control('edition')) {
             control('edition').disabled=mode!=='published';
             control('edition').parentElement.hidden=mode!=='published';
         }
     }
-    control('mode').onchange=toggle;
+    if(target)target.onchange=toggle;
+    control('mode').onchange=control('method').onchange=toggle;
     toggle();
     transaction=d=>{
-        if(d.mode==='some'&&!selectedIds.size)throw Error('Отметьте один или несколько классов.');
-        d.selection=d.mode==='all'?'*':d.mode==='some'?[...selectedIds].join(','):'';
-        delete d.mode;
+        if(d.mode==='some'&&!chosen.size)throw Error('Отметьте классы или атрибуты.');
+        const selected=d.mode==='some'?[...chosen]:[];
+        d.selection=d.mode==='all'?'*':selected.filter(id=>!id.startsWith('@')).join(',');
+        d.attributes=selected.filter(id=>id.startsWith('@')).map(id=>id.slice(1)).join(',');
+        if(d.mode!=='some')d.method='inherit';
+        if(d.target){
+            const project=availableProjects.find(p=>p.id===d.target);
+            d.project=project.id;d.generation=project.generation;d.action='inherit';
+        }
+        delete d.target;delete d.mode;
     };
 }
 async function modelForm(action,key) {
-    const create=action==='create';
+    const create=action==='create', fromSource=create&&!!key;
     let info, warning='';
-    try {info=await library();} catch(e) {if(!create)throw e;warning=hint(e.message);}
+    try {info=await library();} catch(e) {if(!create||fromSource)throw e;warning=hint(e.message);}
     const editions=current.role==='editor'?current.events.filter(e=>e.state==='published').map(e=>e.revision):[];
-    const choices={...(create?{empty:'С нуля'}:{}),...(info?{some:'Выбрать классы CFIHOS',all:'Вся действующая CFIHOS 2.0.0'}:{}),
-        ...(create&&editions.length?{published:'Опубликованная редакция · '+current.name}:{})};
-    const item=info?.items.find(c=>c.uid===key);
-    const fields=create?pair(input('name','Название модели','',true),input('code','Код проекта'))+area('description','Описание','',2):'';
+    const choices={...(create&&!fromSource?{empty:'С нуля'}:{}),...(info?{some:'Часть CFIHOS · классы и атрибуты',all:'Вся действующая CFIHOS 2.0.0'}:{}),
+        ...(create&&!fromSource&&editions.length?{published:'Опубликованная редакция · '+current.name}:{})};
+    const attr=key.startsWith('@');
+    const item=attr?info?.attributes.find(c=>c.uid===key.slice(1)):info?.items.find(c=>c.uid===key);
+    const targets=Object.fromEntries(availableProjects.filter(p=>p.actions.includes('edit')).map(p=>[p.id,p.name+' · '+p.revision+' · '+p.id.slice(0,6)]));
+    const fields=create?'<fieldset id="projectFields">'+pair(input('name','Название модели','',true),input('code','Код проекта'))+
+        (fromSource?'':area('description','Описание','',2))+'</fieldset>':'';
     afterOpen=()=>installPicker(key);
-    popup(create?'Новая модель':'Наследовать от CFIHOS',fields+warning+select('mode','Основа',choices,create?'empty':'some')+
-        (create&&editions.length?select('edition','Снимок основы',Object.fromEntries(editions.map(v=>[v,v])),editions.at(-1)):'')+
-        '<div id="selection">'+hint('В модель также войдут родительские классы и свойства. Исходная библиотека останется без изменений.')+
-        '<div class="line"><input type="search" id="libSearch" placeholder="Код или название" aria-label="Найти класс CFIHOS" value="'+esc(item?.code)+'">'+
-        pick('chooseRole','Роль',{'':'Все роли',...roleNames},'')+'</div><p id="chosen"></p><div id="matches"></div></div>'+
-        '<div id="full">'+hint((info?.items.length||0)+' классов и '+(info?.properties||0)+' атрибутов. Стадии и обязательность задаются в проекте. Неоднозначные справочники требуют проверки.')+'</div>');
+    popup(fromSource?'CFIHOS → проект':create?'Новая модель':'Добавить из CFIHOS',
+        (fromSource?select('target','Куда добавить',{'':'Новый проект',...targets}):'')+
+        fields+warning+select('mode','Состав',choices,key==='*'?'all':create&&!key?'empty':'some')+
+        (choices.published?select('edition','Снимок основы',Object.fromEntries(editions.map(v=>[v,v])),editions.at(-1)):'')+
+        '<div id="method">'+select('method','Способ добавления',{inherit:'Наследовать от CFIHOS',copy:'Перенести независимую копию'})+
+        '<p id="methodNote" class="hint"></p></div>'+
+        '<div id="selection"><div class="line"><input type="search" id="libSearch" placeholder="Код или название" aria-label="Найти в CFIHOS" value="'+esc(item?.code)+'">'+
+        pick('chooseRole','Тип элемента',{'':'Все классы',...roleNames,attribute:'Атрибуты'},attr?'attribute':'')+'</div>'+
+        '<div class="line"><b id="chosen"></b><label class="check"><input type="checkbox" id="pickedOnly">Выбранные</label>'+
+        '<button type="button" class="link" id="clearPicks">Снять выбор</button></div><div id="matches"></div></div>'+
+        '<div id="full">'+hint('Наследование всей действующей модели · '+(info?.items.length||0)+' классов и '+(info?.properties||0)+' атрибутов. Стадии и обязательность задаются в проекте. Справочники без точной ссылки требуют проверки.')+'</div>');
 }
 async function card(key) {
     const data=await api({op:'card',uid:key});
@@ -119,6 +177,7 @@ async function card(key) {
     const rows=items=>items.map(r=>[r.target?link(r.cells[0],'card',r.target):esc(r.cells[0]),
         esc(r.cells.slice(1).join(' · ')),esc(r.detail),esc(r.source)]);
     popup(c.ru||c.name,code(c.code)+hint(roleNames[c.role]+' · '+c.name)+hint(c.definition)+editBtn('Добавить в модель','inherit',key)+
+        (current.reference&&canCreate?btn('В проект…','create',key,'primary'):'')+
         ['properties','relations','documents'].map((group,i)=>'<details'+(!i?' open':'')+'><summary>'+
             ['Свойства','Связи','Документы и условия'][i]+' · '+data[group].length+'</summary>'+
             tableView(['Название','Параметры','Описание','Источник'],rows(data[group]))+'</details>').join(''),true);
@@ -149,7 +208,8 @@ function attributeForm(key) {
         };
         control('quantity').oninput();
     };
-    return layers+pair(input('code','Код',a.code,true),select('kind','Тип данных',current.kinds,a.kind))+
+    const source=M.basis.copies?.[key];
+    return (source?hint(originName(key)+' · '+source.uid):'')+layers+pair(input('code','Код',a.code,true),select('kind','Тип данных',current.kinds,a.kind))+
         pair(input('ru','Название',a.ru,true),input('en','Название EN',a.en))+
         area('definition','Определение',a.definition)+area('english','Определение EN',a.english,2)+
         '<div id="bounds">'+pair(input('quantity','Величина',a.quantity,true).replace('<input','<input list="quantities"'),
@@ -375,9 +435,10 @@ F.onsubmit=async e=>{
             return;
         }
         el('dialog').close();
-        if(data.op==='create')resetStudio();
-        if(['class','inherit'].includes(data.action)) {selected=result.key;page='classes';tab='properties';filter='';}
-        await refresh(result.id);
+        if(data.op==='create'||current.id!==data.project)resetStudio();
+        if(['class','inherit'].includes(data.action)) {selected=result.key;page=selected?'classes':'attributes';tab='properties';filter='';}
+        if(data.attributes&&!data.selection)page='attributes';
+        await refresh(result.id||data.project);
         if(data.action==='attribute'&&result.key){el('attribute').value=result.key;showAttribute();}
         notify(data.op==='create'?'Модель создана':'Изменения сохранены');
     } catch(err) {

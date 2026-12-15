@@ -104,6 +104,24 @@ dialog::backdrop{background:#0a203a63}
 footer{bottom:0;justify-content:end;border-top:1px solid var(--border)}
 #problem{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
 #matches{overflow:auto;max-height:32vh}
+#method,#full{background:#eff5fe;border:1px solid #d5e3f7;padding:10px 14px;border-radius:6px}
+#method label{margin:0 0 5px}
+#selection>.line{margin:10px 0}
+#chosen{font-size:13px;color:#254b7d;margin-right:auto}
+.pickRow{display:flex;align-items:center;border-bottom:1px solid var(--border)}
+#matches .pickRow label{flex:1;border:none}
+.pickRow input,.pickRow button{flex:none}
+#matches .pickRow button{padding:4px 8px;font-size:13px}
+#matches .pickRow span{overflow-wrap:anywhere}
+#bar #usePart{margin-left:auto}
+#bar #useAll{margin-right:6px}
+@media(max-width:740px){
+    #bar #usePart{margin-left:0}
+    #bar #useAll{margin-right:0}
+    #sub .grid{max-height:58dvh}
+    #matches{max-height:36dvh}
+    #selection>.line input[type=search]{flex-basis:100%}
+}
 #matches label{display:flex;gap:10px;align-items:center;margin:0;border-bottom:1px solid #e2eaf4;padding:8px;cursor:pointer}
 #matches label:has(:checked){background:var(--pale)}
 input[type=checkbox]{width:17px;min-height:17px;margin:0}

@@ -7,6 +7,7 @@ const labels = {editor:'Редактор', reader:'Читатель', reviewer:'
 const states = {review:'Передано', approved:'Согласовано', returned:'Возвращено',
     published:'Опубликовано', edit:'Правка'};
 let token, current, prepared;
+let availableProjects=[], canCreate=false;
 function warn(msg) {
     el('message').textContent = msg;
     el('message').hidden = !msg;
@@ -61,7 +62,9 @@ async function refresh(preferred) {
     const previous = preferred || el('projects').value, attr = el('attribute').value;
     current = null;
     article.hidden = true;
-    const {user, projects, create, teaching} = await api({op:'list'});
+    const {user, projects, create, teaching, reference} = await api({op:'list'});
+    availableProjects=projects;
+    canCreate=create;
     el('newProject').hidden = !create;
     el('projects').hidden = !projects.length;
     el('navigation').hidden = !projects.length;
@@ -72,13 +75,27 @@ async function refresh(preferred) {
     el('token').value = '';
     el('workspace').hidden = el('exit').hidden = false;
     el('identity').textContent = user;
-    el('projects').replaceChildren(...projects.map(p => new Option(p.name + ' · ' + p.revision, p.id)));
+    const items=projects.map(p => new Option(p.name + ' · ' + p.revision, p.id));
+    if(reference)items.unshift(new Option('CFIHOS Extended 2.0.0 · Эталон',reference));
+    el('projects').replaceChildren(...items);
     if (!projects.length) return warn('Сейчас нет доступных проектов или редакций.');
-    if (projects.some(p => p.id === previous)) el('projects').value = previous;
-    const project = el('projects').value;
-    const p = await api({op:'open', project});
+    if (items.some(p => p.value === previous)) el('projects').value = previous;
+    let project = el('projects').value, p;
+    try {
+        if(project===reference)el('title').textContent='Открываем CFIHOS Extended…';
+        p = await api({op:'open', project});
+    } catch(error) {
+        if(project!==reference || project!==el('projects').value)throw error;
+        warn(error.message);
+        project=el('projects').value=projects[0].id;
+        resetStudio();
+        p=await api({op:'open',project});
+    }
     if (project !== el('projects').value) return;
     current = p;
+    el('usePart').hidden=el('useAll').hidden=!p.reference||!create;
+    for(const button of el('bar').querySelectorAll('[data-page]'))button.hidden=!!p.reference;
+    el('workflow').hidden=!!p.reference;
     const editions = p.events.filter(e => e.state === 'published').map(e => e.revision);
     el('inventory').disabled = p.role === 'reviewer' || !editions.length;
     el('edition').replaceChildren(...editions.reverse().map(r => new Option(r,r)));
@@ -86,6 +103,7 @@ async function refresh(preferred) {
     el('downloads').hidden = true;
     el('title').textContent = p.name + ' / ' + p.revision + ' · ' + p.state;
     el('context').textContent = labels[p.role] + ' · версия ' + p.generation + (teaching ? ' · Учебная установка' : '');
+    if(p.reference)el('context').textContent='Только чтение · '+p.catalog.classes.length+' классов · '+Object.keys(p.attributes).length+' атрибутов';
     el('assignment').textContent = 'Согласующий · ' + (p.reviewer || 'не назначен');
     el('attribute').replaceChildren(...Object.entries(p.attributes).map(([id,a]) => new Option(a.code + ' · ' + a.ru,id)));
     if (p.attributes[attr]) el('attribute').value = attr;

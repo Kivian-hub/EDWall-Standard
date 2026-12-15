@@ -65,6 +65,7 @@ class Package:
             layer = origin(c)
             self.add("Classes", id=c.id, role=c.role, code=c.code, name=c.name,
                      status="active", layer_id=layer)
+            self.copied("Classes", c.id, c.code)
             if c.change:
                 self.change("Classes", c.id, "name", c.original_name, c.name, layer,
                             "project", c.change.author, c.change.reason)
@@ -74,6 +75,15 @@ class Package:
             self.add("Relations", id=link.id, from_id=link.tag_id, from_role="tag",
                      to_id=link.equipment_id, to_role="equipment", relation="installed",
                      layer_id=origin(link))
+
+    def copied(self, table, key, code):
+        row = self.model.basis.get("copies", {}).get(key)
+        if row:
+            source = "copy-" + row["uid"]
+            self.layer(source, "base", "CFIHOS · " + row["uid"], row["version"], checksum=row["checksum"])
+            field = "code" if table == "Classes" else "format"
+            self.change(table, key, field, row["code"] if field=="code" else compact(dict(code=row["code"])),
+                        code, source, "project", row["author"], "Независимый перенос из CFIHOS")
 
     def attributes(self):
         units = set()
@@ -107,6 +117,7 @@ class Package:
                     self.add("ListValues", id=value_id(key, code), list_id=key, code=code,
                              name=title, status="active", layer_id=layer)
             fmt = compact(dict(code=a.code, kind=a.kind, example=a.example))
+            self.copied("Attributes", key, fmt)
             if "datatype" in chain.get("base", {}):
                 native = {k: chain["base"][k] for k in ("datatype", "width", "dimension", "picklist")}
                 fmt = compact(dict(code=a.code, kind=a.kind, example=a.example, cfihos=native))
@@ -152,8 +163,8 @@ class Package:
                      attribute_id=attr, stage_id=stage, state=row["state"],
                      discipline_id=assignment.get("discipline", "@unassigned"),
                      data_source=m.sources.get(assignment.get("source")),
-                     format=compact({**row.get("rdl", {}), "inherited": row.get("inherited")})
-                     if "rdl" in row or "inherited" in row else None)
+                     format=compact({**row.get("rdl", row.get("copied", {})), "inherited": row.get("inherited")})
+                     if "rdl" in row or "copied" in row or "inherited" in row else None)
             self.change("Requirements", key, "state", None, row["state"], "project", "project",
                         row.get("author"), row["reason"])
         if m.bindings:

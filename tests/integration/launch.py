@@ -38,10 +38,10 @@ def check(exe):
                 raise AssertionError((home / "error.txt").read_text("utf-8"))
             assert page.exists() and page.stat().st_size, proc.poll()
             dom = page.read_text("utf-8")
-            assert "Условная станция / R1 · Опубликовано" in dom and "Редактор · версия" in dom
-            assert "Проверить изменения" in dom and "UNIT ·" in dom
-            assert "Новая модель" in dom and "Свойства класса · 4" in dom and "Матрица" in dom
-            assert "Схема" in dom and "compareRev" in dom
+            assert "CFIHOS Extended / 2.0.0 · Эталон" in dom and "Только чтение · 2009 классов" in dom
+            assert "Условная станция · R1" in dom and "CFIHOS-30000521" in dom
+            assert "Новая модель" in dom and "Центробежный насос" in dom and "Матрица" in dom
+            assert "Схема" in dom and "Использовать весь стандарт" in dom
             port = int(address.read_text().split(":")[-1])
             request(port, "wrong", "list", 403)
             db = ProjectStore(home / "demo/projects")

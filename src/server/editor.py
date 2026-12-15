@@ -38,6 +38,8 @@ def from_edition(office, model, writer, project, edition):
         model.basis["stage"] = original.basis["stage"]
     for key, a in model.attributes.items():
         base = original.layers.get(key, {}).get("base", {}).copy()
+        if key in original.basis.get("copies", {}):
+            base.update(original.basis["copies"][key])
         base.update(value=asdict(a), reason=title)
         model.layers[key] = dict(base=base)
 
@@ -52,8 +54,9 @@ def create(office, user, data):
             model.profiles.update(SQL=settings({}), Synapse=settings({}, "ECMAScript", 2048))
             if data.get("edition"):
                 from_edition(office, model, writer, data["project"], data["edition"])
-            elif data.get("selection"):
-                rdl.inherit(writer, model, data["selection"])
+            elif data.get("selection") or data.get("attributes"):
+                rdl.inherit(writer, model, data.get("selection",""), data.get("attributes",""),
+                            data.get("method","inherit"), user)
         dest = office.store.path(p.id)
         os.link(stage.path(p.id), dest)
         try:
@@ -140,7 +143,7 @@ def command(m, writer, d, user):
     action, key, reason = d["action"], d.get("key", ""), d["reason"]
     db = writer._db
     if action == "inherit":
-        return rdl.inherit(writer, m, d["selection"])
+        return rdl.inherit(writer, m, d["selection"], d.get("attributes",""), d.get("method","inherit"), user)
     if action == "resolve":
         rdl.resolve(m, d["selection"], reason, user)
         return ""
@@ -188,7 +191,10 @@ def command(m, writer, d, user):
                 raise ValueError("Выберите класс.")
             if len(objects)>1 and m.requirements.get(cell, {}).get("local") and d.get("replace")!="yes":
                 continue
+            copied = m.requirements.get(cell,{}).get("copied")
             m.decide(cell, d["state"], reason, local=len(objects)==1, author=user)
+            if copied:
+                m.requirements[cell]["copied"] = copied
     elif action == "document":
         m.require_document(d["obj"], d["document"], d["stage"], d["discipline"], reason)
         if d["state"] not in STATES:

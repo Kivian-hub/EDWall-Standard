@@ -130,6 +130,7 @@ class Service:
             user, grants = self.office.identify(token)
             store = self.office.store
             op = data["op"]
+            readable = bool({"editor","reader"}.intersection(grants.values()))
             if op == "list":
                 projects = []
                 for key, role in grants.items():
@@ -138,6 +139,7 @@ class Service:
                     except Denied:
                         continue
                 return dict(user=user, projects=projects, create="editor" in grants.values(),
+                            reference=rdl.REFERENCE if readable and rdl.LIBRARY.is_file() else None,
                             teaching=getattr(self.office, "teaching", False))
             if op in ("create", "library", "card"):
                 if "editor" not in grants.values() and (op == "create" or "reader" not in grants.values()):
@@ -146,6 +148,19 @@ class Service:
                     raise Denied
                 return editor.create(self.office, user, data) if op == "create" else rdl.browse(data)
             key = data["project"]
+            if key == rdl.REFERENCE:
+                if not readable or op not in ("version","open"):
+                    raise Denied
+                if not rdl.LIBRARY.is_file():
+                    raise ValueError("Проверьте установку локальной библиотеки CFIHOS.")
+                stamp = rdl.LIBRARY.stat().st_mtime_ns
+                if op == "version":
+                    return dict(generation=stamp//1000)
+                data_model, data_catalog = rdl.reference(stamp)
+                return dict(id=key, reference=True, role="reader", actions=[], events=[],
+                            name="CFIHOS Extended", revision=rdl.VERSION, state="Эталон",
+                            generation=stamp//1000, model=data_model, attributes=data_model["attributes"],
+                            catalog=data_catalog, kinds=KINDS, states=STATES, units=UNITS)
             if key not in grants:
                 raise Denied
             project, events, info = describe(store, key, grants[key])

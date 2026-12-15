@@ -63,9 +63,12 @@ class Installation:
             with ZipFile(archive) as source:
                 source.extractall(root / (folder + "-app"))
             app = root / (folder + "-app") / "SomaServer"
+            if (app / "_internal/src/server/cfihos-2.0.0.sqlite").exists():
+                from src.server.rdl import HASH
+                assert digest(app / "_internal/src/server/cfihos-2.0.0.sqlite")==HASH
             assert (app / "README.md").read_bytes() == (ROOT / "docs/SERVER.md").read_bytes()
             version, commit = (app / "VERSION.txt").read_text().splitlines()
-            assert version == "1.0.0-preview.4" and commit.startswith(archive.parent.name)
+            assert version == "1.0.0-preview.5" and commit.startswith(archive.parent.name)
             self.cmd = [app / "SomaServer.exe", self.root]
             self.env = {k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR")}
             self.env["PATH"] = os.environ["SYSTEMROOT"] + "/System32"

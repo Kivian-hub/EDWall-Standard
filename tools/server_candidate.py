@@ -9,9 +9,9 @@ import sys
 import tempfile
 import zipfile
 
-from candidate import git, ROOT
+from candidate import git, ROOT, local_reference
 
-VERSION = "1.0.0-preview.4"
+VERSION = "1.0.0-preview.5"
 
 
 def main():
@@ -35,6 +35,7 @@ def main():
                "--add-data", "schemas/exchange/1.0.0/schema.json;schemas/exchange/1.0.0"]
         for file in ("index.html", "style.css", "app.js", "studio.js", "forms.js"):
             cmd.extend(["--add-data", "src/server/" + file + ";src/server"])
+        local_reference(cmd, src)
         subprocess.run(cmd + ["soma_server.py"], cwd=src, env=env, check=True)
         folder = src / "dist/SomaServer"
         shutil.copyfile(src / "docs/SERVER.md", folder / "README.md")

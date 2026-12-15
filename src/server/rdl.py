@@ -7,15 +7,21 @@ import hashlib
 import json
 from pathlib import Path
 import sqlite3
+from tempfile import TemporaryDirectory
+from uuid import uuid4
 
 from src.adapters.catalog import read_card, read_index
+from src.adapters.projects import ProjectStore
 from src.model.classes import Origin
 from src.model.standard import Attribute
 
-LIBRARY = Path("D:/Soma/.local/library/cfihos-2.0.0.sqlite")
+LOCAL = Path("D:/Soma/.local")
+BUNDLED = Path(__file__).resolve().with_name("cfihos-2.0.0.sqlite")
+LIBRARY = BUNDLED if BUNDLED.is_file() else LOCAL / "library" / BUNDLED.name
 HASH = "32bc1e20d6396429f79ca0f1ff25795d0a15bf8bda468aaae54f42c3893c8318"
 VERSION = "2.0.0"
 STAGE = "CFIHOS · без стадии"
+REFERENCE = "cfihos-2.0.0"
 
 
 def database():
@@ -90,6 +96,11 @@ def proposals(model):
                 and model.attributes[key].code == props[key][0][0]
                 and model.attributes[key].kind == "text"):
             result[key] = proposal
+    for key, source in model.basis.get("copies", {}).items():
+        a = model.attributes.get(key)
+        if (source.get("unresolved") and a and a.kind == "text" and source["uid"] in suggestions
+                and a.code == source["code"] + "-LOCAL" and not a.example and not a.length):
+            result[key] = suggestions[source["uid"]]
     return result
 
 
@@ -104,39 +115,66 @@ def resolve(model, selection, reason, user):
         row = available[key]
         note = f"{reason} · CFIHOS {VERSION} · {row['source']} → {row['name']} ({row['code']})"
         value = replace(model.attributes[key], kind="list", values=row["values"].copy())
-        model.override(key, "project", value, note, user)
+        if key in model.layers:
+            model.override(key, "project", value, note, user)
+        else:
+            model.save_attribute(value, key)
+            model.basis["copies"][key].update(decision=note, decided_by=user)
 
 
 def browse(data):
     index, props, links, _, _ = library()
     if data["op"] == "library":
         return dict(items=[dict(uid=c.uid, name=c.name, ru=c.ru, code=c.code, parent=c.parent,
-                                role=c.role, count=len(links[c.uid])) for c in index.find("")],
-                    properties=len(props))
+                                role=c.role, count=len(links[c.uid]),
+                                fields=[a for a,*_ in links[c.uid]]) for c in index.find("")],
+                    properties=len(props), attributes=[dict(uid=k,code=v[0],name=v[1],ru="")
+                                                       for k,(v,_) in props.items()])
     uid = data["uid"]
     with database() as db:
         return dict(item=asdict(index.items[uid]), **asdict(read_card(db, index, uid)))
 
 
-def inherit(writer, model, selected):
+def inherit(writer, model, selected, attributes="", method="inherit", author=""):
     index, props, links, pairs, _ = library()
+    if method not in ("inherit", "copy"):
+        raise ValueError("Выберите перенос или наследование.")
+    copy = method == "copy"
     all_classes = selected == "*"
-    wanted = {c.uid for c in index.find("")} if all_classes else set(selected.split(","))
+    wanted = {c.uid for c in index.find("")} if all_classes else set(filter(None, selected.split(",")))
+    extra = set(filter(None, attributes.split(",")))
+    if extra - props.keys() or not (wanted or extra):
+        raise ValueError("Выберите действующие классы или атрибуты CFIHOS.")
     for uid in list(wanted):
         if uid not in index.items or index.items[uid].archived:
             raise ValueError("Выберите действующий класс CFIHOS.")
         wanted.update(c.uid for c in index.ancestors(uid))
-    if model.basis.get("id") not in (None, "LOCAL", "CFIHOS"):
-        raise ValueError("У проекта уже есть другая основа.")
-    model.basis.update(id="CFIHOS", version=VERSION, name="CFIHOS Extended", checksum=HASH)
+    if not copy:
+        if model.basis.get("id") not in (None, "LOCAL", "CFIHOS"):
+            raise ValueError("У проекта уже есть другая основа. Доступен независимый перенос.")
+        if model.basis.get("id")=="CFIHOS" and model.basis.get("checksum") != HASH:
+            raise ValueError("Другая редакция CFIHOS. Сначала сравните основы.")
+        model.basis.update(id="CFIHOS", version=VERSION, name="CFIHOS Extended", checksum=HASH)
     db = writer._db
     writer._draft()
-    known = {record: key for key, record in db.execute(
-        "SELECT id,record_id FROM class_record WHERE source='CFIHOS'")}
+    copies = model.basis.setdefault("copies", {}) if copy else {}
+    def provenance(key, uid, code, group, **metadata):
+        copies[key] = dict(uid=uid, code=code, group=group, version=VERSION, author=author,
+                           checksum=HASH, **metadata)
+    if copy:
+        active = {key for key, in db.execute("SELECT id FROM class_record WHERE retired=0")}
+        known = {r["uid"]: k for k,r in copies.items() if k in active and r["group"]=="classes"}
+    else:
+        known = {record: key for key, record in db.execute(
+            "SELECT id,record_id FROM class_record WHERE source='CFIHOS'")}
     added = []
     for uid in sorted(wanted - known.keys()):
         c = index.items[uid]
-        item = writer.add(c.role, c.code, c.title, Origin("CFIHOS", VERSION, uid))
+        if copy:
+            item = writer.create(c.role, c.code + "-LOCAL", c.title)
+            provenance(item.id, uid, c.code, "classes")
+        else:
+            item = writer.add(c.role, c.code, c.title, Origin("CFIHOS", VERSION, uid))
         known[uid] = item.id
         added.append(uid)
     for uid in added:
@@ -146,36 +184,81 @@ def inherit(writer, model, selected):
     existing = set(db.execute("SELECT tag_id,equipment_id FROM installation"))
     for rid, left, right in pairs:
         if left in known and right in known and (known[left], known[right]) not in existing:
-            writer.install(known[left], known[right], Origin("CFIHOS", VERSION, rid))
-    fields = set(props) if all_classes else {k for uid in added for k, *_ in links[uid]}
-    if not added and fields <= model.layers.keys():
-        raise ValueError("Выбранные классы уже есть в модели.")
+            if copy:
+                if left in added or right in added:
+                    writer.connect(known[left], known[right])
+            else:
+                writer.install(known[left], known[right], Origin("CFIHOS", VERSION, rid))
+    fields = set(props) if all_classes else extra | {k for uid in added for k, *_ in links[uid]}
+    mapped = ({r["uid"]: k for k,r in copies.items() if k in model.attributes and r["group"]=="attributes"}
+              if copy else {k:k for k in model.layers})
+    if not added and fields <= mapped.keys():
+        raise ValueError("Выбранные элементы уже есть в модели.")
     units = defaultdict(set)
     for uid in links:
         for attr, si, *_ in links[uid]:
             if si:
                 units[attr].add(si)
     codes = {a.code for a in model.attributes.values()}
-    for key in sorted(fields - model.layers.keys()):
+    for key in sorted(fields - mapped.keys()):
         v, values = props[key]
-        if v[0] in codes or key in model.attributes:
-            raise ValueError("Конфликт с проектным атрибутом " + v[0])
+        code = v[0] + ("-LOCAL" if copy else "")
+        target = uuid4().hex if copy else key
+        if code in codes or target in model.attributes:
+            raise ValueError("Конфликт с проектным атрибутом " + code)
+        codes.add(code)
         kind = "list" if values else "decimal" if v[3] == "Number" else "text"
         quantity = "CFIHOS · " + (v[5] or "Number") if kind == "decimal" else ""
         unit = next(iter(units[key])) if quantity and len(units[key]) == 1 else ""
-        a = Attribute(v[0], v[1], v[2], en=v[1], english=v[2], kind=kind,
-                      values=values, quantity=quantity, unit=unit)
-        model.attributes[key] = a
+        a = Attribute(code, v[1], v[2], en=v[1], english=v[2], kind=kind,
+                      values=values.copy(), quantity=quantity, unit=unit)
+        mapped[key] = target
+        model.attributes[target] = a
+        if copy:
+            provenance(target, key, v[0], "attributes", unresolved=bool(v[6] and not values),
+                       datatype=v[3], width=v[4], dimension=v[5], picklist=v[6])
+            continue
         model.layers[key] = {"base": dict(value=asdict(a), reason="CFIHOS 2.0.0 · " + v[0],
                                            datatype=v[3], width=v[4], dimension=v[5], picklist=v[6],
                                            unresolved=bool(v[6] and not values))}
-    stage = model.basis.get("stage")
-    if not stage:
-        stage = model.add_term("stages", STAGE)
-        model.basis["stage"] = stage
+    stage_key = "copy_stage" if copy else "stage"
+    stage = model.basis.get(stage_key)
+    if added and stage not in model.stages:
+        stage = model.add_term("stages", "Перенос CFIHOS · без стадии" if copy else STAGE)
+        model.basis[stage_key] = stage
     for uid in added:
         for attr, si, imperial, source in links[uid]:
-            cell = "/".join((known[uid], attr, stage))
-            model.decide(cell, "undetermined", source, local=False, author="CFIHOS")
-            model.requirements[cell]["rdl"] = dict(si=si, imperial=imperial, source=source)
-    return known[min(wanted)] if all_classes else known[selected.split(",")[0]]
+            cell = "/".join((known[uid], mapped[attr], stage))
+            model.decide(cell, "undetermined", source, local=copy, author=author if copy else "CFIHOS")
+            model.requirements[cell]["copied" if copy else "rdl"] = dict(si=si, imperial=imperial, source=source)
+    if not wanted:
+        return ""
+    return known[min(wanted)] if all_classes else known[next(filter(None,selected.split(",")))]
+
+
+@lru_cache(maxsize=1)
+def reference(stamp):
+    """A read-only projection. No grants, projects or data are added to the installation."""
+    with TemporaryDirectory(dir=LOCAL / "tmp") as temp:
+        store = ProjectStore(temp)
+        project = store.create("CFIHOS Extended")
+        with store.edit_standard(project, include_classes=True) as (model, writer):
+            model.basis["propagate"] = True
+            inherit(writer, model, "*")
+        catalog = asdict(store.read_classes(project.id))
+        # The public keys of the reference are the source UIDs, even after restart.
+        keys = {c["id"]:c["origin"]["record_id"] for c in catalog["classes"]}
+        for c in catalog["classes"]:
+            c["id"] = keys[c["id"]]
+        catalog["parents"] = [(keys[a],keys[b]) for a,b in catalog["parents"]]
+        for row in catalog["installations"]:
+            row.update(id=row["origin"]["record_id"], tag_id=keys[row["tag_id"]],
+                       equipment_id=keys[row["equipment_id"]])
+        model.stages = {REFERENCE: STAGE}
+        model.basis["stage"] = REFERENCE
+        requirements = {}
+        for cell, row in model.requirements.items():
+            obj, attr, _ = cell.split("/")
+            requirements["/".join((keys[obj],attr,REFERENCE))] = row
+        model.requirements = requirements
+        return json.loads(model.encode()), catalog

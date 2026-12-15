@@ -101,7 +101,7 @@ def main():
             label("●  Сервер работает", 11, "#087755", "bold")
             label(address)
             if demo:
-                label("Учебный проект · Условная станция", 11, "#172844", "bold")
+                label("CFIHOS · Локальные проекты", 11, "#172844", "bold")
                 for role, name in ROLES.items():
                     button("Открыть · " + name, lambda r=role: show(r), role == "editor")
             else:

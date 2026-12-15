@@ -22,6 +22,14 @@ async function login(name) {
     await p.fill('#token', keys[name]);
     await p.click('#login button');
     await p.locator('#identity').getByText(name,{exact:true}).waitFor();
+    if(['guest','alex','bob'].includes(name)){
+        await p.locator('article').waitFor();
+        if(await p.inputValue('#projects')==='cfihos-2.0.0'){
+            if(name==='guest')assert.ok(await p.isHidden('#useAll'));
+            await p.selectOption('#projects',{index:1});
+            await p.locator('#title').filter({hasText:'Условная станция'}).waitFor();
+        }
+    }
     return p;
 }
 async function action(p, title, expected) {
@@ -39,7 +47,7 @@ try {
     await field(guest);
     assert.ok(await guest.isDisabled('#name'));
     assert.equal(await guest.locator('#actions button').count(),0);
-    assert.equal(await guest.locator('#projects option').count(),1);
+    assert.equal(await guest.locator('#projects option:not([value="cfihos-2.0.0"])').count(),1);
     const reviewer = await login('ira');
     await reviewer.getByText(/нет доступных/).waitFor();
     const other = await login('oleg');
@@ -47,7 +55,7 @@ try {
     const a = await login('alex'), b = await login('bob');
     await field(a);
     await field(b);
-    assert.equal(await a.locator('#projects option').count(),1);
+    assert.equal(await a.locator('#projects option:not([value="cfihos-2.0.0"])').count(),1);
     const original = await a.inputValue('#name');
     await b.fill('#name','Второй вариант');
     await action(b,'Проверить изменения','#commit:visible');

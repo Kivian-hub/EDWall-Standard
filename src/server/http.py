@@ -53,8 +53,8 @@ class Handler(BaseHTTPRequestHandler):
             if not auth.startswith("Bearer "):
                 raise Denied
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 65536 or self.headers.get_content_type() != "application/json":
-                return self.reply(400, {"error": "Ожидается JSON до 64 КиБ."})
+            if not 0 < size <= 196608 or self.headers.get_content_type() != "application/json":
+                return self.reply(400, {"error": "Ожидается JSON до 192 КиБ."})
             data = json.loads(self.rfile.read(size).decode())
             if not isinstance(data, dict) or any(
                     type(v) is not (int if k == "generation" else str) or

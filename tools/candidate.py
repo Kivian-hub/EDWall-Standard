@@ -16,6 +16,18 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
 
+def local_reference(cmd, src):
+    """Local trials only. Public builds must never collect private libraries implicitly."""
+    if "--local-cfihos" not in sys.argv:
+        return
+    sys.path.insert(0, str(src))
+    from src.server.rdl import HASH, LIBRARY
+    with LIBRARY.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != HASH:
+            raise SystemExit("Unexpected CFIHOS library")
+    cmd.extend(["--add-data", str(LIBRARY) + ";src/server"])
+
+
 def main():
     if git("status", "--porcelain"):
         raise SystemExit("Build requires a clean checkout")

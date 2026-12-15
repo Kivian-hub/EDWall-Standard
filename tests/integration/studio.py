@@ -9,7 +9,8 @@ from src.exchange.files import save
 from tests.integration.workbook import read_xlsx
 from tests.unit.test_csv import read_csv
 from src.server.launch import running
-from src.server.rdl import LIBRARY, HASH, database, proposals
+from src.server.rdl import LIBRARY, HASH, REFERENCE, database, proposals
+from tests.unit.test_server import request
 from tests.fixtures.publication import station
 from tests.integration.team import browser, ROOT
 from tests.integration.server import digest
@@ -22,11 +23,53 @@ def check():
     seed = ProjectStore(home / "seed")
     p = publish(seed, station(seed))
     with running(home / "server", seed.path(p.id)) as (address, link):
-        browser(home, int(address.split(":")[-1]), {"url": link("editor")}, p.id, "R1", "studio")
+        port = int(address.split(":")[-1])
+        def login(role):
+            return request(port,link(role).split("#open=")[1],"redeem")["token"]
+        editor,reader,reviewer = (login(role) for role in ("editor","reader","reviewer"))
+        request(port,reviewer,"open",403,project=REFERENCE)
+        request(port,reader,"create",403,project=REFERENCE,selection="*",name="Нет прав",code="X")
+        for user in (reader,editor):
+            for op in ("apply","plan","edit","review","published","export"):
+                request(port,user,op,403,project=REFERENCE)
+        source = request(port,reader,"open",project=REFERENCE)
+        assert source["reference"] and not source["actions"]
+        assert len(source["catalog"]["classes"])==2009 and len(source["attributes"])==1388
+        assert all(item["id"]==item["origin"]["record_id"] for item in source["catalog"]["classes"])
+        browser(home,port,{"url":link("editor")},p.id,"R1","studio")
+        assert source==request(port,editor,"open",project=REFERENCE)
+        projects = request(port,editor,"list")["projects"]
+        clone = next(row for row in projects if row["name"]=="Копия насоса")
+        selected = ",".join(c["id"] for c in source["catalog"]["classes"] if c["code"]=="CFIHOS-30000521")
+        before = request(port,editor,"open",project=clone["id"])
+        for method,keys in (("copy",selected),("invalid",selected),("inherit","missing")):
+            request(port,editor,"apply",422,project=clone["id"],action="inherit",method=method,
+                    selection=keys,generation=clone["generation"],reason="Повтор или ошибка")
+        assert before==request(port,editor,"open",project=clone["id"])
     store = ProjectStore(home / "server/projects")
     projects, errors = store.catalog()
     assert not errors
     models = {p.name:p for p in projects}
+    assert "CFIHOS Extended" not in models
+    copy = models["Копия насоса"]
+    copied, objects = store.read_standard(copy.id), store.read_classes(copy.id)
+    records = copied.basis["copies"]
+    assert sum(r["group"]=="classes" for r in records.values())==8
+    local = {k for k,r in records.items() if r["group"]=="attributes"}
+    assert len(local)==317 and not (local & copied.layers.keys())
+    assert all(records[k]["uid"]!=k and records[k]["checksum"]==HASH for k in local)
+    assert any(c.code=="P-LOCAL" and c.origin.source=="PROJECT" for c in objects.classes)
+    assert any(c.code=="CFIHOS-30000521" and c.origin.source=="CFIHOS" for c in objects.classes)
+    assert any(copied.attributes[k].ru=="Проектное свойство" for k in local)
+    assert any(r.origin.source=="PROJECT" for r in objects.installations)
+    assert len([v for v in copied.requirements.values() if "copied" in v])>=397
+    copy = publish(store,copy)
+    for dest in ("SQL","Synapse"):
+        bundle = package(store,copy.id,"R1",dest)
+        assert sum(r["reason"]=="Независимый перенос из CFIHOS" for r in bundle["Overrides"])==325
+        assert read_csv(save(bundle,home/(dest+"-copy"),"CSV"))==bundle
+        assert read_xlsx(save(bundle,home/(dest+"-copy.xlsx"),"XLSX"))==bundle
+    print("Reference immutable, mixed inheritance and copy, provenance and reopen OK",flush=True)
     full = models["Полная библиотека"]
     catalog = store.read_classes(full.id)
     model = store.read_standard(full.id)

@@ -37,6 +37,8 @@ const attrTitle = k => M.attributes[k]?.ru || '—';
 const classOptions = role => Object.fromEntries(entries(C).filter(([,c])=>!role || c.role===role).map(([k,c])=>[k,cls(k)+' · '+roleNames[c.role]]));
 const attrOptions = () => Object.fromEntries(entries(M.attributes).map(([k,a])=>[k,a.code+' · '+a.ru]));
 function originName(k) {
+    const source=current.model.basis.copies?.[k];
+    if(source)return 'Копия CFIHOS '+source.version+' · '+source.code;
     const chain = current.model.layers[k];
     if (!chain) return 'Проект';
     return chain.project ? 'Изменено в проекте' : chain.customer ? 'Заказчик' : current.model.basis.name;
@@ -73,7 +75,7 @@ function initStudio() {
     for (const k of ['blocks','rules','nominations','bindings','profiles','rule_history']) M[k] ||= {};
     C=Object.fromEntries(current.catalog.classes.map(c=>[c.id,c]));
     parents=Object.fromEntries(current.catalog.parents);
-    if (!C[selected]) selected=Object.values(C).find(c=>c.code==='PUMP'&&c.role==='tag')?.id || Object.keys(C)[0] || '';
+    if (!C[selected]) selected=Object.values(C).find(c=>c.code===(current.reference?'CFIHOS-30000521':'PUMP')&&c.role==='tag')?.id || Object.keys(C)[0] || '';
     if (!M.stages[stage]) stage=Object.keys(M.stages).find(k=>k!==M.basis.stage) || M.basis.stage || '';
     render();
 }
@@ -98,14 +100,15 @@ function drawTree() {
 }
 function render() {
     if (!current) return;
-    el('navigation').innerHTML=entries(pages).filter(([k])=>k!=='library'||current.role!=='reviewer').map(([k,name])=>'<button data-page="'+k+'" class="'+(page===k?'active':'')+'">'+name+'</button>').join('');
+    const views=current.reference?{classes:'Классы',attributes:'Атрибуты',matrix:'Матрица',relations:'Связи',library:'Исходные карточки'}:pages;
+    el('navigation').innerHTML=entries(views).filter(([k])=>k!=='library'||current.role!=='reviewer').map(([k,name])=>'<button data-page="'+k+'" class="'+(page===k?'active':'')+'">'+name+'</button>').join('');
     article.dataset.page=page;
     el('tree').hidden=!['classes','matrix','tags','documents','relations'].includes(page);
     el('inspector').hidden=!['classes','attributes','revision'].includes(page) || (page==='classes' && tab==='network');
     el('historyPanel').hidden=page!=='revision';
     el('canvas').hidden=['revision','export'].includes(page);
     el('exchange').hidden=page!=='export';
-    el('validate').hidden=!current;
+    el('validate').hidden=!!current.reference;
     if (!el('tree').hidden) {
         el('tree').innerHTML='<div class="line"><h2>Иерархия</h2>'+editBtn('＋ Класс','class')+'</div>'+
             '<input type="search" id="findClass" aria-label="Поиск класса" placeholder="Код или название" value="'+esc(filter)+'"><div id="nodes"></div>'+
@@ -128,10 +131,13 @@ function render() {
             return;
         }
         const crumbs=lineage(selected).slice(1).reverse().map(k=>link(titleOf(k),'pickClass',k));
+        const copy=M.basis.copies?.[selected];
+        const source=copy?'Копия CFIHOS '+copy.version+' · '+copy.code:c.origin.source==='PROJECT'?'Класс проекта':c.origin.source+' '+c.origin.version;
+        const use=current.reference&&canCreate?btn('В проект…','create',c.origin.record_id):'';
         canvas.innerHTML='<div class="crumbs">'+[roleNames[c.role],...crumbs].join(' / ')+'</div>'+
-            heading(titleOf(selected),editBtn('Изменить класс','class',selected)+editBtn('＋ Дочерний','child',selected))+
-            '<div class="line">'+code(c.code)+hint(c.origin.source==='PROJECT'?'Класс проекта':c.origin.source+' '+c.origin.version)+'</div>'+
-            '<div class="tabs">'+entries(sections).map(([k,v])=>btn(v,'tab',k,k===tab?'active':'')).join('')+'</div><div id="sub"></div>';
+            heading(titleOf(selected),use+editBtn('Изменить класс','class',selected)+editBtn('＋ Дочерний','child',selected))+
+            '<div class="line">'+code(c.code)+hint(source)+(current.reference?link('Карточка CFIHOS','card',c.origin.record_id):'')+'</div>'+
+            '<div class="tabs">'+entries(sections).filter(([k])=>!current.reference||!['tags','documents'].includes(k)).map(([k,v])=>btn(v,'tab',k,k===tab?'active':'')).join('')+'</div><div id="sub"></div>';
         const sub=el('sub');
         if(tab==='properties') properties(sub);
         if(tab==='network') network(sub);
@@ -141,6 +147,7 @@ function render() {
         if(tab==='source') {
             sub.innerHTML=tableView(['Поле','Значение'],[['Источник',esc(c.origin.source)],['Редакция',esc(c.origin.version)],
                 ['Идентификатор',code(c.origin.record_id)],['Исходное имя',esc(c.original_name)],['Основание',esc(c.change?.reason || '—')]])+
+                (copy?hint('Перенесено из '+copy.code+' · '+copy.uid)+btn('Карточка CFIHOS','card',copy.uid):'')+
                 (c.origin.source==='CFIHOS'?btn('Карточка CFIHOS','card',c.origin.record_id):editBtn('Вывести класс','retire',selected,'danger'));
         }
     } else if(page==='attributes') attributes(canvas);
@@ -166,7 +173,8 @@ function properties(sub) {
         tableView(['Атрибут','Тип / ед.',...stages.map(([,v])=>v),'Тег','Источник'],sorted.map(k=>{
             const a=M.attributes[k], bind=bindings.get(k);
             const inherited=[...cells].find(([id])=>id.startsWith(k+'/'))?.[1] || bind;
-            const unit=[...cells].find(([id,v])=>id.startsWith(k+'/') && v.value.rdl?.si)?.[1].value.rdl.si;
+            const units=[...cells].find(([id,v])=>id.startsWith(k+'/') && (v.value.rdl||v.value.copied)?.si)?.[1].value;
+            const unit=(units?.rdl||units?.copied)?.si;
             return [link(a.ru,'focus',k)+'<small>'+esc(a.code)+'</small>',esc(a.unit || unit || current.kinds[a.kind]),
                 ...stages.map(([s])=>cellButton(k,s,cells.get(k+'/'+s))),
                 bind?link(bind.value.codes.join(', ') || (bind.value.enabled?'Доступен':'Нет'),'bind',bind.id):'—',
@@ -202,16 +210,17 @@ function sliceRows(rows,head) {
         (rows.length>visible?btn('Показать ещё','next'):'');
 }
 function attributes(canvas) {
-    const pending=entries(M.attributes).filter(([k,a])=>M.layers[k]?.base.unresolved && a.kind!=='list').length;
+    const issue=(k,a)=>(M.layers[k]?.base.unresolved||M.basis.copies?.[k]?.unresolved)&&a.kind!=='list';
+    const pending=entries(M.attributes).filter(([k,a])=>issue(k,a)).length;
     canvas.innerHTML=heading('Атрибуты модели',add('Атрибут','attribute'))+
         '<div class="line">'+searchBox()+btn(onlyIssues?'Все атрибуты':'Уточнить справочники · '+pending,'issues')+
         (pending?editBtn('Сверить с CFIHOS','resolve','','primary'):'')+'</div>'+
         (onlyIssues&&!pending?hint('Все списки определены. Можно проверить модель.'):'')+'<div id="rows"></div>';
     filtering(()=>{
         const rows=entries(M.attributes).filter(([k,a])=>(a.code+' '+a.ru+' '+a.en).toLowerCase().includes(search.toLowerCase()) &&
-            (!onlyIssues || (M.layers[k]?.base.unresolved && a.kind!=='list'))).map(([k,a])=>[
+            (!onlyIssues || issue(k,a))).map(([k,a])=>[
                 code(a.code),link(a.ru,'focus',k),esc(current.kinds[a.kind]),esc(a.unit || a.length || '—'),
-                esc(originName(k)),btn(editable()?'Изменить':'Открыть','attribute',k)]);
+                esc(originName(k)),btn(editable()?'Изменить':'Открыть','attribute',k)+(current.reference&&canCreate?link('В проект','create','@'+k):'')]);
         sliceRows(rows,['Код','Название','Тип','Ед. / длина','Источник','Параметры']);
         markSelection();
     });
@@ -335,7 +344,7 @@ function network(sub) {
         '<div class="network"><div class="wing left">'+left+'</div><section class="hub">'+
         '<small>'+roleNames[obj.role]+'</small><h2>'+esc(titleOf(selected))+'</h2>'+
         '<code>'+esc(obj.code)+'</code>'+btn('Свойства · '+attrs.size,'tab','properties')+
-        (obj.role==='tag'?btn(rule?'Маска · '+rule.name:'Маска не назначена','tab','tags'):'')+
+        (obj.role==='tag'&&!current.reference?btn(rule?'Маска · '+rule.name:'Маска не назначена','tab','tags'):'')+
         '</section><div class="wing right">'+right+'</div></div>'+
         hint(left||right?'Выберите связанный класс, чтобы перейти к нему.':'У класса пока нет связей с другими классами.');
 }
@@ -521,5 +530,7 @@ function runButton(e) {
     render();
 }
 el('newProject').onclick=run(()=>openForm('create'));
+el('useAll').onclick=run(()=>openForm('create','*'));
+el('usePart').onclick=run(()=>openForm('create','?'));
 el('more').onclick=run(()=>openForm('attribute',el('attribute').value));
 el('validate').onclick=run(async()=>{warn('');await api({op:'validate',project:current.id});notify('Ссылки, маски и профили проверены');});
