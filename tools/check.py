@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from check_control import check_control
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -28,7 +30,8 @@ def check_files():
     required = {
         "README.md", "AGENTS.md", "CHANGELOG.md", "docs/CONCEPT.md",
         "docs/TAGGING.md", "docs/EXPORT.md", "docs/STATUS.md", "docs/ROADMAP.md",
-        "docs/RELEASES.md", ".github/workflows/check.yml", "tools/check.py",
+        "tests/fixtures/control/project.json", "tests/fixtures/control/expected.json",
+        "tools/check_control.py", "docs/RELEASES.md", ".github/workflows/check.yml", "tools/check.py",
     }
     require(required <= tracked, f"Missing versioned paths: {required - tracked}")
     samples = {
@@ -95,6 +98,7 @@ def check_examples():
     for text, expected in rows:
         actual = [name for name, regex in patterns.items() if regex.fullmatch(text)]
         require(actual == ([] if expected == "—" else [expected]), f"Unexpected match: {text}")
+    check_control(read, patterns, rows)
     export = read("docs/EXPORT.md")
     table = export.split("Передаваемые сведения")[1].split("Получатель читает")[0]
     names = re.findall(r"\x60([A-Za-z]+)\x60", table)
@@ -112,5 +116,5 @@ if __name__ == "__main__":
         check_files()
         check_plan()
         check_examples()
-    except (ValueError, OSError, subprocess.CalledProcessError, re.error) as error:
+    except (ValueError, KeyError, TypeError, IndexError, OSError, subprocess.CalledProcessError, re.error) as error:
         sys.exit(f"Check failed: {error}")

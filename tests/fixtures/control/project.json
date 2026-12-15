@@ -1,0 +1,63 @@
+{
+  "id": "DEMO-02",
+  "synthetic": true,
+  "name": "Учебная насосная станция",
+  "sources": {
+    "BASE": "Условная библиотека 1.0",
+    "PROJECT": "Решение проекта DEMO-02"
+  },
+  "classes": {
+    "T-PUMP": {"role": "tag", "code": "PUMP", "name": "Центробежный насос"},
+    "T-MOTOR": {"role": "tag", "code": "MOTOR", "name": "Электродвигатель"},
+    "T-TANK": {"role": "tag", "code": "TANK", "name": "Резервуар"},
+    "E-PUMP": {"role": "equipment", "code": "PUMP", "name": "Насосный агрегат"},
+    "D-PASS": {"role": "document", "code": "PASS", "name": "Паспорт насоса"}
+  },
+  "relations": [
+    {"position": "T-PUMP", "installedEquipment": "E-PUMP"}
+  ],
+  "attributes": {
+    "UNIT": {"name": "Код установки", "type": "text", "format": "asciiDigits"},
+    "TYPE": {"name": "Код типа", "type": "text", "format": "fixedByClass"},
+    "SEQ": {"name": "Порядковый номер", "type": "text", "format": "asciiDigits", "length": 3},
+    "FLOW": {"name": "Номинальный расход", "type": "decimal", "unit": "м³/ч", "min": 0},
+    "DESIGN": {"name": "Код исполнения", "type": "text", "list": "DESIGNS"}
+  },
+  "lists": {
+    "DESIGNS": {"001": "Основное исполнение", "002": "Резервное исполнение"}
+  },
+  "stages": {"FEED": "FEED", "RD": "РД", "SUPPLY": "Поставка"},
+  "requirements": [
+    {"class": "T-PUMP", "attribute": "FLOW", "stage": "FEED", "state": "optional", "source": "BASE", "discipline": "Технология", "dataSource": "Расчёт процесса"},
+    {"class": "T-PUMP", "attribute": "FLOW", "stage": "RD", "state": "optional", "source": "BASE", "discipline": "Технология", "dataSource": "Расчёт процесса"},
+    {"class": "T-MOTOR", "attribute": "FLOW", "stage": "RD", "state": "notApplicable", "source": "PROJECT", "discipline": "Технология"},
+    {"class": "T-TANK", "attribute": "FLOW", "stage": "RD", "state": "undetermined", "source": "PROJECT", "discipline": "Технология"},
+    {"class": "E-PUMP", "attribute": "DESIGN", "stage": "SUPPLY", "state": "required", "source": "PROJECT", "discipline": "Механика", "dataSource": "Паспорт изготовителя"}
+  ],
+  "overrides": [
+    {"class": "T-PUMP", "attribute": "FLOW", "stage": "RD", "state": "required", "source": "PROJECT", "author": "Учебный проектировщик", "reason": "Расход нужен для подбора насоса на РД"}
+  ],
+  "documents": [
+    {"class": "T-PUMP", "document": "D-PASS", "stage": "SUPPLY", "state": "required", "source": "PROJECT"}
+  ],
+  "blocks": {
+    "unit": {"attribute": "UNIT"},
+    "dash": {"regex": "-"},
+    "type": {"attribute": "TYPE"},
+    "number": {"attribute": "SEQ"},
+    "suffix": {"regex": "[A-Z]?"}
+  },
+  "rule": {
+    "id": "RULE-01",
+    "name": "Оборудование установки",
+    "order": ["unit", "dash", "type", "dash", "number", "suffix"],
+    "assignments": {
+      "T-PUMP": {"UNIT": true, "TYPE": "UP", "SEQ": true},
+      "T-MOTOR": {"UNIT": true, "TYPE": "EM", "SEQ": true}
+    }
+  },
+  "revisions": {
+    "R1": {"UNIT.length": 4},
+    "R2": {"UNIT.length": 5}
+  }
+}
