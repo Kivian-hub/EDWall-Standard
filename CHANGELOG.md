@@ -2,6 +2,10 @@
 
 ## Ещё не выпущено
 
+- [40 · Нагрузка и автономность Desktop](docs/acceptance/40.md)
+- [41 · Локальный кандидат Desktop](docs/acceptance/41.md)
+- [42 · Подготовка предварительного выпуска](docs/acceptance/42.md)
+
 - [39 · Резервная копия и миграция](docs/acceptance/39.md)
 
 - [35 · CSV → Synapse](docs/acceptance/35.md)
