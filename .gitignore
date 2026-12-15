@@ -1,0 +1,57 @@
+# Локальные данные Soma
+/.local/
+/data/
+/exports/
+/reports/
+/backups/
+/artifacts/
+/dist/
+/build/
+/coverage/
+*.db
+*.db-*
+*.sqlite*
+*.bak
+*.log
+*.tmp
+*.zip
+*.7z
+*.exe
+*.msi
+*.csv
+*.xlsx
+*.xls
+*.ifc
+*.nwd
+*.nwc
+# Только открытые синтетические примеры
+!/tests/fixtures/**/*.csv
+!/tests/fixtures/**/*.xlsx
+
+# Конфигурация и секреты
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key
+*.p12
+*.credentials.*
+*.local.*
+
+# Инструменты и редакторы
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+node_modules/
+.vite/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
