@@ -141,6 +141,9 @@ def command(m, writer, d, user):
     db = writer._db
     if action == "inherit":
         return rdl.inherit(writer, m, d["selection"])
+    if action == "resolve":
+        rdl.resolve(m, d["selection"], reason, user)
+        return ""
     if action == "metadata":
         values = fields(d["name"], d["code"], d["description"])
         db.execute("UPDATE project SET name=?,code=?,description=?", values)
@@ -224,11 +227,15 @@ def command(m, writer, d, user):
     return key
 
 
-def snapshot(model, db):
-    catalog = classes.catalog(db)
+def contents(model, catalog):
     return {**json.loads(model.encode()), "classes": {c.id: asdict(c) for c in catalog.classes},
-            "parents": dict(catalog.parents), "relations": {i.id: asdict(i) for i in catalog.installations},
-            "metadata": dict(db.execute("SELECT 'project',name||char(10)||code||char(10)||description FROM project"))}
+            "parents": dict(catalog.parents), "relations": {i.id: asdict(i) for i in catalog.installations}}
+
+
+def snapshot(model, db):
+    data = contents(model, classes.catalog(db))
+    data["metadata"] = dict(db.execute("SELECT 'project',name||char(10)||code||char(10)||description FROM project"))
+    return data
 
 
 def differences(before, after):
@@ -239,3 +246,54 @@ def differences(before, after):
             if a.get(k) != b.get(k):
                 result.setdefault(group, {})[k] = dict(before=a.get(k), after=b.get(k))
     return result
+
+
+def names(data):
+    titles = {}
+    for group in ("stages", "disciplines", "sources"):
+        titles.update(data.get(group, {}))
+    for group in ("blocks", "rules"):
+        titles.update({k: v["name"] for k,v in data.get(group, {}).items()})
+    for k, a in data["attributes"].items():
+        titles[k] = a["code"] + " · " + a["ru"]
+    roles = {"tag": "Позиция", "equipment": "Оборудование", "document": "Документ"}
+    for k, c in data["classes"].items():
+        title = (c.get("change") or {}).get("name") or c["original_name"]
+        titles[k] = " · ".join([roles[c["role"]], c["code"], title])
+    for k, relation in data["relations"].items():
+        titles[k] = titles[relation["tag_id"]] + " → " + titles[relation["equipment_id"]]
+    return titles
+
+
+def fields_changed(a, b, path=()):
+    if a == b:
+        return
+    if (a is None or isinstance(a, dict)) and (b is None or isinstance(b, dict)) and (a or b):
+        a, b = a or {}, b or {}
+        for key in sorted(a.keys() | b.keys()):
+            yield from fields_changed(a.get(key), b.get(key), (*path, key))
+    else:
+        yield dict(path=path, before=a, after=b)
+
+
+def compare_editions(store, project, edition, against):
+    def read(revision):
+        if revision:
+            item = publication(store, project, revision)
+            return contents(item.model, item.catalog)
+        return contents(store.read_standard(project), store.read_classes(project))
+    if not edition:
+        raise ValueError("Выберите исходную публикацию.")
+    old, new = read(edition), read(against)
+    titles = names(old) | names(new)
+    diff = differences(old, new)
+    diff.pop("rule_history", None)
+    rows = []
+    for group, changes in sorted(diff.items()):
+        for key, change in sorted(changes.items()):
+            a, b = change["before"], change["after"]
+            label = " / ".join(titles.get(k, k) for k in key.split("/"))
+            rows.append(dict(group=group, key=key, title=label,
+                             kind="added" if a is None else "removed" if b is None else "changed",
+                             fields=list(fields_changed(a, b))))
+    return dict(rows=rows, titles=titles if rows else {})

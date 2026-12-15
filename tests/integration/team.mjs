@@ -93,6 +93,15 @@ try {
     assert.equal(await again.inputValue('#name'),original + ' Б');
     assert.ok((await again.innerText('#title')).includes('Опубликовано'));
     if (revision === 'R3') {
+        await again.click('[data-page=revision]');
+        await again.selectOption('#revA','R2');
+        await again.selectOption('#revB','R3');
+        await again.click('#compareRev');
+        await again.locator('#delta').filter({hasText:original+' Б'}).waitFor();
+        await again.click('[data-page=classes]');
+        await again.click('[data-key=network]');
+        await again.locator('.hub').waitFor();
+        assert.equal(await again.locator('#sub [data-act=connect]').count(),0);
         await again.click('[data-page=export]');
         await again.selectOption('#edition','R1');
         await again.click('#inventory');

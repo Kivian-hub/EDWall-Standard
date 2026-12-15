@@ -83,6 +83,14 @@ button.cell,.piece{padding:4px 7px;border:none;background:#edf2fa;color:#284870}
 .cell.optional{background:#e3efff;color:#174c99}
 .empty{padding:28px 15px;border:1px dashed #c9d4e1;color:var(--sub);text-align:center}
 #events{padding:0;list-style:none;max-width:880px}
+#comparison .hint,#changes .line,#moreDiff{margin:12px 0}
+#delta .grid{max-height:48dvh}
+#delta td{white-space:pre-wrap;min-width:115px}
+#delta td:first-child{min-width:175px}
+#delta small{font-weight:600;color:#2459a5;margin-bottom:3px}
+#delta .added{color:#0e735d}
+#delta .removed{color:#a53323}
+#delta td:nth-child(4){background:#f0f8f6}
 #events li{padding:14px 0;white-space:pre-line;border-bottom:1px solid var(--border)}
 #events li::first-line{font-weight:600}
 pre{padding:12px;background:#f2f6fc;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 Consolas,monospace;max-height:300px;overflow:auto}
@@ -120,4 +128,54 @@ article[data-page="matrix"] th:first-child{z-index:2}
 #rows>.line{justify-content:flex-end}
 #rows>.hint{margin:8px 0}
 #nodes button{word-break:normal}
+article[data-page="matrix"] #rows:has(.byClass) .grid{max-height:calc(100dvh - 420px);min-height:140px}
+.byClass thead{position:sticky;top:0;z-index:3}
+article[data-page="matrix"] .byClass thead th{position:static;border-right:1px solid #d9e3f0}
+article[data-page="matrix"] .byClass thead tr:first-child th:first-child{position:sticky;left:0}
+article[data-page="matrix"] .byClass thead tr:nth-child(2) th:first-child{position:static;min-width:146px}
+.byClass thead tr:first-child th{background:#e4edf9;color:#214d80}
+.byClass td{border-right:1px solid #e4eaf0}
+.byClass small{font-weight:400;margin-top:3px}
+.byClass .cell{width:100%;min-height:32px}
+@media(max-width:740px){
+    #delta table,#delta tbody{display:block}
+    #delta thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+    #delta tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border)}
+    #delta td{min-width:0;border:0}
+    #delta td:nth-child(-n+2){grid-column:1/-1;padding-bottom:2px}
+    #delta td:nth-child(3)::before,#delta td:nth-child(4)::before{font-weight:600;display:block;font-size:12px;color:var(--sub)}
+    #delta td:nth-child(3)::before{content:'Было'}
+    #delta td:nth-child(4)::before{content:'Стало'}
+    article[data-page="matrix"] .byClass tr>:first-child{min-width:135px}
+}
+.network{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:38px;min-height:340px;padding:24px;border:1px solid var(--border);border-radius:8px;background:radial-gradient(#dfe7f1 1px,transparent 1px) 0 0/16px 16px #f7f9fc}
+.hub,.branchBox{border:1px solid #b7cbe0;border-radius:7px;background:white;min-width:0;position:relative;box-shadow:0 2px 5px #132a4d0a}
+.hub{padding:18px;background:#173c71;color:white;border:0;text-align:center}
+.hub small,.hub code{color:#d0e3ff}
+.hub h2{font-size:19px;margin:5px 0}
+.hub button{display:block;width:100%;color:#104781;margin-top:10px}
+.wing{display:grid;gap:22px;min-width:0;position:relative}
+.branchBox h3{padding:9px 12px;background:#e7effb;border-radius:7px 7px 0 0;color:#214e89}
+.installed h3{background:#dbf2eb;color:#14584c}
+.docs h3{background:#f0ebfc;color:#593a90}
+.branchBox button{display:block;width:100%;border:0;border-radius:0;text-align:left;border-top:1px solid #e2eaf4;padding:10px 12px}
+.branchBox small{margin-top:4px;font-weight:400}
+.wing:not(:empty)::before,.branchBox::after{content:"";position:absolute;border-top:2px solid #86a4c8;top:50%;width:20px}
+.left::before{left:calc(100% + 19px)}.right::before{right:calc(100% + 19px)}
+.left section::after{left:100%}.right section::after{right:100%}
+.branchBox:has(+section)::after,.branchBox+section::after{height:calc(50% + 12px)}
+.branchBox+section::after{top:-12px;border-top:0;border-bottom:2px solid #86a4c8}
+.left section:not(:only-child)::after{border-right:2px solid #86a4c8;width:18px}
+.right section:not(:only-child)::after{border-left:2px solid #86a4c8;width:18px}
+@media(max-width:1000px){
+    .network{grid-template-columns:1fr;gap:14px;padding:14px}
+    .hub{grid-row:1}.wing{gap:14px}.wing:empty,.wing::before,.branchBox::after{display:none}
+}
+.check{display:flex;gap:10px;align-items:center;cursor:pointer;margin:0}
+.check input{flex:none}
+#proposals{overflow:auto;max-height:42dvh;border-block:1px solid var(--border)}
+#proposals section{padding:10px 12px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+#proposals section:has(input:checked){background:var(--pale)}
+#proposals section>div,#proposals details{margin-left:27px;font-size:13px}
+#proposals section>div{margin-top:5px}
 @media(max-width:740px){td{min-width:110px}#tree{max-height:340px}#nodes button{min-height:36px}}

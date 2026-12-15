@@ -250,11 +250,13 @@ function buildForm(action,key) {
                 control('attr').onchange=control('stage').onchange=assign;assign();
             };
             const multi=req && key==='bulk';
+            const inherited=req && key && !multi && !old && effective('requirements',obj).get(attr+'/'+s);
             if(multi)transaction=data=>{data.obj=Array.from(control('obj').selectedOptions,o=>o.value).join(',');};
             return (multi?'<label>Классы · Ctrl или Shift для выбора нескольких<select name="obj" multiple required size="6">'+options(objOpts,selected)+'</select></label>'+
                 select('replace','Локальные исключения',{no:'Сохранить',yes:'Заменить'}) :
                 req?opt('obj','Класс',objOpts,obj||selected):'')+opt('attr','Атрибут',attrOptions(),aid)+
-                pair(opt('stage','Стадия',stages,sid),req?select('state','Требование',current.states,old?.state||'required'):'')+
+                pair(opt('stage','Стадия',stages,sid),req?select('state','Требование',current.states,old?.state||inherited?.value?.state||'required'):'')+
+                (inherited?hint('От класса «'+titleOf(inherited.owner)+'». Сохранение создаст локальное исключение.'):'')+
                 hint('Ответственность общая для атрибута на выбранной стадии. Списки настраиваются в «Справочниках».')+
                 pair(select('discipline','Дисциплина',{'':'Не задана',...M.disciplines}),select('source','Источник',{'':'Не задан',...M.sources}))+
                 (old?del('requirements'):!req?del('assignments'):'');
@@ -299,6 +301,35 @@ function buildForm(action,key) {
         default:throw Error('Неизвестная команда.');
     }
 }
+async function resolveLists() {
+    const request=draft;
+    const {items}=await api({op:'suggest',project:request.project});
+    if(request!==draft || current?.id!==request.project)return;
+    if(!count(items))return popup('Сверка с CFIHOS',hint('Нет однозначных совпадений без правок. Проверьте каждый атрибут вручную.'),true);
+    const rows=entries(items).sort(([a],[b])=>M.attributes[a].code.localeCompare(M.attributes[b].code));
+    popup('Сверка справочников · CFIHOS 2.0.0',
+        hint('Название отличается только регистром. Отметьте проверенные пары во всей модели. В проекте текст станет закрытым списком. Библиотека останется без изменений.')+
+        '<div class="line"><label class="check"><input id="everyPair" type="checkbox">Выбрать все</label><b id="totalPairs"></b></div>'+
+        '<div id="proposals">'+rows.map(([id,r])=>'<section><label class="check"><input type="checkbox" value="'+esc(id+':'+r.code)+'">'+
+            '<span>'+code(M.attributes[id].code)+' '+esc(attrTitle(id))+'</span></label>'+
+            '<div>'+esc(r.source)+' → <b>'+esc(r.name)+'</b></div>'+
+            '<details><summary>'+esc(r.code)+' · значений '+count(r.values)+'</summary>'+
+            tableView(['Код','Значение'],entries(r.values).map(([k,v])=>[esc(k),esc(v)]))+'</details></section>').join('')+'</div>');
+    const boxes=[...el('proposals').querySelectorAll('input')], all=el('everyPair');
+    const chosen=()=>boxes.filter(b=>b.checked);
+    function sync(){
+        invalidate();
+        const n=chosen().length;
+        all.checked=n===boxes.length;
+        all.indeterminate=n>0&&!all.checked;
+        el('totalPairs').textContent='Выбрано '+n+' из '+boxes.length;
+        el('submit').disabled=!n;
+    }
+    all.onchange=()=>{boxes.forEach(b=>b.checked=all.checked);sync();};
+    el('proposals').onchange=sync;
+    transaction=data=>{data.selection=chosen().map(b=>b.value).join(',');};
+    sync();
+}
 async function openForm(action,key='') {
     afterOpen=transaction=null;
     if(action==='compare'){
@@ -309,6 +340,7 @@ async function openForm(action,key='') {
     draft={op:action==='create'?'create':'plan',project:current.id,generation:current.generation,action,key};
     if(action==='create'||action==='inherit')return modelForm(action,key);
     if(action==='card')return card(key);
+    if(action==='resolve')return resolveLists();
     const titles={metadata:'Параметры модели',class:'Класс',child:'Дочерний класс',attribute:'Атрибут',term:'Справочник',connect:'Связь',
         document:'Требование к документу',assignment:'Ответственность',requirement:'Требование к атрибуту',bind:'Формат для класса',
         nominate:'Назначить маску',rule:'Конструктор маски',copyRule:'Копия маски',block:'Блок маски',profile:'Профиль '+key,

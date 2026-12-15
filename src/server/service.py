@@ -152,10 +152,16 @@ class Service:
             reviewer = self.office.reviewer(key)
             if op == "version":
                 return dict(generation=project.generation)
+            if op == "editions":
+                if data["generation"] != project.generation:
+                    raise Conflict("Проект изменён. Обновите данные перед сравнением.")
+                return editor.compare_editions(store, key, data["edition"], data.get("against", ""))
             if op in ("export", "inventory"):
                 if grants[key] == "reviewer":
                     raise Denied
                 return download(self.office, key, data)
+            if op == "suggest" and "edit" in info["actions"]:
+                return dict(items=rdl.proposals(store.read_standard(key)))
             if op in ("open", "inspect", "validate", "compare"):
                 model = store.read_standard(key)
                 catalog = store.read_classes(key)

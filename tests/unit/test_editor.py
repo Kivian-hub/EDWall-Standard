@@ -1,10 +1,12 @@
 """No external library or browser needed for command-level regression."""
 from pathlib import Path
+from unittest.mock import patch
 import tempfile
 import unittest
 
 from src.server.access import exclusive, Denied
 from src.server.service import Service, Conflict
+from src.adapters.projects import ProjectError
 from tests.fixtures.publication import station
 from tests.unit.test_publication import publish
 
@@ -38,6 +40,43 @@ class EditorTest(unittest.TestCase):
         with self.assertRaises(Conflict):
             self.request("apply", **cmd)
         return saved["key"]
+
+    def test_diff_current_and_publications(self):
+        def compare(against=""):
+            return self.request("editions", generation=self.p.generation, edition="R1", against=against)["rows"]
+        self.assertEqual(compare(), [])
+        old = self.p
+        key = self.mutate("term", group="disciplines", name="Трубопроводы")
+        rows = compare()
+        self.assertEqual([(item["kind"],item["title"]) for item in rows], [("added","Трубопроводы")])
+        self.p = publish(self.store,self.p)
+        self.assertEqual(compare("R2"),rows)
+        self.mutate("removeTerm", group="disciplines", key=key)
+        self.assertEqual(compare(),[])
+        self.assertEqual(compare("R2"),rows)
+        self.assertEqual(self.request("editions", generation=self.p.generation, edition="R2")["rows"][0]["kind"],
+                         "removed")
+        with self.assertRaises(Conflict):
+            self.request("editions", generation=old.generation, edition="R1")
+        with self.assertRaises(ProjectError):
+            compare("R3")
+        self.office.grant(self.p.id,"reader","none")
+        with self.assertRaises(Denied):
+            self.service.request(self.reader,dict(op="editions",project=self.p.id,edition="R1",
+                                                 generation=self.p.generation))
+
+    def test_resolve_guards(self):
+        for op in ("suggest","apply"):
+            with self.assertRaises(Denied):
+                self.service.request(self.reader,dict(op=op,project=self.p.id,action="resolve"))
+        before = self.request("open")
+        proposal = dict(code="L",source="Valves",name="valves",values={"A":"Открыт"})
+        with patch("src.server.rdl.proposals",return_value={"a":proposal}):
+            for selection in ("", "a:L,a:L","a:L,a:WRONG"):
+                with self.assertRaises(ValueError):
+                    self.request("apply",action="resolve",generation=self.p.generation,
+                                 selection=selection,reason="Проверка")
+        self.assertEqual(before,self.request("open"))
 
     def test_private_model_from_edition(self):
         original = self.p

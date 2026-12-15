@@ -3,7 +3,7 @@ const pages = {classes:'Классы',attributes:'Атрибуты',matrix:'Ма
     documents:'Документы',tags:'Тегирование',terms:'Справочники',profiles:'Профили',library:'CFIHOS'};
 const roleNames = {tag:'Функциональные позиции',equipment:'Оборудование',document:'Документы'};
 const groups = {stages:'Стадии',disciplines:'Дисциплины',sources:'Источники данных'};
-const sections = {properties:'Свойства',relations:'Связи',documents:'Документы',tags:'Маска',source:'Происхождение'};
+const sections = {properties:'Свойства',network:'Схема',relations:'Связи',documents:'Документы',tags:'Маска',source:'Происхождение'};
 const groupNames = {...groups,attributes:'Атрибуты',classes:'Классы',parents:'Родители',relations:'Связи',
     requirements:'Требования',assignments:'Ответственные',bindings:'Значения класса',nominations:'Назначения',
     rules:'Маски',blocks:'Блоки',profiles:'Профили',documents:'Документы',basis:'Основа',layers:'Наследование',
@@ -29,6 +29,8 @@ let M, C, parents, selected, page='classes', tab='properties', filter='', stage=
     tagPage='rules', search='', onlyIssues=false, catalogData, timer, focusAttr='', roleFilter='', visible=120;
 const editable = () => current?.actions.includes('edit');
 let across=true, offset=0;
+let pathBack=[], limits={};
+let gridMode=false,gridOffset=0,gridGroup='',gridBranch=false;
 const titleOf = k => C[k]?.change?.name || C[k]?.original_name || '';
 const cls = k => C[k] ? titleOf(k)+' · '+C[k].code : '—';
 const attrTitle = k => M.attributes[k]?.ru || '—';
@@ -61,6 +63,8 @@ function notify(text) {
     timer=setTimeout(()=>el('toast').hidden=true,3500);
 }
 function resetStudio() {
+    pathBack=[];limits={};
+    gridMode=gridBranch=false;gridGroup='';gridOffset=0;
     selected=stage=filter=search=focusAttr=roleFilter='';
     tab='properties'; page='classes'; onlyIssues=false;offset=0;
 }
@@ -97,7 +101,7 @@ function render() {
     el('navigation').innerHTML=entries(pages).filter(([k])=>k!=='library'||current.role!=='reviewer').map(([k,name])=>'<button data-page="'+k+'" class="'+(page===k?'active':'')+'">'+name+'</button>').join('');
     article.dataset.page=page;
     el('tree').hidden=!['classes','matrix','tags','documents','relations'].includes(page);
-    el('inspector').hidden=!['classes','attributes','revision'].includes(page);
+    el('inspector').hidden=!['classes','attributes','revision'].includes(page) || (page==='classes' && tab==='network');
     el('historyPanel').hidden=page!=='revision';
     el('canvas').hidden=['revision','export'].includes(page);
     el('exchange').hidden=page!=='export';
@@ -130,6 +134,7 @@ function render() {
             '<div class="tabs">'+entries(sections).map(([k,v])=>btn(v,'tab',k,k===tab?'active':'')).join('')+'</div><div id="sub"></div>';
         const sub=el('sub');
         if(tab==='properties') properties(sub);
+        if(tab==='network') network(sub);
         if(tab==='relations') sub.innerHTML=relations();
         if(tab==='documents') sub.innerHTML=documents();
         if(tab==='tags') tagCard(sub);
@@ -197,8 +202,11 @@ function sliceRows(rows,head) {
         (rows.length>visible?btn('Показать ещё','next'):'');
 }
 function attributes(canvas) {
+    const pending=entries(M.attributes).filter(([k,a])=>M.layers[k]?.base.unresolved && a.kind!=='list').length;
     canvas.innerHTML=heading('Атрибуты модели',add('Атрибут','attribute'))+
-        '<div class="line">'+searchBox()+btn('Уточнить справочники','issues','',onlyIssues?'primary':'')+'</div><div id="rows"></div>';
+        '<div class="line">'+searchBox()+btn(onlyIssues?'Все атрибуты':'Уточнить справочники · '+pending,'issues')+
+        (pending?editBtn('Сверить с CFIHOS','resolve','','primary'):'')+'</div>'+
+        (onlyIssues&&!pending?hint('Все списки определены. Можно проверить модель.'):'')+'<div id="rows"></div>';
     filtering(()=>{
         const rows=entries(M.attributes).filter(([k,a])=>(a.code+' '+a.ru+' '+a.en).toLowerCase().includes(search.toLowerCase()) &&
             (!onlyIssues || (M.layers[k]?.base.unresolved && a.kind!=='list'))).map(([k,a])=>[
@@ -208,13 +216,63 @@ function attributes(canvas) {
         markSelection();
     });
 }
+function classGrid(){
+    const grouped=k=>M.assignments[k+'/'+stage]?.discipline||'-';
+    const groups={'':'Все дисциплины',...M.disciplines,'-':'Без дисциплины'};
+    if(!Object.hasOwn(groups,gridGroup))gridGroup='';
+    el('rows').insertAdjacentHTML('beforebegin','<div class="line">'+
+        pick('gridGroup','Дисциплина',groups,gridGroup)+
+        btn(gridBranch?'Все классы':'Только выбранная ветвь','branchOnly')+'</div>');
+    el('gridGroup').onchange=e=>{gridOffset=0;gridGroup=e.target.value;render();};
+    el('search').placeholder='Атрибут или код';
+    const keys=Object.keys(C).filter(k=>!gridBranch||lineage(k).includes(selected))
+        .sort((a,b)=>Number(b===selected)-Number(a===selected)||titleOf(a).localeCompare(titleOf(b),'ru'));
+    const active=new Set(Object.keys(M.requirements).filter(k=>k.endsWith('/'+stage)).map(k=>k.split('/')[1]));
+    function draw(){
+        const attrs=entries(M.attributes).filter(([k,a])=>(!gridGroup||gridGroup===grouped(k))&&
+            (a.code+' '+a.ru+' '+a.en).toLowerCase().includes(search.toLowerCase().trim()))
+            .map(([k])=>k).sort((a,b)=>Number(grouped(a)==='-')-Number(grouped(b)==='-')||
+                groups[grouped(a)].localeCompare(groups[grouped(b)],'ru')||
+                Number(active.has(b))-Number(active.has(a))||attrTitle(a).localeCompare(attrTitle(b),'ru'));
+        if(!attrs.length||!keys.length){el('rows').innerHTML=empty('Нет подходящих классов или атрибутов.');return;}
+        const size=8;
+        if(gridOffset>=attrs.length)gridOffset=0;
+        const columns=attrs.slice(gridOffset,gridOffset+size);
+        const chunks=[];
+        for(const k of columns){
+            if(chunks.at(-1)?.id!==grouped(k))chunks.push({id:grouped(k),size:0});
+            chunks.at(-1).size++;
+        }
+        const body=keys.slice(0,visible).map(obj=>{
+            const owners=M.basis.propagate?lineage(obj):[obj];
+            return '<tr'+(selected===obj?' class="selectedRow"':'')+'><td>'+link(titleOf(obj),'pickClass',obj)+
+                '<small>'+esc(C[obj].code+' · '+roleNames[C[obj].role])+'</small></td>'+columns.map(k=>{
+                    const suffix='/'+k+'/'+stage, owner=owners.find(x=>M.requirements[x+suffix]);
+                    const cell=owner?{owner,value:M.requirements[owner+suffix]}:null;
+                    return '<td>'+cellButton(k,stage,cell,obj)+'</td>';
+                }).join('')+'</tr>';
+        });
+        el('rows').innerHTML='<div class="line">'+hint('Классов · '+keys.length+'   /   Атрибуты '+(gridOffset+1)+'–'+
+            (gridOffset+columns.length)+' из '+attrs.length)+(gridOffset?btn('← Назад','gridPrev'):'')+
+            (gridOffset+size<attrs.length?btn('Следующие →','gridNext'):'')+'</div>'+
+            '<div class="grid byClass"><table><thead><tr><th rowspan="2">Класс</th>'+
+            chunks.map(g=>'<th colspan="'+g.size+'">'+esc(groups[g.id])+'</th>').join('')+
+            '</tr><tr>'+columns.map(k=>'<th>'+link(attrTitle(k),'attribute',k)+'<small>'+esc(M.attributes[k].code)+'</small></th>').join('')+
+            '</tr></thead><tbody>'+body.join('')+'</tbody></table></div>'+
+            (keys.length>visible?btn('Показать ещё','next'):'');
+    }
+    el('search').oninput=e=>{search=e.target.value;gridOffset=0;draw();};
+    draw();
+}
 function matrix(canvas) {
     canvas.innerHTML=heading('Матрица требований',editBtn('Для группы классов','requirement','bulk')+add('Требование','requirement'))+
         '<div class="line">'+searchBox()+pick('stage','Стадия',M.stages,stage)+
-        btn(across?'Один класс':'Сравнить классы','across')+'</div><div id="rows"></div>';
+        (!gridMode?btn(across?'Один класс':'Сравнить классы','across'):'')+
+        btn(gridMode?'Атрибуты по строкам':'Классы по строкам','transpose')+'</div><div id="rows"></div>';
     if (!stage) {canvas.innerHTML+=hint('Создайте стадию в разделе «Справочники».');return;}
     if(stage===M.basis.stage)el('rows').insertAdjacentHTML('beforebegin',hint('Свойства основы показаны без проектной обязательности. Для изменения выберите свою стадию в списке или создайте её в «Справочниках».'));
-    el('stage').onchange=e=>{stage=e.target.value;render();};
+    el('stage').onchange=e=>{stage=e.target.value;gridOffset=0;render();};
+    if(gridMode)return classGrid();
     const cells=effective('requirements',selected);
     if(across){
         const all=Object.keys(C).filter(k=>k!==selected);
@@ -241,6 +299,45 @@ function matrix(canvas) {
             });
         sliceRows(rows,[cls(selected),M.stages[stage],'Дисциплина','Источник','Основание']);
     });
+}
+function network(sub) {
+    const obj=C[selected], isDoc=obj.role==='document';
+    const children=entries(parents).filter(([,p])=>p===selected).map(([id])=>[id]);
+    const linked=current.catalog.installations.filter(i=>[i.tag_id,i.equipment_id].includes(selected))
+        .map(i=>[i.tag_id===selected?i.equipment_id:i.tag_id,i.origin.source]);
+    const docs=isDoc?entries(M.documents).filter(([id])=>id.split('/')[1]===selected)
+        .map(([id,value])=>({id,value,owner:id.split('/')[0]})):[...effective('documents',selected).values()];
+    const requirements=docs.map(({id,value,owner})=>{
+        const [,doc,s]=id.split('/');
+        return [isDoc?owner:doc,[M.stages[s],current.states[value.state],
+            !isDoc&&owner!==selected?'от '+titleOf(owner):''].filter(Boolean).join(' · ')];
+    });
+    const attrs=new Set([...Array.from(effective('requirements',selected).keys(),k=>k.split('/')[0]),
+        ...effective('bindings',selected).keys()]);
+    const owner=lineage(selected).find(k=>M.nominations[k]);
+    const rule=M.rules[M.nominations[owner]?.rule];
+    function group(id,label,rows){
+        if(!rows.length)return '';
+        const n=limits[id]||4;
+        rows.sort(([a],[b])=>titleOf(a).localeCompare(titleOf(b),'ru'));
+        return '<section class="branchBox '+id+'"><h3>'+label+' · '+rows.length+'</h3>'+
+            rows.slice(0,n).map(([key,note])=>'<button data-act="neighbor" data-key="'+esc(key)+'">'+
+                esc(titleOf(key))+'<small>'+esc([C[key].code,note].filter(Boolean).join(' · '))+'</small></button>').join('')+
+            (rows.length>n?btn('Ещё · '+(rows.length-n),'expandNet',id,'link'):'')+'</section>';
+    }
+    const left=group('parent','Родитель',parents[selected]?[[parents[selected]]] : [])+
+        group('installed',obj.role==='tag'?'Оборудование':'Позиции',linked);
+    const right=group('children','Дочерние классы',children)+group('docs',isDoc?'Требуется для':'Документы',requirements);
+    const last=pathBack.at(-1);
+    sub.innerHTML='<div class="line"><h2>Связи класса</h2>'+
+        (C[last]?btn('← Назад · '+titleOf(last),'backNet'):'')+
+        (!isDoc?editBtn('＋ Связь','connect'):'')+editBtn('＋ Документ','document')+'</div>'+
+        '<div class="network"><div class="wing left">'+left+'</div><section class="hub">'+
+        '<small>'+roleNames[obj.role]+'</small><h2>'+esc(titleOf(selected))+'</h2>'+
+        '<code>'+esc(obj.code)+'</code>'+btn('Свойства · '+attrs.size,'tab','properties')+
+        (obj.role==='tag'?btn(rule?'Маска · '+rule.name:'Маска не назначена','tab','tags'):'')+
+        '</section><div class="wing right">'+right+'</div></div>'+
+        hint(left||right?'Выберите связанный класс, чтобы перейти к нему.':'У класса пока нет связей с другими классами.');
 }
 function relations() {
     const rows=current.catalog.installations.filter(i=>[i.tag_id,i.equipment_id].includes(selected));
@@ -326,6 +423,70 @@ async function libraryView(canvas) {
         code(c.code),link(c.ru||c.name,'card',c.uid),esc(c.name),esc(roleNames[c.role]),c.count,editBtn('Добавить','inherit',c.uid)
     ]),['Код','Класс','EN','Роль','Свойства','']));
 }
+const fieldTitles={ru:'Название',en:'Название EN',definition:'Определение',english:'Определение EN',name:'Название',
+    code:'Код',kind:'Тип',quantity:'Величина',unit:'Единица',example:'Пример',low:'Минимум',high:'Максимум',
+    length:'Длина',state:'Обязательность',discipline:'Дисциплина',source:'Источник',values:'Значения',value:'Значение',
+    original_name:'Исходное имя',role:'Роль',change:'Изменение',origin:'Происхождение',reason:'Основание',author:'Автор',
+    base:'Основа',customer:'Заказчик',project:'Проект',version:'Версия',attribute:'Атрибут',rule:'Маска',
+    order:'Порядок блоков',regex:'Выражение',codes:'Коды',enabled:'Применимость',dialect:'Диалект',limit:'Предел',
+    mappings:'Сопоставления',equipment_id:'Оборудование',tag_id:'Позиция',local:'Локальное исключение',
+    successors:'Преемники',propagate:'Наследование',stage:'Стадия',checksum:'Контрольная сумма'};
+function initComparison(editions){
+    const root=el('comparison'), model=current;
+    if(!editions.length){root.innerHTML=hint('Сравнение будет доступно после первой публикации.');return;}
+    const choices=Object.fromEntries(editions.map(r=>[r,r]));
+    const latest='Текущая · '+model.revision;
+    const base=model.revision===editions[0]&&editions.length>1?editions[1]:editions[0];
+    root.innerHTML='<div class="line">'+pick('revA','Исходная редакция',choices,base)+' → '+
+        pick('revB','С чем сравнить',{'':latest,...choices},'')+
+        '<button class="primary" id="compareRev">Сравнить</button></div>'+
+        hint('Сравниваются сохранённые элементы стандарта по идентификаторам. История и реквизиты проекта исключены.')+
+        '<div id="changes"></div>';
+    const out=el('changes'), a=el('revA'), b=el('revB');
+    a.onchange=b.onchange=()=>out.replaceChildren();
+    el('compareRev').onclick=run(async()=>{
+        const edition=a.value, against=b.value;
+        out.replaceChildren();
+        const {rows,titles}=await api({op:'editions',project:model.id,generation:model.generation,edition,against});
+        if(current!==model||edition!==a.value||against!==b.value)return;
+        if(!rows.length){out.innerHTML=hint('Различий в модели нет.');return;}
+        const types={added:'Добавлено',changed:'Изменено',removed:'Удалено'};
+        const section=g=>groupNames[g]||fieldTitles[g]||g;
+        const byGroup=Object.fromEntries([...new Set(rows.map(r=>r.group))].map(g=>[g,section(g)]));
+        out.innerHTML='<div class="line">'+pick('revGroup','Раздел',{'':'Все разделы',...byGroup})+
+            pick('revKind','Изменения',{'':'Все изменения',...types})+
+            '<input type="search" id="revQuery" aria-label="Поиск изменений" placeholder="Код, поле или значение"></div>'+
+            '<div id="delta"></div>';
+        function value(v,key){
+            if(v===null)return '—';
+            if(Array.isArray(v))return v.map(x=>value(x,key)).join(' → ')||'[]';
+            if(typeof v==='boolean')return v?'Да':'Нет';
+            if(typeof v==='object')return JSON.stringify(v);
+            if(key==='kind'&&Object.hasOwn(current.kinds,v))return current.kinds[v];
+            if(key==='state'&&Object.hasOwn(current.states,v))return current.states[v];
+            if(key==='role'&&Object.hasOwn(roleNames,v))return roleNames[v];
+            if(Object.hasOwn(titles,v))return titles[v]+' ['+v.slice(0,8)+']';
+            return v===''?'Пусто':String(v);
+        }
+        const items=rows.flatMap(r=>r.fields.map(f=>{
+            const path=f.path.map((k,i)=>i&&['values','mappings'].includes(f.path[i-1])?k:
+                Object.hasOwn(fieldTitles,k)?fieldTitles[k]:k);
+            const cells=[path.join(' / ')||'Значение',value(f.before,f.path.at(-1)),value(f.after,f.path.at(-1))];
+            return {r,cells,terms:[r.title,r.key,...cells].join(' ').toLowerCase()};
+        }));
+        function show(max=80){
+            const group=el('revGroup').value, kind=el('revKind').value, q=el('revQuery').value.toLowerCase().trim();
+            const filtered=items.filter(({r,terms})=>(!group||r.group===group)&&(!kind||r.kind===kind)&&terms.includes(q));
+            el('delta').innerHTML=hint('Записей · '+new Set(filtered.map(i=>i.r)).size+'   /   Полей · '+filtered.length)+
+                tableView(['Раздел и элемент','Поле',edition,against||latest],filtered.slice(0,max).map(({r,cells})=>[
+                    '<small class="'+r.kind+'">'+esc(section(r.group))+' · '+types[r.kind]+'</small>'+esc(r.title),...cells.map(esc)
+                ]),'Нет подходящих изменений')+(filtered.length>max?'<button id="moreDiff">Показать ещё</button>':'');
+            if(el('moreDiff'))el('moreDiff').onclick=()=>show(max+80);
+        }
+        el('revQuery').oninput=el('revGroup').onchange=el('revKind').onchange=()=>show();
+        show();
+    });
+}
 function matches(c,q){return (c.code+' '+c.name+' '+c.ru).toLowerCase().includes(q.trim().toLowerCase());}
 document.addEventListener('click',runButton);
 function runButton(e) {
@@ -333,8 +494,18 @@ function runButton(e) {
     if(!b || !current) return;
     const {page:dest,act,key}=b.dataset;
     if(dest){page=dest;search='';visible=120;warn('');}
-    else if(act==='pickClass'){selected=key;offset=0;if(!['matrix','tags','documents','relations'].includes(page)) page='classes';}
+    else if(act==='pickClass'){pathBack=[];limits={};selected=key;offset=0;if(!['matrix','tags','documents','relations'].includes(page)) page='classes';}
+    else if(act==='neighbor'||act==='backNet'){
+        limits={};offset=0;filter='';
+        if(act==='neighbor'){pathBack.push(selected);selected=key;}
+        else selected=pathBack.pop();
+    }
+    else if(act==='expandNet')limits[key]=(limits[key]||4)+12;
     else if(act==='across')across=!across;
+    else if(act==='transpose'){gridMode=!gridMode;gridOffset=0;}
+    else if(act==='gridNext')gridOffset+=8;
+    else if(act==='gridPrev')gridOffset=Math.max(0,gridOffset-8);
+    else if(act==='branchOnly')gridBranch=!gridBranch;
     else if(act==='moreColumns')offset+=5;
     else if(act==='backColumns')offset=Math.max(0,offset-5);
     else if(act==='tab')tab=key;

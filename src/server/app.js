@@ -82,6 +82,7 @@ async function refresh(preferred) {
     const editions = p.events.filter(e => e.state === 'published').map(e => e.revision);
     el('inventory').disabled = p.role === 'reviewer' || !editions.length;
     el('edition').replaceChildren(...editions.reverse().map(r => new Option(r,r)));
+    initComparison(editions);
     el('downloads').hidden = true;
     el('title').textContent = p.name + ' / ' + p.revision + ' · ' + p.state;
     el('context').textContent = labels[p.role] + ' · версия ' + p.generation + (teaching ? ' · Учебная установка' : '');

@@ -1,7 +1,7 @@
 """Select active CFIHOS classes by exact record identity. The release stays read-only."""
 from collections import defaultdict
 from contextlib import closing
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from functools import lru_cache
 import hashlib
 import json
@@ -37,7 +37,12 @@ def load(stamp):
                 WHERE r.sheet='property picklist value' AND r.status='STANDARD'"""):
             v = json.loads(raw)
             choices[key][v[2]] = v[3] if v[3] and v[3].strip() else v[2]
-        props = {}
+        names = defaultdict(list)
+        for uid, raw in db.execute("""
+                SELECT uid,raw FROM record WHERE sheet='property picklist' AND status='STANDARD'"""):
+            code, name, *_ = json.loads(raw)
+            names[name.casefold()].append(dict(code=code, name=name, values=choices.get(uid, {})))
+        props, suggestions = {}, {}
         for uid, raw, ref in db.execute("""
                 SELECT r.uid,r.raw,l.dst FROM record r LEFT JOIN link l ON r.uid=l.src AND l.field='G'
                 WHERE r.sheet='property' AND r.status='STANDARD'"""):
@@ -46,6 +51,10 @@ def load(stamp):
             if v[3] == "Boolean":
                 values = {"true": "Да", "false": "Нет"}
             props[uid] = (v, values)
+            if v[6] and not ref and not values:
+                matches = names[v[6].casefold()]
+                if len(matches) == 1 and matches[0]["values"]:
+                    suggestions[uid] = dict(source=v[6], **matches[0])
         links = defaultdict(list)
         for obj, attr, sheet, raw, row in db.execute("""
                 SELECT a.dst,b.dst,r.sheet,r.raw,r.source_row FROM record r
@@ -61,7 +70,7 @@ def load(stamp):
                 JOIN link a ON r.uid=a.src AND a.field='A'
                 JOIN link b ON r.uid=b.src AND b.field='B'
                 WHERE r.sheet='tag equipment class relationshi' AND r.status='STANDARD'""").fetchall()
-    return index, props, links, pairs
+    return index, props, links, pairs, suggestions
 
 
 def library():
@@ -70,8 +79,36 @@ def library():
     return load(LIBRARY.stat().st_mtime_ns)
 
 
+def proposals(model):
+    _, props, _, _, suggestions = library()
+    result = {}
+    for key, proposal in suggestions.items():
+        chain = model.layers.get(key, {})
+        base = chain.get("base", {})
+        if (set(chain) == {"base"} and base.get("unresolved")
+                and base.get("picklist") == proposal["source"]
+                and model.attributes[key].code == props[key][0][0]
+                and model.attributes[key].kind == "text"):
+            result[key] = proposal
+    return result
+
+
+def resolve(model, selection, reason, user):
+    available = proposals(model)
+    chosen = selection.split(",")
+    lookup = {k + ":" + row["code"]: k for k, row in available.items()}
+    if len(set(chosen)) != len(chosen) or set(chosen) - lookup.keys():
+        raise ValueError("Выберите доступные пары атрибутов и списков без повторов.")
+    for pair in chosen:
+        key = lookup[pair]
+        row = available[key]
+        note = f"{reason} · CFIHOS {VERSION} · {row['source']} → {row['name']} ({row['code']})"
+        value = replace(model.attributes[key], kind="list", values=row["values"].copy())
+        model.override(key, "project", value, note, user)
+
+
 def browse(data):
-    index, props, links, _ = library()
+    index, props, links, _, _ = library()
     if data["op"] == "library":
         return dict(items=[dict(uid=c.uid, name=c.name, ru=c.ru, code=c.code, parent=c.parent,
                                 role=c.role, count=len(links[c.uid])) for c in index.find("")],
@@ -82,7 +119,7 @@ def browse(data):
 
 
 def inherit(writer, model, selected):
-    index, props, links, pairs = library()
+    index, props, links, pairs, _ = library()
     all_classes = selected == "*"
     wanted = {c.uid for c in index.find("")} if all_classes else set(selected.split(","))
     for uid in list(wanted):
