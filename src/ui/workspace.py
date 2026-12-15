@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from src.adapters.library import LIBRARY
+from src.model.classes import Origin
 from src.adapters.projects import ProjectError
 from src.ui.browser import Browser
 from src.ui.draft import Draft
@@ -155,6 +156,27 @@ class Workspace(QMainWindow):
         except ERRORS as exc:
             self.message(f"Не удалось открыть редактор проекта. {exc}")
 
+    def include_class(self):
+        c = self.browser.current
+        if not c or c.archived or not self.standard.isEnabled():
+            return
+        try:
+            with self.store.edit_classes(self.project) as writer:
+                writer.add(c.role, c.code, c.title, Origin("CFIHOS", "2.0.0", c.uid))
+            self.reload_list()
+            self.display(self.store.open(self.project.id))
+            self.status.setText(f"Добавлен класс {c.code}")
+            self.browser.close()
+        except (*ERRORS, ValueError) as exc:
+            QMessageBox.warning(self.browser, "Классы проекта", str(exc))
+
+    def update_browser(self):
+        if self.browser:
+            self.browser.include.setVisible(self.standard.isEnabled())
+            if self.project:
+                self.browser.include.setText("В проект · " + self.project.name[:18])
+                self.browser.include.setToolTip(f"{self.project.name} · {self.project.id}")
+
     def open_browser(self):
         if self.browser:
             self.browser.showNormal()
@@ -163,6 +185,8 @@ class Workspace(QMainWindow):
             return
         try:
             self.browser = Browser(self.library_path, self)
+            self.browser.include.clicked.connect(self.include_class)
+            self.update_browser()
         except (OSError, sqlite3.Error, ValueError, KeyError, TypeError) as exc:
             QMessageBox.warning(self, "Библиотека классов",
                                 f"Не удалось открыть библиотеку CFIHOS. Проверьте файл и импорт.\n"
@@ -242,6 +266,7 @@ class Workspace(QMainWindow):
         dirty = self.values() != self.original
         self.standard.setEnabled(bool(self.project) and not dirty)
         self.classes.setEnabled(bool(self.project) and not dirty)
+        self.update_browser()
         self.commit.setEnabled(dirty or not self.project)
         self.revert.setVisible(dirty)
         self.status.setText("Есть несохранённые изменения" if dirty else

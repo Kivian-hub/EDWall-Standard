@@ -94,7 +94,7 @@ class Attributes(QWidget):
         box.addLayout(left, 1)
         self.items = QListWidget()
         left.addWidget(self.items)
-        self.new = action("Новый атрибут", lambda: self.items.setCurrentRow(-1))
+        self.new = action("Новый атрибут", self.begin)
         left.addWidget(self.new)
         form = self.form = QFormLayout()
         form.setVerticalSpacing(7)
@@ -124,6 +124,10 @@ class Attributes(QWidget):
         form.addRow("", self.save)
         self.items.currentRowChanged.connect(self.select)
         self.kind.currentIndexChanged.connect(self.visibility)
+
+    def begin(self):
+        self.items.setCurrentRow(-1)
+        self.select(-1)
 
     def visibility(self):
         kind = self.kind.currentData()

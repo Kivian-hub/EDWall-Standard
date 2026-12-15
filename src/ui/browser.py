@@ -212,6 +212,9 @@ class Browser(QWidget):
         self.up = QPushButton("К родителю")
         self.up.clicked.connect(lambda: self.navigate(self.current.parent))
         top.addWidget(self.up)
+        self.include = QPushButton("В проект")
+        self.include.setVisible(self.parent() is not None)
+        top.addWidget(self.include)
         top.addStretch()
         self.badge = text("", "role")
         self.code = text("", "code")
@@ -363,6 +366,7 @@ class Browser(QWidget):
         self.sections = [card.properties, card.relations, card.documents]
         self.back.setEnabled(bool(self.history))
         self.up.setVisible(bool(c.parent))
+        self.include.setEnabled(not c.archived)
         self.badge.setText(ROLES[c.role] + ("  ·  Выведен" if c.archived else ""))
         self.code.setText(c.code)
         path = "  /  ".join(p.title for p in self.index.ancestors(uid))
