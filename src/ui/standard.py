@@ -54,6 +54,8 @@ class Editor(QDialog):
         self.tabs.addTab(self.attributes, "Атрибуты и справочники")
         self.inheritance = Inheritance(self)
         self.tabs.addTab(self.inheritance, "Наследование")
+        self.schedule = Schedule(self)
+        self.tabs.addTab(self.schedule, "Стадии")
         self.reload()
 
     def reload(self):
@@ -236,3 +238,56 @@ class Inheritance(QWidget):
                 raise ValueError("Основа изменилась. Откройте редактор заново.")
             model.inherit(source, base)
         self.editor.commit(apply)
+
+
+class Schedule(QWidget):
+    def __init__(self, editor):
+        super().__init__()
+        self.editor = editor
+        box = QVBoxLayout(self)
+        self.inputs = {}
+        self.options = {}
+        self.add = {}
+        box.addWidget(caption("Справочники проекта", "brand"))
+        for group, title in (("stages", "Стадия"), ("disciplines", "Дисциплина"), ("sources", "Источник")):
+            row = QHBoxLayout()
+            box.addLayout(row)
+            row.addWidget(caption(title), 1)
+            self.options[group] = combo({})
+            row.addWidget(self.options[group], 2)
+            self.inputs[group] = QLineEdit(placeholderText="Новое название")
+            row.addWidget(self.inputs[group], 2)
+            self.add[group] = action("Добавить", lambda checked=False, g=group: self.create(g))
+            row.addWidget(self.add[group])
+        self.remove = action("Удалить выбранную стадию", lambda: editor.commit(
+            lambda m: m.remove_stage(self.options["stages"].currentData())))
+        box.addWidget(self.remove)
+        box.addWidget(caption("Назначения по стадиям", "brand"))
+        self.attr = combo({})
+        box.addWidget(self.attr)
+        self.save = action("Назначить выбранные дисциплину и источник на стадию", self.apply, True)
+        box.addWidget(self.save)
+        self.rows = QListWidget()
+        box.addWidget(self.rows)
+
+    def refresh(self):
+        m = self.editor.model
+        for group, widget in self.options.items():
+            fill(widget, getattr(m, group))
+        fill(self.attr, {k: a.code + " · " + a.ru for k, a in m.attributes.items()})
+        self.rows.clear()
+        for key, entry in m.assignments.items():
+            attr, stage = key.split("/")
+            self.rows.addItem("   ·   ".join((m.attributes[attr].code, m.stages[stage],
+                               m.disciplines[entry["discipline"]], m.sources[entry["source"]])))
+
+    def create(self, group):
+        key = self.editor.commit(lambda m: m.add_term(group, self.inputs[group].text().strip()))
+        if key:
+            self.inputs[group].clear()
+            widget = self.options[group]
+            widget.setCurrentIndex(widget.findData(key))
+
+    def apply(self):
+        self.editor.commit(lambda m: m.assign(self.attr.currentData(),
+                                              *(w.currentData() for w in self.options.values())))

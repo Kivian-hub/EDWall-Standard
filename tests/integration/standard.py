@@ -129,6 +129,37 @@ def run():
 
     print("13 OK")
 
+    ui = editor(first)
+    s = ui.schedule
+    ui.tabs.setCurrentWidget(s)
+
+    def add(group, name):
+        s.inputs[group].setText(name)
+        s.add[group].click()
+        assert s.options[group].currentText() == name, ui.notice.text()
+        return s.options[group].currentData()
+
+    feed, rd, supply = (add("stages", x) for x in ("FEED", "РД", "Поставка"))
+    choose(s.attr, flow)
+    for stage, discipline, source in ((feed, "Технология", "Расчёт"), (rd, "Механика", "Паспорт")):
+        choose(s.options["stages"], stage)
+        add("disciplines", discipline)
+        add("sources", source)
+        s.save.click()
+    s.remove.click()
+    assert "FLOW" in ui.notice.text() and "РД" in ui.notice.text()
+    ui.close()
+    ui = editor(first)
+    assert ui.schedule.rows.count() == 2
+    data = read(store, first.id)
+    assert len(data["stages"]) == 3
+    for stage, expected in ((feed, ("Технология", "Расчёт")), (rd, ("Механика", "Паспорт"))):
+        row = data["assignments"][flow + "/" + stage]
+        assert (data["disciplines"][row["discipline"]], data["sources"][row["source"]]) == expected
+    ui.close()
+
+    print("14 OK")
+
 
 if __name__ == "__main__":
     run()

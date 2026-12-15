@@ -15,9 +15,9 @@ def main():
         raise SystemExit("Windows is required for Soma.exe")
     build = LOCAL / "build" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     build.mkdir(parents=True)
-    dist = LOCAL / "desktop-13"
+    dist = LOCAL / "desktop-14"
     if dist.exists():
-        dist = LOCAL / f"desktop-13-{build.name}"
+        dist = LOCAL / f"desktop-14-{build.name}"
     dist.mkdir()
     for key, folder in {
         "TEMP": "tmp", "TMP": "tmp", "TMPDIR": "tmp",

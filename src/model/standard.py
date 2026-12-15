@@ -108,6 +108,40 @@ class Standard:
         self.attributes[key] = Attribute(**effective["value"])
         return key
 
+
+    stages: dict = field(default_factory=dict)
+    disciplines: dict = field(default_factory=dict)
+    sources: dict = field(default_factory=dict)
+    assignments: dict = field(default_factory=dict)
+
+    def add_term(self, group, name):
+        require_text(название=name)
+        terms = {"stages": self.stages, "disciplines": self.disciplines, "sources": self.sources}[group]
+        if name in terms.values():
+            raise ValueError("Такое название уже используется.")
+        key = uuid4().hex
+        terms[key] = name
+        return key
+
+    def assign(self, attr, stage, discipline, source):
+        if attr not in self.attributes or stage not in self.stages:
+            raise ValueError("Выберите атрибут и стадию.")
+        if discipline not in self.disciplines or source not in self.sources:
+            raise ValueError("Выберите дисциплину и источник.")
+        self.assignments[attr + "/" + stage] = dict(discipline=discipline, source=source)
+
+    def stage_usage(self, stage):
+        return [self.attributes[key.split("/")[0]].code for key in self.assignments
+                if key.endswith("/" + stage)]
+
+    def remove_stage(self, stage):
+        if stage not in self.stages:
+            raise ValueError("Выберите стадию.")
+        used = self.stage_usage(stage)
+        if used:
+            raise ValueError(f"{self.stages[stage]} используется в правилах: " + ", ".join(used))
+        del self.stages[stage]
+
     def save_attribute(self, attribute, key=None):
         if key in self.layers:
             raise ValueError("Для правки основы укажите уровень и основание.")
