@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {checkLinkedProperties} from './linked.mjs';
 import {chromium} from 'file:///D:/Synapse/Portal/node_modules/playwright-core/index.mjs';
 let input='';
 for await(const chunk of process.stdin)input+=chunk;
@@ -56,6 +57,7 @@ try {
     assert.equal(await p.locator('#canvas [data-act=class]').count(),0);
     assert.match(await p.innerText('#canvas h1'),/Центробежный насос/);
     await shot('reference');
+    await checkLinkedProperties(p);
     await p.setViewportSize({width:390,height:844});await shot('referencePhone');
     await p.setViewportSize({width:1440,height:900});
     await action('create');
@@ -242,6 +244,7 @@ try {
     await p.fill('#findClass','CFIHOS-30000521');
     await p.locator('#nodes button').filter({hasText:'Центробежный насос'}).first().click();
     await shot('full');
+    await checkLinkedProperties(p,true);
     await go('matrix');await action('transpose');
     await action('gridNext');
     await p.locator('#rows').filter({hasText:'9–16 из 1388'}).waitFor();

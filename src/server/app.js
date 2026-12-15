@@ -47,6 +47,8 @@ function showAttribute() {
     el('length').disabled = !['text','asciiDigits'].includes(a?.kind);
     el('format').textContent = a ? [current.kinds[a.kind],a.unit,a.low,a.high].filter(Boolean).join(' · ') : 'Нет атрибутов';
     el('more').hidden = !a;
+    const edit=el('actions').querySelector('[data-op=edit]');
+    if(edit)edit.hidden=!a;
     el('origin').textContent = a ? originName(el('attribute').value) : '';
     markSelection();
 }

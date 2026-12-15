@@ -82,6 +82,16 @@ button.cell,.piece{padding:4px 7px;border:none;background:#edf2fa;color:#284870}
 .cell.required{background:#e1f4ee;color:#105b47}
 .cell.optional{background:#e3efff;color:#174c99}
 .empty{padding:28px 15px;border:1px dashed #c9d4e1;color:var(--sub);text-align:center}
+.related{max-width:950px;border:1px solid var(--border);border-radius:7px;overflow:hidden}
+.related h3{background:#eef4fc;color:#224a7d;padding:11px 15px}
+.relatedRow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;padding:16px;border-top:1px solid var(--border)}
+.relatedRow>div{flex:1 1 245px;min-width:0;overflow-wrap:anywhere}
+.relatedRow small{margin-bottom:4px}
+.relatedRow strong{margin-right:6px;font-size:16px}
+.relatedRow b{color:#174784;font-weight:600}
+.relatedRow button{min-width:156px}
+.relatedRow:hover{background:#f8fbff}
+@media(max-width:520px){.relatedRow>div,.relatedRow button{flex-basis:100%}}
 #events{padding:0;list-style:none;max-width:880px}
 #comparison .hint,#changes .line,#moreDiff{margin:12px 0}
 #delta .grid{max-height:48dvh}

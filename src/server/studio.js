@@ -30,6 +30,7 @@ let M, C, parents, selected, page='classes', tab='properties', filter='', stage=
 const editable = () => current?.actions.includes('edit');
 let across=true, offset=0;
 let pathBack=[], limits={};
+let propertyTrail=[];
 let gridMode=false,gridOffset=0,gridGroup='',gridBranch=false;
 const titleOf = k => C[k]?.change?.name || C[k]?.original_name || '';
 const cls = k => C[k] ? titleOf(k)+' · '+C[k].code : '—';
@@ -65,6 +66,7 @@ function notify(text) {
     timer=setTimeout(()=>el('toast').hidden=true,3500);
 }
 function resetStudio() {
+    propertyTrail=[];
     pathBack=[];limits={};
     gridMode=gridBranch=false;gridGroup='';gridOffset=0;
     selected=stage=filter=search=focusAttr=roleFilter='';
@@ -105,6 +107,11 @@ function render() {
     article.dataset.page=page;
     el('tree').hidden=!['classes','matrix','tags','documents','relations'].includes(page);
     el('inspector').hidden=!['classes','attributes','revision'].includes(page) || (page==='classes' && tab==='network');
+    el('propertyPanel').hidden=false;
+    if(page!=='classes' && !el('attribute').value && el('attribute').options.length){
+        el('attribute').selectedIndex=0;
+        showAttribute();
+    }
     el('historyPanel').hidden=page!=='revision';
     el('canvas').hidden=['revision','export'].includes(page);
     el('exchange').hidden=page!=='export';
@@ -125,6 +132,16 @@ function render() {
     const canvas=el('canvas');
     if (page==='classes') {
         const c=C[selected];
+        const data=classProperties(selected);
+        if(!data.ids.size){
+            el('attribute').selectedIndex=-1;
+            showAttribute();
+            el('propertyPanel').hidden=true;
+            if(current.reference || !current.actions.length)el('inspector').hidden=true;
+        }else if(!data.ids.has(el('attribute').value)){
+            el('attribute').value=data.sorted[0];
+            showAttribute();
+        }
         if (!c) {
             canvas.innerHTML=heading('Новая модель')+hint('Создайте класс вручную или выберите основу в библиотеке CFIHOS.')+
                 '<div class="line">'+add('Создать класс','class')+editBtn('Наследовать от CFIHOS','inherit')+'</div>';
@@ -139,8 +156,8 @@ function render() {
             '<div class="line">'+code(c.code)+hint(source)+(current.reference?link('Карточка CFIHOS','card',c.origin.record_id):'')+'</div>'+
             '<div class="tabs">'+entries(sections).filter(([k])=>!current.reference||!['tags','documents'].includes(k)).map(([k,v])=>btn(v,'tab',k,k===tab?'active':'')).join('')+'</div><div id="sub"></div>';
         const sub=el('sub');
-        if(tab==='properties') properties(sub);
-        if(tab==='network') network(sub);
+        if(tab==='properties') properties(sub,data);
+        if(tab==='network') network(sub,data.ids);
         if(tab==='relations') sub.innerHTML=relations();
         if(tab==='documents') sub.innerHTML=documents();
         if(tab==='tags') tagCard(sub);
@@ -159,16 +176,42 @@ function render() {
     else if(page==='tags') tags(canvas);
     else if(page==='library') run(()=>libraryView(canvas))();
 }
-function properties(sub) {
-    const cells=effective('requirements',selected), bindings=effective('bindings',selected);
+function classProperties(obj) {
+    const cells=effective('requirements',obj), bindings=effective('bindings',obj);
     const ids=new Set([...Array.from(cells.keys(),k=>k.split('/')[0]),...bindings.keys()]);
     const sorted=[...ids].sort((a,b)=>attrTitle(a).localeCompare(attrTitle(b),'ru'));
-    if (!ids.has(el('attribute').value) && sorted.length) {
-        el('attribute').value=sorted[0];showAttribute();
+    return {cells,bindings,ids,sorted};
+}
+function relatedClasses(obj) {
+    return current.catalog.installations.filter(i=>i.tag_id===obj||i.equipment_id===obj)
+        .map(i=>[i.tag_id===obj?i.equipment_id:i.tag_id,i.origin.source]);
+}
+function noProperties() {
+    const role=C[selected].role;
+    const message=current.reference?'В CFIHOS '+current.revision+' для этого класса нет собственных или унаследованных атрибутов.':
+        'В этой модели у класса нет собственных или унаследованных атрибутов.';
+    const related=relatedClasses(selected).map(([id])=>({id,total:classProperties(id).ids.size}))
+        .sort((a,b)=>b.total-a.total||cls(a.id).localeCompare(cls(b.id),'ru'));
+    const intro=hint(message);
+    if(role==='document')return intro;
+    if(!related.length)return intro+hint(role==='equipment'?'Связанных функциональных позиций в модели нет.':'Связанного оборудования в модели нет.');
+    const label=role==='equipment'?'Функциональная позиция':'Оборудование';
+    return intro+'<section class="related"><h3>Связанные классы · '+related.length+'</h3>'+
+        related.map(({id,total})=>'<div class="relatedRow"><div><small>'+label+'</small><strong>'+esc(titleOf(id))+
+            '</strong> '+code(C[id].code)+'</div><b>Атрибутов · '+total+'</b>'+
+            btn(total?'Открыть свойства →':'Открыть класс →','relatedProperties',id,total?'primary':'')+'</div>').join('')+'</section>';
+}
+function properties(sub,{cells,bindings,ids,sorted}) {
+    const prev=propertyTrail.at(-1);
+    const back=C[prev?.id]?btn('← Назад · '+titleOf(prev.id)+' · '+roleNames[C[prev.id].role],'previousProperties','','link'):'';
+    sub.innerHTML=back+'<div class="line"><h2>Свойства класса · '+ids.size+'</h2>'+add('Требование','requirement')+
+        editBtn('Привязать атрибут','bind')+'</div>';
+    if(!ids.size){
+        sub.insertAdjacentHTML('beforeend',noProperties());
+        return;
     }
     const stages=entries(M.stages).filter(([k])=>[...cells.keys()].some(key=>key.endsWith('/'+k)));
-    sub.innerHTML='<div class="line"><h2>Свойства класса · '+ids.size+'</h2>'+add('Требование','requirement')+
-        editBtn('Привязать атрибут','bind')+'</div>'+
+    sub.insertAdjacentHTML('beforeend',
         (ids.size>10?'<input type="search" placeholder="Найти свойство класса" id="propFilter" aria-label="Найти свойство класса">':'')+
         tableView(['Атрибут','Тип / ед.',...stages.map(([,v])=>v),'Тег','Источник'],sorted.map(k=>{
             const a=M.attributes[k], bind=bindings.get(k);
@@ -179,7 +222,7 @@ function properties(sub) {
                 ...stages.map(([s])=>cellButton(k,s,cells.get(k+'/'+s))),
                 bind?link(bind.value.codes.join(', ') || (bind.value.enabled?'Доступен':'Нет'),'bind',bind.id):'—',
                 esc(inherited?.owner!==selected?titleOf(inherited?.owner):originName(k))];
-        }),'Задайте требования по стадиям или привяжите атрибут к маске.');
+        })));
     if(el('propFilter'))el('propFilter').oninput=e=>{
         const term=e.target.value.toLowerCase();
         for(const row of sub.querySelectorAll('tbody tr'))row.hidden=!row.cells[0].textContent.toLowerCase().includes(term);
@@ -309,11 +352,10 @@ function matrix(canvas) {
         sliceRows(rows,[cls(selected),M.stages[stage],'Дисциплина','Источник','Основание']);
     });
 }
-function network(sub) {
+function network(sub,attrs) {
     const obj=C[selected], isDoc=obj.role==='document';
     const children=entries(parents).filter(([,p])=>p===selected).map(([id])=>[id]);
-    const linked=current.catalog.installations.filter(i=>[i.tag_id,i.equipment_id].includes(selected))
-        .map(i=>[i.tag_id===selected?i.equipment_id:i.tag_id,i.origin.source]);
+    const linked=relatedClasses(selected);
     const docs=isDoc?entries(M.documents).filter(([id])=>id.split('/')[1]===selected)
         .map(([id,value])=>({id,value,owner:id.split('/')[0]})):[...effective('documents',selected).values()];
     const requirements=docs.map(({id,value,owner})=>{
@@ -321,8 +363,6 @@ function network(sub) {
         return [isDoc?owner:doc,[M.stages[s],current.states[value.state],
             !isDoc&&owner!==selected?'от '+titleOf(owner):''].filter(Boolean).join(' · ')];
     });
-    const attrs=new Set([...Array.from(effective('requirements',selected).keys(),k=>k.split('/')[0]),
-        ...effective('bindings',selected).keys()]);
     const owner=lineage(selected).find(k=>M.nominations[k]);
     const rule=M.rules[M.nominations[owner]?.rule];
     function group(id,label,rows){
@@ -502,7 +542,27 @@ function runButton(e) {
     const b=e.target.closest('button');
     if(!b || !current) return;
     const {page:dest,act,key}=b.dataset;
+    if(dest||['pickClass','neighbor','backNet'].includes(act))propertyTrail=[];
     if(dest){page=dest;search='';visible=120;warn('');}
+    else if(act==='relatedProperties'||act==='previousProperties'){
+        if(act==='previousProperties'){
+            const prev=propertyTrail.pop();
+            selected=prev.id;filter=prev.filter;
+        }else{
+            const index=propertyTrail.findIndex(row=>row.id===key);
+            if(index>=0)filter=propertyTrail.splice(index)[0].filter;
+            else {propertyTrail.push({id:selected,filter});filter='';}
+            selected=key;
+        }
+        pathBack=[];limits={};offset=0;
+        render();
+        const heading=el('canvas').querySelector('h1');
+        heading.tabIndex=-1;
+        heading.focus({preventScroll:true});
+        el('canvas').scrollTop=0;
+        if(innerWidth<1100)heading.scrollIntoView({block:'start'});
+        return;
+    }
     else if(act==='pickClass'){pathBack=[];limits={};selected=key;offset=0;if(!['matrix','tags','documents','relations'].includes(page)) page='classes';}
     else if(act==='neighbor'||act==='backNet'){
         limits={};offset=0;filter='';

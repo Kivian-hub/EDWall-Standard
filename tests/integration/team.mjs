@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {checkLinkedProperties} from './linked.mjs';
 import {resolve} from 'node:path';
 import { chromium } from 'file:///D:/Synapse/Portal/node_modules/playwright-core/index.mjs';
 
@@ -10,6 +11,7 @@ const browser = await chromium.launch({executablePath:process.env.SOMA_BROWSER,h
     '--disable-component-update','--disable-sync','--disable-breakpad','--disable-crash-reporter'
 ]});
 const external = [];
+let checkedLinks=false;
 async function login(name) {
     const p = await browser.newPage({serviceWorkers:'block'});
     p.setDefaultTimeout(6500);
@@ -26,6 +28,10 @@ async function login(name) {
         await p.locator('article').waitFor();
         if(await p.inputValue('#projects')==='cfihos-2.0.0'){
             if(name==='guest')assert.ok(await p.isHidden('#useAll'));
+            if(name==='guest' && revision==='R3' && !checkedLinks){
+                await checkLinkedProperties(p);
+                checkedLinks=true;
+            }
             await p.selectOption('#projects',{index:1});
             await p.locator('#title').filter({hasText:'Условная станция'}).waitFor();
         }
