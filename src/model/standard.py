@@ -211,8 +211,12 @@ class Standard(Tagging):
         self.attributes[key] = attribute
         return key
 
+    profiles: dict = field(default_factory=dict)
+
     def encode(self):
         data = asdict(self)
+        if not self.profiles:
+            del data["profiles"]
         if not self.rule_history:
             del data["rule_history"]
         if not self.nominations:

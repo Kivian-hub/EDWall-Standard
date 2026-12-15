@@ -1,5 +1,9 @@
 """Desktop editor for the local draft standard."""
 import sqlite3
+from copy import deepcopy
+from dataclasses import fields
+
+from src.model.impact import impact
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -75,10 +79,35 @@ class Editor(QDialog):
         for i in range(self.tabs.count()):
             self.tabs.widget(i).refresh()
 
+    def review_impact(self, text):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Последствия изменения")
+        dialog.resize(840, 520)
+        layout = QVBoxLayout(dialog)
+        layout.addWidget(caption("Затронутые правила и требования"))
+        dialog.report = QPlainTextEdit(readOnly=True)
+        dialog.report.setPlainText(text)
+        layout.addWidget(dialog.report)
+        dialog.confirm = action("Сохранить в черновике", dialog.accept, True)
+        layout.addWidget(dialog.confirm)
+        layout.addWidget(action("Отмена", dialog.reject))
+        result = dialog.exec()
+        dialog.deleteLater()
+        return result
+
     def commit(self, operation):
         try:
+            candidate = deepcopy(self.model)
+            result = operation(candidate)
+            report = impact(self.project, self.catalog, self.model, candidate)
+            if report and not self.review_impact(report):
+                self.notice.setText("Изменение отменено")
+                return None
             with self.store.edit_standard(self.project) as model:
-                result = operation(model)
+                if model != self.model:
+                    raise ValueError("Стандарт изменился. Откройте актуальную версию.")
+                for f in fields(candidate):
+                    setattr(model, f.name, getattr(candidate, f.name))
             self.project = self.store.open(self.project.id)
             self.reload()
         except (ValueError, ProjectError, OSError, sqlite3.Error) as exc:

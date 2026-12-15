@@ -49,7 +49,7 @@ def check_files():
         "src/ui/draft.py", "tests/unit/test_draft.py", "tests/integration/desktop_11.py", "tests/integration/exe_11.py",
         "src/adapters/projects.py", "src/ui/workspace.py", "src/ui/appearance.py",
         "tests/unit/test_projects.py", "tests/integration/desktop_06.py", "tests/integration/exe_06.py",
-        "src/ui/tagging.py", "src/model/expressions.py", "src/model/tagging.py", "tests/unit/test_tagging.py",
+        "src/model/impact.py", "tests/integration/tagging.py", "src/ui/tagging.py", "src/model/expressions.py", "src/model/tagging.py", "tests/unit/test_tagging.py",
         "src/model/standard.py", "src/ui/standard.py", "tests/unit/test_standard.py",
         "tests/integration/standard.py", "tests/integration/desktop_18.py",
         "tools/check_control.py", "docs/RELEASES.md", ".github/workflows/check.yml", "tools/check.py",

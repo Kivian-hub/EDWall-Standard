@@ -186,7 +186,7 @@ class ProjectStore:
             writer._draft()
             db.execute("CREATE TABLE IF NOT EXISTS standard(id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL) STRICT")
             db.execute("INSERT OR REPLACE INTO standard VALUES(1,?)", (after,))
-            if standard.blocks or standard.bindings:
+            if standard.blocks or standard.bindings or standard.profiles:
                 db.execute("PRAGMA user_version=5")
             elif db.execute("PRAGMA user_version").fetchone()[0] < 4:
                 db.execute("PRAGMA user_version=4")

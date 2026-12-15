@@ -54,12 +54,20 @@ class Tags(QWidget):
     def __init__(self, editor):
         super().__init__()
         self.editor = editor
+        self.setStyleSheet("""
+            QLineEdit { height: 23px; padding: 5px 9px; }
+            QLineEdit:focus { padding: 4px 8px; }
+            QComboBox { padding: 5px; }
+            QPushButton { padding: 0 10px; height: 30px; }
+            QListWidget { background: #f5f8fc; }
+            QListWidget::item { padding: 7px; }
+        """)
         layout = QHBoxLayout(self)
         layout.setSpacing(18)
         left, center, right = QVBoxLayout(), QVBoxLayout(), QVBoxLayout()
         for column, width in ((left, 3), (center, 4), (right, 4)):
+            column.setSpacing(7)
             layout.addLayout(column, width)
-        self.right = right
         left.addWidget(caption("Библиотека блоков"))
         self.library = QListWidget()
         left.addWidget(self.library, 1)
@@ -132,6 +140,7 @@ class Tags(QWidget):
         self.library.currentRowChanged.connect(self.buttons)
         self.library.itemDoubleClicked.connect(self.append_block)
         self.order.moved.connect(self.move_block)
+        self.order.itemClicked.connect(lambda item: self.locate(self.keys[self.order.row(item)]))
         self.order.currentRowChanged.connect(self.buttons)
         self.rule.currentIndexChanged.connect(self.populate)
 
@@ -162,8 +171,11 @@ class Tags(QWidget):
         self.toggle()
         old = self.selected
         self.library.clear()
+        from collections import Counter
+        counts = Counter(self.describe(k) for k in self.model.blocks)
         for k in sorted(self.model.blocks, key=self.describe):
-            item = QListWidgetItem(self.describe(k))
+            detail = self.describe(k)
+            item = QListWidgetItem(detail + ("  ·  " + k[:6] if counts[detail] > 1 else ""))
             item.setToolTip(item.text() + "\n" + k)
             item.setData(Qt.UserRole, k)
             self.library.addItem(item)
@@ -287,7 +299,8 @@ class Tags(QWidget):
             self.regex.clear()
 
     def preset(self, name, text):
-        existing = next((k for k, b in self.model.blocks.items() if b.regex == text), None)
+        options = self.keys + list(self.model.blocks)
+        existing = next((k for k in options if self.model.blocks[k].regex == text), None)
         if not existing:
             existing = self.editor.commit(lambda m: m.save_block(Block(name, regex=text)))
         if existing:

@@ -1,6 +1,8 @@
 """Desktop stage 21 onward. Synthetic data, native Qt events and separate SQLite reads."""
 from pathlib import Path
 import tempfile
+import sys
+import shutil
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
@@ -16,6 +18,21 @@ from tests.unit.test_tagging import example
 def run():
     app = QApplication([])
     configure_app(app)
+    reports = []
+    accept = True
+
+    def confirm():
+        dialog = app.activeModalWidget()
+        if dialog and dialog.windowTitle() == "Последствия изменения":
+            reports.append(dialog.report.toPlainText())
+            if accept:
+                dialog.confirm.click()
+            else:
+                dialog.reject()
+
+    timer = QTimer()
+    timer.timeout.connect(confirm)
+    timer.start(10)
     root = Path(__file__).resolve().parents[2] / ".local/qa"
     root.mkdir(parents=True, exist_ok=True)
     out = Path(tempfile.mkdtemp(dir=root))
@@ -219,6 +236,72 @@ def run():
     assert "Атрибут" in ui.references.diff.toPlainText()
     print("24 OK", flush=True)
     ui.close()
+    plant = t.model.blocks[order[0]].attribute
+    with store.edit_standard(store.open(p.id)) as m:
+        stage = m.add_term("stages", "РД")
+        mech = m.add_term("disciplines", "Механика")
+        src = m.add_term("sources", "План")
+        m.assign(plant, stage, mech, src)
+        for obj in (pump, motor):
+            m.decide("/".join((obj, plant, stage)), "required", "Условное решение")
+        m.profiles["SQL"] = dict(mappings={"Attributes/" + plant: "unit_code"})
+        m.profiles["Synapse"] = dict(mappings={"Classes/" + motor: "MOTOR_EXT"})
+
+    ui, t = reopen()
+    choose(t.obj, pump)
+    choose(t.rule, rule)
+    t.trial.setText("1140-UP-001A")
+    app.processEvents()
+    assert ui.grab().save(str(out / "tags.png"))
+    a = ui.attributes
+    ui.tabs.setCurrentWidget(a)
+    a.items.setCurrentRow(a.keys.index(plant))
+    a.fields["length"].setText("5")
+    a.fields["example"].setText("01140")
+    before = read(store, p.id)
+    accept = False
+    a.save.click()
+    assert read(store, p.id) == before and "отменено" in ui.notice.text()
+    report = reports[-1]
+    assert "Агрегат" not in report
+    for text in ("Условная насосная", "РД", "Условное решение", "unit_code", "MOTOR_EXT",
+                 "1140-UP-001A    соответствует → отказ", "01140-UP-001A    отказ → соответствует",
+                 "1140-EM-001A", "01140-EM-001A", "[0-9]{4}", "[0-9]{5}"):
+        assert text in report, (text, report)
+    accept = True
+    a.save.click()
+    assert reports[-1] == report and read(store, p.id)["attributes"][plant]["length"] == "5"
+    ui.close()
+    ui, t = reopen()
+    choose(t.rule, rule)
+    for obj, code in ((pump, "UP"), (motor, "EM")):
+        choose(t.obj, obj)
+        assert t.sample.text() == f"01140-{code}-001A"
+    choose(t.attr, plant)
+    t.disable.click()
+    assert "блок 1" in reports[-1] and "недоступен" in reports[-1]
+    try:
+        t.model.resolved(ui.catalog)
+    except ValueError as exc:
+        assert "MOTOR" in str(exc)
+    else:
+        raise AssertionError("Incomplete draft resolved")
+    t.enable.click()
+    assert len(t.model.resolved(ui.catalog)) == 3
+    ui.close()
+    if len(sys.argv) > 1:
+        from tests.integration.exe_06 import launch
+        local = out / ".local"
+        binary = local / "desktop-25/Soma"
+        shutil.copytree(sys.argv[1], binary)
+        path = local / "projects" / store.path(p.id).name
+        path.parent.mkdir()
+        shutil.copyfile(store.path(p.id), path)
+        (local / "tmp").mkdir()
+        for _ in range(2):
+            launch(binary / "Soma.exe", "Условная насосная — Soma", local / "tmp")
+            assert path.read_bytes() == store.path(p.id).read_bytes()
+    print("25 OK", flush=True)
 
 
 if __name__ == "__main__":
