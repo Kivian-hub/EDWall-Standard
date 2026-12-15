@@ -85,6 +85,46 @@ def run():
     assert publication(store, p.id, "R1") == frozen and read(store, p.id)["profiles"]["SQL"]["limit"] == 400
     ui.close()
     print("27 OK")
+    from src.model.standard import Attribute
+    from src.model.upgrade import retire
+    from dataclasses import replace
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QPlainTextEdit
+    lib = store.create("Учебная библиотека")
+    with store.edit_standard(lib) as m:
+        a, b, c = [m.save_attribute(Attribute(code, code, "Учебный")) for code in "ABC"]
+    lib = store.open(lib.id)
+    base = store.read_standard(lib.id)
+    p, second = store.create("Учебный 1"), store.create("Учебный 2")
+    for project in (p, second):
+        with store.edit_standard(project) as m:
+            m.inherit(lib, base)
+            m.override(a, "project", replace(m.attributes[a], ru="Своя запись"), "Проект")
+    with store.edit_standard(lib) as m:
+        m.save_attribute(replace(m.attributes[a], ru="Новая запись"), a)
+        d = m.save_attribute(Attribute("D", "Замена", "Учебный"))
+        retire(m, b, d)
+        retire(m, c)
+    ui = reopen("inheritance")
+    reports = []
+
+    def decide(accept):
+        dialog = app.activeModalWidget()
+        reports.append(dialog.findChild(QPlainTextEdit).toPlainText())
+        dialog.done(int(accept))
+
+    for accept in (False, True):
+        QTimer.singleShot(0, lambda: decide(accept))
+        ui.inheritance.update_base.click()
+        assert (b not in read(store, p.id)["attributes"]) == accept, ui.notice.text()
+    assert all(s in reports[0] for s in ("Изменение A", "конфликт", "Добавление D", "Замена B", "Отмена C"))
+    ui.close()
+    ui = reopen("inheritance")
+    assert set(ui.model.attributes) == {a, d} and ui.model.attributes[a].ru == "Своя запись"
+    assert ui.model.layers[a]["base"]["value"]["ru"] == "Новая запись"
+    assert set(store.read_standard(second.id).attributes) == {a, b, c}
+    ui.close()
+    print("28 OK")
 
 
 if __name__ == "__main__":

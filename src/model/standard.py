@@ -211,10 +211,13 @@ class Standard(Tagging):
         self.attributes[key] = attribute
         return key
 
+    successors: dict = field(default_factory=dict)
     profiles: dict = field(default_factory=dict)
 
     def encode(self):
         data = asdict(self)
+        if not self.successors:
+            del data['successors']
         if not self.profiles:
             del data["profiles"]
         if not self.rule_history:

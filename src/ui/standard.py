@@ -249,6 +249,8 @@ class Inheritance(QWidget):
         self.reset = action("Снять отклонение выбранного уровня", self.remove)
         box.addWidget(self.layer)
         box.addWidget(self.reset)
+        from src.ui.upgrade import controls
+        controls(self, box)
         self.attr.currentIndexChanged.connect(self.show_chain)
         self.layer.currentIndexChanged.connect(self.show_chain)
 
@@ -257,6 +259,8 @@ class Inheritance(QWidget):
         self.projects = {p.id: p for p in self.editor.store.catalog()[0] if p.id != self.editor.project.id}
         fill(self.source, {k: f"{p.name} · {k[:8]} · №{p.generation}" for k, p in self.projects.items()})
         self.attach.setEnabled(bool(self.projects) and not model.attributes)
+        from src.ui.upgrade import refresh
+        refresh(self)
         self.source.setEnabled(self.attach.isEnabled())
         b = model.basis
         self.info.setText(f"Основа · {b['name']} · {b['id']} · №{b['version']}" if b else
