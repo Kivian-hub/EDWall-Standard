@@ -160,6 +160,43 @@ def run():
 
     print("14 OK")
 
+    with store.edit_classes(store.open(first.id)) as writer:
+        pump = writer.create("tag", "P", "Насос").id
+        motor = writer.create("tag", "M", "Двигатель").id
+        tank = writer.create("tag", "T", "Резервуар").id
+    ui = editor(first)
+    mat = ui.matrix
+    ui.tabs.setCurrentWidget(mat)
+
+    def select(obj, stage, attr=flow):
+        choose(mat.stage, stage)
+        mat.table.setCurrentCell(list(mat.rows).index(obj), list(mat.columns).index(attr))
+
+    cases = [(pump, feed, "optional"), (pump, rd, "required"),
+             (motor, rd, "notApplicable"), (tank, rd, "undetermined")]
+    select(pump, supply)
+    mat.reason.setText("Нет назначения")
+    mat.save.click()
+    assert "дисциплину" in ui.notice.text()
+    for obj, stage, state in cases:
+        select(obj, stage)
+        choose(mat.state, state)
+        mat.reason.setText("Решение " + state)
+        mat.save.click()
+    ui.close()
+    ui = editor(first)
+    mat = ui.matrix
+    ui.tabs.setCurrentWidget(mat)
+    rules = read(store, first.id)["requirements"]
+    assert len(rules) == 4
+    for obj, stage, state in cases:
+        select(obj, stage)
+        assert "Проект · Решение " + state in mat.info.text()
+        assert rules["/".join((obj, flow, stage))]["state"] == state
+    ui.close()
+
+    print("15 OK")
+
 
 if __name__ == "__main__":
     run()

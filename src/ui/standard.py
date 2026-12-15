@@ -1,13 +1,15 @@
 """Desktop editor for the local draft standard."""
 import sqlite3
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QFormLayout, QHBoxLayout, QLineEdit, QListWidget,
-    QPlainTextEdit, QTabWidget, QVBoxLayout, QWidget,
+    QPlainTextEdit, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from src.adapters.projects import ProjectError
-from src.model.standard import Attribute, KINDS, UNITS
+from src.adapters.catalog import ROLES
+from src.model.standard import Attribute, KINDS, STATES, UNITS
 from src.ui.appearance import STYLE
 from src.ui.draft import action, caption
 
@@ -56,6 +58,8 @@ class Editor(QDialog):
         self.tabs.addTab(self.inheritance, "Наследование")
         self.schedule = Schedule(self)
         self.tabs.addTab(self.schedule, "Стадии")
+        self.matrix = Matrix(self)
+        self.tabs.addTab(self.matrix, "Матрица")
         self.reload()
 
     def reload(self):
@@ -291,3 +295,97 @@ class Schedule(QWidget):
     def apply(self):
         self.editor.commit(lambda m: m.assign(self.attr.currentData(),
                                               *(w.currentData() for w in self.options.values())))
+
+
+class Matrix(QWidget):
+    def __init__(self, editor):
+        super().__init__()
+        self.editor = editor
+        box = QVBoxLayout(self)
+        filters = QHBoxLayout()
+        box.addLayout(filters)
+        self.stage = combo({})
+        self.discipline = combo({})
+        for title, widget in (("Стадия", self.stage), ("Дисциплина", self.discipline)):
+            filters.addWidget(caption(title))
+            filters.addWidget(widget, 1)
+            widget.currentIndexChanged.connect(self.populate)
+        self.table = QTableWidget()
+        self.table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.table.setSelectionMode(QTableWidget.SingleSelection)
+        self.table.setAlternatingRowColors(True)
+        self.table.currentCellChanged.connect(self.inspect)
+        box.addWidget(self.table)
+        self.info = caption("", "muted")
+        box.addWidget(self.info)
+        self.state = combo(STATES)
+        self.reason = QLineEdit(placeholderText="Основание решения проекта")
+        self.save = action("Применить к ячейке", self.apply, True)
+        box.addWidget(self.state)
+        box.addWidget(self.reason)
+        box.addWidget(self.save)
+
+    def refresh(self):
+        model = self.editor.model
+        fill(self.stage, model.stages)
+        fill(self.discipline, {"": "Все", **model.disciplines})
+        self.populate()
+
+    def populate(self):
+        model = self.editor.model
+        stage = self.stage.currentData()
+        discipline = self.discipline.currentData()
+        t = self.table
+        old = t.currentItem().data(Qt.UserRole) if t.currentItem() else None
+        t.blockSignals(True)
+        t.clear()
+        self.rows = {c.id: f"{ROLES[c.role]} · {c.code} · {c.name}" for c in self.editor.catalog.classes}
+        self.columns = {k: f"{a.code} · {a.ru}" for k, a in model.attributes.items()
+                        if stage and (not discipline or
+                        model.assignments.get(k + "/" + stage, {}).get("discipline") == discipline)}
+        t.setRowCount(len(self.rows))
+        t.setColumnCount(len(self.columns))
+        t.setVerticalHeaderLabels(list(self.rows.values()))
+        t.setHorizontalHeaderLabels(list(self.columns.values()))
+        selected = (0, 0)
+        for r, obj in enumerate(self.rows):
+            for c, attr in enumerate(self.columns):
+                key = "/".join((obj, attr, stage))
+                decision = model.requirements.get(key)
+                item = QTableWidgetItem(STATES[decision["state"]] if decision else "—")
+                item.setData(Qt.UserRole, key)
+                item.setToolTip(decision["reason"] if decision else "Решение отсутствует")
+                t.setItem(r, c, item)
+                if key == old:
+                    selected = (r, c)
+        t.resizeColumnsToContents()
+        t.resizeRowsToContents()
+        if self.rows and self.columns:
+            t.setCurrentCell(*selected)
+        t.blockSignals(False)
+        self.inspect()
+
+    def inspect(self):
+        item = self.table.currentItem()
+        self.save.setEnabled(bool(item))
+        self.reason.clear()
+        if not item:
+            self.info.setText("Добавьте классы, атрибуты и стадии или проверьте фильтр.")
+            return
+        model = self.editor.model
+        key = item.data(Qt.UserRole)
+        obj, attr, stage = key.split("/")
+        assignment = model.assignments.get(attr + "/" + stage)
+        detail = (model.disciplines[assignment["discipline"]] + " · " + model.sources[assignment["source"]]
+                  if assignment else "Без назначения")
+        decision = model.requirements.get(key)
+        origin = "Нет решения"
+        if decision:
+            origin = ("Проект · " if decision["local"] else "Групповое решение · ") + decision["reason"]
+            self.state.setCurrentIndex(self.state.findData(decision["state"]))
+            self.reason.setText(decision["reason"])
+        self.info.setText(f"{self.rows[obj]} / {self.columns[attr]} / {model.stages[stage]}\n{origin} · {detail}")
+
+    def apply(self):
+        key = self.table.currentItem().data(Qt.UserRole)
+        self.editor.commit(lambda model: model.decide(key, self.state.currentData(), self.reason.text()))

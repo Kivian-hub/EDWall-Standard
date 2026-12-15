@@ -9,6 +9,8 @@ from src.model.classes import require_text
 
 UNITS = {"Расход": ("м³/ч", "л/с"), "Давление": ("Па", "кПа", "МПа"),
          "Длина": ("мм", "м"), "Масса": ("кг", "т"), "Температура": ("°C", "K")}
+STATES = {"optional": "Необязательно", "required": "Обязательно",
+          "notApplicable": "Не применяется", "undetermined": "Не определено"}
 KINDS = {"decimal": "Число", "text": "Текст", "asciiDigits": "Цифры 0–9",
          "fixedByClass": "Код класса", "list": "Закрытый список"}
 
@@ -131,7 +133,9 @@ class Standard:
         self.assignments[attr + "/" + stage] = dict(discipline=discipline, source=source)
 
     def stage_usage(self, stage):
-        return [self.attributes[key.split("/")[0]].code for key in self.assignments
+        cells = ["ячейка " + self.attributes[k.split("/")[1]].code + " · " + k[:8]
+                 for k in self.requirements if k.endswith("/" + stage)]
+        return cells + [self.attributes[key.split("/")[0]].code for key in self.assignments
                 if key.endswith("/" + stage)]
 
     def remove_stage(self, stage):
@@ -141,6 +145,25 @@ class Standard:
         if used:
             raise ValueError(f"{self.stages[stage]} используется в правилах: " + ", ".join(used))
         del self.stages[stage]
+
+
+    requirements: dict = field(default_factory=dict)
+
+    def decide(self, key, state, reason, local=True):
+        obj, attr, stage = key.split("/")
+        if not obj or attr not in self.attributes or stage not in self.stages or state not in STATES:
+            raise ValueError("Проверьте ячейку и состояние.")
+        require_text(основание=reason)
+        if state in ("optional", "required") and attr + "/" + stage not in self.assignments:
+            raise ValueError("Сначала назначьте дисциплину и источник на вкладке «Стадии».")
+        self.requirements[key] = dict(state=state, reason=reason, local=local)
+
+    def validate_classes(self, catalog):
+        roles = {c.id: c.role for c in catalog.classes}
+        for key in self.requirements:
+            obj, attr, stage = key.split("/")
+            if obj not in roles or attr not in self.attributes or stage not in self.stages:
+                raise ValueError("Класс или свойство используется в матрице требований.")
 
     def save_attribute(self, attribute, key=None):
         if key in self.layers:

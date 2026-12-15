@@ -142,6 +142,10 @@ class ProjectStore:
             classes.initialize(db)
             yield classes.ClassWriter(db)
             if db.total_changes:
+                try:
+                    self._standard(db).validate_classes(classes.catalog(db))
+                except ValueError as exc:
+                    raise ProjectError(str(exc)) from exc
                 db.execute("UPDATE project SET modified=?,generation=generation+1", (timestamp(),))
             else:
                 # An empty edit must not upgrade a project from stage 06.
