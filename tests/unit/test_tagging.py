@@ -1,5 +1,7 @@
 """Synthetic engineering data only."""
 import json
+import re
+from dataclasses import replace
 import sqlite3
 import tempfile
 import unittest
@@ -53,3 +55,64 @@ class Storage(unittest.TestCase):
                     m.rules[rule]["order"].append("missing")
             self.assertEqual(store.open(p.id), current)
             self.assertEqual(store.read_standard(p.id).rules[rule]["order"], order)
+
+
+def setup_model(m, pump, motor):
+    rule, order = example(m)
+    for obj, code in ((pump, "UP"), (motor, "EM")):
+        for i in (0, 2, 4):
+            m.bind(obj, m.blocks[order[i]].attribute, [code] if i == 2 else [])
+    return rule, order
+
+
+class Calculation(unittest.TestCase):
+    def setUp(self):
+        from src.model.classes import ClassCatalog, ClassRecord, Origin
+        self.m = Standard()
+        self.rule, self.order = setup_model(self.m, "p", "m")
+        self.catalog = ClassCatalog(tuple(ClassRecord(k, "tag", k.upper(), name,
+                                          Origin("DEMO", "R1", k)) for k, name in
+                                          (("p", "Насос"), ("m", "Электродвигатель"))))
+        self.plant, self.kind = (self.m.blocks[self.order[i]].attribute for i in (0, 2))
+
+    def mask(self, obj="p"):
+        return self.m.calculate(self.catalog, obj, self.rule)
+
+    def test_48(self):
+        doc = (Path(__file__).resolve().parents[2] / "docs/TAGGING.md").read_text(encoding="utf8")
+        before, after = doc.split("## 3.", 1)
+        expected = {rev + " " + name: expr for rev, name, expr in
+                    re.findall(r"^\| (R[12]) \| (.*?) \| \x60([^\x60]+)\x60 \|", before, re.M)}
+        rows = re.findall(r"^\| \x60([^\x60]+)\x60 \| (.*?) \|", after.split("## 4.")[0], re.M)
+        actual = {}
+        for rev, length, sample in (("R1", "4", "1140"), ("R2", "5", "01140")):
+            a = replace(self.m.attributes[self.plant], length=length, example=sample)
+            self.m.save_attribute(a, self.plant)
+            for obj, code, name in (("p", "UP", "Насос"), ("m", "EM", "Электродвигатель")):
+                mask = self.mask(obj)
+                actual[rev + " " + name] = mask.expression
+                self.assertEqual(mask.example, sample + "-" + code + "-001A")
+        self.assertEqual(actual, expected)
+        self.assertEqual(len(actual) * len(rows), 48)
+        for text, accept in rows + [("1140-UP-001\n", "—"), ("1140-UP-001 ", "—")]:
+            for key, pattern in actual.items():
+                self.assertEqual(bool(re.fullmatch(pattern, text)), key == accept, (pattern, text))
+
+    def test_codes(self):
+        self.m.bind("p", self.kind, ["UP", "P+"])
+        for value in ("UP", "P+", "PP", "P", "EM"):
+            self.assertEqual(bool(re.fullmatch(self.mask().expression, f"1140-{value}-001")),
+                             value in ("UP", "P+"))
+        self.assertIsNone(re.fullmatch(self.mask().expression, "P+-001"))
+
+    def test_dot(self):
+        self.m.save_block(Block("Точка", regex=r"\."), self.order[1])
+        self.assertTrue(re.fullmatch(self.mask().expression, "1140.UP.001"))
+        self.assertFalse(re.fullmatch(self.mask().expression, "1140XUP.001"))
+
+    def test_rename(self):
+        before = self.mask()
+        a = replace(self.m.attributes[self.plant], ru="Площадка")
+        self.m.save_attribute(a, self.plant)
+        self.assertEqual(self.mask(), before)
+        self.assertEqual(self.mask("m").example, "1140-EM-001A")

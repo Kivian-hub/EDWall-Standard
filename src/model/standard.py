@@ -213,6 +213,8 @@ class Standard(Tagging):
 
     def encode(self):
         data = asdict(self)
+        if not self.bindings:
+            del data["bindings"]
         if not self.blocks and not self.rules:
             del data["blocks"], data["rules"]
         return json.dumps(data, ensure_ascii=False, sort_keys=True)

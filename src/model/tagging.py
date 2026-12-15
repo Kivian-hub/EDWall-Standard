@@ -1,8 +1,10 @@
 """Project-local reusable blocks and ordered occurrences."""
+import re
 from dataclasses import dataclass, field
 from uuid import uuid4
 
 from src.model.classes import require_text
+from src.model.expressions import Fragment, Mask, parse
 
 
 @dataclass(frozen=True)
@@ -18,6 +20,8 @@ class Block:
             raise ValueError(f"{self.name} · нужен ровно один источник блока.")
         if self.attribute:
             require_text(атрибут=self.attribute)
+        if self.regex:
+            parse(self.regex)
         if "\0" in self.regex:
             raise ValueError("Недопустимый символ в выражении.")
 
@@ -48,8 +52,88 @@ class Tagging:
         self.rules[key] = dict(name=name, order=list(order))
         return key
 
+    bindings: dict = field(default_factory=dict)
+
+    def bind(self, obj, attr, codes=(), enabled=True):
+        if not obj or attr not in self.attributes:
+            raise ValueError("Выберите класс и атрибут.")
+        for code in codes:
+            self.attributes[attr].check(code)
+        if len(set(codes)) != len(codes):
+            raise ValueError("Повтор кода.")
+        self.bindings[obj + "/" + attr] = dict(enabled=enabled, codes=list(codes))
+
+    def fragment(self, block, lineage):
+        if block.regex:
+            return Fragment(block.regex)
+        attr = self.attributes[block.attribute]
+        for obj in lineage:
+            key = obj + "/" + block.attribute
+            link = self.bindings.get(key)
+            if link is not None:
+                if not link["enabled"]:
+                    raise ValueError(f"{attr.code} недоступен классу.")
+                codes = link["codes"]
+                break
+            decisions = [d["state"] for k, d in self.requirements.items() if k.startswith(key + "/")]
+            if decisions:
+                if not set(decisions).intersection(("required", "optional")):
+                    raise ValueError(f"{attr.code} недоступен по матрице.")
+                codes = []
+                break
+        else:
+            raise ValueError(f"{attr.code} недоступен классу.")
+        if codes or attr.values:
+            values = codes or sorted(attr.values)
+            for code in values:
+                attr.check(code)
+            return Fragment("|".join(re.escape(v) for v in values), values[0])
+        if attr.kind == "asciiDigits" and attr.length:
+            return Fragment("[0-9]{" + attr.length + "}", attr.example)
+        if attr.kind == "text" and attr.length:
+            return Fragment(r"[\s\S]{" + attr.length + "}", attr.example)
+        raise ValueError(f"Для {attr.code} не задан формат или код класса.")
+
+    def calculate(self, catalog, obj, rule):
+        classes = {c.id: c for c in catalog.classes}
+        if obj not in classes or rule not in self.rules:
+            raise ValueError("Выберите класс и маску.")
+        item = self.rules[rule]
+        lineage = ancestors(catalog, obj)
+        parts = []
+        for position, key in enumerate(item["order"], 1):
+            block = self.blocks[key]
+            try:
+                part = self.fragment(block, lineage)
+                parse(part.source)
+                parts.append(part)
+            except ValueError as exc:
+                raise ValueError(f"{classes[obj].code} · {item['name']} · блок {position} "
+                                 f"«{block.name}» · {exc}") from exc
+        mask = Mask(tuple(parts))
+        if len(mask.example) > 512:
+            raise ValueError("Образец превышает 512 знаков.")
+        return mask
+
     def validate_tags(self, catalog):
+        ids = {c.id for c in catalog.classes}
+        for key, link in self.bindings.items():
+            obj, attr = key.split("/")
+            if obj not in ids or attr not in self.attributes:
+                raise ValueError("Класс или атрибут используется в тегировании.")
+            self.bind(obj, attr, **link)
         for key, block in list(self.blocks.items()):
             self.save_block(block, key)
         for key, rule in list(self.rules.items()):
             self.save_rule(rule["name"], rule["order"], key)
+
+
+def ancestors(catalog, obj):
+    parents = dict(catalog.parents)
+    path = [obj]
+    while obj in parents:
+        obj = parents[obj]
+        if obj in path:
+            raise ValueError("Цикл наследования маски.")
+        path.append(obj)
+    return path
