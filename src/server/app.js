@@ -1,0 +1,150 @@
+'use strict';
+const el = id => document.getElementById(id);
+const article = document.querySelector('article');
+const labels = {editor:'Редактор', reader:'Читатель', reviewer:'Согласующий',
+    review:'На согласование', returned:'Вернуть', approved:'Согласовать',
+    published:'Опубликовать', edit:'Проверить изменения'};
+const states = {review:'Передано', approved:'Согласовано', returned:'Возвращено',
+    published:'Опубликовано', edit:'Правка'};
+let token, current, prepared;
+function warn(msg) {
+    el('message').textContent = msg;
+    el('message').hidden = !msg;
+}
+function cancel() {
+    prepared = null;
+    el('commit').hidden = el('impact').hidden = true;
+}
+function conflict() {
+    cancel();
+    for (const b of el('actions').children) b.disabled = true;
+    warn('Конфликт. Проект изменён. Скопируйте свои правки и нажмите «Обновить».');
+}
+async function api(data) {
+    const res = await fetch('/api', {method:'POST', headers:{
+        'Content-Type':'application/json', Authorization:'Bearer ' + token
+    }, body:JSON.stringify(data)});
+    const value = await res.json();
+    if (res.status === 409) conflict();
+    if (!res.ok) throw Error(value.error);
+    return value;
+}
+const run = fn => async event => {
+    event?.preventDefault();
+    try { await fn(); } catch (e) { warn(e.message); }
+};
+function showAttribute() {
+    cancel();
+    const a = current.attributes[el('attribute').value];
+    el('name').value = a?.ru || '';
+    for (const k of ['definition','length','example']) el(k).value = a?.[k] || '';
+    el('fields').disabled = !a || !current.actions.includes('edit');
+    el('length').disabled = !['text','asciiDigits'].includes(a?.kind);
+    el('format').textContent = a ? [a.kind,a.unit,a.low,a.high,...Object.keys(a.values)].filter(Boolean).join(' · ') : 'Нет атрибутов';
+}
+function details(title, value) {
+    const d = document.createElement('details'), summary = document.createElement('summary');
+    summary.textContent = title;
+    const body = document.createElement('pre');
+    body.textContent = JSON.stringify(value, null, 2);
+    d.append(summary, body);
+    return d;
+}
+async function refresh() {
+    const previous = el('projects').value, attr = el('attribute').value;
+    current = null;
+    article.hidden = true;
+    const {user, projects} = await api({op:'list'});
+    warn('');
+    el('login').hidden = true;
+    el('token').value = '';
+    el('workspace').hidden = el('exit').hidden = false;
+    el('identity').textContent = user;
+    el('projects').replaceChildren(...projects.map(p => new Option(p.name + ' · ' + p.revision, p.id)));
+    if (!projects.length) return warn('Сейчас нет доступных проектов или редакций.');
+    if (projects.some(p => p.id === previous)) el('projects').value = previous;
+    const project = el('projects').value;
+    const p = await api({op:'open', project});
+    if (project !== el('projects').value) return;
+    current = p;
+    const editions = p.events.filter(e => e.state === 'published').map(e => e.revision);
+    el('exchange').hidden = p.role === 'reviewer' || !editions.length;
+    el('edition').replaceChildren(...editions.reverse().map(r => new Option(r,r)));
+    el('downloads').hidden = true;
+    el('title').textContent = p.name + ' / ' + p.revision + ' · ' + p.state;
+    el('context').textContent = labels[p.role] + ' · версия ' + p.generation + ' · ' + p.id;
+    el('assignment').textContent = 'Согласующий · ' + (p.reviewer || 'не назначен');
+    el('attribute').replaceChildren(...Object.entries(p.attributes).map(([id,a]) => new Option(a.code + ' · ' + a.ru,id)));
+    if (p.attributes[attr]) el('attribute').value = attr;
+    showAttribute();
+    el('model').textContent = p.classes.join('\n') + '\n' + JSON.stringify([p.catalog,p.model],null,2);
+    el('reason').value = '';
+    el('basis').hidden = !p.actions.length;
+    el('events').replaceChildren(...p.events.reverse().map(e => {
+        const li = document.createElement('li');
+        li.textContent = [e.revision, states[e.state], e.author].join(' · ') + '\n' + e.time + '\n' + e.reason;
+        if (e.changes) li.append(details('Было и стало', e.changes));
+        return li;
+    }));
+    el('actions').replaceChildren(...p.actions.map(op => {
+        const b = document.createElement('button');
+        b.textContent = labels[op];
+        b.onclick = run(async () => {
+            const data = {op, project, generation:p.generation, reason:el('reason').value};
+            if (op !== 'edit') return save(data);
+            for (const k of ['attribute','name','definition','length','example']) data[k] = el(k).value;
+            const result = await api({...data, op:'preview'});
+            if (current !== p || Object.keys(data).some(k => el(k) && el(k).value !== data[k])) return;
+            warn('');
+            prepared = data;
+            el('impact').textContent = result.impact || 'Изменений в масках нет.';
+            el('impact').hidden = el('commit').hidden = false;
+        });
+        return b;
+    }));
+    article.hidden = false;
+}
+async function save(data) {
+    await api(data);
+    await refresh();
+}
+el('login').onsubmit = run(async () => { token = el('token').value.trim(); await refresh(); });
+el('exit').onclick = () => location.reload();
+el('refresh').onclick = el('projects').onchange = run(refresh);
+el('attribute').onchange = showAttribute;
+article.oninput = cancel;
+el('commit').onclick = run(() => save(prepared));
+el('exchange').onchange = () => { el('downloads').hidden = true; };
+function selection() {
+    return {project:current.id, revision:el('edition').value, destination:el('destination').value};
+}
+el('inventory').onclick = run(async () => {
+    const data = selection();
+    const result = await api({...data,op:'inventory'});
+    if (!current || JSON.stringify(data) !== JSON.stringify(selection())) return;
+    el('manifest').textContent = result.description;
+    el('downloads').hidden = false;
+    warn('');
+});
+for (const fmt of ['csv','xlsx']) el(fmt).onclick = run(async () => {
+    const data = selection();
+    const res = await fetch('/api',{method:'POST',headers:{
+        'Content-Type':'application/json', Authorization:'Bearer ' + token
+    },body:JSON.stringify({...data,op:'export',format:fmt.toUpperCase()})});
+    if (!res.ok) throw Error((await res.json()).error);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(await res.blob());
+    link.download = data.destination + '-' + data.revision + (fmt === 'csv' ? '.zip' : '.xlsx');
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href),30000);
+});
+setInterval(async () => {
+    const p = current;
+    if (!p) return;
+    try {
+        const result = await api({op:'version',project:p.id});
+        if (current === p && p.generation !== result.generation) conflict();
+    } catch (e) {
+        if (current === p) { current = null; article.hidden = true; warn(e.message); }
+    }
+}, 1500);

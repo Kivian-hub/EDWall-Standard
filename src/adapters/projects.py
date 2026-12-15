@@ -177,7 +177,7 @@ class ProjectStore:
             return self._standard(db)
 
     @contextmanager
-    def edit_standard(self, current):
+    def edit_standard(self, current, *, audit=None):
         with self.edit_classes(current) as writer:
             db = writer._db
             standard = self._standard(db)
@@ -194,6 +194,8 @@ class ProjectStore:
             writer._draft()
             db.execute("CREATE TABLE IF NOT EXISTS standard(id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL) STRICT")
             db.execute("INSERT OR REPLACE INTO standard VALUES(1,?)", (after,))
+            if audit is not None:
+                audit(db, current.generation + 1)
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if (standard.profiles or standard.successors) and version < 6:
                 db.execute("PRAGMA user_version=6")

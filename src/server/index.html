@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soma · Совместная работа</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+<header><strong>Soma</strong><span>Совместная работа</span><button id="exit" hidden>Выйти</button></header>
+<main>
+<form id="login">
+<h1>Вход на сервер</h1>
+<label>Личный ключ<input id="token" type="password" autocomplete="off" required></label>
+<button>Войти</button>
+</form>
+<div id="message" role="alert" hidden></div>
+<section id="workspace" hidden>
+<nav><label>Проект<select id="projects"></select></label>
+<button id="refresh" class="quiet">Обновить</button><span id="identity"></span></nav>
+<article hidden>
+<h1 id="title"></h1>
+<p id="context"></p>
+<div class="columns">
+<section>
+<h2>Атрибуты</h2>
+<label>Код и название<select id="attribute"></select></label>
+<fieldset id="fields">
+<label>Название<input id="name"></label>
+<label>Определение<textarea id="definition" rows="3"></textarea></label>
+<div class="pair">
+<label>Длина<input id="length"></label>
+<label>Пример<input id="example"></label>
+</div>
+</fieldset>
+<p id="format"></p>
+<details><summary>Классы и стандарт целиком</summary><pre id="model"></pre></details>
+<section id="exchange" hidden>
+<h2>Полный стандарт</h2>
+<div class="pair">
+<label>Публикация<select id="edition"></select></label>
+<label>Получатель<select id="destination"><option>SQL</option><option>Synapse</option></select></label>
+</div>
+<button id="inventory" class="quiet">Проверить состав</button>
+<div id="downloads" hidden>
+<pre id="manifest"></pre>
+<button id="csv">CSV в ZIP</button>
+<button id="xlsx">XLSX</button>
+</div>
+</section>
+</section>
+<section>
+<h2>Редакция</h2>
+<p id="assignment"></p>
+<label id="basis">Основание решения<textarea id="reason" rows="3"></textarea></label>
+<div id="actions"></div>
+<pre id="impact" hidden></pre>
+<button id="commit" hidden>Сохранить изменения</button>
+<h2>Журнал</h2>
+<ol id="events"></ol>
+</section>
+</div>
+</article>
+</section>
+</main>
+</html>

@@ -57,12 +57,12 @@ def check_profile(model, catalog, destination):
     for key, (rule, owner, mask) in masks.items():
         length = 2
         for i, fragment in enumerate(mask.fragments, 1):
+            context = f"{destination} · {names[key]} · {model.rules[rule]['name']} · блок {i}"
             if config["dialect"] == "ECMAScript":
                 # Only the shared subset. Unicode shorthands and dot differ across engines.
                 if re.search(r"\\[a-zA-Z0-9]|(?<!\\)\.|[\U00010000-\U0010ffff]", fragment.source):
                     raise ValueError(context + " · используйте явные диапазоны для ECMAScript.")
             length += len(fragment.expression)
-            context = f"{destination} · {names[key]} · {model.rules[rule]['name']} · блок {i}"
             if config["dialect"] == DIALECTS[1] and len(parse(fragment.source)) > 1:
                 raise ValueError(context + " · профиль не поддерживает альтернативы.")
             if length > config["limit"]:
