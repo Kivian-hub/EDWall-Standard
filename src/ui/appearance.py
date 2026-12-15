@@ -1,0 +1,147 @@
+"""Qt drawing and typography for the local workspace."""
+
+from PySide6.QtCore import QPointF, QRectF, Qt, QSize
+from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF
+from PySide6.QtWidgets import QStyle, QStyledItemDelegate, QWidget
+
+BLUE = "#2454d6"
+INK = "#182641"
+MUTED = "#586986"
+
+
+def polygon(painter, points, color, outline=None):
+    painter.setPen(QPen(QColor(outline), 1.2) if outline else Qt.NoPen)
+    painter.setBrush(QColor(color))
+    painter.drawPolygon(QPolygonF([QPointF(x, y) for x, y in points]))
+
+
+def mark(size):
+    pix = QPixmap(size, size)
+    pix.fill(Qt.transparent)
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.scale(size / 40, size / 40)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(BLUE))
+    p.drawRoundedRect(QRectF(0, 0, 40, 40), 10, 10)
+    for y, color in [(23, "#a9c9ff"), (16, "#dae9ff"), (9, "#ffffff")]:
+        polygon(p, [(7,y+5), (20,y-1), (33,y+5), (20,y+11)], color, BLUE)
+    p.end()
+    return pix
+
+
+def icon(kind, color=BLUE):
+    pix = QPixmap(44, 44)
+    pix.fill(Qt.transparent)
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.scale(2, 2)
+    p.setPen(QPen(QColor(color), 1.7, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    if kind == "new":
+        p.drawLine(4, 11, 18, 11)
+        p.drawLine(11, 4, 11, 18)
+    elif kind == "storage":
+        p.drawRoundedRect(2, 3, 18, 13, 2, 2)
+        p.drawLine(8, 19, 14, 19)
+        p.drawLine(11, 16, 11, 19)
+    elif kind == "folder":
+        p.drawPolyline(QPolygonF([QPointF(x,y) for x,y in [
+            (2,17),(2,5),(8,5),(10,7),(20,7),(20,17),(2,17)]]))
+    elif kind == "refresh":
+        p.drawArc(QRectF(3,3,16,16), 45*16, 275*16)
+        p.drawLine(17, 2, 17, 7)
+        p.drawLine(17, 7, 12, 7)
+    elif kind == "check":
+        p.drawPolyline(QPolygonF([QPointF(4,11),QPointF(9,16),QPointF(18,6)]))
+    p.end()
+    return QIcon(pix)
+
+
+class Blueprint(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setFixedSize(166, 100)
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(QPen(QColor("#e3ecfc"), 1))
+        for x in range(-3, 4):
+            for d in (1, -1):
+                p.drawLine(83 + x*19 - 26, 52 + d*(x*9+12),
+                           83 + x*19 + 26, 52 + d*(x*9-12))
+        p.translate(83, 0)
+        for y, color in [(65, "#c7dbff"), (48, "#dfecff"), (31, "#f4f9ff")]:
+            polygon(p, [(-42,y),(0,y-20),(42,y),(0,y+20)], color, "#6086ee")
+        for x,y in [(-42,31), (0,51), (42,31)]:
+            p.setPen(QPen(QColor("#5880e6"), 1, Qt.DashLine))
+            p.drawLine(x,y,x,y+34)
+            p.setBrush(QColor("#ffffff"))
+            p.setPen(QPen(QColor(BLUE), 1.6))
+            p.drawEllipse(QPointF(x,y),2.5,2.5)
+        polygon(p,[(-17,31),(0,23),(17,31),(0,39)],BLUE)
+        p.end()
+
+
+class ProjectRow(QStyledItemDelegate):
+    def sizeHint(self, option, index):
+        return QSize(160, 66)
+
+    def paint(self, painter, option, index):
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        rect = option.rect.adjusted(1, 2, -1, -2)
+        selected = index.data(Qt.UserRole + 1)
+        hover = option.state & QStyle.State_MouseOver
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QColor("#e1ebff" if selected else "#eef2f9" if hover else "#f5f7fb"))
+        painter.drawRoundedRect(rect, 8, 8)
+        project = index.data(Qt.UserRole)
+        icon("folder", BLUE if selected else MUTED).paint(painter, rect.left()+11, rect.top()+10, 21, 21)
+        area = rect.adjusted(41, 7, -8, -8)
+        for i, (line, size, color) in enumerate([
+            (project.name, 15, BLUE if selected else INK),
+            (f"{project.code or 'Без кода'}  ·  {project.id[:8]}", 13, MUTED),
+        ]):
+            font = option.font
+            font.setPixelSize(size)
+            font.setBold(i == 0)
+            painter.setFont(font)
+            painter.setPen(QColor(color))
+            line = painter.fontMetrics().elidedText(line, Qt.ElideRight, area.width())
+            painter.drawText(area.left(), area.top()+17+i*21, line)
+        painter.restore()
+
+
+STYLE = """
+QWidget { font-family: "Segoe UI"; font-size: 15px; color: #182641; }
+QWidget#surface, QWidget#body { background-color: white; }
+QFrame#rail { background: #f5f7fb; border-right: 1px solid #dce3ee; }
+QLabel#brand { font-size: 25px; font-weight: 700; color: #182641; }
+QLabel#title { font-size: 28px; font-weight: 650; }
+QLabel#caption { font-size: 14px; font-weight: 600; }
+QLabel#muted, QLabel#storage { color: #586986; font-size: 14px; }
+QLabel#hint { color: #586986; font-size: 13px; }
+QLabel#error { color: #b22938; font-size: 14px; }
+QLabel#saved { color: #13705f; font-size: 14px; }
+QFrame#divider { background: #e1e6ef; border: none; }
+QPushButton { padding: 0 16px; height: 40px; border: 1px solid #cdd7e5;
+    border-radius: 7px; background: white; font-weight: 600; font-size: 14px; }
+QPushButton:hover { background: #edf3ff; color: #193faa; }
+QPushButton:focus { border: 2px solid #4777ed; }
+QPushButton#primary { background: #2454d6; color: white; border: 1px solid #2454d6; }
+QPushButton#primary:hover { background: #1a43b5; }
+QPushButton#primary:pressed { background: #15378f; }
+QPushButton#primary:focus { border: 2px solid #142e73; }
+QPushButton:disabled, QPushButton#primary:disabled { background: #ebeff5; border-color: #ebeff5; color: #697996; }
+QPushButton#refresh { background: transparent; border: none; padding: 0; }
+QPushButton#refresh:hover, QPushButton#refresh:focus { background: #e2ebfc; }
+QLineEdit, QPlainTextEdit { background: white; border: 1px solid #c6d1e0; border-radius: 7px;
+    selection-background-color: #2454d6; selection-color: white; padding: 9px 11px;
+    color: #182641; placeholder-text-color: #74819a; }
+QLineEdit { min-height: 22px; }
+QLineEdit:focus, QPlainTextEdit:focus { border: 2px solid #3565e0; padding: 8px 10px; }
+QListWidget { background: transparent; border: 1px solid transparent; border-radius: 8px; }
+QListWidget:focus { border-color: #95b2f5; }
+QToolTip { background: #182641; color: white; padding: 4px; }
+"""

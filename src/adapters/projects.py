@@ -1,0 +1,137 @@
+"""Local project metadata. One SQLite database per project, no global index."""
+
+import os
+import sqlite3
+from contextlib import closing, contextmanager
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from uuid import UUID, uuid4
+
+
+class ProjectError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Project:
+    id: str
+    name: str
+    code: str
+    description: str
+    generation: int
+    modified: str
+
+
+def fields(name, code, description):
+    name, code = name.strip(), code.strip()
+    if not name:
+        raise ProjectError("Введите название проекта.")
+    if len(name) > 160 or len(code) > 64 or len(description) > 20000:
+        raise ProjectError("Допустимо 160 знаков в названии, 64 в коде и 20 000 в описании.")
+    if any("\0" in text for text in (name, code, description)):
+        raise ProjectError("В тексте обнаружен недопустимый символ.")
+    return name, code, description
+
+
+def timestamp():
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
+@contextmanager
+def connection(path, create=False):
+    uri = path.as_uri() + ("?mode=rwc" if create else "?mode=rw")
+    with closing(sqlite3.connect(uri, uri=True, isolation_level=None, timeout=1)) as db:
+        db.execute("PRAGMA foreign_keys=ON")
+        if db.execute("PRAGMA foreign_keys").fetchone() != (1,):
+            raise ProjectError("Проверка связей SQLite недоступна.")
+        db.execute("PRAGMA trusted_schema=OFF")
+        db.execute("PRAGMA synchronous=FULL")
+        db.execute("PRAGMA temp_store=MEMORY")
+        if not create and db.execute("PRAGMA user_version").fetchone() != (1,):
+            raise ProjectError("Неизвестная версия файла проекта.")
+        yield db
+
+
+def read_project(db, key):
+    rows = db.execute("SELECT id,name,code,description,generation,modified FROM project").fetchall()
+    if len(rows) != 1 or rows[0][0] != key:
+        raise ProjectError("Идентификатор проекта не совпадает с файлом.")
+    project = Project(*rows[0])
+    fields(project.name, project.code, project.description)
+    try:
+        datetime.fromisoformat(project.modified)
+    except ValueError as exc:
+        raise ProjectError("Не удалось прочитать дату сохранения.") from exc
+    return project
+
+
+class ProjectStore:
+    def __init__(self, folder):
+        self.folder = Path(folder).resolve()
+        self.folder.mkdir(parents=True, exist_ok=True)
+
+    def path(self, key):
+        if UUID(key).hex != key:
+            raise ProjectError("Некорректный идентификатор проекта.")
+        path = self.folder / f"{key}.soma.sqlite"
+        if path.resolve() != path:
+            raise ProjectError("Вместо файла проекта обнаружена ссылка.")
+        return path
+
+    def create(self, name, code="", description=""):
+        name, code, description = fields(name, code, description)
+        key = uuid4().hex
+        final = self.path(key)
+        pending = final.with_suffix(".pending")
+        # The catalog sees only complete, closed databases.
+        pending.touch(exist_ok=False)
+        try:
+            with connection(pending, create=True) as db, db:
+                db.execute("PRAGMA journal_mode=DELETE")
+                db.execute("BEGIN IMMEDIATE")
+                db.execute("PRAGMA user_version=1")
+                db.execute("""
+                    CREATE TABLE project (
+                        singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                        id TEXT NOT NULL UNIQUE,
+                        name TEXT NOT NULL CHECK(length(trim(name)) > 0),
+                        code TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        generation INTEGER NOT NULL CHECK(generation > 0),
+                        modified TEXT NOT NULL
+                    ) STRICT
+                """)
+                db.execute("INSERT INTO project VALUES(1,?,?,?,?,1,?)",
+                           (key, name, code, description, timestamp()))
+                result = read_project(db, key)
+            os.rename(pending, final)
+            return result
+        finally:
+            pending.unlink(missing_ok=True)
+
+    def open(self, key):
+        with connection(self.path(key)) as db:
+            return read_project(db, key)
+
+    def catalog(self):
+        projects, issues = [], []
+        for path in self.folder.glob("*.soma.sqlite"):
+            try:
+                projects.append(self.open(path.name.removesuffix(".soma.sqlite")))
+            except (OSError, sqlite3.Error, ProjectError, ValueError, TypeError, AttributeError) as exc:
+                issues.append(f"{path.name} — {exc}")
+        projects.sort(key=lambda p: p.modified, reverse=True)
+        return projects, issues
+
+    def save(self, current, name, code, description):
+        name, code, description = fields(name, code, description)
+        with connection(self.path(current.id)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            changed = db.execute("""
+                UPDATE project SET name=?, code=?, description=?, modified=?, generation=generation+1
+                WHERE id=? AND generation=?
+            """, (name, code, description, timestamp(), current.id, current.generation))
+            if changed.rowcount != 1:
+                raise ProjectError("Проект изменён в другом окне. Скопируйте свои правки и обновите список (F5).")
+            return read_project(db, current.id)

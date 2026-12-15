@@ -1,0 +1,347 @@
+"""Soma Desktop project list and editor."""
+
+import sqlite3
+from datetime import datetime
+
+from PySide6.QtCore import Qt, QSize, QSignalBlocker
+from PySide6.QtGui import QIcon, QShortcut, QKeySequence
+from PySide6.QtWidgets import (
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+    QMainWindow, QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget,
+)
+
+from src.adapters.projects import ProjectError
+from src.ui.appearance import MUTED, STYLE, Blueprint, ProjectRow, icon, mark
+
+ERRORS = (ProjectError, OSError, sqlite3.Error)
+
+
+def label(text, style="muted"):
+    widget = QLabel(text)
+    widget.setTextFormat(Qt.PlainText)
+    widget.setObjectName(style)
+    return widget
+
+
+def button(text, action, style=""):
+    widget = QPushButton(text)
+    widget.setObjectName(style)
+    widget.setCursor(Qt.PointingHandCursor)
+    widget.clicked.connect(action)
+    return widget
+
+
+def divider():
+    line = QFrame()
+    line.setFixedHeight(1)
+    line.setObjectName("divider")
+    return line
+
+
+class Workspace(QMainWindow):
+    def __init__(self, store):
+        super().__init__()
+        self.store = store
+        self.project = None
+        self.original = ("", "", "")
+        self.setWindowTitle("Soma")
+        self.setWindowIcon(QIcon(mark(128)))
+        self.resize(1030, 685)
+        self.setMinimumSize(800, 535)
+        self.setStyleSheet(STYLE)
+        surface = QWidget()
+        surface.setObjectName("surface")
+        self.setCentralWidget(surface)
+        layout = QHBoxLayout(surface)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self.sidebar())
+        layout.addWidget(self.editor(), 1)
+        for shortcut, action in (("Ctrl+N", self.new_project), ("Ctrl+S", self.save),
+                                 ("Ctrl+F", self.find_project), ("F5", self.refresh)):
+            QShortcut(QKeySequence(shortcut), self).activated.connect(action)
+        self.reload_list()
+        first = self.listing.item(0)
+        self.display(first.data(Qt.UserRole) if first else None)
+
+    def sidebar(self):
+        rail = QFrame()
+        rail.setObjectName("rail")
+        rail.setFixedWidth(280)
+        box = QVBoxLayout(rail)
+        box.setContentsMargins(19, 26, 19, 21)
+        box.setSpacing(12)
+        brand = QHBoxLayout()
+        logo = QLabel()
+        logo.setPixmap(QIcon(mark(144)).pixmap(36, 36))
+        brand.addWidget(logo)
+        brand.addWidget(label("Soma", "brand"))
+        brand.addStretch()
+        box.addLayout(brand)
+        box.addSpacing(8)
+        self.create = button(" Новый проект", self.new_project, "primary")
+        self.create.setIcon(icon("new", "white"))
+        self.create.setIconSize(QSize(18, 18))
+        self.create.setToolTip("Новый проект  ·  Ctrl+N")
+        box.addWidget(self.create)
+        box.addSpacing(5)
+        head = QHBoxLayout()
+        self.count = label("Проекты", "caption")
+        head.addWidget(self.count)
+        head.addStretch()
+        refresh = button("", self.refresh, "refresh")
+        refresh.setFixedSize(28, 28)
+        refresh.setIcon(icon("refresh", MUTED))
+        refresh.setToolTip("Обновить список  ·  F5")
+        refresh.setAccessibleName("Обновить список")
+        head.addWidget(refresh)
+        box.addLayout(head)
+        self.search = QLineEdit(placeholderText="Поиск по названию или коду")
+        self.search.setAccessibleName("Поиск проектов")
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self.filter_list)
+        self.search.returnPressed.connect(self.first_match)
+        box.addWidget(self.search)
+        self.listing = QListWidget()
+        self.listing.setAccessibleName("Проекты")
+        self.listing.setItemDelegate(ProjectRow(self.listing))
+        self.listing.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.listing.setMouseTracking(True)
+        self.listing.currentRowChanged.connect(self.switch)
+        self.empty = label("")
+        self.empty.setWordWrap(True)
+        self.empty.setAlignment(Qt.AlignHCenter)
+        box.addWidget(self.empty)
+        box.addWidget(self.listing, 1)
+        self.warning = label("", "error")
+        self.warning.setWordWrap(True)
+        box.addWidget(self.warning)
+        box.addWidget(divider())
+        local = QHBoxLayout()
+        disk = QLabel()
+        disk.setPixmap(icon("storage", MUTED).pixmap(18, 18))
+        local.addWidget(disk)
+        text = label("На этом компьютере", "storage")
+        text.setToolTip(str(self.store.folder))
+        local.addWidget(text)
+        local.addStretch()
+        box.addLayout(local)
+        return rail
+
+    def editor(self):
+        body = QWidget()
+        body.setObjectName("body")
+        box = QVBoxLayout(body)
+        box.setContentsMargins(36, 22, 36, 28)
+        box.setSpacing(0)
+        header = QHBoxLayout()
+        text = QVBoxLayout()
+        text.setSpacing(5)
+        text.addStretch()
+        self.heading = label("", "title")
+        self.subtitle = label("")
+        text.addWidget(self.heading)
+        text.addWidget(self.subtitle)
+        text.addStretch()
+        header.addLayout(text, 1)
+        self.subtitle.setWordWrap(True)
+        self.art = Blueprint()
+        header.addWidget(self.art)
+        box.addLayout(header)
+        box.addSpacing(14)
+        box.addWidget(divider())
+        self.name = QLineEdit(placeholderText="Например, Насосная станция")
+        self.code = QLineEdit(placeholderText="Например, 001")
+        self.notes = QPlainTextEdit()
+        self.notes.setPlaceholderText("Назначение проекта, площадка или другие сведения")
+        self.notes.setTabChangesFocus(True)
+        self.notes.setMinimumHeight(76)
+        for title, entry in (("Название проекта", self.name), ("Код проекта", self.code),
+                             ("Описание", self.notes)):
+            box.addSpacing(18)
+            line = QHBoxLayout()
+            caption = label(title, "caption")
+            caption.setBuddy(entry)
+            entry.setAccessibleName(title)
+            line.addWidget(caption)
+            line.addStretch()
+            if entry is not self.name:
+                line.addWidget(label("Необязательно", "hint"))
+            box.addLayout(line)
+            box.addSpacing(7)
+            box.addWidget(entry, int(entry is self.notes))
+            entry.textChanged.connect(self.edited)
+        self.error = label("", "error")
+        self.error.setWordWrap(True)
+        self.error.setMinimumHeight(24)
+        self.error.hide()
+        box.addWidget(self.error)
+        box.addSpacing(22)
+        footer = QHBoxLayout()
+        self.status = label("", "saved")
+        self.status.setWordWrap(True)
+        footer.addWidget(self.status, 1)
+        self.revert = button("Сбросить", self.reset)
+        footer.addWidget(self.revert)
+        self.commit = button("", self.save, "primary")
+        self.commit.setToolTip("Сохранить  ·  Ctrl+S")
+        footer.addWidget(self.commit)
+        box.addLayout(footer)
+        return body
+
+    def values(self):
+        return self.name.text(), self.code.text(), self.notes.toPlainText()
+
+    def edited(self):
+        self.error.hide()
+        dirty = self.values() != self.original
+        self.commit.setEnabled(dirty or not self.project)
+        self.revert.setVisible(dirty)
+        self.status.setText("Есть несохранённые изменения" if dirty else
+                            "Сохранено" if self.project else "")
+        self.status.setStyleSheet("color: #906008" if dirty else "color: #13705f")
+        self.setWindowTitle(("* " if dirty else "") +
+                            (self.project.name if self.project else "Новый проект") + " — Soma")
+
+    def display(self, project):
+        self.project = project
+        self.original = (project.name, project.code, project.description) if project else ("", "", "")
+        self.name.setText(self.original[0])
+        self.code.setText(self.original[1])
+        self.notes.setPlainText(self.original[2])
+        self.heading.setText("Карточка проекта" if project else "Новый проект")
+        if project:
+            local_time = datetime.fromisoformat(project.modified).astimezone()
+            self.subtitle.setText(f"Изменён {local_time:%d.%m.%Y в %H:%M}  ·  {project.id[:8]}")
+        else:
+            self.subtitle.setText("Укажите название, чтобы создать проект.")
+        self.commit.setText("Сохранить" if project else "Создать проект")
+        self.create.setEnabled(bool(project))
+        self.edited()
+        self.select_current()
+        self.name.setFocus()
+
+    def message(self, text):
+        self.error.setText(text)
+        self.error.show()
+
+    def save(self):
+        if self.project and self.original == self.values():
+            return True
+        try:
+            result = (self.store.save(self.project, *self.values()) if self.project
+                      else self.store.create(*self.values()))
+        except ERRORS as exc:
+            if not self.name.text().strip():
+                self.name.setFocus()
+            self.message(str(exc) if isinstance(exc, ProjectError)
+                         else "Не удалось сохранить проект. Проверьте доступ к папке и повторите попытку.")
+            return False
+        self.search.clear()
+        self.reload_list()
+        self.display(result)
+        return True
+
+    def can_leave(self):
+        if self.original == self.values():
+            return True
+        dialog = QMessageBox(QMessageBox.Question, "Soma", "Сохранить изменения проекта?", parent=self)
+        save = dialog.addButton("Сохранить", QMessageBox.AcceptRole)
+        discard = dialog.addButton("Не сохранять", QMessageBox.DestructiveRole)
+        cancel = dialog.addButton("Отмена", QMessageBox.RejectRole)
+        dialog.setDefaultButton(save)
+        dialog.setEscapeButton(cancel)
+        dialog.exec()
+        return dialog.clickedButton() == discard or (dialog.clickedButton() == save and self.save())
+
+    def closeEvent(self, event):
+        if not self.can_leave():
+            event.ignore()
+        else:
+            event.accept()
+
+    def reset(self):
+        dialog = QMessageBox(QMessageBox.Question, "Soma", "Сбросить несохранённые изменения?", parent=self)
+        discard = dialog.addButton("Сбросить", QMessageBox.DestructiveRole)
+        dialog.setDefaultButton(dialog.addButton("Отмена", QMessageBox.RejectRole))
+        dialog.exec()
+        if dialog.clickedButton() == discard:
+            self.display(self.project)
+
+    def new_project(self):
+        if self.project is None:
+            self.name.setFocus()
+            return
+        if self.can_leave():
+            self.search.clear()
+            self.display(None)
+
+    def select_current(self):
+        with QSignalBlocker(self.listing):
+            self.listing.setCurrentRow(-1)
+            for i in range(self.listing.count()):
+                item = self.listing.item(i)
+                active = bool(self.project and self.project.id == item.data(Qt.UserRole).id)
+                item.setData(Qt.UserRole + 1, active)
+                if active:
+                    self.listing.setCurrentRow(i)
+
+    def switch(self, row):
+        if row < 0:
+            return
+        target = self.listing.item(row).data(Qt.UserRole)
+        if self.project and target.id == self.project.id:
+            return
+        if not self.can_leave():
+            self.select_current()
+            return
+        try:
+            self.display(self.store.open(target.id))
+        except ERRORS as exc:
+            self.select_current()
+            self.message(f"Не удалось открыть проект. {exc}")
+
+    def find_project(self):
+        self.search.setFocus()
+        self.search.selectAll()
+
+    def filter_list(self):
+        query = self.search.text().strip().casefold()
+        visible = 0
+        with QSignalBlocker(self.listing):
+            for i in range(self.listing.count()):
+                item = self.listing.item(i)
+                p = item.data(Qt.UserRole)
+                match = query in f"{p.name} {p.code} {p.id}".casefold()
+                item.setHidden(not match)
+                visible += match
+        self.empty.setText("Ничего не найдено" if query else "Пока нет проектов")
+        self.empty.setVisible(not visible)
+
+    def first_match(self):
+        for i in range(self.listing.count()):
+            if not self.listing.item(i).isHidden():
+                self.switch(i)
+                break
+
+    def reload_list(self):
+        projects, issues = self.store.catalog()
+        with QSignalBlocker(self.listing):
+            self.listing.clear()
+            for p in projects:
+                item = QListWidgetItem(p.name)
+                item.setData(Qt.UserRole, p)
+                item.setToolTip(f"{p.name}\n{p.code}  ·  {p.id[:8]}")
+                self.listing.addItem(item)
+        self.count.setText(f"Проекты  ·  {len(projects)}")
+        self.warning.setVisible(bool(issues))
+        self.warning.setText(f"Не удалось открыть файлов: {len(issues)}")
+        self.warning.setToolTip("\n".join(issues))
+        self.filter_list()
+
+    def refresh(self):
+        if self.can_leave():
+            self.reload_list()
+            current = next((self.listing.item(i).data(Qt.UserRole) for i in range(self.listing.count())
+                            if self.project and self.listing.item(i).data(Qt.UserRole).id == self.project.id), None)
+            self.display(current)
