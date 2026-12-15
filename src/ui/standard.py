@@ -3,7 +3,7 @@ import sqlite3
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QComboBox, QDialog, QFormLayout, QHBoxLayout, QLineEdit, QListWidget,
+    QCheckBox, QComboBox, QDialog, QFormLayout, QHBoxLayout, QLineEdit, QListWidget,
     QPlainTextEdit, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget,
 )
 
@@ -312,7 +312,7 @@ class Matrix(QWidget):
             widget.currentIndexChanged.connect(self.populate)
         self.table = QTableWidget()
         self.table.setEditTriggers(QTableWidget.NoEditTriggers)
-        self.table.setSelectionMode(QTableWidget.SingleSelection)
+        self.table.setSelectionMode(QTableWidget.ExtendedSelection)
         self.table.setAlternatingRowColors(True)
         self.table.currentCellChanged.connect(self.inspect)
         box.addWidget(self.table)
@@ -324,6 +324,56 @@ class Matrix(QWidget):
         box.addWidget(self.state)
         box.addWidget(self.reason)
         box.addWidget(self.save)
+        self.replace = QCheckBox("Включить индивидуальные решения проекта")
+        self.preview = action("Предпросмотр групповой правки", self.review)
+        box.addWidget(self.replace)
+        box.addWidget(self.preview)
+        self.table.itemSelectionChanged.connect(self.selection)
+
+    def selection(self):
+        self.save.setEnabled(len(self.table.selectedItems()) == 1)
+        self.preview.setEnabled(bool(self.table.selectedItems()))
+
+    def review(self):
+        keys = [item.data(Qt.UserRole) for item in self.table.selectedItems()]
+        state, reason = self.state.currentData(), self.reason.text()
+        model = self.editor.model
+        try:
+            changed, protected = model.preview(keys, state, reason, self.replace.isChecked())
+        except ValueError as exc:
+            self.editor.notice.setText(str(exc))
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Проверка групповой правки")
+        dialog.resize(790, 430)
+        layout = QVBoxLayout(dialog)
+        layout.addWidget(caption(f"Изменится {len(changed)}   ·   Исключений {len(protected)}"))
+        layout.addWidget(caption(reason, "muted"))
+        report = QPlainTextEdit()
+        report.setReadOnly(True)
+        layout.addWidget(report)
+        for key in changed + protected:
+            obj, attr, stage = key.split("/")
+            old = model.requirements.get(key)
+            before = STATES[old["state"]] if old else "—"
+            if old and old["local"]:
+                before += " (индивидуально)"
+            after = "без изменений" if key in protected else STATES[state]
+            report.appendPlainText(f"{self.rows[obj]} / {self.columns[attr]} / {model.stages[stage]}"
+                                   f"   ·   {before} → {after}")
+        confirm = action("Подтвердить", dialog.accept, True)
+        confirm.setEnabled(bool(changed))
+        layout.addWidget(confirm)
+        layout.addWidget(action("Отмена", dialog.reject))
+
+        def apply(model):
+            for key in changed:
+                model.decide(key, state, reason, local=False)
+
+        if dialog.exec() and changed:
+            self.editor.commit(apply)
+        self.replace.setChecked(False)
+        dialog.deleteLater()
 
     def refresh(self):
         model = self.editor.model
@@ -367,7 +417,7 @@ class Matrix(QWidget):
 
     def inspect(self):
         item = self.table.currentItem()
-        self.save.setEnabled(bool(item))
+        self.selection()
         self.reason.clear()
         if not item:
             self.info.setText("Добавьте классы, атрибуты и стадии или проверьте фильтр.")

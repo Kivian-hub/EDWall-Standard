@@ -5,8 +5,8 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QApplication, QPlainTextEdit, QPushButton
 
 from src.adapters.projects import ProjectStore
 from src.ui.appearance import configure_app
@@ -196,6 +196,43 @@ def run():
     ui.close()
 
     print("15 OK")
+
+    ui = editor(first)
+    mat = ui.matrix
+    ui.tabs.setCurrentWidget(mat)
+
+    def bulk(confirm, replace=False):
+        select(pump, feed)
+        mat.table.item(list(mat.rows).index(motor), list(mat.columns).index(flow)).setSelected(True)
+        choose(mat.state, "required")
+        mat.reason.setText("Испытание группы")
+        mat.replace.setChecked(replace)
+        report = []
+
+        def inspect():
+            dialog = app.activeModalWidget()
+            report.append(dialog.findChild(QPlainTextEdit).toPlainText())
+            label = "Подтвердить" if confirm else "Отмена"
+            next(b for b in dialog.findChildren(QPushButton) if b.text() == label).click()
+        QTimer.singleShot(0, inspect)
+        mat.preview.click()
+        assert len(report[0].splitlines()) == (1 if replace else 2), report
+        assert "Насос" in report[0] and ("Двигатель" in report[0]) != replace
+        assert ("без изменений" in report[0]) != replace
+
+    before = read(store, first.id)
+    bulk(False)
+    assert read(store, first.id) == before
+    bulk(True)
+    key = "/".join((motor, flow, feed))
+    before["requirements"][key] = dict(local=False, reason="Испытание группы", state="required")
+    assert read(store, first.id) == before
+    bulk(True, True)
+    before["requirements"]["/".join((pump, flow, feed))] = before["requirements"][key]
+    ui.close()
+    assert read(store, first.id) == before
+
+    print("16 OK")
 
 
 if __name__ == "__main__":

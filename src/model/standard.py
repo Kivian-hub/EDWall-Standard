@@ -165,6 +165,22 @@ class Standard:
             if obj not in roles or attr not in self.attributes or stage not in self.stages:
                 raise ValueError("Класс или свойство используется в матрице требований.")
 
+
+    def preview(self, keys, state, reason, replace_local=False):
+        from copy import deepcopy
+
+        trial = deepcopy(self)
+        changed, protected = [], []
+        for key in dict.fromkeys(keys):
+            old = self.requirements.get(key)
+            if old and old["local"] and not replace_local:
+                protected.append(key)
+                continue
+            trial.decide(key, state, reason, local=False)
+            if trial.requirements[key] != old:
+                changed.append(key)
+        return changed, protected
+
     def save_attribute(self, attribute, key=None):
         if key in self.layers:
             raise ValueError("Для правки основы укажите уровень и основание.")
