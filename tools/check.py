@@ -36,6 +36,8 @@ def check_files():
         "tests/fixtures/control/project.json", "tests/fixtures/control/expected.json",
         "schemas/exchange/1.0.0/schema.json", "src/exchange/contract.py", "tests/unit/test_exchange.py",
         "docs/SYNAPSE_IMPORT.md", "docs/DESKTOP.md", "soma.py", "tools/build_desktop.py",
+        "docs/CFIHOS.md", "schemas/cfihos/2.0.0/profile.json", "src/adapters/cfihos.py",
+        "tests/unit/test_cfihos.py", "tests/integration/cfihos_08.py", "tools/check_cfihos.py",
         "docs/IDENTITY.md", "src/model/classes.py", "src/adapters/classes.py",
         "tests/unit/test_identity.py", "tests/integration/identity_07.py",
         "src/adapters/projects.py", "src/ui/workspace.py", "src/ui/appearance.py",

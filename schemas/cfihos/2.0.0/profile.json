@@ -1,0 +1,808 @@
+{
+  "profile": "1.0.0",
+  "release": "2.0",
+  "files": {
+    "C-ST-001": {
+      "file": "C-ST-001-Extended-Reference-Data-Library-1.xlsx",
+      "version": "2.0.0",
+      "url": "https://www.jip36-cfihos.org/wp-content/uploads/2025/12/C-ST-001-Extended-Reference-Data-Library-1.xlsx",
+      "sha256": "f0e77230a54e182700c7e8a6ef274f9de0ce7d926d995bea6fb99d511c39ce5d"
+    },
+    "C-DM-002": {
+      "file": "C-DM-002-Data-Dictionary-V2.0-FINAL.xlsx",
+      "version": "2.0",
+      "url": "https://www.jip36-cfihos.org/wp-content/uploads/2024/10/C-DM-002-Data-Dictionary-V2.0-FINAL.xlsx",
+      "sha256": "65262c62aec49e3a70225d8add4d9658d98a1dd5e18082c6155e94f3ec0db5a1"
+    },
+    "C-DM-001": {
+      "file": "C-DM-001-CFIHOS-Data-Model-V2.0-FINAL.pptx",
+      "version": "2.0",
+      "url": "https://www.jip36-cfihos.org/wp-content/uploads/2024/10/C-DM-001-CFIHOS-Data-Model-V2.0-FINAL.pptx",
+      "sha256": "54f138f9aeb828241a9db52082bcade28ffb9d3c2d37d6bb68e7f9c8a1b885df"
+    },
+    "C-SP-001": {
+      "file": "v.2.0-CFIHOS-Specification-Document.docx",
+      "version": "2.0",
+      "url": "https://www.jip36-cfihos.org/wp-content/uploads/2024/11/v.2.0-CFIHOS-Specification-Document.docx",
+      "sha256": "5c8b0fc282075244fe1fe35f88a3ca247e5fc1147d4c40a70e2ab6200989e1fe"
+    }
+  },
+  "tables": {
+    "RDL master object": {
+      "entity": "RDL master object",
+      "table": "Extended_CFIHOS_RDL_Master_Objects",
+      "range": "A1:I12670",
+      "rows": 12669,
+      "terminated": 779,
+      "fields": [
+        ["CFIHOS unique code", "master_id", null],
+        ["CFIHOS name", "name", null],
+        ["CFIHOS description", "text", null],
+        ["CFIHOS definition file", "text", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null],
+        ["feature request number", "provenance", null],
+        ["status", "status", null]
+      ]
+    },
+    "application condition": {
+      "entity": "application condition",
+      "table": "Extended_CFIHOS_application_condition",
+      "range": "A1:M103",
+      "rows": 102,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["application condition code", "code", "identifier"],
+        ["application condition description", "text", "optional"],
+        ["tag or equipment class name", "ref_name", "optional"],
+        ["property name", "ref_name", "optional"],
+        ["comparison operator code", "code", "optional"],
+        ["application condition value", "text", "optional"],
+        ["unit of measure name", "ref_name", "optional"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "application condition group": {
+      "entity": "application condition group",
+      "table": "Extended_CFIHOS_application_condition_group",
+      "range": "A1:H6",
+      "rows": 5,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", null],
+        ["application condition group code", "code", "identifier"],
+        ["application condition group description", "text", "optional"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "application condition group mem": {
+      "entity": "application condition group member",
+      "table": "Extended_CFIHOS_application_condition_group_member",
+      "range": "A1:I19",
+      "rows": 18,
+      "terminated": 0,
+      "fields": [
+        ["application condition group code CFIHOS unique code", "ref_id", null],
+        ["application condition group code", "code", "identifier"],
+        ["application condition code CFIHOS unique code", "ref_id", null],
+        ["application condition code", "code", "identifier"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "CFIHOS object equivalent mappin": {
+      "entity": "CFIHOS object equivalent mapping",
+      "table": "Extended_CFIHOS_object_equivalent_mapping",
+      "range": "A1:H3157",
+      "rows": 3156,
+      "terminated": 65,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["coding source code", "code", "identifier"],
+        ["CFIHOS code equivalent value", "code", "mandatory"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "discipline": {
+      "entity": "discipline",
+      "table": "Extended_CFIHOS_discipline",
+      "range": "A1:I44",
+      "rows": 43,
+      "terminated": 9,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["discipline code", "code", "identifier"],
+        ["discipline name", "name", "mandatory"],
+        ["discipline description", "text", "mandatory"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "discipline document type": {
+      "entity": "discipline document type",
+      "table": "Extended_CFIHOS_discipline_document_type",
+      "range": "A1:T1339",
+      "rows": 1338,
+      "terminated": 211,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["discipline CFIHOS unique code", "ref_id", null],
+        ["discipline code", "code", "identifier"],
+        ["document type CFIHOS unique code", "ref_id", null],
+        [" document\u00a0type short\u00a0code", "code", "identifier"],
+        ["discipline document type short code", "code", "mandatory"],
+        ["asset type reference", "text", "mandatory"],
+        ["representation type", "text", "mandatory"],
+        ["review type", "text", "optional"],
+        ["discipline document type comment", "text", "optional"],
+        ["native document format", "text", "optional"],
+        ["native file delivery timing", "text", "mandatory"],
+        ["authenticated record format", "text", "optional"],
+        ["translated document required", "text", "optional"],
+        ["hardcopy document required", "text", "optional"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "dis doc type handover requireme": {
+      "entity": "discipline document type handover requirement",
+      "table": "Extended_CFIHOS_discipline_document_type_handover_requirement",
+      "range": "A1:I6691",
+      "rows": 6690,
+      "terminated": 1055,
+      "fields": [
+        ["discipline code", "code", "identifier"],
+        ["document type short code", "code", "identifier"],
+        ["handover event name", "ref_name", "identifier"],
+        ["required document status for the handover event", "text", "optional"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "document return status": {
+      "entity": "document return status",
+      "table": "Extended_CFIHOS_document_return_status",
+      "range": "A1:H12",
+      "rows": 6,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", null],
+        ["document return status code", "code", "identifier"],
+        ["document return status code description", "text", null],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "entity": {
+      "entity": "entity",
+      "table": "Extended_CFIHOS_entity",
+      "range": "A1:K143",
+      "rows": 142,
+      "terminated": 3,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", null],
+        ["section", "text", null],
+        ["name", "name", null],
+        ["definition", "text", null],
+        ["note / comment", "text", null],
+        ["data source", "text", null],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "entity attribute": {
+      "entity": "entity attribute",
+      "table": "Extended_CFIHOS_entity_attribute",
+      "range": "A1:K335",
+      "rows": 334,
+      "terminated": 18,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", null],
+        ["name", "name", null],
+        ["definition", "text", null],
+        ["note / comment", "text", null],
+        ["example", "text", null],
+        ["format", "text", null],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "entity attribute relationship": {
+      "entity": "entity attribute relationship",
+      "table": "Extended_CFIHOS_entity_attribute_relationship",
+      "range": "A1:N689",
+      "rows": 688,
+      "terminated": 25,
+      "fields": [
+        ["entity CFIHOS unique code", "ref_id", null],
+        ["entity name", "name", null],
+        ["attribute CFIHOS unique code", "ref_id", null],
+        ["attribute name", "name", null],
+        ["entity attribute name", "name", null],
+        ["entity attribute definition", "text", null],
+        ["note / comment", "text", null],
+        ["identifier / mandatory / optional", "text", null],
+        ["constraint must be present in", "text", null],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "equipment class": {
+      "entity": "equipment class",
+      "table": "Extended_CFIHOS_equipment_class",
+      "range": "A1:H943",
+      "rows": 942,
+      "terminated": 110,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", null],
+        ["equipment class name", "name", "identifier"],
+        ["spare part information required indicator", "yes_no", "mandatory"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "equipment class property": {
+      "entity": "equipment class property",
+      "table": "Core_CFIHOS_equipment_class_property",
+      "range": "A1:L5421",
+      "rows": 5420,
+      "terminated": 713,
+      "fields": [
+        ["equipment class CFIHOS unique code", "ref_id", null],
+        ["equipment class name", "ref_name", "identifier"],
+        ["property name", "ref_name", "identifier"],
+        ["property relevant for equipment indicator", "yes_no", "mandatory"],
+        ["property relevant for model / part indicator", "yes_no", "mandatory"],
+        ["SI unit of measure name", "ref_name", null],
+        ["imperial unit of measure name", "ref_name", null],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "handover event": {
+      "entity": "handover event",
+      "table": "Extended_CFIHOS_handover_event",
+      "range": "A1:I6",
+      "rows": 5,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", null],
+        ["handover event name", "name", "identifier"],
+        ["handover event description", "text", "optional"],
+        ["handover event reporting sequence number", "integer_text", "mandatory"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "native file delivery timing": {
+      "entity": "native file delivery timing",
+      "table": "Extended_CFIHOS_native_file_delivery_timing",
+      "range": "A1:H4",
+      "rows": 3,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", null],
+        ["native file delivery timing code", "code", "identifier"],
+        ["native file delivery timing description", "text", "optional"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "process class": {
+      "entity": "process class",
+      "table": "Extended_CFIHOS_process_class",
+      "range": "A1:H25",
+      "rows": 24,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["process class name", "name", "identifier"],
+        ["process class definition", "text", "mandatory"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "property": {
+      "entity": "property",
+      "table": "Extended_CFIHOS_property",
+      "range": "A1:N1435",
+      "rows": 1434,
+      "terminated": 46,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["property name", "name", "identifier"],
+        ["property definition", "text", "mandatory"],
+        ["property data type", "datatype", "mandatory"],
+        ["property data type length", "integer_text", "optional"],
+        ["unit of measure dimension code", "code", "optional"],
+        ["property picklist name", "ref_name", "optional"],
+        ["property existence reason description", "text", "optional"],
+        ["property synonym name", "name", null],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "property group": {
+      "entity": "property group",
+      "table": "Extended_CFIHOS_property_group",
+      "range": "A1:J252",
+      "rows": 251,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["property group code", "code", "identifier"],
+        ["property group description", "text", "mandatory"],
+        ["parent group code", "parent", "optional"],
+        ["source standard code", "code", "optional"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "property group allowed purpose": {
+      "entity": "property group allowed for purpose",
+      "table": "Extended_CFIHOS_property_group_allowed_for_purpose",
+      "range": "A1:H252",
+      "rows": 251,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["property grouping purpose code", "code", "identifier"],
+        ["property group code", "code", "identifier"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "property grouping or decom pur": {
+      "entity": "property grouping or decomposition purpose",
+      "table": "Extended_CFIHOS_property_grouping_or_decomposition_purpose",
+      "range": "A1:H2",
+      "rows": 1,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["property grouping purpose code", "code", "identifier"],
+        ["property grouping purpose description", "text", "mandatory"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "document type": {
+      "entity": "document type",
+      "table": "Extended_CFIHOS_document_type_V1xx",
+      "range": "A1:K458",
+      "rows": 457,
+      "terminated": 128,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["document type short code", "code", "identifier"],
+        ["document type name", "name", "mandatory"],
+        ["document type description", "text", "mandatory"],
+        ["document type classification", "text", "mandatory"],
+        ["document type synonym name", "name", null],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "property picklist": {
+      "entity": "property picklist",
+      "table": "Extended_CFIHOS_property_picklist_V1xx",
+      "range": "A1:G390",
+      "rows": 389,
+      "terminated": 20,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["property picklist name", "name", "identifier"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "property picklist value": {
+      "entity": "property picklist value",
+      "table": "Extended_CFIHOS_property_picklist_value",
+      "range": "A1:J3539",
+      "rows": 3538,
+      "terminated": 331,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["property picklist name", "ref_name", "identifier"],
+        ["property picklist value code", "code", "identifier"],
+        ["property picklist value description", "text", "optional"],
+        ["source standard code", "code", "optional"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "property to group assignment": {
+      "entity": "property to group assignment",
+      "table": "Extended_CFIHOS_property_to_group_assignement",
+      "range": "A1:K2397",
+      "rows": 1114,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["tag or equipment class name", "ref_name", "identifier"],
+        ["property name", "ref_name", "identifier"],
+        ["property grouping purpose code", "code", "identifier"],
+        ["property group code", "code", "identifier"],
+        ["property sequence number", "integer_text", "optional"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "source standard": {
+      "entity": "source standard",
+      "table": "Extended_CFIHOS_source_standard",
+      "range": "A1:I309",
+      "rows": 308,
+      "terminated": 3,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", null],
+        ["source standard code", "code", "identifier"],
+        ["source standard description", "text", "optional"],
+        ["source standard still to be completed indicator", "yes_no", "mandatory"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "src standard doc and data req": {
+      "entity": "source standard document and data requirement",
+      "table": "Extended_CFIHOS_source_standard_document_and_data_requirement",
+      "range": "A1:AC1540",
+      "rows": 1539,
+      "terminated": 1,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["source standard code", "code", "identifier"],
+        ["source standard document and data requirement number", "code", "identifier"],
+        ["source standard document and data requirement title", "text", "optional"],
+        ["source standard document and data requirement typical deliverable", "text", "optional"],
+        ["source standard document and data requirement description", "text", "optional"],
+        ["source standard document and data requirement comment", "text", "optional"],
+        ["document and data requirement type code", "code", "optional"],
+        ["document and data requirement group code", "code", "mandatory"],
+        ["engineering standard source chapter", "text", "optional"],
+        ["discipline code", "code", "optional"],
+        ["document type short code", "code", "optional"],
+        ["default submit at proposal indicator", "yes_no", "optional"],
+        ["default submit for review indicator", "yes_no", "optional"],
+        ["default submit at delivery indicator", "yes_no", "optional"],
+        ["default issue for review number of weeks", "integer_text", "optional"],
+        ["default issue for review reference date", "text", "optional"],
+        ["default issue for approval number of weeks", "integer_text", "optional"],
+        ["default issue for approval reference date", "text", "optional"],
+        ["default for information number of weeks", "integer_text", "optional"],
+        ["default for information reference date", "text", "optional"],
+        ["default required handover status code", "code", "optional"],
+        ["default required translation indicator", "yes_no", "optional"],
+        ["deliverable format code", "code", "optional"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "src stnd doc and data req cond": {
+      "entity": "source standard document and data requirement condition",
+      "table": "Extended_CFIHOS_source_standard_document_and_data_requirement_condition",
+      "range": "A1:K185",
+      "rows": 184,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", null],
+        ["source standard code", "code", "identifier"],
+        ["source standard document and data requirement number", "code", "identifier"],
+        ["application condition code", "code", "identifier"],
+        ["application condition value", "text", "mandatory"],
+        ["source standard document and data requirement inclusion indicator", "yes_no", "mandatory"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "stream class": {
+      "entity": "stream class",
+      "table": "Extended_CFIHOS_stream_class",
+      "range": "A1:I5",
+      "rows": 3,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["stream class code", "code", "identifier"],
+        ["parent stream class code", "parent", "optional"],
+        ["stream class description", "text", "mandatory"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "submission reference date": {
+      "entity": "submission reference date",
+      "table": "Extended_CFIHOS_submission_reference_date",
+      "range": "A1:K8",
+      "rows": 7,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["submission reference date code", "code", "identifier"],
+        ["submission reference date name", "name", "optional"],
+        ["time unit of measure name", "ref_name", "mandatory"],
+        ["submission reference is after event type indicator", "yes_no", "optional"],
+        ["event type code", "code", "mandatory"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "tag class": {
+      "entity": "tag class",
+      "table": "Final_CFIHOS_tag_class",
+      "range": "A1:I962",
+      "rows": 961,
+      "terminated": 113,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", null],
+        ["tag class name", "name", "identifier"],
+        ["tag number format", "source_format", "optional"],
+        ["equipment expected to be installed indicator", "yes_no", "mandatory"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "tag class property": {
+      "entity": "tag class property",
+      "table": "Core_CFIHOS_tag_class_property",
+      "range": "A1:K4689",
+      "rows": 4688,
+      "terminated": 670,
+      "fields": [
+        ["tag class CFIHOS unique code", "ref_id", null],
+        ["tag class name", "ref_name", "identifier"],
+        ["property name", "ref_name", "identifier"],
+        ["SI unit of measure name", "ref_name", null],
+        ["imperial unit of measure name", "ref_name", null],
+        ["property is relevant for tag indicator", "yes_no", null],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "tag equipment class relationshi": {
+      "entity": "tag class equipment class relationship",
+      "table": "Extended_CFIHOS_tag_class_equipment_class_relationship",
+      "range": "A1:H1058",
+      "rows": 1057,
+      "terminated": 146,
+      "fields": [
+        ["tag class name", "ref_name", "identifier"],
+        ["equipment class name", "ref_name", "identifier"],
+        ["tag or equipment class relationship reason for mapping", "text", "optional"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "tag equip class prop src std": {
+      "entity": "tag or equipment class property source standard",
+      "table": "Extended_CFIHOS_tag_or_equipment_class_property_source_standard",
+      "range": "A1:L4515",
+      "rows": 4514,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["tag or equipment class name", "ref_name", "identifier"],
+        ["property name", "ref_name", "identifier"],
+        ["source standard code", "code", "identifier"],
+        ["source standard section", "text", "identifier"],
+        ["property name in source standard", "text", "mandatory"],
+        ["property sequence number", "integer_text", "optional"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "tag or equip class src standard": {
+      "entity": "tag or equipment class source standard",
+      "table": "Extended_CFIHOS_tag_or_equipment_class_source_standard",
+      "range": "A1:H449",
+      "rows": 448,
+      "terminated": 2,
+      "fields": [
+        ["source standard code", "code", "identifier"],
+        ["tag or equipment class name", "ref_name", "identifier"],
+        ["application condition group code", "code", "optional"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "tag or equipment class": {
+      "entity": "tag or equipment class",
+      "table": "Extended_CFIHOS_tag_or_equipment_class",
+      "range": "B1:N981",
+      "rows": 980,
+      "terminated": 120,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["tag or equipment class name", "name", "identifier"],
+        ["parent tag or equipment class name", "parent", "optional"],
+        ["tag or equipment class definition", "text", "mandatory"],
+        ["tag class indicator", "yes_no", "mandatory"],
+        ["equipment class indicator", "yes_no", "mandatory"],
+        ["abstract class indicator", "yes_no", "mandatory"],
+        ["tag or equipment class existence reason description", "text", "optional"],
+        ["change request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "tag or equipment synonym": {
+      "entity": "tag or equipment class synonym",
+      "table": "Extended_CFIHOS_tag_or_equipment_synonym",
+      "range": "A1:G137",
+      "rows": 136,
+      "terminated": 5,
+      "fields": [
+        ["tag or equipment class synonym name", "name", "identifier"],
+        ["tag or equipment class name", "ref_name", "mandatory"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "unit of measure": {
+      "entity": "unit of measure",
+      "table": "Extended_CFIHOS_unit_of_measure",
+      "range": "A1:K1480",
+      "rows": 1479,
+      "terminated": 7,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["UNECE code", "code", "optional"],
+        ["unit of measure name", "name", "identifier"],
+        ["unit of measure symbol", "text", "optional"],
+        ["unit of measure dimension code", "code", "mandatory"],
+        ["measurement system code", "code", "optional"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "unit of measure dimension app": {
+      "entity": "unit of measure dimension application",
+      "table": "Extended_CFIHOS_unit_of_measure_dimension_application",
+      "range": "A1:H1532",
+      "rows": 1531,
+      "terminated": 0,
+      "fields": [
+        ["CFIHOS unique code", "cfihos_id", "mandatory"],
+        ["unit of measure name", "ref_name", "identifier"],
+        ["unit of measure dimension code", "code", "identifier"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    },
+    "unit of measure synonym": {
+      "entity": "unit of measure synonym",
+      "table": "Extended_CFIHOS_unit_of_measure_synonym",
+      "range": "A1:G23",
+      "rows": 22,
+      "terminated": 1,
+      "fields": [
+        ["unit of measure synonym name", "name", "identifier"],
+        ["unit of measure name", "ref_name", "identifier"],
+        ["feature request number", "provenance", null],
+        ["status", "status", null],
+        ["created date", "timestamp", null],
+        ["modified date", "timestamp", null],
+        ["terminated date", "timestamp", null]
+      ]
+    }
+  }
+}
