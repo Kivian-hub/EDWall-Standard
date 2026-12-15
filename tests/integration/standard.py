@@ -11,6 +11,8 @@ from PySide6.QtWidgets import QApplication, QPlainTextEdit, QPushButton
 from src.adapters.projects import ProjectStore
 from src.ui.appearance import configure_app
 from src.ui.standard import Editor
+from src.ui.draft import Draft
+from src.adapters.projects import ProjectError
 
 
 def read(store, key):
@@ -233,6 +235,51 @@ def run():
     assert read(store, first.id) == before
 
     print("16 OK")
+
+    with store.edit_classes(store.open(first.id)) as writer:
+        passport = writer.create("document", "PASS", "Паспорт насоса").id
+        equipment = writer.create("equipment", "P", "Агрегат").id
+    ui = editor(first)
+    d = ui.documents
+    ui.tabs.setCurrentWidget(d)
+    choose(d.obj, pump)
+    choose(d.doc, passport)
+    choose(d.stage, supply)
+    d.reason.setText("Условия поставки")
+    d.save.click()
+    assert d.rows.count() == 1, ui.notice.text()
+    current = store.open(first.id)
+    assert d.doc.findData(equipment) == -1
+    try:
+        with store.edit_standard(current) as model:
+            model.require_document(pump, equipment, supply, d.discipline.currentData(), "Ошибка роли")
+    except ProjectError as exc:
+        assert "класс документа" in str(exc)
+    else:
+        raise AssertionError("Accepted equipment as document")
+    ui.close()
+    assert store.open(first.id) == current
+    assert list(read(store, first.id)["documents"]) == ["/".join((pump, passport, supply))]
+    draft = Draft(store, current)
+    draft.setAttribute(Qt.WA_DontShowOnScreen)
+    draft.show()
+    for key in (pump, passport):
+        draft.reload(key)
+        observed = []
+
+        def verify():
+            dialog = app.activeModalWidget()
+            rows = dialog.documents.rows
+            if rows.count():
+                observed.extend([dialog.documents.focus.currentData(), rows.item(0).text()])
+            dialog.close()
+        QTimer.singleShot(0, verify)
+        draft.docs.click()
+        assert observed[0] == key
+        assert all(x in observed[1] for x in ("Насос", "Паспорт насоса", "Поставка", "Условия поставки"))
+    draft.close()
+
+    print("17 OK")
 
 
 if __name__ == "__main__":

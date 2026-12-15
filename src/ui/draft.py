@@ -117,6 +117,8 @@ class Draft(QDialog):
         footer = QHBoxLayout()
         self.notice = caption("", "saved")
         footer.addWidget(self.notice, 1)
+        self.docs = action("Документы класса", self.show_documents)
+        footer.addWidget(self.docs)
         footer.addWidget(action("Закрыть", self.accept))
         right.addLayout(footer)
         self.listing.currentItemChanged.connect(self.select)
@@ -174,6 +176,7 @@ class Draft(QDialog):
         self.role.setEnabled(not c)
         self.code.setReadOnly(bool(c))
         self.name.setReadOnly(bool(c))
+        self.docs.setEnabled(bool(c))
         self.remove.setVisible(own)
         self.save.setVisible(not c or own)
         self.save.setText("Сохранить родителя" if c else "Добавить в проект")
@@ -181,6 +184,19 @@ class Draft(QDialog):
         if c:
             self.role.setCurrentIndex(self.role.findData(c.role))
         self.options()
+
+    def show_documents(self):
+        from src.ui.standard import Editor
+
+        dialog = Editor(self.store, self.project, self)
+        dialog.tabs.setCurrentWidget(dialog.documents)
+        focus = dialog.documents.focus
+        focus.setCurrentIndex(focus.findData(self.key))
+        field = dialog.documents.doc if self.records[self.key].role == "document" else dialog.documents.obj
+        field.setCurrentIndex(field.findData(self.key))
+        dialog.exec()
+        dialog.deleteLater()
+        self.reload(self.key)
 
     def options(self):
         role = self.role.currentData()

@@ -135,6 +135,7 @@ class Standard:
     def stage_usage(self, stage):
         cells = ["ячейка " + self.attributes[k.split("/")[1]].code + " · " + k[:8]
                  for k in self.requirements if k.endswith("/" + stage)]
+        cells.extend("документ " + k.split("/")[1][:8] for k in self.documents if k.endswith("/" + stage))
         return cells + [self.attributes[key.split("/")[0]].code for key in self.assignments
                 if key.endswith("/" + stage)]
 
@@ -160,6 +161,12 @@ class Standard:
 
     def validate_classes(self, catalog):
         roles = {c.id: c.role for c in catalog.classes}
+        for key in self.documents:
+            obj, doc, stage = key.split("/")
+            if roles.get(obj) not in ("tag", "equipment") or roles.get(doc) != "document":
+                raise ValueError("Для требования нужны класс объекта и класс документа.")
+            if stage not in self.stages:
+                raise ValueError("Для документа нужна стадия.")
         for key in self.requirements:
             obj, attr, stage = key.split("/")
             if obj not in roles or attr not in self.attributes or stage not in self.stages:
@@ -180,6 +187,16 @@ class Standard:
             if trial.requirements[key] != old:
                 changed.append(key)
         return changed, protected
+
+
+    documents: dict = field(default_factory=dict)
+
+    def require_document(self, obj, document, stage, discipline, reason):
+        if not obj or not document or stage not in self.stages or discipline not in self.disciplines:
+            raise ValueError("Выберите объект, документ, стадию и дисциплину.")
+        require_text(основание=reason)
+        self.documents["/".join((obj, document, stage))] = dict(
+            state="required", discipline=discipline, reason=reason)
 
     def save_attribute(self, attribute, key=None):
         if key in self.layers:

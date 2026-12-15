@@ -60,6 +60,8 @@ class Editor(QDialog):
         self.tabs.addTab(self.schedule, "Стадии")
         self.matrix = Matrix(self)
         self.tabs.addTab(self.matrix, "Матрица")
+        self.documents = Documents(self)
+        self.tabs.addTab(self.documents, "Документы")
         self.reload()
 
     def reload(self):
@@ -439,3 +441,51 @@ class Matrix(QWidget):
     def apply(self):
         key = self.table.currentItem().data(Qt.UserRole)
         self.editor.commit(lambda model: model.decide(key, self.state.currentData(), self.reason.text()))
+
+
+class Documents(QWidget):
+    def __init__(self, editor):
+        super().__init__()
+        self.editor = editor
+        box = QVBoxLayout(self)
+        form = QFormLayout()
+        box.addLayout(form)
+        self.obj, self.doc, self.stage, self.discipline = (combo({}) for _ in range(4))
+        self.reason = QLineEdit()
+        for name, widget in (("Объект", self.obj), ("Документ", self.doc), ("Стадия", self.stage),
+                             ("Ответственный", self.discipline), ("Основание", self.reason)):
+            form.addRow(name, widget)
+        self.save = action("Требовать документ", self.apply, True)
+        box.addWidget(self.save)
+        box.addWidget(caption("Требования по классу объекта или документа"))
+        self.focus = combo({})
+        self.focus.currentIndexChanged.connect(self.filter)
+        box.addWidget(self.focus)
+        self.rows = QListWidget()
+        box.addWidget(self.rows)
+
+    def refresh(self):
+        classes = self.editor.catalog.classes
+        model = self.editor.model
+        self.labels = {c.id: f"{ROLES[c.role]} · {c.code} · {c.name}" for c in classes}
+        fill(self.obj, {c.id: self.labels[c.id] for c in classes if c.role != "document"})
+        fill(self.doc, {c.id: self.labels[c.id] for c in classes if c.role == "document"})
+        fill(self.stage, model.stages)
+        fill(self.discipline, model.disciplines)
+        fill(self.focus, {"": "Все классы", **self.labels})
+        self.filter()
+
+    def filter(self):
+        self.rows.clear()
+        key = self.focus.currentData()
+        model = self.editor.model
+        for ids, row in model.documents.items():
+            obj, doc, stage = ids.split("/")
+            if not key or key in (obj, doc):
+                self.rows.addItem(f"{self.labels[obj]} → {self.labels[doc]}\n"
+                                  f"{model.stages[stage]} · {model.disciplines[row['discipline']]} · "
+                                  f"Обязательно · Проект · {row['reason']}")
+
+    def apply(self):
+        self.editor.commit(lambda m: m.require_document(self.obj.currentData(), self.doc.currentData(),
+                           self.stage.currentData(), self.discipline.currentData(), self.reason.text()))
