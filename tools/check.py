@@ -1,4 +1,4 @@
-"""Offline repository checks. No application or external importer is exercised."""
+"""Offline checks for the repository, examples and exchange contract."""
 
 import re
 import subprocess
@@ -31,6 +31,7 @@ def check_files():
         "README.md", "AGENTS.md", "CHANGELOG.md", "docs/CONCEPT.md",
         "docs/TAGGING.md", "docs/EXPORT.md", "docs/STATUS.md", "docs/ROADMAP.md",
         "tests/fixtures/control/project.json", "tests/fixtures/control/expected.json",
+        "schemas/exchange/1.0.0/schema.json", "src/exchange/contract.py", "tests/unit/test_exchange.py",
         "tools/check_control.py", "docs/RELEASES.md", ".github/workflows/check.yml", "tools/check.py",
     }
     require(required <= tracked, f"Missing versioned paths: {required - tracked}")
@@ -116,5 +117,7 @@ if __name__ == "__main__":
         check_files()
         check_plan()
         check_examples()
+        subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests/unit"],
+                       cwd=ROOT, check=True)
     except (ValueError, KeyError, TypeError, IndexError, OSError, subprocess.CalledProcessError, re.error) as error:
         sys.exit(f"Check failed: {error}")
