@@ -74,6 +74,9 @@ class Editor(QDialog):
         from src.ui.profiles import Profiles
         self.profiles = Profiles(self)
         self.tabs.addTab(self.profiles, "Профили")
+        from src.ui.revisions import Revisions
+        self.revisions = Revisions(self)
+        self.tabs.addTab(self.revisions, "Редакции")
         self.reload()
 
     def reload(self):

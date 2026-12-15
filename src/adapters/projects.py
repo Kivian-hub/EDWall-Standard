@@ -51,7 +51,7 @@ def connection(path, create=False):
         db.execute("PRAGMA trusted_schema=OFF")
         db.execute("PRAGMA synchronous=FULL")
         db.execute("PRAGMA temp_store=MEMORY")
-        if not create and db.execute("PRAGMA user_version").fetchone()[0] not in (1, 2, 3, 4, 5, 6):
+        if not create and db.execute("PRAGMA user_version").fetchone()[0] not in (1, 2, 3, 4, 5, 6, 7):
             raise ProjectError("Неизвестная версия файла проекта.")
         yield db
 
@@ -67,6 +67,13 @@ def read_project(db, key):
     except ValueError as exc:
         raise ProjectError("Не удалось прочитать дату сохранения.") from exc
     return project
+
+
+def editable(db):
+    from src.adapters.revisions import history
+    events = history(db)
+    if events and events[-1].state in ("review", "approved"):
+        raise ProjectError("Для изменения верните редакцию с согласования.")
 
 
 class ProjectStore:
@@ -139,6 +146,7 @@ class ProjectStore:
             db.execute("BEGIN IMMEDIATE")
             if read_project(db, current.id).generation != current.generation:
                 raise ProjectError("Проект изменён. Откройте актуальную версию перед правкой классов.")
+            editable(db)
             classes.initialize(db)
             yield classes.ClassWriter(db)
             if db.total_changes:
@@ -198,6 +206,7 @@ class ProjectStore:
         name, code, description = fields(name, code, description)
         with connection(self.path(current.id)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            editable(db)
             changed = db.execute("""
                 UPDATE project SET name=?, code=?, description=?, modified=?, generation=generation+1
                 WHERE id=? AND generation=?

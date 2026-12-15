@@ -54,6 +54,37 @@ def run():
         assert ui.profiles.dialect.currentIndex() == int(dest == "Synapse")
     ui.close()
     print("26 OK")
+    from src.adapters.revisions import publication
+    ui = reopen("revisions")
+    r = ui.revisions
+
+    def enter(key):
+        r.author.setText("Автор" if key == "review" else "Эксперт")
+        r.reason.setText("Условное решение " + key)
+        assert r.buttons[key].isEnabled(), r.state.text()
+        r.buttons[key].click()
+
+    enter("review")
+    ui.profiles.save.click()
+    assert "верните" in ui.notice.text()
+    enter("returned")
+    ui.profiles.limit.setValue(300)
+    ui.profiles.save.click()
+    enter("review")
+    enter("approved")
+    enter("published")
+    ui.close()
+    ui = reopen("revisions")
+    assert "R1 · Опубликовано" in ui.revisions.state.text()
+    frozen = publication(store, p.id, "R1")
+    assert frozen.model.profiles["SQL"]["limit"] == 300
+    assert frozen.model.basis["version"] == 1 and len(frozen.catalog.classes) == 5
+    ui.profiles.limit.setValue(400)
+    ui.profiles.save.click()
+    assert "R2 · Черновик" in ui.revisions.state.text()
+    assert publication(store, p.id, "R1") == frozen and read(store, p.id)["profiles"]["SQL"]["limit"] == 400
+    ui.close()
+    print("27 OK")
 
 
 if __name__ == "__main__":
