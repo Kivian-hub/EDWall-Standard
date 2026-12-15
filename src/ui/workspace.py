@@ -10,7 +10,9 @@ from PySide6.QtWidgets import (
     QMainWindow, QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
+from src.adapters.library import LIBRARY
 from src.adapters.projects import ProjectError
+from src.ui.browser import Browser
 from src.ui.appearance import MUTED, STYLE, Blueprint, ProjectRow, icon, mark
 
 ERRORS = (ProjectError, OSError, sqlite3.Error)
@@ -42,6 +44,8 @@ class Workspace(QMainWindow):
     def __init__(self, store):
         super().__init__()
         self.store = store
+        self.library_path = store.folder.parent / "library" / LIBRARY.name
+        self.browser = None
         self.project = None
         self.original = ("", "", "")
         self.setWindowTitle("Soma")
@@ -84,6 +88,10 @@ class Workspace(QMainWindow):
         self.create.setIconSize(QSize(18, 18))
         self.create.setToolTip("Новый проект  ·  Ctrl+N")
         box.addWidget(self.create)
+        self.browse = button(" Библиотека классов", self.open_browser)
+        self.browse.setIcon(icon("library"))
+        self.browse.setIconSize(QSize(19, 19))
+        box.addWidget(self.browse)
         box.addSpacing(5)
         head = QHBoxLayout()
         self.count = label("Проекты", "caption")
@@ -127,6 +135,23 @@ class Workspace(QMainWindow):
         local.addStretch()
         box.addLayout(local)
         return rail
+
+    def open_browser(self):
+        if self.browser:
+            self.browser.showNormal()
+            self.browser.raise_()
+            self.browser.activateWindow()
+            return
+        try:
+            self.browser = Browser(self.library_path, self)
+        except (OSError, sqlite3.Error, ValueError, KeyError, TypeError) as exc:
+            QMessageBox.warning(self, "Библиотека классов",
+                                f"Не удалось открыть библиотеку CFIHOS. Проверьте файл и импорт.\n"
+                                f"{self.library_path}\n{exc}")
+            return
+        if self.testAttribute(Qt.WA_DontShowOnScreen):
+            self.browser.setAttribute(Qt.WA_DontShowOnScreen)
+        self.browser.show()
 
     def editor(self):
         body = QWidget()
@@ -178,6 +203,7 @@ class Workspace(QMainWindow):
         box.addWidget(self.error)
         box.addSpacing(22)
         footer = QHBoxLayout()
+        footer.setSpacing(10)
         self.status = label("", "saved")
         self.status.setWordWrap(True)
         footer.addWidget(self.status, 1)

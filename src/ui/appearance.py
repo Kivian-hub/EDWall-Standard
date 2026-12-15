@@ -9,6 +9,11 @@ INK = "#182641"
 MUTED = "#586986"
 
 
+def configure_app(app):
+    app.setStyle("Fusion")
+    app.styleHints().setColorScheme(Qt.ColorScheme.Light)
+
+
 def polygon(painter, points, color, outline=None):
     painter.setPen(QPen(QColor(outline), 1.2) if outline else Qt.NoPen)
     painter.setBrush(QColor(color))
@@ -47,6 +52,11 @@ def icon(kind, color=BLUE):
     elif kind == "folder":
         p.drawPolyline(QPolygonF([QPointF(x,y) for x,y in [
             (2,17),(2,5),(8,5),(10,7),(20,7),(20,17),(2,17)]]))
+    elif kind == "library":
+        for x in (4, 9):
+            p.drawRoundedRect(x, 4, 4, 14, 1, 1)
+        p.drawLine(14, 4, 18, 18)
+        p.drawLine(5, 14, 7, 14)
     elif kind == "refresh":
         p.drawArc(QRectF(3,3,16,16), 45*16, 275*16)
         p.drawLine(17, 2, 17, 7)

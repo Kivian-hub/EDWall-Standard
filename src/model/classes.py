@@ -65,3 +65,63 @@ class Installation:
 class ClassCatalog:
     classes: tuple[ClassRecord, ...] = ()
     installations: tuple[Installation, ...] = ()
+
+
+@dataclass(frozen=True)
+class LibraryClass:
+    uid: str
+    role: str
+    code: str
+    name: str
+    status: str
+    sheet: str
+    row: int
+    parent: str | None = None
+    ru: str = ""
+    definition: str = ""
+    common: str = ""
+    common_row: int = 0
+    short_code: str = ""
+
+    @property
+    def title(self):
+        return self.ru or self.name
+
+    @property
+    def archived(self):
+        return self.status == "TERMINATED"
+
+
+def search_text(value):
+    return " ".join(value.casefold().replace("ё", "е").split())
+
+
+class ClassIndex:
+    def __init__(self, entries):
+        self.items = {entry.uid: entry for entry in entries}
+        self.terms = {uid: tuple(search_text(v) for v in (c.code, c.name, c.ru, c.short_code) if v)
+                      for uid, c in self.items.items()}
+
+    def find(self, query, role="", include_archived=False):
+        needle = search_text(query)
+        hits = []
+        for uid, item in self.items.items():
+            if (role and item.role != role) or (item.archived and not include_archived):
+                continue
+            terms = self.terms[uid]
+            if not needle or any(needle in s for s in terms):
+                priority = 0 if not needle or needle in terms else 1 if any(s.startswith(needle) for s in terms) else 2
+                hits.append((priority, item.archived, item.title.casefold(), item.role != "tag", uid))
+        return [self.items[row[-1]] for row in sorted(hits)]
+
+    def ancestors(self, uid):
+        seen = {uid}
+        result = []
+        parent = self.items[uid].parent
+        while parent:
+            if parent in seen or parent not in self.items:
+                raise ClassError("Нарушена иерархия классов.")
+            seen.add(parent)
+            result.append(self.items[parent])
+            parent = result[-1].parent
+        return result[::-1]

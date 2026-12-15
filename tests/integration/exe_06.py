@@ -15,7 +15,7 @@ from src.adapters.projects import ProjectStore
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def launch(exe, title, temp):
+def launch(exe, title, temp, *args):
     user = ctypes.WinDLL("user32", use_last_error=True)
     env = {key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR")}
     env.update(PATH=os.environ["SYSTEMROOT"] + r"\System32",
@@ -23,7 +23,7 @@ def launch(exe, title, temp):
     start = subprocess.STARTUPINFO()
     start.dwFlags = subprocess.STARTF_USESHOWWINDOW
     start.wShowWindow = subprocess.SW_HIDE
-    process = subprocess.Popen([exe], cwd=temp, env=env, startupinfo=start)
+    process = subprocess.Popen([exe, *args], cwd=temp, env=env, startupinfo=start)
     found = []
 
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
