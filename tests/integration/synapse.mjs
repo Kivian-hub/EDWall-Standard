@@ -17,12 +17,15 @@ registerHooks({resolve(specifier, context, next) {
 }});
 const base = 'D:/Synapse/Portal';
 const builds = new Map([
-  ['2.1.0', ['index-CbQGF74k.js','e2c183ccd288047daa5341719093e744a87e4cf439cecfc3d8663482dd692272']],
-  ['2.2.0-beta.1', ['index-p_Lxzduv.js','ea045e927f724cec218df55f8ab90b345836b8b9cbfd92ca857f45c9541ee2f6']]
+  ['2.1.0/index-CbQGF74k.js','e2c183ccd288047daa5341719093e744a87e4cf439cecfc3d8663482dd692272'],
+  ['2.2.0-beta.1/index-p_Lxzduv.js','ea045e927f724cec218df55f8ab90b345836b8b9cbfd92ca857f45c9541ee2f6'],
+  ['2.2.0-beta.1/index-VTkPtMEw.js','0edea2f739f7e311a59ead695f30d99fbcb2875e91c00f26b1a758c06a7fc499']
 ]);
 const {version} = JSON.parse(await readFile(resolve('package.json'),'utf8'));
-assert.ok(builds.has(version), 'Unverified Synapse build '+version);
-const [asset, digest] = builds.get(version);
+const html = await readFile(resolve('dist/index.html'),'utf8');
+const asset = html.match(/src="\/assets\/(index-[\w-]+\.js)"/)?.[1];
+const digest = builds.get(version+'/'+asset);
+assert.ok(digest, 'Unverified Synapse build '+version+' '+asset);
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 assert.equal(hash(await readFile(resolve('dist/assets', asset))), digest);
 console.log('Synapse',version,asset,digest);
@@ -64,7 +67,7 @@ async function seed(format) {
 }
 
 async function openProject(path) {
-  const page = await browser.newPage({viewport:{width:1500,height:960},serviceWorkers:'block'});
+  const page = await browser.newPage({viewport:{width:1500,height:960},locale:'ru-RU',serviceWorkers:'block'});
   page.setDefaultTimeout(6000);
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
