@@ -340,6 +340,13 @@ th[aria-sort=descending]::after{content:" ↓"}
 #netView text:first-of-type{font-weight:600;font-size:14px;fill:var(--ink)}
 #netView g:hover rect,#netView g:focus rect,#netView .picked rect,#netView button.picked{stroke:var(--blue);stroke-width:2;fill:var(--pale);background:var(--pale)}
 
+.configRow[hidden],.configPager[hidden]{display:none}
+#designer .step{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#designer .step label{width:70px;font-size:12px}
+#designer .step input{width:100%}
+#designer .step[draggable]{cursor:grab}
+#designer .resizeField{cursor:nwse-resize;touch-action:none}
+#designer fieldset{min-width:0}
 .configRow{display:grid;gap:8px;margin:8px 0;overflow:auto}
 .configRow>div{min-width:0;overflow-wrap:anywhere}
 .configRow[data-columns="1"]{grid-template-columns:repeat(1,minmax(80px,1fr))}.configRow .span1{grid-column:span 1}

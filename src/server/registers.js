@@ -73,6 +73,7 @@ function registerForm(key){
         pair(text('Low','[[t:Minimum]]'),text('High','[[t:Maximum]]'))+
         pair(text('Pattern','[[t:Expression]]'),text('Initial','[[t:Default value]]'))+
         pair(flag('Required','[[t:Required]]'),flag('Unique','[[t:Unique value]]'))+
+        select('Inherit','[[t:Include descendants]]',flags,r.Inherit||'true')+
         pair(flag('Multiple','[[t:Multiple values]]'),text('Separator','[[t:Separator]]'))+
         ref('List','[[t:Enumeration]]','enumeration',false)+area('Choices','[[t:Choices, one per line]]',r.Choices);
     if(g==='instance')body+=ref('Schema','[[t:Configuration schema]]','schema')+
@@ -202,6 +203,7 @@ function registerView(canvas){
                     esc(templateSource(row)),esc(row.SequenceScope)])));
     }
     if(key&&group==='schema')configurationPreview(canvas,key);
+    if(key&&group==='instance')canvas.insertAdjacentHTML('beforeend',configurationInstances(r.Schema));
     if(key&&['node','taxonomy'].includes(group))taxonomyGrid(canvas,key);
     if(group==='mapping'){
         canvas.insertAdjacentHTML('beforeend','<div class="line">'+pick('lookupSource','[[t:Naming convention]]',registerOptions('convention'))+
@@ -345,12 +347,15 @@ function namingCard(host){
 function configurationCells(inst,obj){
     return registerRows('formdata').find(([,r])=>r.Instance===inst&&r.Target==='class/'+obj)?.[1].Cells;
 }
-function configurationBody(schema,cells,editing=false){
-    const layouts=registerRows('layout').filter(([,r])=>r.Schema===schema);
+function configurationBody(schema,cells,editing=false,instance='',design=null){
+    const inherited=instance&&rec(instance).Target!=='class/'+selected;
+    const layouts=design?design.map(g=>[g.key,rec(g.key)]):registerRows('layout').filter(([,r])=>r.Schema===schema);
     const group=([k,r])=>{
-        const fields=registerRows('field').filter(([,f])=>f.Layout===k);
+        const fields=design?design.find(g=>g.key===k).fields:
+            registerRows('field').filter(([,f])=>f.Layout===k&&(!inherited||f.Inherit!=='false'));
+        if(!fields.length&&!layouts.some(([,g])=>g.Parent===k))return '';
         const repeated=r.Mode==='table';
-        const rows=(cells?.[k]||[{}]).map(data=>{
+        const rows=(cells?.[k]||[{}]).map((data,index)=>{
             const inputs=fields.map(([id,f])=>{
                 const label=(f.Name||f.Id)+(f.Required==='true'?' *':'');
                 const value=data[id]??f.Initial??'';
@@ -361,15 +366,36 @@ function configurationBody(schema,cells,editing=false){
                 return '<div data-field="'+esc(id)+'" class="span'+Number(f.Width||1)+'">'+
                     (editing?control:'<small>'+esc(label)+'</small><div>'+esc(value||'—')+'</div>')+'</div>';
             }).join('');
-            return '<div class="configRow" data-columns="'+Number(r.Columns||2)+'">'+
-                inputs+(editing&&repeated?'<button type="button" class="dropRow">[[t:Delete row]]</button>':'')+'</div>';
+            return '<div class="configRow" '+(index>=10?'hidden ':'')+'data-columns="'+Number(r.Columns||2)+'">'+
+                inputs+(editing===true&&repeated?'<button type="button" class="dropRow">[[t:Delete row]]</button>':'')+'</div>';
         }).join('');
         return '<fieldset><legend>'+esc(r.Name||r.Id)+'</legend><div data-layout="'+esc(k)+'">'+rows+
-            (editing&&repeated?'<button type="button" class="newRow">＋ [[t:Add row]]</button>':'')+'</div>'+
+            (repeated?pager((cells?.[k]||[{}]).length):'')+
+            (editing===true&&repeated?'<button type="button" class="newRow">＋ [[t:Add row]]</button>':'')+'</div>'+
             layouts.filter(([,v])=>v.Parent===k).map(group).join('')+'</fieldset>';
     };
     return layouts.filter(([,r])=>!r.Parent).map(group).join('');
 }
+function pager(count){
+    return '<div class="line configPager" '+(count<=10?'hidden':'')+' data-offset="0">'+
+        '<button type="button" data-page-step="-1" aria-label="[[t:Previous rows]]" disabled>←</button>'+
+        '<output>1–'+Math.min(count,10)+' / '+count+'</output>'+
+        '<button type="button" data-page-step="1" aria-label="[[t:Next rows]]">→</button></div>';
+}
+function showConfigPage(parent,start){
+    const rows=parent.querySelectorAll('.configRow'), nav=parent.querySelector('.configPager');
+    const offset=Math.max(0,Math.min(start,Math.floor((rows.length-1)/10)*10));
+    rows.forEach((row,i)=>row.hidden=i<offset||i>=offset+10);
+    nav.hidden=rows.length<=10;
+    nav.dataset.offset=String(offset);
+    nav.querySelector('output').textContent=(offset+1)+'–'+Math.min(rows.length,offset+10)+' / '+rows.length;
+    nav.querySelector('button:first-child').disabled=!offset;
+    nav.querySelector('button:last-child').disabled=offset+10>=rows.length;
+}
+document.addEventListener('click',e=>{
+    const step=e.target.closest('[data-page-step]');
+    if(step)showConfigPage(step.closest('[data-layout]'),Number(step.parentNode.dataset.offset)+10*Number(step.dataset.pageStep));
+});
 function configurationForm(inst){
     const cells=configurationCells(inst,selected);
     draft.owner=selected;
@@ -377,13 +403,18 @@ function configurationForm(inst){
         const root=el('configurationFields');
         root.onclick=e=>{
             const button=e.target.closest('button');
-            if(!button)return;
+            if(!button||button.hasAttribute('data-page-step'))return;
             const parent=button.closest('[data-layout]');
+            const nav=parent.querySelector('.configPager');
             if(button.classList.contains('newRow')){
                 const row=parent.querySelector('.configRow').cloneNode(true);
                 for(const box of row.querySelectorAll('[data-field]'))box.querySelector('[name=entry]').value=rec(box.dataset.field).Initial||'';
-                button.before(row);
-            }else if(parent.querySelectorAll('.configRow').length>1)button.closest('.configRow').remove();
+                nav.before(row);
+                showConfigPage(parent,Infinity);
+            }else if(parent.querySelectorAll('.configRow').length>1){
+                button.closest('.configRow').remove();
+                showConfigPage(parent,Number(nav.dataset.offset));
+            }
             invalidate();
         };
         transaction=data=>{
@@ -397,14 +428,133 @@ function configurationForm(inst){
             data.cells=JSON.stringify(groups);
         };
     };
-    return '<div id="configurationFields">'+configurationBody(rec(inst).Schema,cells,true)+'</div>'+
+    return '<div id="configurationFields">'+configurationBody(rec(inst).Schema,cells,true,inst)+'</div>'+
         (cells?select('reset','[[t:Reset values]]',{no:'[[t:No]]',yes:'[[t:Yes]]'}):'');
 }
 function configurationPreview(canvas,schema){
     const layouts=registerRows('layout').filter(([,v])=>v.Schema===schema);
     canvas.insertAdjacentHTML('beforeend',heading('[[t:Preview]]',
+        editBtn('[[t:Design form]]','designSchema',schema)+editBtn('[[t:Activate configuration]]','activateSchema',schema)+
         ['layout','field','instance'].map(g=>btn(registerNames[g],'nameGroup',g)).join(' '))+
+        configurationInstances(schema)+
         layouts.map(([k])=>'<div>'+registerLink(k)+' '+registerRows('field').filter(([,v])=>v.Layout===k)
             .map(([id])=>registerLink(id)).join(' ')+'</div>').join('')+
         configurationBody(schema,{}));
+}
+
+function configurationInstances(schema){
+    const instances=registerRows('instance').filter(([,r])=>r.Schema===schema);
+    return instances.map(([k,r])=>'<div class="line">'+registerLink(k)+' · '+registerLink(r.Target)+
+        editBtn('[[t:Change schema]]','migrateSchema',k)+'</div>').join('');
+}
+function configurationManager(){
+    return registerRows('schema').map(([k,r])=>'<details><summary>'+esc(registerTitle(k)+' · '+(r.Version||''))+
+        '</summary>'+registerLink(k)+editBtn('[[t:Activate configuration]]','activateSchema',k)+
+        configurationInstances(k)+'</details>').join('');
+}
+function designSchema(schema){
+    const host=el('designer'), sample=el('sampleForm');
+    const groups=registerRows('layout').filter(([,r])=>r.Schema===schema).map(([key])=>({
+        key,fields:registerRows('field').filter(([,f])=>f.Layout===key).map(([id,f])=>[id,{...f}])
+    }));
+    transaction=data=>{
+        delete data.entry;
+        data.layout=JSON.stringify(Object.fromEntries(groups.map(g=>[g.key,
+            g.fields.map(([id,f])=>[id,f.Width||'1',f.Height||'1'])])));
+    };
+    function preview(){
+        const values=new Map([...sample.querySelectorAll('[data-field]')].map(box=>
+            [box.dataset.field,box.querySelector('[name=entry]').value]));
+        sample.innerHTML=configurationBody(schema,{},'sample','',groups);
+        for(const box of sample.querySelectorAll('[data-field]')){
+            if(values.has(box.dataset.field))box.querySelector('[name=entry]').value=values.get(box.dataset.field);
+        }
+    }
+    function draw(){
+        const arrows=(i,n)=>[-1,1].map(d=>'<button type="button" data-shift="'+d+'" aria-label="'+
+            (d<0?'[[t:Move up]]':'[[t:Move down]]')+'" '+(i+d<0||i+d>=n?'disabled':'')+'>'+
+            (d<0?'↑':'↓')+'</button>').join('');
+        const size=(prop,title,v,max)=>'<label>'+title+'<input type="number" min="1" max="'+max+
+            '" data-size="'+prop+'" value="'+Number(v||1)+'" required></label>';
+        const branch=parent=>{
+            const list=groups.filter(g=>(rec(g.key).Parent||'')===parent);
+            return list.map((g,i)=>'<fieldset data-group="'+esc(g.key)+'">'+
+                '<div class="step" draggable="true" data-part="group"><span>'+esc(registerTitle(g.key))+
+                '</span>'+arrows(i,list.length)+'</div>'+
+                g.fields.map(([id,f],j)=>'<div class="step" draggable="true" data-part="field" data-index="'+j+'">'+
+                    '<span>'+esc(registerTitle(id))+'</span>'+size('Width','[[t:Width]]',f.Width,rec(g.key).Columns||2)+
+                    size('Height','[[t:Height]]',f.Height,12)+
+                    '<button type="button" class="resizeField" aria-label="[[t:Resize field]]">↘</button>'+
+                    arrows(j,g.fields.length)+'</div>').join('')+branch(g.key)+'</fieldset>').join('');
+        };
+        host.innerHTML=branch('');
+        preview();
+    }
+    function group(row){return groups.find(g=>g.key===row.closest('[data-group]').dataset.group);}
+    function move(row,target,shift){
+        const container=group(row);
+        const field=row.dataset.part==='field';
+        const list=field?container.fields:groups.filter(g=>rec(g.key).Parent===rec(container.key).Parent);
+        const i=field?Number(row.dataset.index):list.indexOf(container);
+        if(target&&(row.dataset.part!==target.dataset.part||field&&group(target)!==container))return;
+        const to=target?(field?Number(target.dataset.index):list.indexOf(group(target))):i+shift;
+        if(to<0||to>=list.length||to===i)return;
+        if(field)list.splice(to,0,list.splice(i,1)[0]);
+        else{
+            const positions=list.map(g=>groups.indexOf(g));
+            list.splice(to,0,list.splice(i,1)[0]);
+            positions.forEach((pos,j)=>groups[pos]=list[j]);
+        }
+        invalidate();
+        draw();
+        const box=[...host.querySelectorAll('[data-group]')].find(b=>b.dataset.group===container.key);
+        const moved=field?box.querySelector('[data-index="'+to+'"]'):box.firstElementChild;
+        moved.querySelector('button[data-shift]:enabled')?.focus();
+    }
+    let drag, resize;
+    host.onclick=e=>{
+        const b=e.target.closest('[data-shift]');
+        if(b)move(b.closest('.step'),null,Number(b.dataset.shift));
+    };
+    host.ondragstart=e=>{
+        if(resize){e.preventDefault();return;}
+        drag=e.target.closest('.step');
+    };
+    host.ondragend=()=>{drag=null;};
+    host.ondragover=e=>e.preventDefault();
+    host.ondrop=e=>{
+        e.preventDefault();
+        const target=e.target.closest('.step');
+        if(drag&&target)move(drag,target);
+        drag=null;
+    };
+    host.oninput=e=>{
+        const input=e.target,row=input.closest('.step');
+        if(!input.dataset.size)return;
+        invalidate();
+        if(input.validity.valid){
+            group(row).fields[Number(row.dataset.index)][1][input.dataset.size]=input.value;
+            preview();
+        }
+    };
+    host.onpointerdown=e=>{
+        if(!e.target.matches('.resizeField'))return;
+        e.preventDefault();
+        e.target.setPointerCapture(e.pointerId);
+        const inputs=[...e.target.closest('.step').querySelectorAll('input')];
+        resize={inputs,values:inputs.map(x=>Number(x.value)),x:e.clientX,y:e.clientY};
+    };
+    host.onpointermove=e=>{
+        if(!resize)return;
+        const deltas=[e.clientX-resize.x,e.clientY-resize.y];
+        resize.inputs.forEach((input,i)=>{
+            const v=Math.min(Number(input.max),Math.max(1,resize.values[i]+Math.round(deltas[i]/24)));
+            if(v!==Number(input.value)){
+                input.value=String(v);
+                input.dispatchEvent(new Event('input',{bubbles:true}));
+            }
+        });
+    };
+    host.onlostpointercapture=host.onpointerup=host.onpointercancel=()=>{resize=null;};
+    draw();
 }

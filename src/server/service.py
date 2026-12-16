@@ -120,6 +120,14 @@ class Service:
                     labels = {c.id: c.code + " · " + c.name for c in catalog.classes}
                     result = dict(counts={k: len(v) for k,v in diff.items()},
                                   impact=impact(project, catalog, original, model, previous))
+                    if data["action"] == "migrateSchema":
+                        result["cells"] = [original.definitions[key]["Schema"] + " → " + model.definitions[key]["Schema"]]
+                        result["cells"].extend(r["Target"] + " · " + str(sum(map(len, r["Cells"].values())))
+                                               for k, r in model.definitions.items()
+                                               if k.startswith("formdata/") and r["Instance"] == key)
+                    if data["action"] == "designSchema":
+                        result["cells"] = [k for k, row in model.definitions.items()
+                                           if row != original.definitions.get(k)]
                     if data["action"] == "register":
                         result["cells"] = sorted(set(registers.consequences(original, previous, data.get("key", "")) +
                                                      registers.consequences(model, catalog, key)) - {""})

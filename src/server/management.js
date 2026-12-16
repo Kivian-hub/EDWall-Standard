@@ -198,6 +198,8 @@ const management=(()=>{
                 '<div id="archiveDetails"></div>':'');
         const request=data=>api({project:p.id,generation:p.generation,...data});
         if(p.role!=="reviewer"){
+            if(registerRows('schema').length)host.insertAdjacentHTML('beforeend',
+                heading('[[t:Configurations]]')+configurationManager());
             composition(host,p,request);
             compareFiles(host,p);
         }

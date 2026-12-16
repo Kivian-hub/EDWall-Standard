@@ -2,6 +2,10 @@
 
 ## Ещё не выпущено
 
+### Configuration forms
+
+- Design field sizes and order with a live preview. Activate configurations from the revision view, page through repeating groups and migrate an instance with a preview and undo.
+
 ### Catalogue and private editing
 
 - Added location permissions, branch selection, folder renaming and keyboard movement of shortcuts.

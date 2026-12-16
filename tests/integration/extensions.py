@@ -15,10 +15,12 @@ if __name__ == "__main__":
     with exclusive(home) as office:
         project = office.store.create("Synthetic")
         with office.store.edit_standard(project, include_classes=True) as (model, writer):
-            from tests.unit.test_extensions import seed
+            from tests.unit.test_extensions import seed, next_schema
             from src.adapters.classes import catalog
             owner = writer.create("tag","P","Pump").id
             seed(model,catalog(writer._db),owner)
+            model.definitions["layout/Items"]["Rows"] = "20"
+            next_schema(model)
         key = project.id
         for role in ("Author", "Reader"):
             name = role.lower()

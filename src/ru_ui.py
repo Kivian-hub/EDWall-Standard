@@ -1,6 +1,16 @@
 """Russian translations of Soma interface messages."""
 
 MESSAGES = {
+    "Choose a different schema in this namespace.": "Выберите другую схему в этом пространстве имён.",
+    "No matching group in the new schema.": "В новой схеме нет соответствующей группы.",
+    "No matching field in the new schema.": "В новой схеме нет соответствующего поля.",
+    "Previous rows": "Предыдущие строки",
+    "Next rows": "Следующие строки",
+    "Design form": "Конструктор формы",
+    "Activate configuration": "Создать конфигурацию по схеме",
+    "Change schema": "Сменить схему",
+    "Values follow matching group and field names. Undo restores the previous schema before check-in.": "Значения переносятся по совпадающим именам групп и полей. До принятия правок прежнюю схему можно вернуть с помощью отмены.",
+    "Resize field": "Изменить размер поля",
     "A folder with this name already exists.": "Папка с таким именем уже существует.",
     "This shortcut already exists.": "Этот ярлык уже существует.",
     "Remove shortcut permissions before moving to a personal folder.": "Перед переносом в личную папку снимите права на ярлык.",

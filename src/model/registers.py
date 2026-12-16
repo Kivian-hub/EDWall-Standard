@@ -31,7 +31,7 @@ EXTENSIONS = {
     "schema": "Namespace Version",
     "layout": "Schema Parent Mode Rows Columns",
     "field": ("Layout DataType Size Initial Low High Required Unique Multiple Separator "
-              "Pattern Choices List Width Height"),
+              "Pattern Choices List Width Height Inherit"),
     "instance": "Schema Target Inherit",
     "formdata": "Instance Target Cells",
 }

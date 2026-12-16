@@ -132,9 +132,12 @@ def validate(model, catalog):
             if not isinstance(rows,list) or not 1 <= len(rows) <= (size(group,"Rows",100,1000) if table else 1):
                 fail(k, "Invalid occurrence count.")
             for n, row in enumerate(rows,1):
-                if not isinstance(row,dict) or set(row) - fields[k].keys():
+                inherited = records[inst]["Target"] != "class/"+obj
+                allowed = {uid: field for uid, field in fields[k].items()
+                           if not inherited or field.get("Inherit") != "false"}
+                if not isinstance(row,dict) or set(row) - allowed.keys():
                     fail(k, "Invalid layout.")
-                for uid, field in fields[k].items():
+                for uid, field in allowed.items():
                     try:
                         validate_field(field,row.get(uid,""),codes,seen[uid])
                     except ValueError as exc:
@@ -153,3 +156,79 @@ def save(model, data):
     else:
         model.definitions[key] = dict(Id=code,Target="class/"+target,Instance=inst,Cells=json.loads(data["cells"]))
     return inst
+
+
+def design(model, schema, groups):
+    """Update layout order and sizes without changing references or moving data."""
+    records = model.definitions
+    if kind(schema) != "schema" or schema not in records or not isinstance(groups, dict):
+        fail(schema, "Invalid layout.")
+    layouts = {k for k, row in records.items() if kind(k) == "layout" and row["Schema"] == schema}
+    if set(groups) != layouts:
+        fail(schema, "Invalid layout.")
+    changes = {}
+    for order, (layout, rows) in enumerate(groups.items(), 1):
+        expected = {k for k, r in records.items() if kind(k) == "field" and r["Layout"] == layout}
+        if not isinstance(rows, list):
+            fail(layout, "Invalid layout.")
+        changes[layout] = dict(SortOrder=order)
+        for pos, item in enumerate(rows, 1):
+            if not isinstance(item, list) or len(item) != 3 or not all(isinstance(v,str) for v in item):
+                fail(layout, "Invalid layout.")
+            uid, width, height = item
+            if uid not in expected:
+                fail(layout, "Invalid layout.")
+            expected.remove(uid)
+            change = dict(SortOrder=pos, Width=width, Height=height)
+            row = dict(records[uid], **change)
+            size(row, "Width", 1, size(records[layout], "Columns", 2, 12))
+            size(row, "Height", 1, 12)
+            changes[uid] = change
+        if expected:
+            fail(layout, "Invalid layout.")
+    for k, update in changes.items():
+        records[k].update(update)
+    return schema
+
+
+def migrate(model, instance, target):
+    """Match unique group paths and field names within one namespace."""
+    records = model.definitions
+    if kind(instance) != "instance" or instance not in records or kind(target) != "schema" or target not in records:
+        fail(instance, "Invalid target.")
+    origin = records[instance]["Schema"]
+    if origin == target or records[origin]["Namespace"] != records[target]["Namespace"]:
+        fail(target, "Choose a different schema in this namespace.")
+
+    def name(k):
+        return records[k].get("Name", records[k]["Id"])
+
+    def layout_path(k):
+        r = records[k]
+        return (name(r["Parent"]) if r.get("Parent") else None, name(k), r.get("Mode", "group"))
+
+    layouts = {layout_path(k): k for k, r in records.items() if kind(k) == "layout" and r["Schema"] == target}
+    fields = {(r["Layout"], name(k)): k for k, r in records.items() if kind(k) == "field"}
+    converted = {}
+    for key, data in records.items():
+        if kind(key) != "formdata" or data["Instance"] != instance:
+            continue
+        mapped = {}
+        for layout, rows in data["Cells"].items():
+            dest = layouts.get(layout_path(layout))
+            if not dest:
+                fail(layout, "No matching group in the new schema.")
+            mapped[dest] = []
+            for row in rows:
+                new = {}
+                for uid, value in row.items():
+                    field = fields.get((dest, name(uid)))
+                    if not field:
+                        fail(uid, "No matching field in the new schema.")
+                    new[field] = value
+                mapped[dest].append(new)
+        converted[key] = mapped
+    for k, cells in converted.items():
+        records[k]["Cells"] = cells
+    records[instance]["Schema"] = target
+    return instance

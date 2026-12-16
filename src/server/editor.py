@@ -188,6 +188,12 @@ def command(m, writer, d, user):
     elif action == "policy":
         from src.model.policy import edit
         return edit(m, d)
+    elif action == "designSchema":
+        from src.model.extensions import design
+        return design(m, key, json.loads(d["layout"]))
+    elif action == "migrateSchema":
+        from src.model.extensions import migrate
+        return migrate(m, key, d["schema"])
     elif action == "configuration":
         from src.model.extensions import save
         return save(m, d)

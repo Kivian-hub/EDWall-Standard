@@ -316,6 +316,27 @@ function buildForm(action,key) {
             return entries(checks).map(([k,title])=>select(k,title,levels,current.policy[k])).join('')+
                 select('reset','[[t:Restore defaults]]',{no:'[[t:No]]',yes:'[[t:Yes]]'});
         }
+        case 'designSchema':
+            afterOpen=()=>designSchema(key);
+            return hint(registerTitle(key))+'<div id="designer"></div><h3>[[t:Preview]]</h3><div id="sampleForm"></div>';
+        case 'activateSchema':{
+            const section=registerSection;
+            registerSection='instance';
+            try{
+                draft.action='register';
+                draft.key='';
+                afterOpen=()=>{control('Schema').value=key;};
+                return registerForm('');
+            }finally{registerSection=section;}
+        }
+        case 'migrateSchema':{
+            const schema=rec(key).Schema;
+            const choices=registerRows('schema').filter(([k,r])=>k!==schema&&r.Namespace===rec(schema).Namespace);
+            return hint(registerTitle(key)+' · '+schema+' · '+(rec(schema).Version||''))+
+                select('schema','[[t:Configuration schema]]',{'':'—',...Object.fromEntries(
+                    choices.map(([k,r])=>[k,registerTitle(k)+' · '+(r.Version||'')]))},'',true)+
+                hint('[[t:Values follow matching group and field names. Undo restores the previous schema before check-in.]]');
+        }
         case 'configuration':return configurationForm(key);
         case 'orderTemplate':
             afterOpen=()=>orderTemplate(key);
@@ -473,7 +494,7 @@ async function openForm(action,key='') {
     if(action==='create'||action==='inherit')return modelForm(action,key);
     if(action==='card')return card(key);
     if(action==='resolve')return resolveLists();
-    const titles={orderTemplate:'[[t:Reorder elements]]',policy:'[[t:Validation policy]]',configuration:action==='configuration'?registerTitle(key):'',range:'[[t:Edit range]]',register:registerNames[key?sectionOf(key):registerSection],permissible:'[[t:Permissible attribute]]',constraints:'[[t:Attribute constraints]]',metadata:'[[t:Model settings]]',class:'[[t:Class]]',child:'[[t:Child class]]',attribute:'[[t:Attribute]]',term:'[[t:Dictionary]]',connect:'[[t:Relationship]]',
+    const titles={designSchema:'[[t:Design form]]',activateSchema:'[[t:Activate configuration]]',migrateSchema:'[[t:Change schema]]',orderTemplate:'[[t:Reorder elements]]',policy:'[[t:Validation policy]]',configuration:action==='configuration'?registerTitle(key):'',range:'[[t:Edit range]]',register:registerNames[key?sectionOf(key):registerSection],permissible:'[[t:Permissible attribute]]',constraints:'[[t:Attribute constraints]]',metadata:'[[t:Model settings]]',class:'[[t:Class]]',child:'[[t:Child class]]',attribute:'[[t:Attribute]]',term:'[[t:Dictionary]]',connect:'[[t:Relationship]]',
         document:'[[t:Document requirement]]',assignment:'[[t:Responsibility]]',requirement:'[[t:Attribute requirement]]',bind:'[[t:Class format]]',
         nominate:'[[t:Assign mask]]',rule:'[[t:Mask designer]]',copyRule:'[[t:Copy mask]]',block:'[[t:Mask block]]',profile:'[[t:Profile]] '+key,
         restore:'[[t:Restore inheritance]]'};
@@ -512,7 +533,10 @@ F.onsubmit=async e=>{
         el('dialog').close();
         if(data.op==='create'||current.id!==data.project)resetStudio();
         if(['class','inherit'].includes(data.action)) {selected=result.key;page=selected?'classes':'attributes';tab='properties';filter='';}
-        if(data.action==='register')registerSelection=result.key;
+        if(data.action==='register'){
+            registerSelection=result.key;
+            if(result.key&&data.section==='instance'){page='registers';registerSection='instance';}
+        }
         if(data.attributes&&!data.selection)page='attributes';
         await refresh(result.id||data.project);
         if(data.action==='attribute'&&result.key){el('attribute').value=result.key;showAttribute();}

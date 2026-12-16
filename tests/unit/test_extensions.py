@@ -24,6 +24,18 @@ def seed(m, catalog, owner, activate=True):
     m.validate_classes(catalog)
 
 
+def next_schema(model):
+    for k, row in list(model.definitions.items()):
+        if k == "schema/Basis" or k.startswith(("layout/", "field/")):
+            copy = dict(row, Id=row["Id"]+"V2", Name=row.get("Name", row["Id"]))
+            if k == "schema/Basis":
+                copy.update(Name="Revised", Version="2")
+            for prop in ("Schema","Layout","Parent"):
+                if prop in copy:
+                    copy[prop] += "V2"
+            model.definitions[k+"V2"] = copy
+
+
 class Extensions(unittest.TestCase):
     def setUp(self):
         self.cat = ClassCatalog(tuple(ClassRecord(k,"tag",k,k,Origin("Synthetic","1",k))
@@ -36,6 +48,39 @@ class Extensions(unittest.TestCase):
         data = dict(key="instance/"+inst,owner=obj,cells=json.dumps({"layout/Items":items}))
         extensions.save(self.m,data)
         self.m.validate_classes(self.cat)
+
+    def test_migration_and_field_scope(self):
+        self.rows["field/Sizes"]["Inherit"] = "false"
+        self.save([{"field/Ref":"A01"}])
+        with self.assertRaises(ValueError):
+            self.save([{"field/Ref":"A01","field/Sizes":"1"}])
+        self.save([{"field/Ref":"A01"}])
+        self.save([{"field/Ref":"B02","field/Sizes":"1,2"}], "P")
+        next_schema(self.m)
+        migrate = lambda: extensions.migrate(self.m, "instance/Equipment", "schema/BasisV2")
+        self.rows["field/SizesV2"]["Name"] = "Unknown"
+        before = self.m.encode()
+        with self.assertRaisesRegex(ValueError,"matching field"):
+            migrate()
+        self.assertEqual(self.m.encode(),before)
+        self.rows["field/SizesV2"]["Name"] = "Sizes"
+        migrate()
+        self.m.validate_classes(self.cat)
+        self.assertEqual(self.rows["instance/Project"]["Schema"],"schema/Basis")
+        self.assertEqual(self.rows[registers.path("formdata","P/instance/Equipment")]["Cells"]["layout/ItemsV2"][0],
+                         {"field/RefV2":"B02","field/SizesV2":"1,2"})
+
+    def test_designer(self):
+        layout = {"layout/General":[], "layout/Data":[["field/Type","1","1"]],
+                  "layout/Items":[["field/Sizes","2","3"],["field/Ref","1","1"]]}
+        extensions.design(self.m,"schema/Basis",layout)
+        self.m.validate_classes(self.cat)
+        self.assertEqual(self.rows["field/Sizes"]["SortOrder"],1)
+        self.assertEqual(self.rows["field/Sizes"]["Height"],"3")
+        for invalid in ([], [["field/Ref","1","1"]]*2, [["field/Type","1","1"]],
+                        [["field/Sizes","3","1"],["field/Ref","1","1"]]):
+            with self.assertRaises(ValueError):
+                extensions.design(self.m,"schema/Basis",dict(layout, **{"layout/Items":invalid}))
 
     def test_activation(self):
         empty = Standard()

@@ -177,7 +177,7 @@ function renderContent() {
         if(tab.startsWith('instance/')){
             const row=rec(tab);
             sub.innerHTML=heading(row.Name||row.Id,editBtn('[[t:Edit]]','configuration',tab))+
-                registerLink(row.Schema)+' · '+registerLink(row.Target)+configurationBody(row.Schema,configurationCells(tab,selected));
+                registerLink(row.Schema)+' · '+registerLink(row.Target)+configurationBody(row.Schema,configurationCells(tab,selected),false,tab);
         }
         if(tab==='properties'){
             properties(sub,data);
