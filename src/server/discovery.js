@@ -74,15 +74,33 @@ const discovery=(()=>{
             return '<div class="docTab '+(k===active?'picked':'')+'">'+action((({tag:'[[t:Position]]',equipment:'[[t:Equipment]]',document:'[[t:Document]]',general:'[[t:General]]'})[n.role]||'[[t:Attribute]]')+' · '+n.title,'tab',k)+
                 '<button data-do="close" data-id="'+esc(k)+'" aria-label="[[t:Close]] '+esc(n.title)+'">×</button></div>';
         }).join('')+(active?star(active):'');
+        for(const b of strip.querySelectorAll('[data-do=tab]'))decorate(b,graph.nodes.get(b.dataset.id));
         const picked=strip.querySelector('.picked');
         if(picked&&picked.offsetLeft+picked.offsetWidth>strip.scrollLeft+strip.clientWidth)
             strip.scrollLeft=picked.offsetLeft;
+    }
+    function changeLabel(n){
+        return [status[n?.status],n?.ancestor&&'[[t:Ancestor changed]]',n?.descendant&&'[[t:Descendant changed]]'].filter(Boolean).join(' · ');
     }
     function attribute(){
         if(!graph||!current)return;
         const key=el('attribute').value,n=graph.nodes.get('attributes/'+key);
         el('fields').dataset.state=n?.status||'';
-        el('origin').title=status[n?.status]||'';
+        const messages=el('fieldIssues');
+        messages.replaceChildren();
+        for(const issue of n?.issues||[]){
+            const line=document.createElement('div');
+            line.dataset.severity=issue.severity;
+            line.textContent=severity[issue.severity]+' · '+issue.message;
+            messages.append(line);
+        }
+        for(const field of ['name','definition','length','example','format']){
+            const rows=n?.issues.filter(i=>i.field===field||(field==='format'&&['unit','values'].includes(i.field)))||[];
+            const control=el(field);
+            control.classList.toggle('noted',!!rows.length);
+            if(rows.length)control.setAttribute('aria-describedby','fieldIssues');
+            else control.removeAttribute('aria-describedby');
+        }
         if(n&&dirty.has(key))for(const [field,value] of entries(dirty.get(key)))el(field).value=value;
         if(page==='attributes'&&n&&active!==n.uid){active=n.uid;tabs.set(active,{search,filter,tab,attr:key});drawTabs();}
         decorate(el('origin'),n);
@@ -92,6 +110,9 @@ const discovery=(()=>{
         if(k)dirty.set(k,Object.fromEntries(['name','definition','length','example'].map(id=>[id,el(id).value])));
     });
     function decorate(element,n){
+        const label=changeLabel(n);
+        if(label)element.dataset.changeLabel=label;
+        else delete element.dataset.changeLabel;
         const rows=n?[...n.issues,...n.below]:[];
         element.classList.toggle('noted',!!rows.length);
         if(rows.length){
@@ -126,7 +147,7 @@ const discovery=(()=>{
         if(!n)return '';
         return '<div class="result" data-state="'+esc(n.status)+'"><div class="line">'+
             action(n.title,'jump',n.uid,'link')+star(n.uid)+'</div><small>'+
-            esc([n.code,roleNames[n.role]||names[n.group],status[n.status],extra].filter(Boolean).join(' · '))+
+            esc([n.code,roleNames[n.role]||names[n.group],changeLabel(n),extra].filter(Boolean).join(' · '))+
             '</small>'+(n.ancestor?action('[[t:Ancestor changed]] · '+graph.nodes.get(n.ancestor).title,'jump',n.ancestor,'link'):'')+action('[[t:Where used]] · '+n.links.length,'uses',n.uid,'link')+'</div>';
     }
     function sliced(items,row){
@@ -512,6 +533,7 @@ el('viewFile').onclick=()=>{
         '<button id="ismWizard">[[t:Queue]] · Excel [[t:and]] CSV</button>'+
         hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 / 27 [[t:CSV files]] [[t:in package]] Soma 1.0.0 / 2.0.0. [[t:Data stays outside the catalogue until you save a copy]].')+
         '<input type="file" id="fileInput" multiple accept=".xlsx,.csv"><p id="fileError" role="alert"></p><section id="filePreview"></section>';
+    dialog.onclose=()=>{if(!dialog.open)dialog.replaceChildren();};
     dialog.showModal();
     el('ismWizard').onclick=()=>ismWizard(dialog);
     const input=el('fileInput'),area=el('filePreview'),error=el('fileError');
@@ -623,7 +645,7 @@ function ismWizard(dialog){
         if(p.lock&&editable())modes.active='[[t:Into my change set]]';
     }
     dialog.innerHTML='<div class="line"><h1>[[t:Import definitions]]</h1><button id="dismiss">[[t:Close]]</button></div>'+
-        hint('[[t:Add sources in order. Later values replace earlier ones. Check out the current standard before changing it]].')+
+        hint('[[t:Add sources in order. Resolve competing values before applying. Check out the current standard before changing it]].')+
         hint('[[t:Classes and permissible attributes appear on cards. Original sheets remain under Definitions]]. [[t:Export version]] 1.0.0 [[t:does not support this section]].')+
         '<input id="queueInput" type="file" multiple accept=".csv,.xlsx"><div id="queue"></div>'+
         pair(pick('applyTo','[[t:Assignment]]',modes,'new'),'<label id="importName">[[t:Project name]]<input id="newTitle" value="[[t:Import]]"></label>')+

@@ -590,7 +590,7 @@ function constraintsForm(action,key){
         transaction=data=>{
             data.attr=key||control('attr').value;
             data.dataType=control('dataType').value;
-            for(const id of ['roles','targets'])if(control(id))
+            for(const id of ['roles','targets','alsoAssign'])if(control(id))
                 data[id]=Array.from(control(id).selectedOptions,o=>o.value).join(',');
         };
     };
@@ -613,5 +613,10 @@ function constraintsForm(action,key){
         '<div id="associationFields">'+aspectField('relation','[[t:Association type]]','AssociationTypes',row.relation)+
         many('targets','[[t:Target classes]]',classOptions(),row.targets||[])+'</div>'+
         area('examples','[[t:Test values (one per line, not saved)]]','',2)+
+        (local&&key?many('alsoAssign','[[t:Also assign to classes without a direct assignment]]',
+            Object.fromEntries(entries(classOptions()).filter(([id])=>id!==selected&&
+                (!lib||lib.roles.includes(C[id].role))&&!M.definitions?.['property/'+id+'/'+key])),[]):
+            !local&&record?select('followLibrary','[[t:Update matching constraints and keep local overrides]]',
+                {no:'[[t:No]]',yes:'[[t:Yes]]'}):'')+
         (record?select('remove','[[t:Remove assignment]]',{no:'[[t:No]]',yes:'[[t:Yes]]'}):'');
 }

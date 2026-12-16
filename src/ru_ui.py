@@ -1,6 +1,13 @@
 """Russian translations of Soma interface messages."""
 
 MESSAGES = {
+    "Choose either removal or assignment.": "Выберите удаление или назначение.",
+    "Choose distinct classes without a direct assignment.": "Выберите разные классы без прямого назначения.",
+    "Select an existing library attribute.": "Выберите существующий атрибут библиотеки.",
+    "Also assign to classes without a direct assignment": "Назначить также классам без прямого назначения",
+    "Update matching constraints and keep local overrides": "Обновить совпадающие ограничения и сохранить местные исключения",
+    "Invalid matrix selection.": "Недопустимый выбор строк или столбцов матрицы.",
+    "Narrow the matrix to 1,048,575 rows per report.": "Ограничьте матрицу до 1 048 575 строк на отчёт.",
     "Open full editor…": "Открыть полный редактор…",
     "Open read-only view…": "Открыть для чтения…",
     "Choose a separate Desktop workspace.": "Выберите отдельную рабочую папку Desktop.",
@@ -360,7 +367,7 @@ MESSAGES = {
     "Add mapping": "Добавить сопоставление",
     "Add member": "Добавить участника",
     "Add project classes and configure destination profile.": "Добавьте классы проекта и настройте профиль назначения.",
-    "Add sources in order. Later values replace earlier ones. Check out the current standard before changing it": "Добавляйте источники по порядку. Поздние значения заменяют ранние. Для изменения текущего стандарта сначала возьмите его в работу",
+    "Add sources in order. Resolve competing values before applying. Check out the current standard before changing it": "Добавляйте источники по порядку. Перед применением разрешите конфликты значений. Для изменения текущего стандарта сначала возьмите его в работу",
     "Add the first class": "Добавьте первый класс",
     "Add to": "Куда добавить",
     "Add to model": "Добавить в модель",

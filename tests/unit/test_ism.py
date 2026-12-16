@@ -137,6 +137,10 @@ class ModelUpgrade(unittest.TestCase):
         self.assertTrue({"values","unit","order"} <= {r["field"] for r in issues})
         self.assertEqual({r["severity"] for r in issues}, {"hint","warning","error","suggestion"})
         self.assertEqual(m.encode(), before)
+        m.layers[flow]["base"]["unresolved"] = False
+        remaining = diagnose(m,cat)
+        self.assertFalse(any(r["key"] == flow and r["field"] == "values" for r in remaining))
+        self.assertTrue({"unit", "order"} <= {r["field"] for r in remaining})
         self.assertFalse(any(i["severity"] == "error" for i in diagnose(self.store.read_standard(p.id),cat)))
 
     def test_import_copy_and_temporary_viewer_permissions(self):

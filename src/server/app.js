@@ -121,7 +121,7 @@ async function refresh(preferred) {
     showAttribute();
     el('reason').value = '';
     el('basis').hidden = !p.actions.length;
-    el('events').replaceChildren(...p.events.reverse().map(e => {
+    el('events').replaceChildren(...p.events.slice().reverse().map(e => {
         const li = document.createElement('li');
         li.textContent = [e.revision, states[e.state], e.author].join(' · ') + '\n' + e.time + '\n' + e.reason;
         if (e.changes) li.append(details('[[t:Before and after]]', e.changes));
@@ -223,7 +223,7 @@ async function downloadFile(path,request,name){
     if (!res.ok) throw Error((await res.json()).error);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(await res.blob());
-    link.download = name + (request.format === 'CSV' ? (request.op==='selectionReport'?'.csv':'.zip') : '.xlsx');
+    link.download = name + (request.format === 'CSV' ? (['selectionReport','matrixReport'].includes(request.op)?'.csv':'.zip') : '.xlsx');
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href),30000);
 }

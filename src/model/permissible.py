@@ -109,11 +109,33 @@ def validate(model, roles):
             raise ValueError(tr("Attribute not applicable to this role."))
 
 
+# Keep coupled constraint fields together so a local override cannot be partially replaced.
+CONSTRAINT_GROUPS = (
+    ("type", "size", "validation", "constraint", "relation", "targets", "enumeration",
+     "measure", "unit", "UomRequired"),
+    ("minimum", "maximum"), ("Presence",), ("Discipline",), ("Aspect",),
+)
+
+
+def follow_library(previous, updated, local):
+    result = local.copy()
+    for fields in CONSTRAINT_GROUPS:
+        if all(local.get(k) == previous.get(k) for k in fields):
+            for key in fields:
+                result.pop(key, None)
+                if key in updated:
+                    result[key] = updated[key]
+    return result
+
+
 def edit(model, catalog, data):
     attr = data["attr"]
     obj = data.get("owner")
     key = "property/" + obj + "/" + attr if obj else "attribute/" + attr
+    extra = data.get("alsoAssign", "")
     if data.get("remove") == "yes":
+        if extra or data.get("followLibrary") == "yes":
+            raise ValueError(tr("Choose either removal or assignment."))
         del model.definitions[key]
         return attr
     mode = data.get("validation", "")
@@ -138,6 +160,24 @@ def edit(model, catalog, data):
         row.update(enumeration=data["enumeration"], constraint="")
     codes, _, _ = registers.catalogue(model.definitions)
     check(registers.resolved(row, codes), roles, data["examples"].splitlines() if data.get("examples") else None)
-    model.definitions[key] = row
-    validate(model, roles)
+    previous = model.definitions
+    pending = {key:row}
+    if extra:
+        for other in extra.split(","):
+            target = "property/" + other + "/" + attr
+            if not obj or other not in roles or target in pending or target in previous:
+                raise ValueError(tr("Choose distinct classes without a direct assignment."))
+            pending[target] = row.copy()
+    if data.get("followLibrary") == "yes":
+        if obj or key not in previous:
+            raise ValueError(tr("Select an existing library attribute."))
+        for target, local in previous.items():
+            if target.startswith("property/") and target.endswith("/" + attr):
+                pending[target] = follow_library(previous[key], row, local)
+    model.definitions = previous | pending
+    try:
+        validate(model, roles)
+    finally:
+        model.definitions = previous
+    previous.update(pending)
     return attr

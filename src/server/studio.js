@@ -358,27 +358,20 @@ function classGrid(){
             (gridOffset+columns.length)+' [[t:of]] '+attrs.length)+(gridOffset?btn('← [[t:Back]]','gridPrev'):'')+
             (gridOffset+size<attrs.length?btn('[[t:Next]] →','gridNext'):'')+
             (stage!==M.basis.stage?editBtn('[[t:Edit range]]','range'):'')+
-            '<button id="matrixReport">[[t:Report]] · CSV</button></div>'+
+            (current.role!=='reviewer'&&!current.reference?
+                '<button id="matrixReport">[[t:Report]] · CSV</button><button id="matrixExcel">[[t:Report]] · Excel</button>':'')+'</div>'+
             '<div class="grid byClass"><table><thead><tr><th rowspan="2">[[t:Class]]</th>'+
             chunks.map(g=>'<th colspan="'+g.size+'">'+esc(groups[g.id])+'</th>').join('')+
             '</tr><tr>'+columns.map(k=>'<th>'+link(attrTitle(k),'attribute',k)+'<small>'+esc(M.attributes[k].code)+'</small></th>').join('')+
             '</tr></thead><tbody>'+body.join('')+'</tbody></table></div>'+
             (keys.length>visible?btn('[[t:Show more]]','next'):'');
-        el('matrixReport').onclick=()=>{
-            const rows=[['Class','Attribute','Stage','State','Owner','Source','Discipline','Reason']];
-            for(const obj of keys){
-                const cells=effective('requirements',obj);
-                for(const attr of attrs){
-                    const cell=cells.get(attr+'/'+stage), assignment=M.assignments[attr+'/'+stage];
-                    rows.push([C[obj].code,M.attributes[attr].code,M.stages[stage],cell?.value.state,C[cell?.owner]?.code,
-                        M.sources[assignment?.source],M.disciplines[assignment?.discipline],cell?.value.reason]);
-                }
-            }
-            const quote=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
-            const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv'}));
-            const link=document.createElement('a');
-            link.href=url;link.download='Matrix.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
-        };
+        if(el('matrixReport')){
+            const request={op:'matrixReport',project:current.id,generation:current.generation,stage,
+                started:current.lock?.owner===el('identity').textContent&&current.role==='editor'?current.lock.started:'',
+                objects:JSON.stringify(keys),attributes:JSON.stringify(attrs)};
+            el('matrixReport').onclick=run(()=>downloadFile('/files',{...request,format:'CSV'},'Matrix'));
+            el('matrixExcel').onclick=run(()=>downloadFile('/files',{...request,format:'XLSX'},'Matrix'));
+        }
     }
     el('search').oninput=e=>{search=e.target.value;gridOffset=0;draw();};
     draw();

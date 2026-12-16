@@ -283,9 +283,12 @@ th[aria-sort=descending]::after{content:" ↓"}
 #viewer td:has(button.link){min-width:170px}
 
 [data-ancestor=yes]{border-inline-start:4px solid #e6b22d;background:#e4f2ff}
-[data-ancestor=yes]::after{content:' · [[t:Ancestor changed]]';font-size:11px}
+[data-change-label]::after{content:' · ' attr(data-change-label);font-size:11px;font-weight:600}
+#fieldIssues>div{font-size:13px;margin:6px 0;overflow-wrap:anywhere;border-inline-start:3px solid #a46705;padding-inline-start:7px}
+#fieldIssues>[data-severity=error]{border-color:#bd2d1e}
 [data-star=yes]::before{content:'★ ';color:#946300}
 [data-note]::after{content:' · ' attr(data-note);font-size:11px}
+[data-change-label][data-note]::after{content:' · ' attr(data-change-label) ' · ' attr(data-note)}
 
 #work{background:#edf5fc;padding:5px 16px;border-block-end:1px solid var(--border);flex-wrap:wrap}
 #work small{color:#37536f}

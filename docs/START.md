@@ -1,6 +1,10 @@
-# SomaStart · Windows x64 · 1.0.0-preview.18
+# SomaStart · Windows x64 · 1.0.0-preview.19
 
-## Working with preview.18
+## Working with preview.19
+
+- Matrix reports include every filtered row across pages, with the supplying class, assignment and stable keys. Choose CSV or Excel and narrow the filter for more than 1,048,575 rows. For a complete published standard use the Synapse export.
+- In the permissible attribute form, add other eligible classes to assign the same constraints. Existing direct assignments are protected. In the library, opt in to update matching constraints. Local labels and changed constraint groups stay local. Check the preview before saving.
+- Check maturity uses the selected class cycle. The nearest permissible assignment supplies the property. Document requirements follow the standard's inheritance setting. Stage requirements stay independent.
 
 - Check out a standard to edit it privately. Use Undo and Redo across multiple commands, even after a restart. Check in to share the result. A new edit clears redo. If check-in is interrupted, refresh and retry before editing.
 - Catalogue shows older changes below the first 200. Use Move shortcut for keyboard navigation. Administrators can select existing standards in a folder branch. The selection does not follow later additions. Folder and shortcut permissions control locations independently of access to the standard.

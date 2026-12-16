@@ -87,7 +87,7 @@ class Handler(BaseHTTPRequestHandler):
                     (isinstance(v, str) and ("\0" in v or any(0xd800 <= ord(c) <= 0xdfff for c in v)))
                     for k, v in data.items()):
                 raise TypeError
-            if (self.path == "/files") != (data.get("op") in ("viewFile", "compareFiles", "copyFile", "convertFile", "ismPreview", "ismApply")):
+            if (self.path == "/files") != (data.get("op") in ("matrixReport", "viewFile", "compareFiles", "copyFile", "convertFile", "ismPreview", "ismApply")):
                 raise TypeError
             if data["op"] == "switchLanguage":
                 self.server.service.request(auth[7:], {"op": "list"})

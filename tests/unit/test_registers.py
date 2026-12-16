@@ -118,6 +118,53 @@ class Registers(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"cycle"):
             m.validate_classes(self.cat)
 
+    def test_bulk_and_library_constraints(self):
+        from dataclasses import replace
+        child = replace(self.cat.classes[0], id="child", code="C")
+        cat = replace(self.cat, classes=(*self.cat.classes, child))
+        attr = self.attrs["FLOW"]
+        base = dict(attr=attr, dataType="Decimal", roles="tag", minimum="0", maximum="1", size="5,2")
+        def change(**kwargs):
+            return permissible.edit(self.model,cat,dict(base, **kwargs))
+        local = dict(owner=self.obj, label="Flow at inlet", alsoAssign=child.id)
+        self.records.pop("property/"+self.obj+"/"+attr)
+        change()
+        change(**local)
+        before = self.model.encode()
+        with self.assertRaisesRegex(ValueError,"distinct classes"):
+            change(**local, maximum="3")
+        self.assertEqual(self.model.encode(),before)
+        change(owner=child.id, maximum="2", label="Local")
+        change(size="6,2", maximum="unbounded", followLibrary="yes")
+        first = self.records["property/"+self.obj+"/"+attr]
+        second = self.records["property/child/"+attr]
+        self.assertEqual((first["size"],first["maximum"],first["label"]),("6,2","unbounded","Flow at inlet"))
+        self.assertEqual((second["size"],second["maximum"],second["label"]),("6,2","2","Local"))
+        before = self.model.encode()
+        with self.assertRaisesRegex(ValueError,"not applicable"):
+            change(roles="equipment", followLibrary="yes")
+        self.assertEqual(self.model.encode(),before)
+
+    def test_inherited_maturity(self):
+        from dataclasses import replace
+        child = replace(self.cat.classes[0], id="child", code="C")
+        cat = replace(self.cat, classes=(*self.cat.classes, child), parents=((child.id, self.obj),))
+        self.records["class/child"] = dict(self.records["class/"+self.obj], cycle="cycle/B")
+        inherited = "property/"+self.obj+"/"+self.attrs["FLOW"]
+        local = "property/child/"+self.attrs["FLOW"]
+        doc = self.obj+"/passport/detail"
+        self.model.documents[doc] = {}
+        self.model.basis["propagate"] = True
+        def preview():
+            return registers.evaluate(self.model,child.id,"5",cat)
+        self.assertEqual(preview()[inherited]["Presence"],"Preferred")
+        self.assertIn("document/"+doc,preview())
+        self.records[local] = dict(self.records[inherited], Presence="Required")
+        self.model.basis["propagate"] = False
+        self.assertNotIn(inherited,preview())
+        self.assertNotIn("document/"+doc,preview())
+        self.assertEqual(preview()[local]["Presence"],"Required")
+
     def test_levels_and_identity(self):
         m = self.model
         target = "class/" + self.obj

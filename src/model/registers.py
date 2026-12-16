@@ -407,18 +407,30 @@ def consequences(model, catalog, key):
     return lines
 
 
-def evaluate(model, owner, value):
+def evaluate(model, owner, value, catalog=None):
+    from src.model.tagging import ancestors
     records = model.definitions
     cycle = records["class/" + owner]["cycle"]
     if value and not re.fullmatch("[0-9]{1,10}", value):
         fail(value, "Enter a non-negative integer.")
+    chain = ancestors(catalog, owner) if catalog is not None else [owner]
+    number = int(value) if value else None
     result = {}
-    for key in records:
-        if key.startswith("property/" + owner + "/"):
-            targets = ["attribute/" + key.split("/")[-1], key]
-            result[key] = ruling(records, cycle, targets, int(value) if value else None)
-    for key in model.documents:
-        if key.startswith(owner + "/"):
-            target = "document/" + key
-            result[target] = ruling(records, cycle, [target], int(value) if value else None)
+    seen = set()
+    for source in chain:
+        prefix = "property/" + source + "/"
+        for key in records:
+            if key.startswith(prefix):
+                attr = key[len(prefix):]
+                if ("property", attr) not in seen:
+                    seen.add(("property", attr))
+                    result[key] = ruling(records, cycle, ["attribute/" + attr, key], number)
+        if source != owner and not model.basis.get("propagate"):
+            continue
+        for key in model.documents:
+            obj, suffix = key.split("/", 1)
+            if obj == source and ("document", suffix) not in seen:
+                seen.add(("document", suffix))
+                target = "document/" + key
+                result[target] = ruling(records, cycle, [target], number)
     return result

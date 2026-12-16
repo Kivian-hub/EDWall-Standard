@@ -349,7 +349,7 @@ class Service:
                             raise ValueError(tr("No changes."))
                     return dict(id=key)
             if versions.retired(db, key) and op not in (
-                    "open", "historyPage", "version", "compareFiles", "archive", "editions", "validate", "compare",
+                    "open", "historyPage", "matrixReport", "selectionReport", "version", "compareFiles", "archive", "editions", "validate", "compare",
                     "inspect", "nameTest", "preflight", "export", "inventory"):
                 raise Denied
             if op in ("take","undo","redo","discard","recover","accept","saveWork"):
@@ -406,6 +406,13 @@ class Service:
             if data["generation"] != project.generation:
                 raise Conflict(tr('Project changed. Refresh before comparing.'))
             return editor.compare_editions(store, key, data["edition"], data.get("against", ""))
+        if op == "matrixReport":
+            if grants[key] == "reviewer":
+                raise Denied
+            if project.generation != data["generation"] or (lock["started"] if active else "") != data.get("started",""):
+                raise Conflict(tr("Project changed. Refresh before comparing."))
+            from src.server.selection import matrix
+            return matrix(store, key, data, self.office.root)
         if op == "selectionReport":
             if grants[key] == "reviewer":
                 raise Denied
@@ -441,7 +448,7 @@ class Service:
                 if op == "nameTest":
                     return naming.inspect(model, catalog, data["obj"], data["key"],
                                           json.loads(data["values"]), data.get("sample"))
-                return registers.evaluate(model, data["obj"], data["value"])
+                return registers.evaluate(model, data["obj"], data["value"], catalog)
             if op == "validate":
                 if not model.profiles or not catalog.classes:
                     raise ValueError(tr('Add classes and an export profile.'))

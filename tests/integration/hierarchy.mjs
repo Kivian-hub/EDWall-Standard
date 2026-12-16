@@ -66,13 +66,21 @@ try {
         await p.locator('#sub [data-act=association]').filter({hasText:'Generic pump'}).click();
         await p.locator('#sub summary').filter({hasText:'Drives · 3'}).waitFor();
         await p.screenshot({path:'association.png'});
+        const assignments=()=>p.evaluate(()=>Object.keys(M.definitions).filter(k=>k.startsWith('property/')).length);
+        assert.equal(await assignments(),1);
+        await p.locator('#sub [data-act=permissible][data-key="'+attr+'"]').click();
+        const passport=await p.evaluate(()=>Object.keys(C).find(k=>C[k].role==='document'));
+        await p.selectOption(input('alsoAssign'),passport);
+        await save();
+        await p.waitForFunction(key=>!!M.definitions[key],'property/'+passport+'/'+attr);
+        assert.equal(await assignments(),2);
         await p.click('[data-command=accept]');
         await p.locator('[data-command=take]').waitFor();
     }else{
         await p.locator('#nodes [data-act=pickClass]').filter({hasText:'Generic pump'}).click();
         assert.match(await p.innerText('#canvas'),/Абстрактный/);
         assert.match(await p.innerText('#sub'),/Driven by/);
-        assert.equal(await p.evaluate(()=>Object.keys(M.definitions).filter(k=>k.startsWith('property/')).length),1);
+        assert.equal(await p.evaluate(()=>Object.keys(M.definitions).filter(k=>k.startsWith('property/')).length),2);
         await p.screenshot({path:'reopened.png'});
     }
     assert.deepEqual(errors,[]);

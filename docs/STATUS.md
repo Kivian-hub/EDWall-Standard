@@ -2,6 +2,8 @@
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
 
+**[Matrix reports](acceptance/I24-I26.md)** · Source passed CSV and Excel checks, [bulk assignments](acceptance/I17-I19.md), [maturity](acceptance/I20-I23.md) and [diagnostics](acceptance/I01-I09.md).
+
 **[Site decisions](acceptance/I14-I16.md)** · All three site outcomes passed in CSV and Excel on six isolated Synapse copies after restart.
 
 **[Local preview.18](acceptance/preview-18.md)** · The root launcher and two ZIPs passed package checks. Both isolated Synapse formats passed on restored projects, including 27-table standards and a separate large replay. The local screen review contains 23 pairs.

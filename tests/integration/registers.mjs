@@ -159,6 +159,9 @@ try {
         assert.equal(report.split('\r\n').length,13);
         assert.equal(report.split('"required"').length-1,10);
         assert.equal(report.split('"optional"').length-1,2);
+        const [excel]=await Promise.all([p.waitForEvent('download'),p.click('#matrixExcel')]);
+        assert.equal(excel.suggestedFilename(),'Matrix.xlsx');
+        await excel.saveAs('Matrix.xlsx');
         await p.screenshot({path:'range.png'});
         const stale=await p.evaluate(async generation=>{
             try{await api({op:'apply',action:'range',project:current.id,generation,reason:'Stale',

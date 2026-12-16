@@ -2,6 +2,10 @@
 
 ## Ещё не выпущено
 
+### Local preview.19 changes
+
+Export filtered matrices to Excel and CSV. Check inherited maturity requirements. Assign properties to multiple classes, preserve local overrides during library updates and see change labels and field findings in the editor. Clear temporary Viewer content on close.
+
 Verified all three [site decisions](docs/acceptance/I41-I42.md) in the extended Synapse laboratory after restart.
 
 ### [Local SomaStart, Server and Desktop 1.0.0-preview.18](docs/acceptance/preview-18.md)

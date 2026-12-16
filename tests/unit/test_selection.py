@@ -33,6 +33,32 @@ class Selection(unittest.TestCase):
     def call(self, user="reader", **data):
         return self.api.request(self.tokens[user], dict(project=self.key, **data))
 
+    def test_matrix(self):
+        from src.server.service import Conflict
+        project = self.store.open(self.key)
+        cat = self.store.read_classes(self.key)
+        m = self.store.read_standard(self.key)
+        classes = [c.id for c in cat.classes]
+        attrs = list(m.attributes)
+        stage = next(iter(m.stages))
+        req = dict(op="matrixReport", generation=project.generation,stage=stage,
+                   objects=json.dumps(classes),attributes=json.dumps(attrs))
+        rows = list(csv.reader(io.StringIO(self.call(**req,format="CSV").decode("utf-8-sig"))))
+        book = load_workbook(io.BytesIO(self.call(**req,format="XLSX")),read_only=True)
+        try:
+            self.assertEqual(rows,[[v or "" for v in r] for r in book["Matrix"].values])
+        finally:
+            book.close()
+        self.assertEqual(len(rows),len(classes)*len(attrs)+1)
+        self.assertEqual({r[8] for r in rows[1:]},set(classes))
+        self.assertEqual({r[9] for r in rows[1:]},set(attrs))
+        with self.assertRaises(Conflict):
+            self.call(**dict(req,generation=0,format="CSV"))
+        for invalid in ("[]", '["missing"]',json.dumps([self.ref,self.ref])):
+            with self.assertRaises(ValueError):
+                self.call(**dict(req,attributes=invalid,format="XLSX"))
+        self.assertEqual(self.store.open(self.key),project)
+
     def test_report(self):
         before = package(self.store, self.key, "R1", "Synapse", "2.0.0")
         raw = self.call(**self.data)

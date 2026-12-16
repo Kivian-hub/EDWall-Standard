@@ -136,6 +136,22 @@ try {
     await p.click('#discovery [data-do=jump]');
     assert.equal(await p.inputValue('#attribute'),unit);
     assert.notEqual(await p.inputValue('#name'),'Несохранённое название');
+    const flags=await p.evaluate(()=>{
+        const copy=structuredClone(current);
+        const [a,b,c,d]=copy.catalog.classes.map(x=>x.id);
+        copy.catalog.parents=[[b,a],[c,b]];
+        copy.events=[{revision:copy.revision,changes:{diff:{classes:{
+            [b]:{before:{},after:{}},[d]:{before:null,after:{}},removed:{before:{code:'Gone'},after:null}
+        }}}}];
+        const r=Object.values(copy.model.rules)[0];
+        r.order.push(r.order[0]);
+        const graph=dependencies(copy);
+        const get=id=>graph.nodes.get('classes/'+id);
+        graph.annotate([{group:'classes',key:b,obj:b}]);
+        return [get(a).descendant,get(b).status,get(c).ancestor===get(b).uid,get(d).status,get('removed').status,
+            get(a).below.length,get(b).issues.length,graph.nodes.get('blocks/'+r.order[0]).links.filter(l=>l.target.startsWith('rules/')).length>=2];
+    });
+    assert.deepEqual(flags,[true,'modified',true,'added','deleted',1,1,true]);
     await p.click('#validate');
     await p.locator('#level').waitFor();
     await p.screenshot({path:'validation.png',animations:'disabled'});
@@ -148,6 +164,7 @@ try {
     await p.screenshot({path:'mobile.png',fullPage:true});
     await p.click('#discovery [data-do=clear]');
     assert.equal(await p.locator('.noted').count(),0);
+    assert.equal(await p.locator('#fieldIssues > *').count(),0);
     await tool('browse');
     await p.click('#navigation [data-page=classes]');
     const col=p.locator('#sub th').first();
@@ -176,6 +193,7 @@ try {
     await p.click('#prevTable');
     assert.equal(await p.inputValue('#fileTable'),'Requirements');
     await p.click('#closeViewer');
+    await p.locator('#viewer > *').first().waitFor({state:'detached'});
     await p.click('#refresh');
     await p.locator('article').waitFor();
     assert.equal(await p.locator('#projects option').count(),before);
@@ -230,6 +248,7 @@ try {
     await p.locator('#fileTable').waitFor();
     assert.equal(await p.locator('#copyFile').count(),0);
     await p.click('#closeViewer');
+    await p.locator('#viewer > *').first().waitFor({state:'detached'});
     console.log('Viewer CSV/XLSX and independent R2 copy OK');
     console.log('links, search, draft, tabs, favourites, diagnostics, grid, 390px and reader OK');
     }
