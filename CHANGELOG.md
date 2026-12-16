@@ -2,6 +2,8 @@
 
 ## Ещё не выпущено
 
+- [Validation policy](docs/acceptance/I32.md) supports severity, built-in naming and form checks, restore defaults, generation-specific stamps and review checks.
+
 - [Configuration forms](docs/acceptance/I29-I31.md) support scoped class tabs, typed fields, subgroups and repeating rows.
 
 ### Local SomaStart and Server 1.0.0-preview.14

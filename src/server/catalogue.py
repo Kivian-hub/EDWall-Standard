@@ -22,6 +22,8 @@ def install(db):
             UNIQUE(parent,title,owner));
         CREATE TABLE IF NOT EXISTS shortcuts(folder TEXT, project TEXT, owner TEXT,
             PRIMARY KEY(folder,project,owner));
+        CREATE TABLE IF NOT EXISTS validations(project TEXT, generation INTEGER, checksum TEXT,
+            author TEXT, checked TEXT, PRIMARY KEY(project,generation,checksum)) STRICT;
         CREATE TABLE IF NOT EXISTS visits(name TEXT, project TEXT, visits INTEGER, last TEXT,
             PRIMARY KEY(name,project));
         CREATE TABLE IF NOT EXISTS operations(seq INTEGER PRIMARY KEY, project TEXT, name TEXT,

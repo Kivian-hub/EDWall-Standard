@@ -8,7 +8,8 @@ from src.adapters.projects import ProjectError, connection, timestamp
 from src.adapters.revisions import ACTIONS, TITLES, events_for, status, transition
 from src.model import registers, naming, extensions
 from src.model.impact import impact
-from src.model.diagnostics import diagnose
+from src.server import validation
+from src.model import policy
 from src.server.favourites import favourites
 from src.server.access import Denied
 from src.server.download import download
@@ -393,7 +394,7 @@ class Service:
         if op == "diagnose":
             if data["generation"] != project.generation:
                 raise Conflict(tr('Model changed. Validate again.'))
-            return dict(issues=diagnose(store.read_standard(key), store.read_classes(key)))
+            return validation.run(db, project, store.read_standard(key), store.read_classes(key), user)
         if op in ("open", "inspect", "validate", "compare", "maturity", "nameTest"):
             model = store.read_standard(key)
             catalog = store.read_classes(key)
@@ -431,6 +432,7 @@ class Service:
             if grants[key] == "reviewer":
                 info["versions"]["archives"] = []
             return dict(**info, reviewer=reviewer, code=project.code, description=project.description,
+                validation=validation.previous(db,project,model,catalog), policy=policy.settings(model),
                 configurations=extensions.validate(model,catalog), naming=naming.assignments(model, catalog),
                 registers=registers.index(model, {c.id:c.role for c in catalog.classes}),
                 units=UNITS, kinds=labels(KINDS), states=labels(STATES), targets=targets(model, catalog), attributes={

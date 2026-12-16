@@ -64,6 +64,11 @@ def transition(store, project, action, author, reason):
                 raise ValueError(tr('Add project classes and configure destination profile.'))
             for profile in model.profiles:
                 check_profile(model, catalog, profile)
+            if "policy" in model.definitions:
+                from src.model.policy import evaluate
+                for issue in evaluate(model, catalog):
+                    if issue["severity"] == "error":
+                        raise ValueError(issue["message"])
         time = timestamp()
         event = Event(project.generation + 1, revision, action, author, reason, time)
         payload = checksum = None

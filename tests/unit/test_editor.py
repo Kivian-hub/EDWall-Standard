@@ -42,6 +42,32 @@ class EditorTest(unittest.TestCase):
             self.request("apply", **cmd)
         return saved["key"]
 
+    def test_policy_and_stamp(self):
+        from src.model.policy import DEFAULT
+        from src.adapters.revisions import transition
+        from src.exchange.package import package
+        def run():
+            return self.request("diagnose",generation=self.p.generation)
+        before = package(self.store,self.p.id,"R1","Synapse")
+        stamp = run()["stamp"]
+        self.assertEqual(stamp["author"],"editor")
+        self.assertEqual(self.request("open")["validation"],stamp)
+        self.mutate("policy",**dict(DEFAULT,translation="error",pending="error"))
+        self.assertIsNone(self.request("open")["validation"])
+        result = run()
+        self.assertIsNone(result["stamp"])
+        self.assertTrue(any(i["severity"]=="error" for i in result["issues"]))
+        with self.assertRaises(ValueError):
+            transition(self.store,self.p,"review","Author","Synthetic")
+        self.assertEqual(self.store.open(self.p.id),self.p)
+        self.mutate("policy",**dict(DEFAULT,translation="off",pending="off"))
+        self.assertFalse(any(i["field"] in ("en","state") for i in run()["issues"]))
+        self.assertEqual(self.request("open")["state"],"Draft")
+        self.mutate("policy",reset="yes")
+        self.assertEqual(self.request("open")["policy"],DEFAULT)
+        self.assertIsNone(self.request("open")["validation"])
+        self.assertEqual(package(self.store,self.p.id,"R1","Synapse"),before)
+
     def test_diff_current_and_publications(self):
         def compare(against=""):
             return self.request("editions", generation=self.p.generation, edition="R1", against=against)["rows"]

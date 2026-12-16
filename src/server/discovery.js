@@ -193,8 +193,11 @@ const discovery=(()=>{
     }
     function issues(){
         const rows=issueRows||[];
+        const stamp=current.validation;
+        const validation=stamp?hint('[[t:Validation passed]] · '+stamp.generation+' · '+stamp.author+' · '+stamp.time):'';
         return (current.reference?hint('[[t:The reference is read-only. Check requirements in a project]].'):
             action(issueRows?'[[t:Check again]]':'[[t:Run validation]]','check','','primary'))+
+            (editable()?action('[[t:Validation policy]]','policy'):'')+validation+
             (issueRows?action('[[t:Reset]]','clear')+pick('level','[[t:Severity]]',{'':'[[t:All levels]]',...severity},issueLevel)+
             sliced(rows.filter(i=>!issueLevel||i.severity===issueLevel),i=>{
                 const n=graph.nodes.get(i.group+'/'+i.key);
@@ -208,6 +211,7 @@ const discovery=(()=>{
         const snapshot=current;
         const data=await api({op:'diagnose',project:snapshot.id,generation:snapshot.generation});
         if(snapshot!==current)return;
+        current.validation=data.stamp;
         issueRows=data.issues;issueLevel='';panelPage=0;
         graph.annotate(issueRows);mark();attribute();
         const errors=issueRows.filter(i=>i.severity==='error');
@@ -339,6 +343,7 @@ const discovery=(()=>{
         }
         if(op==='return'){panelPage=lastPage;show(lastMode,true);}
         if(op==='next'||op==='prev'){panelPage+=op==='next'?1:-1;show(mode,true);panel.scrollTop=0;}
+        if(op==='policy')await openForm('policy');
         if(op==='check')await check();
         if(op==='clear'){issueRows=null;graph.annotate([]);mark();attribute();warn('');show('issues');}
         if(op==='resolve')await openForm('resolve');

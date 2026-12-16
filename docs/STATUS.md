@@ -6,6 +6,8 @@
 
 [Synapse acceptance](acceptance/I41-I42.md) covers both formats on 1.0.0. Extended definitions still require a lossless representation.
 
+**I32 source** · [Validation policy](acceptance/I32.md). Next verify standard exchange and the Synapse compatibility boundary.
+
 **I29–I31 source** · [Configuration forms](acceptance/I29-I31.md) tested separately from [preview.14](acceptance/preview-14.md). Next check validation policies and release checks.
 
 **I27–I28 source** · [Naming elements and templates](acceptance/I27-I28.md). Test specific names on class cards. Synapse 1.0.0 still rejects extended definitions.

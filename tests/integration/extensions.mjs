@@ -39,6 +39,13 @@ try {
     await p.locator('#nodes [data-act=pickClass]').filter({hasText:/^Pump$/}).click();
     await p.click('[data-act=tab][data-key="instance/Equipment"]');
     if(keys.role==='author'){
+        await p.click('#validate');
+        await p.click('[data-do=policy]');
+        await p.selectOption(input('configuration'),'off');
+        await save();
+        await p.waitForFunction(()=>current.policy.configuration==='off');
+        await p.click('[data-page=classes]');
+        await p.click('[data-act=tab][data-key="instance/Equipment"]');
         await p.click('[data-act=configuration]');
         const refs=p.locator('[data-field="field/Ref"] input');
         await refs.first().fill('A01');

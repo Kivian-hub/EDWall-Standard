@@ -27,9 +27,9 @@ class Package:
         self.model = snapshot.model
         if any(c.role == "general" for c in snapshot.catalog.classes):
             raise ValueError(tr("General classes require an extended schema."))
-        if self.model.definitions:
+        if self.model.definitions.keys() - {"policy"}:
             raise ValueError(tr('Schema 1.0.0 does not support additional definitions: ') +
-                             ", ".join(sorted(self.model.definitions)))
+                             ", ".join(sorted(self.model.definitions.keys() - {"policy"})))
         self.destination = destination
         self.masks = check_profile(self.model, snapshot.catalog, destination)
         self.config = settings(**self.model.profiles[destination])

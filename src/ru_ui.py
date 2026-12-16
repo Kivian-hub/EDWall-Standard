@@ -1,6 +1,15 @@
 """Russian translations of Soma interface messages."""
 
 MESSAGES = {
+    "Units": "Единицы",
+    "Unresolved requirements": "Неопределённые требования",
+    "Validation passed": "Проверка пройдена",
+    "Translation": "Перевод",
+    "Disabled": "Отключено",
+    "Restore defaults": "Восстановить настройки",
+    "Validation policy": "Политика проверки",
+    "Invalid validation policy.": "Недопустимая политика проверки.",
+    "All naming templates are inactive.": "Все шаблоны обозначений неактивны.",
     "Table": "Таблица",
     "Add row": "Добавить строку",
     "Default value": "Значение по умолчанию",

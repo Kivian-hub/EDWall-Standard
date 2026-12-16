@@ -55,6 +55,13 @@ class Extensions(unittest.TestCase):
         extensions.save(self.m,dict(owner="C",key="instance/Equipment",reset="yes"))
         self.m.validate_classes(self.cat)
 
+    def test_module(self):
+        from src.model import policy
+        issues = policy.evaluate(self.m,self.cat)
+        self.assertEqual(len([r for r in issues if r["field"]=="configuration"]),3)
+        policy.edit(self.m,dict(policy.DEFAULT,configuration="off"))
+        self.assertFalse([r for r in policy.evaluate(self.m,self.cat) if r["field"]=="configuration"])
+
     def test_bad_data(self):
         ok = {"field/Ref":"A01"}
         for items in ([{}], [ok,ok], [{"field/Ref":"x01"}], [dict(ok, **{"field/Sizes":"0,10"})],
