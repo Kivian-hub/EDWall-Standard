@@ -2,7 +2,9 @@
 
 ## Ещё не выпущено
 
-### Веб-редактор и Server 1.0.0-preview.8
+### Web editor and Server 1.0.0-preview.8 · e7b3a58
+
+- [Local build verification](docs/acceptance/preview-8.md) covers both executables and all four routes for the 1.0.0 exchange contract. The root launcher remains on preview.7 pending localization.
 
 - [Очередь импорта](docs/acceptance/I33.md) показывает ячейки Excel и CSV перед записью в новый проект, копию или набор правок. Определения ISM хранятся отдельным разделом.
 

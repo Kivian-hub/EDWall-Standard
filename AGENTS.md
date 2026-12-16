@@ -11,3 +11,7 @@
 Для разработки сверяй [текущее состояние](docs/STATUS.md) и соответствующий этап [плана](docs/ROADMAP.md). После проверки этапа записывай результат по [форме приёмки](docs/acceptance/README.md) и обновляй статус. Перед фиксацией изменений проверь состав Git и выполни `python -B tools/check.py`. Порядок подготовки выпусков описан в [RELEASES.md](docs/RELEASES.md).
 
 Пиши Илье по-русски. Используй конкретные инженерные примеры и явно отмечай условные проектные данные.
+
+## Product and development language
+
+English is the primary language of Soma and its development, as directed by Ilya on 16 December 2026. Start in English by default. Offer Russian in Settings and persist the user's choice. Use English for new source code, UI source strings, developer documentation, tests and commit messages. Keep Russian UI translations separate and test both languages. Do not translate identifiers, project content, units, imported text, stored history or exchange contracts when switching UI languages. Continue speaking to Ilya in Russian.

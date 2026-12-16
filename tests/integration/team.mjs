@@ -74,6 +74,8 @@ try {
     assert.ok(await b.isHidden('#commit'));
     await b.click('#refresh');
     await b.locator('#message').waitFor({state:'hidden'});
+    // The list request clears the warning before the project snapshot arrives.
+    await b.locator('article').waitFor({state:'visible'});
     assert.equal(await b.inputValue('#name'),original + ' А');
     await action(a,'На согласование','#title:has-text("На согласовании")');
     await other.click('#refresh');

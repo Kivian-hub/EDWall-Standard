@@ -1,4 +1,5 @@
 """Four global capacities in a local synthetic office."""
+import sys
 import tempfile
 from pathlib import Path
 
@@ -20,5 +21,18 @@ if __name__ == "__main__":
             tokens[name] = office.issue(name)
             office.set_role(name,role)
             office.grant(project.id,name,"editor")
+    if len(sys.argv)>1:
+        from tests.integration.server import Installation
+        app = Installation(home,"server",Path(sys.argv[1]).resolve())
+        app.cli("init")
+        assert app.cli("import",office.store.path(project.id))==project.id
+        for role in ("Administrator","Creator","Author","Reader"):
+            name = role.lower()
+            tokens[name]=app.cli("issue",name)
+            app.cli("role",name,role)
+            app.cli("grant",project.id,name,"editor")
+        with app.running() as port:
+            browser(home,port,tokens,project.id,"R1","management")
+        sys.exit()
     with running(home) as (address, link):
         browser(home,int(address.split(":")[-1]),tokens,project.id,"R1","management")

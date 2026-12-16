@@ -2,7 +2,9 @@
 
 16 декабря 2026 года · [План и критерии](ROADMAP.md) · [Конституция 1.1](CONCEPT.md)
 
-**Подготовка preview.8** · [Очередь Excel и CSV](acceptance/I33.md) хранит определения ISM отдельно от действующих требований.  · [Каталог, группы и наборы правок](acceptance/I10-I12.md). Проверены четыре роли, отмена последней команды, восстановление набора и повторные сценарии поиска и избранного. Приёмка I01–I12 частичная.
+**Current priority** · English is the default product and development language. Users can select Russian in Settings once localization is implemented. This is a requirement from Ilya dated 16 December 2026. Both existing previews still start in Russian. Localize the launcher, web editor, server feedback and Desktop before extending the UI for I13–I16.
+
+**Local preview.8** · [Build verification](acceptance/preview-8.md) · [Catalogue, groups and checkouts](acceptance/I10-I12.md) · [Excel and CSV queue](acceptance/I33.md). Four roles, one-step undo, recovery, search and favourites tested. ISM definitions are stored separately from effective Soma requirements. I01–I12 and I33 remain partially accepted. The root launcher is still preview.7.
 
 **Веб-редактор и Server 1.0.0-preview.7** · [Запуск](START.md) · [План I01–I44](ISM-PLAN.md) · [Проверки и оставшиеся задачи I01–I09](acceptance/I01-I09.md). Обновлён SomaStart.exe. Добавлены вкладки, поиск по модели, обратные ссылки, проверка, личное избранное и просмотр пакетов Soma 1.0.0 из Excel и CSV с созданием самостоятельного черновика. Проверены четыре маршрута на условных данных. Этапы I01–I09 реализованы частично. Книги AVEVA ISM и обмен новыми разделами пока не поддерживаются.
 
