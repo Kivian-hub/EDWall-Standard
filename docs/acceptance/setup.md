@@ -58,3 +58,10 @@ installation also exposed an incorrect repair button label on first paint.
 The server ZIP from 5941551615 passed tests.integration.server in Сервер-rui1btga.
 Both CSV and XLSX were checked on a separate local Synapse lab copy.
 The installed Synapse was outside the test scope.
+
+The first clean service package fd44fb8652 passed the Windows installation tests
+in Setup-t4zsda3a and the original Desktop upgrade in Upgrade-9g41gul5.
+A separate startup check then found that an isolated Windows profile without
+the standard shell directories could leave the initial folder relative.
+The wizard now falls back to absolute Windows environment paths. The real
+EXE test covers both defaults before exercising manual path selection.

@@ -230,8 +230,12 @@ class Setup : Window {
     static Machine network;
     static SecurityIdentifier user=WindowsIdentity.GetCurrent().User;
     static string DefaultFolder(bool host) {
-        return Path.Combine(Environment.GetFolderPath(host ? Environment.SpecialFolder.CommonApplicationData :
-            Environment.SpecialFolder.LocalApplicationData),"Soma");
+        string parent=Environment.GetFolderPath(host ? Environment.SpecialFolder.CommonApplicationData :
+            Environment.SpecialFolder.LocalApplicationData);
+        if(String.IsNullOrEmpty(parent)) parent=Environment.GetEnvironmentVariable(host?"ProgramData":"LOCALAPPDATA");
+        if(String.IsNullOrEmpty(parent) || !Path.IsPathRooted(parent))
+            parent=Path.Combine(Path.GetPathRoot(Environment.SystemDirectory),"ProgramData");
+        return Path.Combine(parent,"Soma");
     }
     static string Folder(string value) {
         if(value.Length<4 || value[1]!=':' || (value[2]!='\\' && value[2]!='/'))

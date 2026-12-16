@@ -32,6 +32,7 @@ send.restype = w.LPARAM
 
 def context(home):
     env = {k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR", "ProgramFiles", "ProgramFiles(x86)")}
+    env["ProgramData"] = str(home/"Common")
     env["PATH"] = env["SYSTEMROOT"] + r"\System32"
     for name in ("TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA"):
         env[name] = str(home)
@@ -200,6 +201,13 @@ def check(exe):
         result = subprocess.run([exe, *switches, "--target", folder, *args, *extra], cwd=home, env=context(home),
                                 capture_output=True, timeout=60)
         assert result.returncode == (0 if ok else 1), (result.returncode,result.stderr[:250])
+
+    with App(home, exe) as wizard:
+        wizard.wait("Browse…")
+        pc_default, = [p for p in wizard.controls() if p.endswith("\\Soma")]
+        wizard.click("Server  ·  Soma Server")
+        server_default, = [p for p in wizard.controls() if p.endswith("\\Soma")]
+        assert pc_default != server_default and all(Path(p).is_absolute() for p in (pc_default, server_default))
 
     with App(home, exe, "--extract", "--target", home/"Default") as wizard:
         field = wizard.wait(str(home/"Default"))
