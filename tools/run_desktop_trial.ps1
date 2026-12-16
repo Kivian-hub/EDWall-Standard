@@ -81,13 +81,16 @@ foreach ($label in 'classic','extended') {
         Write-Output "$label $i OK"
     }
 }
-$system.linksAfter = Get-ActiveInterfaces
+$system['linksAfter'] = Get-ActiveInterfaces
 if ($Offline -and $system.linksAfter) { throw 'Network enabled during trial' }
 foreach ($file in $spec.files) {
-    if ((Get-FileHash -LiteralPath (Join-Path $root $file.path) -Algorithm SHA256).Hash -ne $file.sha256) {
-        throw "Unexpected content in $($file.path)"
-    }
+    $stream = [IO.File]::OpenRead((Join-Path $root $file.path))
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try {
+        $actual = [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-','')
+        if ($actual -ne $file.sha256) { throw "Unexpected content in $($file.path)" }
+    } finally { $hash.Dispose(); $stream.Dispose() }
 }
-$system.completed = [DateTime]::UtcNow.ToString('o')
+$system['completed'] = [DateTime]::UtcNow.ToString('o')
 $system | ConvertTo-Json | Set-Content -LiteralPath "$root\system.json" -Encoding UTF8
 Write-Output "Desktop measurements complete. Keep $root for independent content checks."

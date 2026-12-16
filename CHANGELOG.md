@@ -4,6 +4,7 @@
 
 ### Desktop 1.0.0-rc.2 · local candidate
 
+- [Local checks and limitations](docs/acceptance/41.md) include previous-version recovery. Independent Windows and offline cold start remain open.
 - Exercise the project card and reference tree together at startup. Record Windows job memory alongside private samples.
 - Re-export both Synapse schemas as CSV and Excel in R1, R2 and R1 order. Recompute the large cancellation fixture checksum. Retain the original publications.
 - Desktop remains unsigned. Exchange 2.0.0 requires the extended lab. Before rollback restore the entire closed workspace with the matching program. No change to project schema, Server or SomaStart in this candidate.

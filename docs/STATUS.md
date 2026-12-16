@@ -2,7 +2,7 @@
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
 
-**Desktop candidate review · 16 December 2026.** [Stages 40–42](acceptance/40.md) are under local review. Ilya chose provisional targets and local candidate work only. Keep Server and SomaStart at preview.20.
+**Desktop 1.0.0-rc.2 · 16 December 2026.** Application 373f3bbfd0. [40](acceptance/40.md) met the provisional performance targets locally. A cold run after reboot and physical disconnection remain open. [41](acceptance/41.md) passed local package and rollback checks. Independent Windows acceptance remains open. [42](acceptance/42.md) stops at the local candidate by Ilya’s decision. No upload, tag or stable release. Server and SomaStart remain at preview.20.
 
 **[Local preview.20](acceptance/preview-20.md)** · b30c2a73dc passed the 40 active local scenarios. Use the root SomaStart.exe and the separate Start Synapse Lab 20.cmd under artifacts/synapse-lab. The restored gallery includes 23 workflows. [Temporary records](acceptance/I33.md) passed CSV and workbook checks in the browser and Desktop. The previous launcher and lab are retained. Earlier roadmap release gates 40–42 remain open.
 

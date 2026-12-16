@@ -48,10 +48,12 @@ def inspect(archive):
     return revision
 
 
-def prepare(archive):
+def prepare(archive, portable=False):
     revision = inspect(archive)
     assert digest(LIBRARY) == HASH
-    work = Path(tempfile.mkdtemp(dir=ROOT / ".local/tmp", prefix="Кандидат-"))
+    parent = ROOT / (".local/qa/40" if portable else ".local/tmp")
+    parent.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(dir=parent, prefix="Кандидат-"))
     print(work, flush=True)
     files = []
     for label in ("classic", "extended"):
@@ -70,11 +72,14 @@ def prepare(archive):
         shutil.copy(LIBRARY, root / "library")
         (root / "tmp").mkdir()
         for file in folder.rglob("*"):
-            if file.is_file() and (".local" not in file.parts or file.parent.name == "library"):
+            if file.is_file() and (".local" not in file.relative_to(folder).parts or file.parent.name == "library"):
                 files.append(dict(path=str(file.relative_to(work)), sha256=digest(file)))
+        assert any(f["path"] == str((folder / "Soma.exe").relative_to(work)) for f in files)
     shutil.copyfile(ROOT / "tools/run_desktop_trial.ps1", work / "Trial.ps1")
     spec = dict(revision=revision, prepared=datetime.now(timezone.utc).isoformat(), files=files)
     (work / "kit.json").write_text(json.dumps(spec), "ascii")
+    if portable:
+        shutil.copyfile(ROOT / "tools/offline_desktop.cmd", work / "Offline.cmd")
     return work
 
 
@@ -84,6 +89,9 @@ def verify(work, receivers=False):
     machine = json.loads((work / "system.json").read_text("utf-8-sig"))
     assert machine["completed"] and len(runs) == 6
     assert machine["revision"] == json.loads((work / "kit.json").read_text())["revision"]
+    for item in json.loads((work / "kit.json").read_text())["files"]:
+        path = (work / item["path"]).resolve()
+        assert path.is_relative_to(work) and digest(path) == item["sha256"]
     print("Boot, network and environment", machine, flush=True)
     for label, count in (("classic", 5), ("extended", 1)):
         folder = work / label / "Soma"
@@ -96,9 +104,10 @@ def verify(work, receivers=False):
         for rev in ("R1", "R2"):
             expected[rev] = read_package(data / ("Synapse-" + rev))
             assert expected[rev] == read_package(data / ("Synapse-" + rev + ".xlsx"))
-        delivered = work / label / "delivery"
         if receivers:
-            delivered.mkdir()
+            from tools.synapse_lab import LAB
+            delivered = Path(tempfile.mkdtemp(dir=LAB, prefix="desktop-" + label + "-"))
+            print(delivered, flush=True)
         assert len(list((data / "exports").iterdir())) == count * 6
         seen = set()
         for run in records:
@@ -141,7 +150,7 @@ def run(archive, receivers=False):
 if __name__ == "__main__":
     target = Path(sys.argv[1]).resolve()
     if "--prepare" in sys.argv:
-        prepare(target)
+        prepare(target, portable=True)
     elif "--verify" in sys.argv:
         verify(target, "--receivers" in sys.argv)
     else:
