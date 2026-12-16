@@ -65,3 +65,30 @@ A separate startup check then found that an isolated Windows profile without
 the standard shell directories could leave the initial folder relative.
 The wizard now falls back to absolute Windows environment paths. The real
 EXE test covers both defaults before exercising manual path selection.
+
+## Windows service candidate · 16 December 2026
+
+The current installer supersedes the original loopback package. Source b8e1054347c926ae29504efe90e7fdc607ef93fd. Single offline file SomaSetup.exe, 102,538,240 bytes. SHA-256 c6e840a84e1c3618c5b501c24e8a597df2b5734665939679a96dc913d5107268. The private reference is unchanged. No publication or release tag.
+
+| Component | Clean source | SHA-256 |
+|---|---|---|
+| Desktop rc.3 | ddc2b2ac71 | 31862af572947948eb9af7cea8b8cf7176eb7b11379c9ce06480327142031f9e |
+| Training preview.21 | ddc2b2ac71 | 689201c3e6de96f2120712ec1ea7b80631cf115bfac911c4a133a13796d07da6 |
+| Server preview.21 | 5941551615 | 196684071aeb81a71f6bbde87017a2684ef03a5138a1a67edda25470e352e883 |
+
+From a clean checkout of the installer revision, use .local/desktop-env/Scripts/python.exe -B tools/build_setup.py. Keep the three pinned binary inputs and the previous installer under artifacts with their manifests. The builder verifies the original installer before reading its managed file hashes for upgrades. It never runs that installer during packaging. Use python -B -m tests.integration.setup with the absolute candidate path on a disposable Windows host with a private LAN adapter. Do not run two setup jobs at once.
+
+### Local evidence
+
+The final package passed tests.integration.setup in Setup-4lmguv9r. Synthetic Desktop data reopened, launch-463h8ywb passed the two browser sessions, and repair, busy and changed file rejection, rollback after a collision and data retention passed. Upgrade-iblvg3yk upgraded a disposable original PC installation to rc.3, preserved a test file and displayed the correct maintenance action. Get-FileHash, Python and the archive manifest matched the root installer. Reopening that copy confirmed both defaults and the Russian selector without installing into either default.
+
+- Windows 11 Pro x64 build 26300, .NET Framework compiler, Python 3.14.7. All 134 automated checks passed. The Windows UI was reviewed at 125% scaling. The actual folder field, language selector and port controls were exercised. All development files remained inside the project, including the Cyrillic target with spaces. No physical second drive was used.
+- The normal PC-only path installed Desktop without Server. Isolated Server and combined installations used --extract with the same signed-in user and disposable state. The service executable used --console to run its actual startup and shutdown logic without contacting the Service Control Manager. The worker created the account and machine-protected key copy. The test verified its recovery and removed it. The saved key and certificate survived removal and reinstallation. The client checked the certificate and IP address using the exported DER certificate as a trust anchor. The editor API accepted the administrator and denied invalid credentials, Host and Origin through both the LAN interface and loopback. Closing the panel left the worker active. Shutdown closed the port.
+- The detached Windows firewall COM object accepted the application path, IPv4 address, port and subnet and returned the expected network mask. It was never added to policy. The unit checks rejected a peer outside the subnet and a request on the wrong interface.
+- The user-facing install and administration steps are in [Setup](../SETUP.md). The installer ships the same instructions as Guide.txt.
+
+### Outstanding environment checks
+
+The development token was not elevated. No Windows service, firewall policy, trust store, installed Synapse or real project was changed. Registration with Windows, service account access, firewall enforcement, unattended restart after reboot and a separate workstation remain unverified. No acceptance of a Windows Server edition, roadmap stages 40–42 or a public release is implied.
+
+For deployment verification on an authorized disposable host, choose a local NTFS folder, select Server and accept elevation. Verify the automatic start mode and LocalService account with Get-CimInstance Win32_Service -Filter "Name='SomaServer'". Inspect the application, address and port filters of the inbound rule named Soma Server HTTPS (SomaSetup). Close Soma, restart Windows and connect from a separate workstation after certificate verification. Check a personal key and a denied request. Confirm a client outside the configured subnet is refused. Stop and start the service, then uninstall on the disposable host. Confirm removal of both the service and the rule with retention of the test data.

@@ -6,6 +6,7 @@
 
 - Use drive-independent application paths and a separate HTTPS listener for LAN deployments.
 - Choose a folder for Desktop, Server or both. Setup can install an automatic Windows service, configure an inbound LAN rule and provision a local certificate and administrator key.
+- Upgrade the previous PC installation, and keep the HTTPS service running after the control panel closes.
 - Preserve project data, accounts and settings on removal. Restore missing files or add components with the same installer.
 - See [installation instructions](docs/SETUP.md) for the default directory, command-line options and access limits.
 
