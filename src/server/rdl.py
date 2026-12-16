@@ -240,7 +240,7 @@ def inherit(writer, model, selected, attributes="", method="inherit", author="")
 @lru_cache(maxsize=1)
 def reference(stamp):
     """A read-only projection. No grants, projects or data are added to the installation."""
-    with TemporaryDirectory(dir=LOCAL / "tmp") as temp:
+    with TemporaryDirectory() as temp:
         store = ProjectStore(temp)
         project = store.create("CFIHOS Extended")
         with store.edit_standard(project, include_classes=True) as (model, writer):

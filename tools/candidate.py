@@ -21,7 +21,8 @@ def local_reference(cmd, src):
     if "--local-cfihos" not in sys.argv:
         return
     sys.path.insert(0, str(src))
-    from src.server.rdl import HASH, LIBRARY
+    from src.server.rdl import HASH, BUNDLED
+    LIBRARY = ROOT / '.local/library' / BUNDLED.name
     with LIBRARY.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != HASH:
             raise SystemExit("Unexpected CFIHOS library")
