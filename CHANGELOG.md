@@ -2,6 +2,10 @@
 
 ## Ещё не выпущено
 
+### Local SomaStart and Server 1.0.0-preview.15
+
+[Verification and rollback](docs/acceptance/preview-15.md) · 8768a3ee4e.
+
 - [Synapse preflight and conversion](docs/acceptance/I34-I37.md) identify unsupported records in drafts and publications. Save a complete Synapse package in either format from the file viewer.
 
 - [Validation policy](docs/acceptance/I32.md) supports severity, built-in naming and form checks, restore defaults, generation-specific stamps and review checks.

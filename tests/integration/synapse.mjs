@@ -17,6 +17,7 @@ registerHooks({resolve(specifier, context, next) {
 }});
 const base = 'D:/Synapse/Portal';
 const builds = new Map([
+  ['2.2.0-beta.1/index-1Znl3uks.js','9be48dd123c33e3b8849db006a8d99ad79fc60efb0e611c21dc8d86c9c50f07d'],
   ['2.2.0-beta.1/index-BJh3poYB.js','d9cf7f0ecd2f63a36a675a5585fbdf4e01fab3bdf12ed2e349d1e8ad6f2600c0'],
   ['2.2.0-beta.1/index-DDIcI49n.js','b33bde7f566e546a23b1ca0261a180205c26879c0ee8dc4c3d6f931428816444'],
   ['2.2.0-beta.1/index-CWNdJ7qc.js','217942b25f14b9511e83a1415f1cce472849c72e938eadd801f9c447442f5d2c'],
