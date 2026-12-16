@@ -18,6 +18,12 @@ if __name__ == "__main__":
         project = office.store.create("Synthetic")
         with office.store.edit_standard(project, include_classes=True) as (model, writer):
             resolve(model,writer,synthetic())
+            from src.model.registers import edit, ASPECT_FIELDS
+            providers = {v for group in ("template","schema","instance","convention")
+                         for v in ASPECT_FIELDS[group].values()}
+            for aspect in sorted(providers | {"SchemaInstancePropertyBackingList"}):
+                folder = edit(model,dict(section="enumeration",Id=aspect,Aspect="Enumerations."+aspect))
+                edit(model,dict(section="item",Id=aspect,Parent=folder,Code="01"))
             from src.model.standard import Attribute
             for code in ("A","B"):
                 model.save_attribute(Attribute(code,code,"Synthetic"))

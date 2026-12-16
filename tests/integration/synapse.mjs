@@ -156,6 +156,29 @@ try {
       const result=tag===codes[1]?'Класс не определён':ok?'Соответствует':'Не соответствует';
       try {
         await card.getByText(result,{exact:ok}).first().waitFor();
+        if(tag===codes[1]){
+          const {data}=await state();
+          const equipment=data.Classes.find(c=>c.role==='equipment'&&c.code==='PUMP');
+          assert.ok(equipment&&!data.ClassRules.some(r=>r.class_id===equipment.id));
+          const pick=card.getByLabel('Класс Soma');
+          await pick.selectOption(equipment.id);
+          await card.getByText('Правило не назначено',{exact:true}).waitFor();
+          assert.equal(await card.locator('.soma-class').innerText(),equipment.name+' · '+equipment.id+' / equipment');
+          assert.equal(await card.getByText('Соответствует',{exact:true}).count(),0);
+          await card.screenshot({path:resolve(rev+'-no-rule.png'),animations:'disabled'});
+          if(process.env.SOMA_LAB_LIMITED){
+            const motor=data.Classes.find(c=>c.role==='tag'&&c.code==='MOTOR');
+            await pick.selectOption(motor.id);
+            await card.getByText('Проверка недоступна',{exact:true}).waitFor();
+            await card.locator('.soma-v2 .soma-warning').filter({hasText:'не поддерживает'}).waitFor();
+            assert.equal(await card.getByText('Не соответствует',{exact:true}).count(),0);
+            await card.screenshot({path:resolve(rev+'-limitation.png'),animations:'disabled'});
+          }
+          await pick.selectOption('');
+          await card.locator('.soma-class').filter({hasText:/^Класс не определён$/}).waitFor();
+          assert.deepEqual((await state()).choices,[]);
+          assert.deepEqual(await facts(),initial);
+        }
         if(lab && tag===extra[2]){
           const details=card.locator('.soma-v2');
           for(const section of await details.all()) await section.evaluate(el=>el.open=true);

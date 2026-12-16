@@ -2,6 +2,10 @@
 
 ## Ещё не выпущено
 
+### [Review of I01–I44](docs/acceptance/I01-I44-audit.md)
+
+Restore the two side panels with F8. Follow linked Viewer records and return to the selected row. Clear stale inspectors, close revoked sessions and propagate property changes to related records. Connect dictionary fields to all 17 aspects. Distinguish a missing rule from an unavailable alternative in isolated Synapse checks. Add a named lab slot and a 23-screen workspace recovery test.
+
 ### [Local preview.19](docs/acceptance/preview-19.md)
 
 Verified the root launcher, Server and Qt packages from dc92fed606. The local review includes 23 screen pairs, both published editions of the synthetic standard and three independent site outcomes. Tested legacy and extended CSV and Excel on isolated Synapse copies. The installed portal stays outside this workflow.

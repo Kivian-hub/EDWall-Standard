@@ -32,7 +32,7 @@ async function api(data, path='/api') {
     }, body:JSON.stringify(data)});
     const value = await res.json();
     if (res.status === 409) conflict();
-    if (!res.ok) throw Error(value.error);
+    if (!res.ok) throw Object.assign(Error(value.error),{status:res.status});
     return value;
 }
 const run = fn => async event => {
@@ -64,7 +64,7 @@ function details(title, value) {
     return d;
 }
 async function refresh(preferred) {
-    const previous = preferred || el('projects').value, attr = el('attribute').value;
+    const previous = preferred || el('projects').value, prior=current?.id, attr = el('attribute').value;
     discovery.clear();
     current = null;
     el('work').hidden=true;
@@ -117,7 +117,7 @@ async function refresh(preferred) {
     if(p.reference)el('context').textContent='[[t:Read only]] · '+p.catalog.classes.length+' [[t:classes]] · '+Object.keys(p.attributes).length+' [[t:attributes]]';
     el('assignment').textContent = '[[t:Reviewer]] · ' + (p.reviewer || '[[t:unassigned]]');
     el('attribute').replaceChildren(...Object.entries(p.attributes).map(([id,a]) => new Option(a.code + ' · ' + a.ru,id)));
-    if (p.attributes[attr]) el('attribute').value = attr;
+    if (p.id===prior && p.attributes[attr]) el('attribute').value = attr;
     showAttribute();
     el('reason').value = '';
     el('basis').hidden = !p.actions.length;
@@ -238,7 +238,18 @@ setInterval(async () => {
         }
         if(p.generation!==result.generation)conflict();
     } catch (e) {
-        if (current === p) { el('dialog').close();discovery.clear(); current = null; article.hidden = true;
-            el('work').hidden=true;resetStudio();warn(e.message); }
+        if(current!==p)return;
+        for(const d of document.querySelectorAll('dialog[open]'))d.close();
+        discovery.clear();
+        current=null;article.hidden=true;
+        el('work').hidden=true;resetStudio();warn(e.message);
+        if(e.status===403){
+            // Drop all closures, menus and cached records from the revoked session.
+            el('workspace').hidden=el('projects').hidden=true;
+            try{
+                const {ticket}=await api({op:'switchLanguage'});
+                sessionStorage.setItem('soma.resume',JSON.stringify({ticket}));
+            }finally{location.reload();}
+        }
     }
 }, 1500);

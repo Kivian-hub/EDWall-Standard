@@ -17,12 +17,12 @@ from src.exchange.package import package
 from tests.integration.rejections import damage, CASES
 from tests.unit.test_extended import plant
 from tests.unit.test_publication import publish
-from tools.synapse_lab import LAB, copy_receiver, environment
+from tools.synapse_lab import LAB, copy_receiver, environment, manifest
 
 
-def generate(out, large=False):
+def generate(out, large=False, limited=False):
     store = ProjectStore(out / "projects")
-    p = plant(store, large)
+    p = plant(store, large, limited=limited)
     def export(rev, suffix=""):
         data = package(store, p.id, rev, "Synapse", EXTENDED)
         name = "Synapse-" + rev + suffix
@@ -51,7 +51,7 @@ def indexed(data):
 
 
 def receive(out, expected, fmt, site=None):
-    active = json.loads((LAB / "active.json").read_text(encoding="utf8"))
+    active = json.loads(manifest(os.environ.get("SOMA_LAB_SLOT", "active")).read_text(encoding="utf8"))
     run = out / ("portal-" + fmt)
     copy_receiver(LAB / active["build"] / "portal", run)
     cases = dict(CASES, position=("TemplateParts","position","79"), changed=("ClassTemplates","expression","^.*$"),
@@ -62,6 +62,8 @@ def receive(out, expected, fmt, site=None):
         Path(os.environ["LOCALAPPDATA"]) / "ms-playwright" / "chromium_headless_shell-1255"
         / "chrome-headless-shell-win64" / "chrome-headless-shell.exe"))
     env["SOMA_LAB_SHA"] = active["sha256"]
+    if any(t["limitation"] for t in expected["R1"]["ClassTemplates"]):
+        env["SOMA_LAB_LIMITED"] = "1"
     if site:
         env["SOMA_SITE_PREFIX"] = site
         if "R2" in expected:
@@ -129,6 +131,10 @@ if __name__ == "__main__":
     if args and args[0] == "--large":
         args.pop(0)
         _, _, expected = generate(out, large=True)
+    elif args and args[0] == "--limited":
+        args.pop(0)
+        _, _, expected = generate(out, limited=True)
+        assert any(t["limitation"] == "dialect" for t in expected["R1"]["ClassTemplates"])
     elif args and args[0].endswith(".zip"):
         expected = restored(out, Path(args.pop(0)).resolve())
     else:

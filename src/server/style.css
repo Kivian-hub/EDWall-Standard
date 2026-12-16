@@ -210,6 +210,7 @@ article[data-page="matrix"] .byClass thead tr:nth-child(2) th:first-child{positi
 @media(max-width:740px){td{min-width:110px}#tree{max-height:340px}#nodes button{min-height:36px}}
 
 /* Workspace, catalogue and discovery */
+article.hidePanels>aside{display:none!important}
 #opened{position:relative;display:flex;align-items:stretch;overflow:auto;border-block:1px solid var(--border);background:#e8eef6;flex:none}
 .docTab{display:flex;align-items:center;border-right:1px solid #cad7e6}
 .docTab button,#opened>.star{border:none;background:transparent;border-radius:0;white-space:nowrap;font-size:13px}

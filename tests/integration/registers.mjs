@@ -129,7 +129,21 @@ try {
         await addRow('node','Sub',{Parent:'node/Team%7CME'});
         await p.selectOption('#registerGroup','node');
         assert.match(await p.innerText('#registerRows'),/Team\|ME\|Sub/);
-        await addRow('convention','SQL',{});
+        for(const [group,fields] of Object.entries({schema:['GroupId'],instance:['Asset','DataIntent','GroupId'],
+            template:['Conformance','SoftSystem'],convention:['Concept'],field:[]})){
+            await p.selectOption('#registerGroup',group);
+            await p.click('[data-act=register][data-key=""]');
+            for(const name of fields){
+                assert.equal(await p.locator(input(name)).evaluate(e=>e.tagName),'SELECT');
+                await p.selectOption(input(name),'01');
+            }
+            if(group==='field'){
+                await p.click('#useBacking');
+                assert.equal(await p.inputValue(input('List')),'enumeration/SchemaInstancePropertyBackingList');
+            }
+            await p.keyboard.press('Escape');
+        }
+        await addRow('convention','SQL',{Concept:'01'});
         await addRow('mapping','map1',{Target:'class/'+owner,Convention:'convention/SQL',Code:'P'});
         await addRow('mapping','map2',{Target:'attribute/'+attr,Convention:'convention/SQL',Code:'P'});
         await p.fill('#lookupCode','p');
@@ -169,9 +183,22 @@ try {
             catch(e){return e.message;}
         },generation);
         assert.match(stale,/Conflict/);
+        const states=selector=>p.locator(selector+' button.cell').evaluateAll(buttons=>
+            Object.fromEntries(buttons.map(b=>[b.dataset.key,b.textContent])));
+        const matrix=await states('#rows');
+        assert.equal(Object.keys(matrix).length,12);
+        await p.click('#navigation [data-page=classes]');
+        const cards={};
+        for(const obj of new Set(Object.keys(matrix).map(key=>key.split('/')[0]))){
+            await p.locator('#nodes [data-act=pickClass][data-key="'+obj+'"]').click();
+            Object.assign(cards,await states('#sub'));
+        }
+        assert.deepEqual(matrix,cards);
+        console.log('All 12 matrix states matched class cards by class, property and stage');
         await p.click('[data-command=accept]');
         await p.locator('[data-command=take]').waitFor();
     }else{
+        assert.equal(await p.evaluate(()=>M.definitions['convention/SQL'].Concept),'01');
         assert.match(await p.innerText('#registerRows'),/m³\/hr/);
         assert.equal(await p.evaluate(()=>Object.values(M.requirements).filter(r=>r.state==='required').length),10);
         assert.equal(await p.evaluate(()=>Object.keys(current.registers.defaults).length),1);

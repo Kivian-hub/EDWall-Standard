@@ -49,7 +49,14 @@ def patch(file, *changes):
     file.write_text(content, encoding="utf8", newline="\n")
 
 
-def build():
+def manifest(slot):
+    if not re.fullmatch(r"(?:active|preview-[0-9]+)",slot):
+        raise ValueError("Invalid lab slot")
+    return LAB / (slot + ".json")
+
+
+def build(slot="active"):
+    metadata = manifest(slot)
     base = LAB / "base"
     if not base.resolve().is_relative_to(ROOT):
         raise RuntimeError("Expected the local Synapse fixture")
@@ -96,12 +103,12 @@ def build():
     html = (path / "dist/index.html").read_text(encoding="utf8")
     asset = re.search(r'src="/assets/(index-[\w-]+\.js)"', html)[1]
     key = hashlib.sha256((path / "dist/assets" / asset).read_bytes()).hexdigest()
-    (LAB / "active.json").write_text(json.dumps(dict(build=folder.name, asset=asset, sha256=key)), encoding="utf8")
+    metadata.write_text(json.dumps(dict(build=folder.name, asset=asset, sha256=key)), encoding="utf8")
     print(path, asset, key)
 
 
-def start(smoke=False):
-    active = json.loads((LAB / "active.json").read_text(encoding="utf8"))
+def start(smoke=False, slot="active"):
+    active = json.loads(manifest(slot).read_text(encoding="utf8"))
     folder = (LAB / active["build"]).resolve()
     if not folder.is_relative_to(LAB) or not re.fullmatch(r"build-[a-z0-9_-]+", folder.name):
         raise ValueError("Unknown build")
@@ -141,8 +148,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--start", action="store_true")
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--slot", default="active")
     args = parser.parse_args()
     if args.start or args.smoke:
-        start(args.smoke)
+        start(args.smoke,args.slot)
     else:
-        build()
+        build(args.slot)

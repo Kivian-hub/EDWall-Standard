@@ -46,8 +46,12 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; "
                          "base-uri 'none'; form-action 'none'; object-src 'none'")
-        self.end_headers()
-        self.wfile.write(value)
+        try:
+            self.end_headers()
+            self.wfile.write(value)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            # A navigation can close the old page while its version check is in flight.
+            self.close_connection = True
 
     def choose_language(self):
         cookie = SimpleCookie()

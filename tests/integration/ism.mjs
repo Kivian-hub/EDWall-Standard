@@ -97,10 +97,23 @@ try {
     await p.click('#hits [data-do=jump]');
     const unit=await p.inputValue('#attribute');
     await p.fill('#name','Несохранённое название');
+    await p.setViewportSize({width:1280,height:620});
+    await p.click('#panels');
+    for(const section of ['#inspector','#discovery'])assert.equal(await p.locator(section).isVisible(),false);
+    await p.keyboard.press('F8');
+    for(const section of ['#inspector','#discovery'])assert.equal(await p.locator(section).isVisible(),true);
+    const savedScroll=await p.evaluate(()=>{
+        const pane=document.getElementById('inspector');
+        pane.scrollTop=80;
+        return pane.scrollTop;
+    });
+    assert.ok(savedScroll>0);
     await p.click('#opened [data-id^="classes/"][data-do=tab]');
     await p.click('#opened [data-id^="attributes/"][data-do=tab]');
     assert.equal(await p.inputValue('#attribute'),unit);
     assert.equal(await p.inputValue('#name'),'Несохранённое название');
+    assert.equal(await p.locator('#inspector').evaluate(e=>e.scrollTop),savedScroll);
+    await p.setViewportSize({width:1440,height:900});
     await p.click('#opened .star');
     await p.locator('#favTop').filter({hasText:'(1)'}).waitFor();
     await p.click('#refresh');
@@ -141,7 +154,10 @@ try {
         const [a,b,c,d]=copy.catalog.classes.map(x=>x.id);
         copy.catalog.parents=[[b,a],[c,b]];
         copy.events=[{revision:copy.revision,changes:{diff:{classes:{
-            [b]:{before:{},after:{}},[d]:{before:null,after:{}},removed:{before:{code:'Gone'},after:null}
+            [d]:{before:null,after:{}},removed:{before:{code:'Gone'},after:null}
+        },definitions:{
+            ['class/'+b]:{before:{abstract:false},after:{abstract:true}},
+            'unit/missing':{before:{Id:'missing'},after:null}
         }}}}];
         const r=Object.values(copy.model.rules)[0];
         r.order.push(r.order[0]);
@@ -149,9 +165,9 @@ try {
         const get=id=>graph.nodes.get('classes/'+id);
         graph.annotate([{group:'classes',key:b,obj:b}]);
         return [get(a).descendant,get(b).status,get(c).ancestor===get(b).uid,get(d).status,get('removed').status,
-            get(a).below.length,get(b).issues.length,graph.nodes.get('blocks/'+r.order[0]).links.filter(l=>l.target.startsWith('rules/')).length>=2];
+            get(a).below.length,get(b).issues.length,graph.nodes.get('unit/missing').status,graph.nodes.get('blocks/'+r.order[0]).links.filter(l=>l.target.startsWith('rules/')).length>=2];
     });
-    assert.deepEqual(flags,[true,'modified',true,'added','deleted',1,1,true]);
+    assert.deepEqual(flags,[true,'modified',true,'added','deleted',1,1,'deleted',true]);
     await p.click('#validate');
     await p.locator('#level').waitFor();
     await p.screenshot({path:'validation.png',animations:'disabled'});
@@ -188,10 +204,15 @@ try {
     await p.click('#viewFile');
     await p.setInputFiles('#fileInput',(await readdir(folder)).map(f=>folder+'/'+f));
     await p.selectOption('#fileTable','Requirements');
-    await p.locator('#fileRows [data-ref]').first().click();
+    await p.locator('#fileRows [data-record]').first().click();
+    await p.locator('#fileCard [data-ref]').first().click();
+    assert.match(await p.innerText('#fileCard'),/Classes/);
     assert.equal(await p.inputValue('#fileTable'),'Classes');
     await p.click('#prevTable');
     assert.equal(await p.inputValue('#fileTable'),'Requirements');
+    assert.match(await p.innerText('#fileCard'),/class_id/);
+    await p.click('#prevTable');
+    assert.ok(await p.locator('#fileRows [data-record]').count()>0);
     await p.click('#closeViewer');
     await p.locator('#viewer > *').first().waitFor({state:'detached'});
     await p.click('#refresh');

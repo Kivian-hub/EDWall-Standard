@@ -1,6 +1,17 @@
 """Russian translations of Soma interface messages."""
 
 MESSAGES = {
+    "This expression uses syntax outside the Synapse profile.": "Выражение содержит синтаксис, который профиль Synapse не поддерживает.",
+    "This expression exceeds the Synapse length limit.": "Выражение превышает ограничение длины в Synapse.",
+    "This element needs a source constraint that Synapse can evaluate.": "Для элемента требуется ограничение источника, доступное для проверки в Synapse.",
+    "Hide panels": "Скрыть панели",
+    "Show panels": "Показать панели",
+    "Asset": "Актив",
+    "Data intent": "Назначение данных",
+    "Concept": "Понятие",
+    "Soft validation system": "Система с мягкой проверкой",
+    "Naming conformance": "Соответствие правилам обозначений",
+    "Use backing list": "Использовать опорный список",
     "Choose either removal or assignment.": "Выберите удаление или назначение.",
     "Choose distinct classes without a direct assignment.": "Выберите разные классы без прямого назначения.",
     "Select an existing library attribute.": "Выберите существующий атрибут библиотеки.",

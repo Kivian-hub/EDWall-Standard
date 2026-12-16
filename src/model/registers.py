@@ -11,6 +11,25 @@ ASPECTS = ("Assets AttributeGroups UoMClassGroups UoMUnitGroups FunctionalTypes 
            "SchemaInstancePropertyBackingList").split()
 CLASS_ASPECT = dict(tag="FunctionalTypes", equipment="PhysicalTypes", general="GeneralTypes",
                     document="DocumentTypes")
+# Optional engineering classifications. These codes never weaken validation policy.
+ASPECT_FIELDS = {
+    "attribute": {"group": "AttributeGroups"},
+    "measure": {"GroupId": "UoMClassGroups"},
+    "unit": {"GroupId": "UoMUnitGroups"},
+    "schema": {"GroupId": "SchemaGroups"},
+    "instance": {"GroupId": "SchemaInstanceGroups", "Asset": "Assets", "DataIntent": "DataIntents"},
+    "convention": {"Concept": "Concepts"},
+    "template": {"SoftSystem": "SystemsWithSoftValidation", "Conformance": "NamingTemplateConformance"},
+}
+
+
+def aspect_fields(group, role=None):
+    fields = {"Discipline":"Disciplines", "relation":"AssociationTypes", **ASPECT_FIELDS.get(group,{})}
+    if group == "class" and role in CLASS_ASPECT:
+        fields["classification"] = CLASS_ASPECT[role]
+    return fields
+
+
 PRESENCE = ("Not Applicable", "Optional", "Preferred", "Required")
 COMMON = "Name Description Aspect SortOrder Obsolete "
 ELEMENT = ("Source FixedValue RegularExpression Mandatory HideOnEmptyValue MinNumberOfCharacters "
@@ -40,6 +59,9 @@ EXTENSION_REFS = {"Namespace":"namespace", "Schema":"schema", "Layout":"layout",
 
 
 FIELDS.update(EXTENSIONS)
+for section, consumers in ASPECT_FIELDS.items():
+    if section in FIELDS:
+        FIELDS[section] = " ".join(dict.fromkeys([*FIELDS[section].split(), *consumers]))
 EDGES.update(EXTENSION_REFS)
 SHEETS = {"UoM Classes":"measure", "UoM Units":"unit", "Enumerations":"enumeration",
           "UoM Class Units":"allowed", "Maturity Levels":"level", "Life Cycle Types":"cycle"}
@@ -241,13 +263,7 @@ def validate(model, roles):
             cycle = records.get("class/" + owner, {}).get("cycle")
             if not cycle or row["Level"] not in records[cycle]["Levels"]:
                 fail(key, "Level outside the class life cycle.")
-        checks = {"Discipline":"Disciplines", "relation":"AssociationTypes"}
-        if group == "class":
-            checks["classification"] = CLASS_ASPECT.get(roles.get(key[6:]))
-        if group in ("measure", "unit"):
-            checks["GroupId"] = "UoMClassGroups" if group == "measure" else "UoMUnitGroups"
-        if group == "attribute":
-            checks["group"] = "AttributeGroups"
+        checks = aspect_fields(group, roles.get(key[6:]) if group == "class" else None)
         for field, aspect in checks.items():
             if row.get(field) and aspect in aspects and row[field] not in codes[aspects[aspect]]:
                 fail(key + " · " + field, "Code missing from dictionary.")
@@ -361,24 +377,16 @@ def index(model, roles):
             back["class/" + owner].add(key)
         if group == "allowed":
             back[row["Unit"]].add(row["Measure"])
-        if group == "class" and row.get("classification"):
-            back[aspects.get(CLASS_ASPECT[roles[key[6:]]], "")].add(key)
-        if row.get("Discipline"):
-            back[aspects.get("Disciplines", "")].add(key)
-        if group in ("measure", "unit") and row.get("GroupId"):
-            aspect = "UoMClassGroups" if group == "measure" else "UoMUnitGroups"
-            back[aspects.get(aspect, "")].add(key)
-        if group == "attribute" and row.get("group"):
-            back[aspects.get("AttributeGroups", "")].add(key)
-        if row.get("relation"):
-            back[aspects.get("AssociationTypes", "")].add(key)
+        for field, aspect in aspect_fields(group, roles.get(key[6:]) if group == "class" else None).items():
+            if row.get(field):
+                back[aspects.get(aspect, "")].add(key)
     back.pop("", None)
     for block, source in model.blocks.items():
         if source.attribute:
             for rule, data in model.rules.items():
                 if block in data["order"]:
                     back["attribute/" + source.attribute].add("rule/" + rule)
-    return dict(defaults=taxonomy(model, roles), aspects=aspects, codes=dict(codes), roots=roots, providers=ASPECTS,
+    return dict(defaults=taxonomy(model, roles), aspects=aspects, codes=dict(codes), roots=roots, providers=ASPECTS, consumers=ASPECT_FIELDS,
                 back={k:sorted(v) for k, v in back.items()})
 
 

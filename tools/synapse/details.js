@@ -27,7 +27,15 @@ export function showDetails(container,d,cls,node) {
   };
   section('Naming templates',byOrder(d.ClassTemplates.filter(r=>r.class_id===cls.id)),(el,t)=>{
     value(el,t.position+' · '+defs.get(t.template_id).Id+' · '+t.purpose);
-    if (t.limitation) el.append(node('p',text('Validation unavailable')+' · '+t.limitation));
+    if (t.limitation) {
+      const reason=t.limitation==='dialect'?'This expression uses syntax outside the Synapse profile.':
+        t.limitation==='length'?'This expression exceeds the Synapse length limit.':
+        'This element needs a source constraint that Synapse can evaluate.';
+      const warning=node('p',text('Validation unavailable')+' · '+text(reason)+' · '+t.limitation);
+      warning.className='soma-warning';
+      el.append(warning);
+      el.open=true;
+    }
     if (t.expression) value(el,t.expression);
     for (const p of byOrder(d.TemplateParts.filter(r=>r.owner_id===t.id))) {
       const row=JSON.parse(p.settings);

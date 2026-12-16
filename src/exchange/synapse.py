@@ -51,6 +51,12 @@ def require_supported(model, catalog):
 
 def limitations(rows, catalog):
     names = {c.id:c.code for c in catalog.classes}
+    def explain(reason):
+        if reason == "dialect":
+            return tr("This expression uses syntax outside the Synapse profile.")
+        if reason == "length":
+            return tr("This expression exceeds the Synapse length limit.")
+        return tr("This element needs a source constraint that Synapse can evaluate.")
     return [tr("Validation unavailable") + " · " + names[r["class_id"]] + " · " +
-            r["template_id"] + " · " + r["limitation"]
+            r["template_id"] + " · " + explain(r["limitation"]) + " · " + r["limitation"]
             for r in rows.get("ClassTemplates", ()) if r["limitation"]]

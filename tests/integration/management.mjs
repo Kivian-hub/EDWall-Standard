@@ -117,6 +117,20 @@ try{
         await p.click('[data-id=catalogue]');
         await p.locator('[data-folder=loose] .shortcut').waitFor();
         assert.equal(await p.locator('[data-folder=public] .shortcut').count(),0);
+        await p.click('#rail [data-id=catalogue]');
+        await p.click('#navigation [data-page=classes]');
+        await p.click('#canvas [data-act=network]');
+        await p.locator('#netView g').first().waitFor();
+        const post=(token,data)=>p.request.post(url+'/api',{headers:{Authorization:'Bearer '+token},data});
+        const revoked=await post(keys.administrator,{op:'permission',subject:'reader',
+            right:'read',decision:'deny',project:keys.id,projects:keys.id});
+        assert.equal(revoked.status(),200);
+        assert.equal((await post(keys.reader,{op:'open',project:keys.id})).status(),403);
+        await p.locator('#networkDialog').waitFor({state:'detached'});
+        await p.locator('#identity').filter({hasText:'reader'}).waitFor();
+        await p.waitForFunction(()=>current===null&&availableProjects.length===0);
+        assert.equal(await p.locator('#projects option,#opened button,#netView g,#nodes button').count(),0);
+        assert.equal(await p.inputValue('#name'),'');
     }
     assert.deepEqual(errors,[]);
     console.log('4 capacities, repeat, undo, private work, folders, teams and recovery OK');

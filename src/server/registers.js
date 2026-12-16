@@ -52,6 +52,8 @@ function aspectField(name,title,aspect,value=''){
     return select(name,title,{'':'—',...Object.fromEntries(values.map(v=>[v,v]))},value);
 }
 const referenceSelect=(field,title,group,v)=>select(field,title,{'':'—',...registerOptions(group)},v);
+const aspectTitles={GroupId:'[[t:Group]]',Asset:'[[t:Asset]]',DataIntent:'[[t:Data intent]]',Concept:'[[t:Concept]]',
+    SoftSystem:'[[t:Soft validation system]]',Conformance:'[[t:Naming conformance]]'};
 function registerForm(key){
     const g=key?sectionOf(key):registerSection, r=rec(key);
     draft.section=g;
@@ -154,7 +156,15 @@ function registerForm(key){
         ...registerOptions('item',k=>k!==key)},r.Parent,true),text('Code','[[t:Code]]',true));
     if(g==='unit')body+=pair(text('Symbol','[[t:Symbol]]'),text('Standard','[[t:Standard]]'))+
         select('System','[[t:System]]',{'':'—',Metric:'Metric',US:'US',Imperial:'Imperial'},r.System)+hint('[[t:No numerical conversion.]]');
-    if(g==='measure'||g==='unit')body+=aspectField('GroupId','[[t:Group]]',g==='unit'?'UoMUnitGroups':'UoMClassGroups',r.GroupId);
+    for(const [field,aspect] of entries(current.registers.consumers?.[g]||{})){
+        if(current.registers.aspects[aspect]||r[field]||['measure','unit'].includes(g))
+            body+=aspectField(field,aspectTitles[field],aspect,r[field]);
+    }
+    if(g==='field'&&current.registers.aspects.SchemaInstancePropertyBackingList){
+        const id=current.registers.aspects.SchemaInstancePropertyBackingList;
+        body+='<button type="button" id="useBacking">[[t:Use backing list]] · '+esc(registerTitle(id))+'</button>';
+        afterOpen=()=>{el('useBacking').onclick=()=>{control('List').value=id;control('List').focus();};};
+    }
     if(g==='level'||g==='gate')body+=pair(select('Presence','[[t:Presence]]',presenceNames,r.Presence),
         aspectField('Discipline','[[t:Discipline]]','Disciplines',r.Discipline));
     if(g==='cycle'){
@@ -185,6 +195,12 @@ function registerView(canvas){
         Convention:'[[t:Naming convention]]',Culture:'[[t:Culture code]]',Target:'[[t:Target]]'};
     const details=entries(fields).filter(([f])=>r[f]).map(([f,t])=>esc(t)+' '+registerLink(r[f]));
     if(r.Levels)details.push(...r.Levels.map(registerLink));
+    for(const [f,aspect] of entries(current.registers.consumers?.[group]||{})){
+        if(!r[f])continue;
+        const provider=current.registers.aspects[aspect];
+        details.push(esc(aspectTitles[f])+' · '+esc(r[f])+(provider?' '+registerLink(provider):''));
+    }
+    if(r.List)details.push(registerLink(r.List));
     const effective=group==='allowed'&&key?{...rec(r.Unit),...r}:r;
     const other=[r.Description,r.Uri,r.Version,r.Source,r.FixedValue,r.RegularExpression,r.SequenceId,r.SequenceScope,purposes[r.ApplicableFor],r.Standard,r.System,effective.Aspect,r.Discipline,r.Presence&&presenceNames[r.Presence],
         r.Role&&roleNames[r.Role],r.Separator].filter(Boolean);

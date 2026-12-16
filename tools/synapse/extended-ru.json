@@ -3,5 +3,8 @@
   "Validation unavailable": "Проверка недоступна",
   "Class properties": "Свойства класса",
   "Taxonomy": "Таксономия",
-  "Configuration": "Конфигурация"
+  "Configuration": "Конфигурация",
+  "This expression uses syntax outside the Synapse profile.": "Выражение содержит синтаксис, который профиль Synapse не поддерживает.",
+  "This expression exceeds the Synapse length limit.": "Выражение превышает ограничение длины в Synapse.",
+  "This element needs a source constraint that Synapse can evaluate.": "Для элемента требуется ограничение источника, доступное для проверки в Synapse."
 }

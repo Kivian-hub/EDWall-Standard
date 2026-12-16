@@ -125,13 +125,14 @@ class ModelUpgrade(unittest.TestCase):
 
     def test_collect_independent_causes(self):
         from src.model.diagnostics import diagnose
-        p = station(self.store)
+        p = publish(self.store, station(self.store))
+        released = package(self.store, p.id, "R1", "Synapse")
         m = self.store.read_standard(p.id)
         cat = self.store.read_classes(p.id)
         flow = next(k for k, a in m.attributes.items() if a.code == "FLOW")
         m.layers[flow]["base"]["unresolved"] = True
         next(row for k,row in m.requirements.items() if flow in k)["rdl"] = {"si":"US gpm"}
-        m.profiles["SQL"]["limit"] = 2
+        m.profiles["Synapse"]["limit"] = 2
         before = m.encode()
         issues = diagnose(m,cat)
         self.assertTrue({"values","unit","order"} <= {r["field"] for r in issues})
@@ -142,6 +143,8 @@ class ModelUpgrade(unittest.TestCase):
         self.assertFalse(any(r["key"] == flow and r["field"] == "values" for r in remaining))
         self.assertTrue({"unit", "order"} <= {r["field"] for r in remaining})
         self.assertFalse(any(i["severity"] == "error" for i in diagnose(self.store.read_standard(p.id),cat)))
+
+        self.assertEqual(released, package(self.store, p.id, "R1", "Synapse"))
 
     def test_import_copy_and_temporary_viewer_permissions(self):
         import base64

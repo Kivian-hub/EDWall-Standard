@@ -1,4 +1,4 @@
-# Soma Desktop 1.0.0-preview.19 · local Windows x64 preview
+# Soma Desktop 1.0.0-preview.20 · local Windows x64 preview
 
 Verify the SHA-256 in SHA256SUMS.txt and extract the entire Soma folder under a separate writable location inside D:/Soma. VERSION.txt identifies the build. Launch Soma.exe. Use Settings → Language to switch between English and Russian and reopen the application.
 

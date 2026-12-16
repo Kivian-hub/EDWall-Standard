@@ -135,16 +135,32 @@ function dependencies(snapshot) {
             const g=({Classes:'classes',Attributes:'attributes',Lists:'attributes',ListValues:'attributes'})[group];
             if(g)connect(id('profiles',k),id(g,key.split(':')[0]),name,'[[t:Mapping]] · '+name);
         }
+    function modified(uid){
+        const n=nodes.get(uid);
+        if(n&&!['added','deleted'].includes(n.status))n.status='modified';
+    }
     for(const event of snapshot.events||[]){
         if(event.revision!==snapshot.revision)continue;
         const changes=event.changes;
-        const attr=nodes.get(id('attributes',changes?.attribute));
-        if(attr)attr.status='modified';
+        if(changes?.attribute)modified(id('attributes',changes.attribute));
         for(const [group,items] of Object.entries(changes?.diff||{}))for(const [key,change] of Object.entries(items)){
             if(change.after==null && !nodes.has(id(group,key)) && ['classes','attributes','rules','blocks'].includes(group)){
                 const v=change.before;
                 node(group,key,v.ru||v.original_name||v.name||key,v.code,'','',v.role,'deleted');
             }
+            if(group==='definitions'){
+                const [type,owner,attr]=key.split('/');
+                const row=change.after??change.before;
+                if(type==='class'||type==='attribute')modified(reference(key));
+                if(type==='property'){
+                    modified(id('classes',owner));modified(id('attributes',attr));
+                }
+                if(type==='formdata')modified(reference(row.Target));
+                if(change.after==null&&!nodes.has(key)&&Object.hasOwn(registerNames,type))
+                    node(type,owner,row.Name||row.Id,row.Id,'','','','deleted');
+            }
+            if(['requirements','documents','parents','bindings','nominations'].includes(group))
+                modified(id('classes',key.split('/')[0]));
             const n=nodes.get(group==='definitions'?key:id(group,key));
             if(n&&(change.after==null||n.status!=='added'))n.status=change.after==null?'deleted':change.before==null?'added':'modified';
         }

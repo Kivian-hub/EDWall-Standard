@@ -664,6 +664,7 @@ function runButton(e) {
     else if(act==='issues')onlyIssues=!onlyIssues;
     else if(act==='next')visible+=120;
     else if(act==='focus'){
+        if(article.classList.contains('hidePanels'))el('panels').click();
         el('attribute').value=focusAttr=key;showAttribute();
         el('inspector').scrollIntoView({block:'nearest'});el('name').focus();return;
     } else if(act){run(()=>openForm(act,key))();return;}

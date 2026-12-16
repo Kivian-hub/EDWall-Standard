@@ -1,6 +1,10 @@
-# Soma Server 1.0.0-preview.19 · локальная проверка на Windows x64
+# Soma Server 1.0.0-preview.20 · локальная проверка на Windows x64
 
-## Working with preview.19
+## Working with preview.20
+
+- Press F8 to hide or restore the side panels. A project switch clears the previous inspector.
+- In Viewer, open Details and follow a record link. Use Back to return to the previous card and then to the selected table row.
+- Use the aspect register to inspect the backing list and dependent fields. Template metadata does not override the validation policy.
 
 - Matrix reports include every filtered row across pages, with the supplying class, assignment and stable keys. Choose CSV or Excel and narrow the filter for more than 1,048,575 rows. For a complete published standard use the Synapse export.
 - In the permissible attribute form, add other eligible classes to assign the same constraints. Existing direct assignments are protected. In the library, opt in to update matching constraints. Local labels and changed constraint groups stay local. Check the preview before saving.

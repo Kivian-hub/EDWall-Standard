@@ -75,6 +75,65 @@ class Registers(unittest.TestCase):
         self.attrs = {v.code:k for k,v in self.model.attributes.items()}
         self.records = self.model.definitions
 
+    def test_all_aspect_consumers(self):
+        from tests.unit.test_extensions import seed
+        seed(self.model,self.cat,self.obj)
+        def add(section, code, **data):
+            return registers.edit(self.model,dict(section=section, Id=code, **data))
+        roles = {self.obj:"tag"}
+        providers = {"Disciplines":"enumeration/D"}
+        for aspect in registers.ASPECTS:
+            if aspect in providers:
+                continue
+            key = add("enumeration",aspect,Aspect="Enumerations."+aspect)
+            add("item",aspect,Parent=key,Code="A")
+            providers[aspect] = key
+        bindings = {**registers.ASPECT_FIELDS,
+                    "level":{"Discipline":"Disciplines"}, "property":{"relation":"AssociationTypes"}}
+        observed = set()
+        add("convention","Site")
+        add("template","Pattern",RegularExpression="A",ApplicableFor="Validation")
+        for group,fields in bindings.items():
+            target = next(k for k in self.records if k.startswith(group+"/"))
+            for field,aspect in fields.items():
+                observed.add(aspect)
+                self.records[target][field] = "ME" if field=="Discipline" else "A"
+                registers.validate(self.model,roles)
+                back = registers.index(self.model,roles)["back"]
+                self.assertIn(target,back[providers[aspect]])
+                self.records[target][field] = "UNKNOWN"
+                with self.assertRaisesRegex(ValueError,"Code missing"):
+                    registers.validate(self.model,roles)
+                del self.records[target][field]
+        for role,aspect in registers.CLASS_ASPECT.items():
+            observed.add(aspect)
+            self.assertEqual(registers.aspect_fields("class",role)["classification"],aspect)
+        aspect = "SchemaInstancePropertyBackingList"
+        field = self.records["field/Type"]
+        del field["Choices"]
+        field["List"] = providers[aspect]
+        self.model.validate_classes(self.cat)
+        self.assertIn("field/Type",registers.index(self.model,roles)["back"][providers[aspect]])
+        observed.add(aspect)
+        self.assertEqual(observed,set(registers.ASPECTS))
+
+    def test_document_gates_and_no_level(self):
+        def add(section, code, **data):
+            return registers.edit(self.model,dict(section=section, Id=code, **data))
+        empty = add("level","{null}",Presence="Not Applicable")
+        self.records["cycle/A"]["Levels"].append(empty)
+        doc = self.obj+"/passport/design"
+        self.model.documents[doc] = {}
+        target = "document/"+doc
+        for n in self.records["cycle/A"]["Levels"]:
+            add("gate","D"+n,Target=target,Level=n)
+        registers.validate(self.model,{self.obj:"tag"})
+        for n,expect in [("4","Optional"),("5","Preferred"),("7","Preferred"),("8","Required"),("","Not Applicable")]:
+            self.assertEqual(registers.evaluate(self.model,self.obj,n)[target]["Presence"],expect)
+        self.records["cycle/A"]["Levels"].remove(empty)
+        with self.assertRaisesRegex(ValueError,"outside the class"):
+            registers.validate(self.model,{self.obj:"tag"})
+
     def test_queue(self):
         for fmt in ("CSV","XLSX"):
             data, result = merge(files(fmt), {})

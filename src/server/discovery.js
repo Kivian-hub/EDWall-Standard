@@ -16,6 +16,18 @@ const discovery=(()=>{
     let starsOnly=false,pinned=false;
     let lastMode='',lastPage=0,query={},issueLevel='',tabs=new Map(),dirty=new Map(),panelPage=0;
     const currentSet=()=>favs?.lists[list]||[];
+    const panels=el('panels');
+    function setPanels(hidden){
+        article.classList.toggle('hidePanels',hidden);
+        panels.textContent=hidden?'[[t:Show panels]]':'[[t:Hide panels]]';
+        panels.setAttribute('aria-expanded',String(!hidden));
+    }
+    panels.onclick=()=>setPanels(!article.classList.contains('hidePanels'));
+    document.addEventListener('keydown',event=>{
+        if(event.key==='F8'&&current&&!event.repeat&&!document.querySelector('dialog[open]')){
+            event.preventDefault();panels.click();
+        }
+    });
     function clear(){
         stop();
         remember();
@@ -24,6 +36,11 @@ const discovery=(()=>{
         el('favTop').hidden=true;
         issueRows=null;favs=null;results=[];mode=active=origin='';panelPage=0;
         dirty.clear();
+        setPanels(false);
+        for(const id of ['fieldIssues','attribute','origin','format'])el(id).replaceChildren();
+        for(const id of ['name','definition','length','example'])el(id).value='';
+        el('fields').disabled=true;
+        el('inspector').scrollTop=0;
     }
     function init(){
         const snapshot=current;
@@ -52,7 +69,9 @@ const discovery=(()=>{
     function remember(){
         if(!graph||!active||!current)return;
         const prev=tabs.get(active);
-        if(prev)Object.assign(prev,{filter,search,tab,scroll:el('canvas').scrollTop,tree:el('nodes')?.scrollTop||0,attr:el('attribute').value});
+        if(prev)Object.assign(prev,{filter,search,tab,visible,offset,onlyIssues,roleFilter,
+            scroll:el('canvas').scrollTop,tree:el('tree').hidden?prev.tree||0:el('nodes')?.scrollTop||0,attr:el('attribute').value,
+            inspector:el('inspector').scrollTop,grids:Array.from(el('canvas').querySelectorAll('.grid'),g=>[g.scrollLeft,g.scrollTop])});
     }
     function sync(){
         if(!graph)return;
@@ -318,6 +337,7 @@ const discovery=(()=>{
         if(mode)show(mode,true);
     }
     function show(next,keep=false){
+        if(next)setPanels(false);
         stop();mode=next;if(!keep)panelPage=0;
         el('tree').hidden=!!mode||!['classes','matrix','tags','documents','relations'].includes(page);
         for(const b of el('rail').children)b.setAttribute('aria-pressed',String(b.dataset.id===(mode||'browse')));
@@ -336,6 +356,7 @@ const discovery=(()=>{
         panel.scrollTop=scroll;
     }
     function catalogueView(){
+        setPanels(false);
         catalogue.hidden=!catalogue.hidden;
         if(catalogue.hidden)return;
         catalogue.innerHTML='<div class="line"><h2>[[t:Catalogue]]</h2>'+action('×','tool','catalogue')+'</div>'+action(pinned?'[[t:Unpin]]':'[[t:Pin]]','pin');
@@ -348,10 +369,14 @@ const discovery=(()=>{
         remember();
         const saved=restore?tabs.get(k):null;
         filter=saved?.filter||'';tab=saved?.tab||'properties';search=saved?.search||'';
-        onlyIssues=false;visible=120;propertyTrail=[];pathBack=[];limits={};offset=0;
+        onlyIssues=!!saved?.onlyIssues;visible=saved?.visible||120;roleFilter=saved?.roleFilter||'';
+        propertyTrail=[];pathBack=[];limits={};offset=saved?.offset||0;
         if(n.group==='classes'){
             page='classes';selected=n.key;
-            if(saved?.attr)el('attribute').value=saved.attr;
+            if(saved?.attr&&M.attributes[saved.attr]){
+                el('attribute').value=saved.attr;
+                showAttribute();
+            }
         }else if(n.group==='attributes'){
             page='attributes';search=saved?.search??n.code;
             el('attribute').value=n.key;showAttribute();
@@ -368,6 +393,10 @@ const discovery=(()=>{
         }
         render();
         el('canvas').scrollTop=saved?.scroll||0;
+        el('inspector').scrollTop=saved?.inspector||0;
+        el('canvas').querySelectorAll('.grid').forEach((g,i)=>{
+            if(saved?.grids?.[i])g.scrollTo(...saved.grids[i]);
+        });
         if(saved&&el('nodes'))el('nodes').scrollTop=saved.tree||0;
         if(innerWidth<1100)el('canvas').scrollIntoView({block:'start'});
     }
@@ -533,7 +562,6 @@ el('viewFile').onclick=()=>{
         '<button id="ismWizard">[[t:Queue]] · Excel [[t:and]] CSV</button>'+
         hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 / 27 [[t:CSV files]] [[t:in package]] Soma 1.0.0 / 2.0.0. [[t:Data stays outside the catalogue until you save a copy]].')+
         '<input type="file" id="fileInput" multiple accept=".xlsx,.csv"><p id="fileError" role="alert"></p><section id="filePreview"></section>';
-    dialog.onclose=()=>{if(!dialog.open)dialog.replaceChildren();};
     dialog.showModal();
     el('ismWizard').onclick=()=>ismWizard(dialog);
     const input=el('fileInput'),area=el('filePreview'),error=el('fileError');
@@ -544,7 +572,7 @@ el('viewFile').onclick=()=>{
         reader.onerror=()=>reject(Error('[[t:Cannot read file]].'));
         reader.readAsDataURL(file);
     });
-    dialog.onclose=()=>{input.onchange=null;dialog.replaceChildren();};
+    dialog.onclose=()=>{input.onchange=null;if(!dialog.open)dialog.replaceChildren();};
     input.onchange=async()=>{
         const selection=[...input.files];
         area.replaceChildren();error.textContent='';
@@ -586,7 +614,9 @@ el('viewFile').onclick=()=>{
                 area.querySelector('.line').after(bar);
             }
             const table=el('fileTable'),q=el('fileQuery'),box=el('fileRows');
-            let offset=0,target=null;
+            let offset=0,target=null,card=null;
+            const rememberFile=()=>history.push({table:table.value,q:q.value,offset,target,card,
+                scroll:dialog.scrollTop,left:box.querySelector('.grid')?.scrollLeft||0});
             function draw(){
                 const name=table.value;
                 const rows=tables[name].filter(row=>target?row[target.field]===target.value:
@@ -594,7 +624,7 @@ el('viewFile').onclick=()=>{
                 const fields=Object.keys(rows[0]||{}).filter(f=>f!=='package_id');
                 el('prevTable').disabled=!history.length;
                 const refsForRow=[];
-                const body=rows.slice(offset,offset+40).map(row=>fields.map(f=>{
+                function cell(row,f){
                     const val=row[f];
                     const to=refs[name][f]||(f==='target_id'&&row.target_table?row.target_table+'.id':null);
                     if(to&&val!=null){
@@ -603,22 +633,36 @@ el('viewFile').onclick=()=>{
                         return '<button class="link" data-ref="'+index+'">'+esc(val)+'</button>';
                     }
                     return val===null?'—':esc(val);
-                }));
-                box.innerHTML='<div class="line"><button id="filePrev">←</button><span>'+
-                    (rows.length?offset+1:0)+'–'+Math.min(offset+40,rows.length)+' [[t:of]] '+rows.length+
-                    '</span><button id="fileNext">→</button></div>'+tableView(fields,body);
-                el('filePrev').disabled=!offset;el('fileNext').disabled=offset+40>=rows.length;
-                el('filePrev').onclick=()=>{offset-=40;draw();};el('fileNext').onclick=()=>{offset+=40;draw();};
+                }
+                if(card!==null&&rows[card]){
+                    const row=rows[card];
+                    box.innerHTML='<section id="fileCard">'+heading([name,row.name||row.code||row.id].filter(Boolean).join(' · '))+
+                        tableView(['[[t:Field]]','[[t:Value]]'],fields.map(f=>[esc(f),cell(row,f)]))+'</section>';
+                }else{
+                    card=null;
+                    const body=rows.slice(offset,offset+40).map((row,i)=>[
+                        '<button data-record="'+(offset+i)+'">[[t:Details]]</button>',...fields.map(f=>cell(row,f))]);
+                    box.innerHTML='<div class="line"><button id="filePrev">←</button><span>'+
+                        (rows.length?offset+1:0)+'–'+Math.min(offset+40,rows.length)+' [[t:of]] '+rows.length+
+                        '</span><button id="fileNext">→</button></div>'+tableView(['[[t:Record]]',...fields],body);
+                    el('filePrev').disabled=!offset;el('fileNext').disabled=offset+40>=rows.length;
+                    el('filePrev').onclick=()=>{offset-=40;draw();};el('fileNext').onclick=()=>{offset+=40;draw();};
+                    box.querySelectorAll('[data-record]').forEach(b=>b.onclick=()=>{
+                        rememberFile();card=Number(b.dataset.record);draw();dialog.scrollTop=0;
+                    });
+                }
                 box.querySelectorAll('[data-ref]').forEach(b=>b.onclick=()=>{
-                    history.push({table:table.value,q:q.value,offset,target});
+                    rememberFile();card=0;dialog.scrollTop=0;
                     target=refsForRow[b.dataset.ref];table.value=target.table;q.value='';offset=0;draw();
                 });
             }
             el('prevTable').onclick=()=>{
-                const state=history.pop();target=state.target;table.value=state.table;q.value=state.q;offset=state.offset;draw();
+                const state=history.pop();target=state.target;table.value=state.table;q.value=state.q;offset=state.offset;card=state.card;draw();
+                box.querySelector('.grid')?.scrollTo(state.left,0);
+                dialog.scrollTop=state.scroll;
             };
-            table.onchange=()=>{q.value='';target=null;offset=0;draw();};
-            q.oninput=()=>{target=null;offset=0;draw();};
+            table.onchange=()=>{q.value='';target=null;card=null;offset=0;draw();};
+            q.oninput=()=>{target=null;card=null;offset=0;draw();};
             draw();
             if(canCreate)el('copyFile').onclick=async event=>{
                 const button=event.target;

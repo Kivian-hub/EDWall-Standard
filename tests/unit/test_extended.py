@@ -23,7 +23,7 @@ from tests.unit.test_naming import seed as naming
 from tests.unit.test_extensions import seed as forms
 
 
-def plant(store, large=False):
+def plant(store, large=False, limited=False):
     project = station(store)
     with store.edit_classes(project) as w:
         w.enable_general()
@@ -48,6 +48,10 @@ def plant(store, large=False):
 
         def add(section, code, **kw):
             return registers.edit(model, dict(section=section, Id=code, **kw))
+        if limited:
+            motor = next(c.id for c in cat.classes if c.code == "MOTOR")
+            unsupported = add("template","MotorAlternative",RegularExpression=r"EM-\d{4}",ApplicableFor="Validation")
+            add("naming","MotorAlternative",Template=unsupported,Target="class/"+motor)
         target = "class/" + pump
         taxonomy = add("taxonomy", "Site", Role="tag")
         node = add("node", "North", Parent=taxonomy)
@@ -118,6 +122,17 @@ class Extended(unittest.TestCase):
                 self.assertTrue(re.fullmatch(pattern, rendered), (pattern, rendered))
             for invalid in ("","A","12345","-","1-2"):
                 self.assertFalse(re.fullmatch(pattern, invalid))
+
+    def test_incomplete_alternative(self):
+        from src.i18n import using_language
+        p = plant(self.store,limited=True)
+        self.office.grant(p.id,"owner","editor")
+        for lang,warning in (("en","syntax outside"),("ru","не поддерживает")):
+            with using_language(lang):
+                result = self.svc.request(self.token,dict(op="inventory",destination="Synapse",
+                    project=p.id, revision="R1",schemaVersion=EXTENDED))
+            for part in (warning,"MOTOR","MotorAlternative","dialect"):
+                self.assertIn(part,result["description"])
 
     def test_chunks_and_dialect(self):
         from src.exchange.extended import definitions, project
