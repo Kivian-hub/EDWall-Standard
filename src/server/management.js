@@ -134,6 +134,10 @@ const management=(()=>{
                 '<p><button data-archive="'+esc(a.id)+'">'+esc(a.label)+'</button> '+esc(a.owner+' · '+utc(a.time))+'</p>').join('')+
                 '<div id="archiveDetails"></div>':'');
         const request=data=>api({project:p.id,generation:p.generation,...data});
+        if(p.role!=="reviewer"){
+            composition(host,p,request);
+            compareFiles(host,p);
+        }
         if(v.canTag)el('tagRelease').onsubmit=run(async ()=>{
             const version=new FormData(el('tagRelease')).getAll('part').join('.');
             await request({op:'tagRelease',version});
@@ -165,6 +169,165 @@ const management=(()=>{
                 out.append(details('[[t:View snapshot]]',data.snapshot));
             })();
         };
+    }
+    function compareFiles(host,p){
+        const panel=document.createElement("details");
+        host.append(panel);
+        const choices={file:'[[t:Second package]]','':'[[t:Current]]'};
+        for(const e of p.events)if(e.state==='published')choices[e.revision]=e.revision;
+        const input=id=>'<input type="file" multiple accept=".xlsx,.csv" id="'+id+'">';
+        panel.innerHTML='<summary>[[t:Compare packages]] · Excel / CSV</summary>'+
+            hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 [[t:CSV files]] · Soma 1.0.0')+
+            '<div class="line">'+input('fileA')+pick('otherSource','[[t:Compare to]]',choices,'file')+
+            input('fileB')+'<button id="comparePackages">[[t:Compare]]</button></div><div id="fileDelta"></div>';
+        const out=el('fileDelta'), a=el('fileA'), b=el('fileB'), select=el('otherSource');
+        let sequence=0;
+        a.onchange=b.onchange=select.onchange=()=>{
+            b.hidden=select.value!=='file';sequence++;out.replaceChildren();
+        };
+        const encode=async files=>JSON.stringify(await Promise.all([...files].map(file=>new Promise((resolve,reject)=>{
+            const reader=new FileReader();
+            reader.onload=()=>resolve({name:file.name,data:reader.result.split(',')[1]});
+            reader.onerror=()=>reject(Error('[[t:Cannot read file]].'));
+            reader.readAsDataURL(file);
+        }))));
+        el('comparePackages').onclick=run(async()=>{
+            const step=++sequence, against=select.value;
+            const second=against==='file'?b.files:[];
+            out.textContent='[[t:Loading]]…';
+            try{
+                if([...a.files,...second].reduce((n,f)=>n+f.size,0)>47*1024**2)
+                    throw Error('[[t:Select a package up to]] 47 [[t:MiB]].');
+                const result=await api({op:'compareFiles',project:p.id,generation:p.generation,
+                    files:await encode(a.files),against,other:await encode(second)},'/files');
+                if(sequence!==step||p!==current)return;
+                const flags={added:'[[t:Added]]',removed:'[[t:Deleted]]',changed:'[[t:Modified]]',
+                    rename:'[[t:Renamed]]',role:'[[t:Role changed]]',homonym:'[[t:Same name, different IDs]]'};
+                out.innerHTML=hint(result.sources.map(s=>s.project+' · '+s.revision+' · '+s.profile).join(' → '))+
+                    pick('fileFlag','[[t:Changes]]',{'':'[[t:All changes]]',...flags})+
+                    '<input id="fileSearch" type="search" placeholder="[[t:Code, field or value]]"><div id="fileChanges"></div>';
+                function show(limit=100){
+                    const flag=el('fileFlag').value,query=el('fileSearch').value.toLowerCase();
+                    const filtered=result.rows.filter(r=>(!flag||r.flags.includes(flag))&&JSON.stringify(r).toLowerCase().includes(query));
+                    const cell=v=>esc(typeof v==='string'?v:JSON.stringify(v));
+                    el('fileChanges').innerHTML=hint('[[t:Records]] · '+filtered.length)+tableView(
+                        ['[[t:Changes]]','[[t:Section and item]]','[[t:Field]]','A','B'],
+                        filtered.slice(0,limit).flatMap(r=>r.fields.map(f=>[esc(r.flags.map(k=>flags[k]).join(' · ')),
+                            esc(r.group+' · '+r.title)+'<br>'+code(r.key),esc(f.path.join(' / ')),cell(f.before),cell(f.after)])),
+                        '[[t:No matching changes]]')+(filtered.length>limit?'<button id="moreFiles">[[t:Show more]]</button>':'');
+                    if(el('moreFiles'))el('moreFiles').onclick=()=>show(limit+100);
+                }
+                el('fileSearch').oninput=el('fileFlag').onchange=()=>show();
+                show();
+            }catch(error){if(sequence===step)out.textContent=error.message;}
+        });
+    }
+    function composition(host,p,request){
+        const panel=document.createElement("details");
+        const saved=p.model.definitions?.composition;
+        panel.innerHTML='<summary>[[t:Composition]] · '+(saved?.pins.length||0)+'</summary><section></section>';
+        host.append(panel);
+        let pins=(saved?.pins||[]).map(r=>({...r})), abstract=!!p.model.definitions?.abstract;
+        const box=panel.querySelector('section');
+        const edit=p.take&&p.lock?.owner===el('identity').textContent;
+        let items,choices={},sequence=0;
+        panel.ontoggle=run(async()=>{
+            if(!panel.open||items)return;
+            const response=await request({op:'composition'});
+            if(p!==current)return;
+            items=new Map(response.items.map(r=>[r.id,r]));
+            draw();
+        });
+        function draw(){
+            sequence++;
+            panel.querySelector('summary').textContent='[[t:Composition]] · '+pins.length;
+            choices={};
+            const available=Object.fromEntries([...items].filter(([id])=>!pins.some(r=>r.id===id))
+                .map(([id,r])=>[id,r.name+' · '+id]));
+            box.innerHTML=hint('[[t:Lower rows have higher priority. Project changes are compared separately.]]')+
+                '<div class="line"><label><input id="abstractPart" type="checkbox" '+(abstract?'checked ':'')+
+                (edit?'':'disabled')+'> [[t:Abstract fragment]]</label>'+
+                (count(available)?pick('basePick','[[t:Standard]]',available)+'<button id="addBase">＋ [[t:Add]]</button>':'')+'</div>'+
+                tableView(['[[t:Priority]]','[[t:Name]] · ID','[[t:Required version]]','[[t:Actual version]]',''],pins.map((r,i)=>{
+                    const part=items.get(r.id);
+                    return [String(i+1),esc(part?.name||r.name)+'<br>'+code(r.id)+(r.abstract?' · [[t:Abstract fragment]]':''),
+                        part?pick('required'+i,'[[t:Required version]]',Object.fromEntries(entries(part.revisions)
+                            .map(([k,v])=>[k,k+' · '+v])),r.revision):esc(r.revision+' · '+r.required),
+                        esc(part?.actual||'[[t:Unavailable]]'),'<div class="line">'+
+                        (i?'<button data-shift="-1" data-index="'+i+'">↑</button>':'')+
+                        (i<pins.length-1?'<button data-shift="1" data-index="'+i+'">↓</button>':'')+
+                        '<button data-shift="0" data-index="'+i+'">[[t:Remove]]</button></div>'];
+                }))+'<button id="planBases">[[t:Preview composition]]</button><div id="baseResult"></div>';
+            el('abstractPart').onchange=e=>{abstract=e.target.checked;draw();};
+            if(el('addBase'))el('addBase').onclick=()=>{
+                const id=el('basePick').value;
+                pins.push({id,revision:Object.keys(items.get(id).revisions)[0]});
+                draw();
+            };
+            pins.forEach((r,i)=>{
+                const select=el('required'+i);
+                if(select)select.onchange=()=>{r.revision=select.value;draw();};
+            });
+            box.querySelectorAll('[data-shift]').forEach(b=>b.onclick=()=>{
+                const i=Number(b.dataset.index), shift=Number(b.dataset.shift);
+                const [item]=pins.splice(i,1);
+                if(shift)pins.splice(i+shift,0,item);
+                draw();
+            });
+            el('planBases').onclick=run(preview);
+        }
+        async function preview(){
+            const step=++sequence, out=el('baseResult');
+            out.textContent='[[t:Loading]]…';
+            const input={started:p.lock?.started||'',abstract:abstract?'yes':'no',
+                pins:JSON.stringify(pins.map(({id,revision})=>({id,revision}))), choices:JSON.stringify(choices)};
+            let report;
+            try{report=await request({...input,op:'composePreview'});}
+            catch(error){out.textContent=error.message;return;}
+            if(step!==sequence||current!==p)return;
+            const cell=value=>{
+                if(value==null)return '—';
+                if(typeof value!=='object')return esc(value);
+                const name=value.original_name||value.ru||value.name||value.state||value.reason;
+                return '<details><summary>'+esc(name||'[[t:Value]]')+'</summary>'+
+                    entries(value).filter(([,v])=>v!=null&&v!=='').map(([k,v])=>
+                        '<div><strong>'+esc(fieldTitles[k]||k)+'</strong> '+cell(v)+'</div>').join('')+'</details>';
+            };
+            const actions={'':'[[t:Choose]]',base:'[[t:New base]]',project:'[[t:Project]]'};
+            const rows=report.rows.map((r,i)=>({...r,i})).sort((a,b)=>Number(b.conflict)-Number(a.conflict));
+            out.innerHTML=hint('[[t:Unresolved conflicts]] · '+report.unresolved)+
+                tableView(['[[t:Field]]','[[t:Previous base]]','[[t:New base]]','[[t:Project]]','[[t:Result]]','[[t:Origin]]'],
+                rows.map(r=>[esc(r.path.map(k=>report.titles[k]||groupNames[k]||fieldTitles[k]||k).join(' / ')),
+                    cell(r.old),cell(r.incoming),cell(r.local),r.conflict?pick('choice'+r.i,'[[t:Choose]]',actions,r.choice):cell(r.result),
+                    r.conflict&&!r.choice?'—':esc(report.names[r.source]||'[[t:Project]]')]))+
+                '<div class="line"><button id="saveDiff">[[t:Save differences]] · CSV</button>'+
+                (edit&&!report.unresolved?'<button id="saveBases" class="primary">[[t:Apply]]</button>':'')+
+                (canCreate&&!report.unresolved?'<button id="copyBases">[[t:Save copy]]</button>':'')+'</div>';
+            out.prepend(out.lastElementChild);
+            for(const r of rows)if(r.conflict)el('choice'+r.i).onchange=run(async()=>{
+                choices[r.i]=el('choice'+r.i).value;
+                await preview();
+            });
+            const save=op=>run(async()=>{
+                const name=op==='composeCopy'?prompt('[[t:New project name]]')?.trim():'';
+                if(op==='composeCopy'&&!name)return;
+                const reason=prompt('[[t:Reason]]')?.trim();
+                if(!reason)return;
+                const result=await request({...input,op,name,reason,fingerprint:report.fingerprint});
+                await refresh(result.id);
+            });
+            if(el('saveBases'))el('saveBases').onclick=save('composeSave');
+            if(el('copyBases'))el('copyBases').onclick=save('composeCopy');
+            el('saveDiff').disabled=!!report.unresolved;
+            el('saveDiff').onclick=()=>{
+                const csv=[['project','generation','path','previous','incoming','local','result','source','decision','pins'],
+                    ...rows.map(r=>[p.id,p.generation,r.path,r.old,r.incoming,r.local,r.result,r.source,r.choice,report.pins])]
+                    .map(row=>row.map(v=>'"'+JSON.stringify(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
+                const a=document.createElement('a');
+                a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+                a.download='Soma-differences.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+            };
+        }
     }
     return {work,catalogue,versions};
 })();

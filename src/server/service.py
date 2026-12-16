@@ -265,8 +265,42 @@ class Service:
                 if grants[key] != "editor":
                     raise Denied
                 return versions.change(self.office, key, user, data, admin)
+            if op in ("composition", "composePreview", "composeSave", "composeCopy"):
+                from src.server import composition
+                if grants[key] == "reviewer":
+                    raise Denied
+                if op == "composition":
+                    return dict(items=composition.options(self.office, grants, key))
+                if op == "composeCopy" and not create:
+                    raise Denied
+                if op == "composeSave" and (not active or versions.retired(db, key)):
+                    raise Denied
+                if active and (lock["started"] != data.get("started") or store.open(key).generation != lock["base"]):
+                    raise Conflict(tr("Change set base changed. Complete check-in or save separately."))
+                with work.session(self.office, key, user, active, op) as stage:
+                    p, _, info = describe(stage, key, grants[key])
+                    if p.generation != data["generation"]:
+                        raise Conflict(tr("Version changed. Preview again."))
+                    if op == "composePreview":
+                        return composition.build(self.office, stage, grants, p, data, user)
+                    if not data["reason"].strip():
+                        raise ValueError(tr("Enter a reason."))
+                    merged, result = composition.build(self.office, stage, grants, p, data, user)
+                    if op == "composeCopy":
+                        return editor.create(self.office, user, dict(data,code=""), composed=merged)
+                    def audit(conn, generation):
+                        rev = info["revision"]
+                        if info["state"] == tr(TITLES["published"]):
+                            rev = "R" + str(int(rev[1:])+1)
+                        record(conn, generation, rev, user, data, dict(action="composition", **result))
+                    with stage.edit_standard(p, audit=audit, include_classes=True) as (model, writer):
+                        before = editor.snapshot(model, writer._db)
+                        composition.apply(model, writer, merged, user, data["reason"])
+                        if before == editor.snapshot(model, writer._db):
+                            raise ValueError(tr("No changes."))
+                    return dict(id=key)
             if versions.retired(db, key) and op not in (
-                    "open", "version", "archive", "editions", "validate", "compare",
+                    "open", "version", "compareFiles", "archive", "editions", "validate", "compare",
                     "inspect", "export", "inventory"):
                 raise Denied
             if op in ("take","undo","discard","recover","accept","saveWork"):
@@ -307,6 +341,13 @@ class Service:
         if op == "version":
             return dict(generation=lock["generation"] if active else project.generation,
                         lock=lock, role=grants[key], profile=profile, retired=stopped)
+        if op == "compareFiles":
+            from src.server.comparison import compare as compare_files
+            if grants[key] == "reviewer":
+                raise Denied
+            if data["generation"] != project.generation:
+                raise Conflict(tr("Project changed. Refresh before comparing."))
+            return compare_files(self.office, store, project, data)
         if op == "editions":
             if data["generation"] != project.generation:
                 raise Conflict(tr('Project changed. Refresh before comparing.'))

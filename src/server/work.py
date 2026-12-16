@@ -72,7 +72,9 @@ def checkout(office, key, user, op, data, lock, administrator):
                 if project.generation!=lock["base"] and path.read_bytes()!=body:
                     raise ValueError(tr('Base changed. Save separately for comparison.'))
                 with copy(office,key,body) as stage:
+                    from src.server.composition import guard
                     stage.open(key)
+                    guard(office, key, stage.read_standard(key))
                     stage.read_standard(key).validate_classes(stage.read_classes(key))
                     with stage.path(key).open("rb+") as stream:
                         os.fsync(stream.fileno())
@@ -96,7 +98,7 @@ def session(office, key, user, active, op):
     body, = db.execute("SELECT body FROM work WHERE project=?", (key,)).fetchone()
     with copy(office,key,body) as stage:
         yield stage
-        if op in ("apply","edit"):
+        if op in ("apply","edit","composeSave"):
             with db:
                 db.execute("UPDATE work SET previous=body,body=?,generation=?,saved=? WHERE project=?",
                            (stage.path(key).read_bytes(),stage.open(key).generation,timestamp(),key))

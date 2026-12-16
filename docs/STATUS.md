@@ -4,7 +4,7 @@
 
 **English-first source build** · English is the product and development default. The [launcher](START.md), [Server](SERVER.md) and [Desktop source](DESKTOP.md) support Russian in Settings. Browser preferences survive local port changes. The [verified preview.9](acceptance/preview-9.md) now runs from the root SomaStart.exe. The root program contains the preview.9 feature set.
 
-**Source after preview.9** · [I13](acceptance/I13.md) adds catalogue release tags, retirement guards, the latest 200 events and authorised archive comparisons. Next implement ordered composition in I14, then I15–I16.
+**Source after preview.9** · [I13](acceptance/I13.md) adds catalogue release tags, retirement guards, the latest 200 events and authorised archive comparisons. [I14–I16](acceptance/I14-I16.md) add ordered bases, external comparison and three-way updates. Preview.10 is pending verification. Next implement four class hierarchies in I17.
 
 **Local preview.8** · [Build verification](acceptance/preview-8.md) · [Catalogue, groups and checkouts](acceptance/I10-I12.md) · [Excel and CSV queue](acceptance/I33.md). Four roles, one-step undo, recovery, search and favourites tested. ISM definitions are stored separately from effective Soma requirements. I01–I12 and I33 remain partially accepted. The launcher at that checkpoint was preview.7.
 

@@ -37,12 +37,18 @@ const cls = k => C[k] ? titleOf(k)+' · '+C[k].code : '—';
 const attrTitle = k => M.attributes[k]?.ru || '—';
 const classOptions = role => Object.fromEntries(entries(C).filter(([,c])=>!role || c.role===role).map(([k,c])=>[k,cls(k)+' · '+roleNames[c.role]]));
 const attrOptions = () => Object.fromEntries(entries(M.attributes).map(([k,a])=>[k,a.code+' · '+a.ru]));
+function compositionSource(group,key) {
+    const part=current.model.definitions?.composition;
+    const id=part?.owners[group]?.[key];
+    const pin=part?.pins.find(r=>r.id===id);
+    return pin?pin.name+' · '+pin.revision+' · '+pin.required:'';
+}
 function originName(k) {
     const source=current.model.basis.copies?.[k];
     if(source)return '[[t:Copy]] CFIHOS '+source.version+' · '+source.code;
     const chain = current.model.layers[k];
     if (!chain) return '[[t:Project]]';
-    return chain.project ? '[[t:Changed in project]]' : chain.customer ? '[[t:Customer]]' : current.model.basis.name;
+    return chain.project ? '[[t:Changed in project]]' : chain.customer ? '[[t:Customer]]' : compositionSource('attributes',k)||current.model.basis.name;
 }
 function lineage(k) {
     const list=[];
@@ -158,7 +164,7 @@ function renderContent() {
         const use=current.reference&&canCreate?btn('[[t:To project]]…','create',c.origin.record_id):'';
         canvas.innerHTML='<div class="crumbs">'+[roleNames[c.role],...crumbs].join(' / ')+'</div>'+
             heading(titleOf(selected),use+editBtn('[[t:Edit class]]','class',selected)+editBtn('＋ [[t:Child]]','child',selected))+
-            '<div class="line">'+code(c.code)+hint(source)+(current.reference?link('[[t:Card]] CFIHOS','card',c.origin.record_id):'')+'</div>'+
+            '<div class="line">'+code(c.code)+hint(compositionSource('classes',selected)||source)+(current.reference?link('[[t:Card]] CFIHOS','card',c.origin.record_id):'')+'</div>'+
             '<div class="tabs">'+entries(sections).filter(([k])=>!current.reference||!['tags','documents'].includes(k)).map(([k,v])=>btn(v,'tab',k,k===tab?'active':'')).join('')+'</div><div id="sub"></div>';
         const sub=el('sub');
         if(tab==='properties') properties(sub,data);
@@ -167,7 +173,7 @@ function renderContent() {
         if(tab==='documents') sub.innerHTML=documents();
         if(tab==='tags') tagCard(sub);
         if(tab==='source') {
-            sub.innerHTML=tableView(['[[t:Field]]','[[t:Value]]'],[['[[t:Source]]',esc(c.origin.source)],['[[t:Revision]]',esc(c.origin.version)],
+            sub.innerHTML=tableView(['[[t:Field]]','[[t:Value]]'],[['[[t:Composition]]',esc(compositionSource('classes',selected)||'—')],['[[t:Source]]',esc(c.origin.source)],['[[t:Revision]]',esc(c.origin.version)],
                 ['[[t:Identifier]]',code(c.origin.record_id)],['[[t:Original name]]',esc(c.original_name)],['[[t:Reason]]',esc(c.change?.reason || '—')]])+
                 (copy?hint('[[t:Transferred from]] '+copy.code+' · '+copy.uid)+btn('[[t:Card]] CFIHOS','card',copy.uid):'')+
                 (c.origin.source==='CFIHOS'?btn('[[t:Card]] CFIHOS','card',c.origin.record_id):editBtn('[[t:Retire class]]','retire',selected,'danger'));

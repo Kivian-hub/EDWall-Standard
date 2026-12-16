@@ -27,11 +27,15 @@ def from_edition(office, model, writer, project, edition):
                                                 origin.source, origin.version, origin.record_id))
     db.executemany("INSERT INTO class_parent VALUES(?,?)", source.catalog.parents)
     for item in source.catalog.installations:
-        writer.install(item.tag_id, item.equipment_id, item.origin)
+        db.execute("""INSERT INTO installation(id,tag_id,equipment_id,source,version,record_id)
+                      VALUES(?,?,?,?,?,?)""", (item.id, item.tag_id, item.equipment_id,
+                                                item.origin.source, item.origin.version, item.origin.record_id))
     original = source.model
     for name in ("attributes", "stages", "disciplines", "sources", "assignments", "requirements",
                  "documents", "blocks", "rules", "bindings", "nominations", "profiles", "definitions"):
         setattr(model, name, getattr(original, name))
+    model.definitions.pop("composition", None)
+    model.definitions.pop("abstract", None)
     title = office.store.open(project).name + " · " + edition
     model.basis = dict(id=project, version=source.event.generation, name=title,
                        checksum=source.checksum, propagate=original.basis.get("propagate", False))
@@ -45,7 +49,7 @@ def from_edition(office, model, writer, project, edition):
         model.layers[key] = dict(base=base)
 
 
-def create(office, user, data, package=None, definitions=None, source=None):
+def create(office, user, data, package=None, definitions=None, source=None, composed=None):
     # New projects are private except for the explicitly isolated teaching workspace.
     with TemporaryDirectory(dir=office.root) as tmp:
         stage = ProjectStore(tmp)
@@ -53,7 +57,10 @@ def create(office, user, data, package=None, definitions=None, source=None):
         with stage.edit_standard(p, include_classes=True) as (model, writer):
             model.basis.update(propagate=True, name="Собственная модель", id="LOCAL", version=1)
             model.profiles.update(SQL=settings({}), Synapse=settings({}, "ECMAScript", 2048))
-            if definitions is not None:
+            if composed is not None:
+                from src.adapters.composition import materialise
+                materialise(model, writer, composed, user, data["reason"])
+            elif definitions is not None:
                 if source:
                     import dataclasses
                     source_store, key = source

@@ -83,13 +83,15 @@ def change(office, key, user, data, admin):
             note = data["reason"].strip()
             if not note:
                 raise ValueError(tr("Enter a reason."))
+            from src.server.composition import references
             projects, issues = store.catalog()
-            if issues or any(store.read_standard(item.id).basis.get("id") == key
+            if issues or any(key in references(store.read_standard(item.id))
                              for item in projects if item.id != key):
                 raise ValueError(tr("Cannot retire a referenced or unchecked base."))
-            for other, body in db.execute("SELECT project,body FROM work"):
+            for other, body in db.execute("""SELECT project,body FROM work UNION ALL
+                                            SELECT project,previous FROM work WHERE previous IS NOT NULL"""):
                 with work.copy(office, other, body) as draft:
-                    if draft.read_standard(other).basis.get("id") == key:
+                    if key in references(draft.read_standard(other)):
                         raise ValueError(tr("Cannot retire a referenced or unchecked base."))
             db.execute("INSERT INTO retired VALUES(?,?,?,?)", (key, user, timestamp(), note))
         else:

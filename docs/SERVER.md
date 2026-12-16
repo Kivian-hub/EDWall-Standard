@@ -1,4 +1,10 @@
-# Soma Server 1.0.0-preview.9 · локальная проверка на Windows x64
+# Soma Server 1.0.0-preview.10 · локальная проверка на Windows x64
+
+## Preview.10 · Composing standards
+
+Open Revisions → Composition. Choose published revisions from the catalogue. Lower rows win for the same record ID. Preview compares the previous base, the new base and the current project. Choose a result for each conflict. Check out the project before applying, then check in to make the result visible. Creators may save a separate copy. The abstract flag marks fragments for reuse. The current exchange schema cannot export these extra definitions.
+
+Use Compare packages for one Excel workbook or 22 CSV files against another package, a publication or the current compatible model. Files stay outside the catalogue. Save differences in the composition panel produces a CSV decision report for review.
 
 ## Interface language
 

@@ -315,3 +315,11 @@ th[aria-sort=descending]::after{content:" ↓"}
 #versions h2{margin-top:16px}
 #versions p{margin:8px 0}
 #archiveDetails pre{max-height:300px;overflow:auto}
+
+#versions>details{border-top:1px solid var(--border);padding:12px 0}
+#versions>details>summary{font-weight:600}
+#versions .grid{max-height:48dvh;margin-block:10px}
+#versions .line{margin-block:8px}
+#versions label:has(#abstractPart){display:flex;align-items:center;gap:8px}
+#baseResult td details{margin:0}
+#baseResult td details div{margin:4px 0}

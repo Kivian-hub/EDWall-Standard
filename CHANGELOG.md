@@ -2,6 +2,7 @@
 
 ## Ещё не выпущено
 
+- [I14–I16](docs/acceptance/I14-I16.md) add ordered publications, source labels, package comparisons and three-way conflict decisions for private changes or a new copy.
 - [I13 source](docs/acceptance/I13.md) adds standard details, release tags, retirement, a combined catalogue log and read-only archive comparisons.
 
 [Preview.9 verification and rollback](docs/acceptance/preview-9.md) · cf5e2c28de.
