@@ -6,6 +6,8 @@ from threading import RLock
 from src.adapters.projects import ProjectError, connection, timestamp
 from src.adapters.revisions import ACTIONS, TITLES, events_for, status, transition
 from src.model.impact import impact
+from src.model.diagnostics import diagnose
+from src.server.favourites import favourites
 from src.server.access import Denied
 from src.server.download import download
 from src.server import editor, rdl
@@ -141,6 +143,17 @@ class Service:
                 return dict(user=user, projects=projects, create="editor" in grants.values(),
                             reference=rdl.REFERENCE if readable and rdl.LIBRARY.is_file() else None,
                             teaching=getattr(self.office, "teaching", False))
+            if op in ("viewFile", "copyFile"):
+                from src.exchange.viewer import read_upload, inspect_package
+                from src.model.profiles import digest
+                if not readable or (op == "copyFile" and "editor" not in grants.values()):
+                    raise Denied
+                rows = read_upload(data["files"], self.office.root)
+                if op == "viewFile":
+                    return inspect_package(rows)
+                if data["fingerprint"] != digest(rows):
+                    raise Conflict("Содержимое изменилось. Откройте файлы повторно.")
+                return editor.create(self.office, user, data, package=rows)
             if op in ("create", "library", "card"):
                 if "editor" not in grants.values() and (op == "create" or "reader" not in grants.values()):
                     raise Denied
@@ -148,6 +161,15 @@ class Service:
                     raise Denied
                 return editor.create(self.office, user, data) if op == "create" else rdl.browse(data)
             key = data["project"]
+            if op == "favourites":
+                if key == rdl.REFERENCE:
+                    if not readable or not rdl.LIBRARY.is_file():
+                        raise Denied
+                elif key in grants:
+                    describe(store, key, grants[key])
+                else:
+                    raise Denied
+                return favourites(self.office.db, user, key, data)
             if key == rdl.REFERENCE:
                 if not readable or op not in ("version","open"):
                     raise Denied
@@ -177,6 +199,10 @@ class Service:
                 return download(self.office, key, data)
             if op == "suggest" and "edit" in info["actions"]:
                 return dict(items=rdl.proposals(store.read_standard(key)))
+            if op == "diagnose":
+                if data["generation"] != project.generation:
+                    raise Conflict("Модель изменилась. Повторите проверку.")
+                return dict(issues=diagnose(store.read_standard(key), store.read_classes(key)))
             if op in ("open", "inspect", "validate", "compare"):
                 model = store.read_standard(key)
                 catalog = store.read_classes(key)

@@ -1,0 +1,142 @@
+import {chromium} from 'file:///D:/Synapse/Portal/node_modules/playwright-core/index.mjs';
+import assert from 'node:assert/strict';
+import {readdir} from 'node:fs/promises';
+let input='';
+for await(const chunk of process.stdin) input+=chunk;
+const {url,keys}=JSON.parse(input);
+const browser=await chromium.launch({executablePath:process.env.SOMA_BROWSER, headless:true,
+    args:['--disable-background-networking','--no-proxy-server','--disable-component-update',
+          '--disable-sync','--disable-breakpad','--disable-crash-reporter',
+          '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
+const p=await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'});
+const errors=[];
+p.on('pageerror',e=>errors.push(e.message));
+p.setDefaultTimeout(6500);
+await p.route('**/*',r=>{
+    if(new URL(r.request().url()).origin===url) return r.continue();
+    errors.push('external'); return r.abort();
+});
+async function task(name,fn) {
+    const start=performance.now();
+    await fn();
+    console.log(name,Math.round(performance.now()-start),'ms');
+    await p.screenshot({path:name+'.png'});
+}
+try {
+    await p.goto(keys.url);
+    await p.locator('article').waitFor();
+    console.log(browser.version());
+    await task('roles',async()=>{
+        await p.fill('#findClass','CFIHOS-30000521');
+        for(const role of ['Оборудование','Функциональные позиции']){
+            await p.locator('#nodes > details').filter({hasText:role}).locator('button').last().click();
+            assert.ok((await p.innerText('.crumbs')).startsWith(role));
+        }
+    });
+    await p.selectOption('#projects',keys.id);
+    await p.locator('article').waitFor();
+    await task('uses',async()=>{
+        await p.click('#navigation [data-page=tags]');
+        assert.match(await p.innerText('#canvas'),/насос/i);
+    });
+    await task('versions',async()=>{
+        await p.click('#bar [data-page=revision]');
+        await p.locator('#comparison select').first().selectOption('R1');
+        await p.locator('#comparison select').nth(1).selectOption('R2');
+        await p.locator('#comparison button').first().click();
+        await p.locator('#delta tr').filter({hasText:'Длина'}).first().waitFor();
+    });
+    await p.click('#navigation [data-page=classes]');
+    const tool=k=>p.click('#rail [data-id='+k+']');
+    const find=async(q,kind='attributes')=>{
+        await p.fill('#searchAll [name=q]',q);
+        await p.selectOption('#searchAll [name=kind]',kind);
+        await p.click('#searchAll button');
+        await p.locator('#hits .result').first().waitFor();
+    };
+    await tool('find');
+    await find('UNIT');
+    await p.click('#searchAll summary');
+    await p.selectOption('#searchAll [name=field]','id');
+    await p.check('#searchAll [name=regex]');
+    await find('\\bUNIT\\b');
+    assert.equal(await p.locator('#hits .result').count(),1);
+    await p.click('#hits [data-do=uses]');
+    const uses=await p.innerText('#discovery');
+    assert.match(uses,/Насос/);assert.match(uses,/Двигатель/);assert.match(uses,/Блок 1/);
+    await p.screenshot({path:'dependencies.png'});
+    await p.click('#discovery [data-do=return]');
+    await p.click('#hits [data-do=jump]');
+    const unit=await p.inputValue('#attribute');
+    await p.fill('#name','Несохранённое название');
+    await p.click('#opened [data-id^="classes/"][data-do=tab]');
+    await p.click('#opened [data-id^="attributes/"][data-do=tab]');
+    assert.equal(await p.inputValue('#attribute'),unit);
+    assert.equal(await p.inputValue('#name'),'Несохранённое название');
+    await p.click('#opened .star');
+    await p.locator('#favTop').filter({hasText:'(1)'}).waitFor();
+    await p.click('#refresh');
+    await p.locator('#favTop:visible').filter({hasText:'(1)'}).waitFor();
+    await p.click('#favTop');
+    assert.equal(await p.locator('#discovery .result').count(),1);
+    await p.click('#discovery [data-do=jump]');
+    assert.equal(await p.inputValue('#attribute'),unit);
+    assert.notEqual(await p.inputValue('#name'),'Несохранённое название');
+    await p.click('#validate');
+    await p.locator('#level').waitFor();
+    await p.selectOption('#level','suggestion');
+    assert.match(await p.innerText('#discovery'),/не определено требование/);
+    await p.setViewportSize({width:390,height:844});
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await p.screenshot({path:'mobile.png',fullPage:true});
+    await p.click('#discovery [data-do=clear]');
+    assert.equal(await p.locator('.noted').count(),0);
+    await tool('browse');
+    await p.click('#navigation [data-page=classes]');
+    const col=p.locator('#sub th').first();
+    for(const order of ['ascending','descending',null]){
+        await col.click();assert.equal(await col.getAttribute('aria-sort'),order);
+    }
+    await col.click({button:'right'});await p.locator('dialog[open] input').first().uncheck();
+    await p.locator('dialog[open] button').last().click();assert.ok(await col.isHidden());
+    await p.setViewportSize({width:1440,height:900});
+    const before=await p.locator('#projects option').count();
+    const folder='../exchange/SQL-R1';
+    await p.click('#viewFile');
+    await p.setInputFiles('#fileInput',(await readdir(folder)).map(f=>folder+'/'+f));
+    await p.selectOption('#fileTable','Requirements');
+    await p.locator('#fileRows [data-ref]').first().click();
+    assert.equal(await p.inputValue('#fileTable'),'Classes');
+    await p.click('#prevTable');
+    assert.equal(await p.inputValue('#fileTable'),'Requirements');
+    await p.click('#closeViewer');
+    await p.click('#refresh');
+    await p.locator('article').waitFor();
+    assert.equal(await p.locator('#projects option').count(),before);
+    await p.click('#viewFile');
+    await p.setInputFiles('#fileInput','../exchange/Synapse-R2.xlsx');
+    await p.click('#saveCopy summary');
+    await p.fill('#copyTitle','Из книги R2');
+    await p.screenshot({path:'viewer.png'});
+    await p.click('#copyFile');
+    await p.locator('#title').filter({hasText:'Из книги R2'}).waitFor();
+    assert.equal(await p.locator('#projects option').count(),before+1);
+    assert.match(await p.innerText('#sub'),/Расход/);
+    await p.goto('about:blank');
+    await p.goto(keys.reader);
+    await p.locator('article').waitFor();
+    await p.selectOption('#projects',keys.id);
+    await p.locator('#favTop:visible').filter({hasText:'(0)'}).waitFor();
+    assert.ok(await p.isDisabled('#name'));
+    await p.click('#viewFile');
+    await p.setInputFiles('#fileInput','../exchange/SQL-R1.xlsx');
+    await p.locator('#fileTable').waitFor();
+    assert.equal(await p.locator('#copyFile').count(),0);
+    await p.click('#closeViewer');
+    console.log('Viewer CSV/XLSX and independent R2 copy OK');
+    console.log('links, search, draft, tabs, favourites, diagnostics, grid, 390px and reader OK');
+    assert.deepEqual(errors,[]);
+} catch(e) {
+    console.log(errors,await p.locator('#fileError').allTextContents(),(await p.innerText('#message')), (await p.innerText('article')).slice(0,600));
+    throw e;
+} finally {await browser.close();}

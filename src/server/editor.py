@@ -29,7 +29,7 @@ def from_edition(office, model, writer, project, edition):
         writer.install(item.tag_id, item.equipment_id, item.origin)
     original = source.model
     for name in ("attributes", "stages", "disciplines", "sources", "assignments", "requirements",
-                 "documents", "blocks", "rules", "bindings", "nominations", "profiles"):
+                 "documents", "blocks", "rules", "bindings", "nominations", "profiles", "definitions"):
         setattr(model, name, getattr(original, name))
     title = office.store.open(project).name + " · " + edition
     model.basis = dict(id=project, version=source.event.generation, name=title,
@@ -44,7 +44,7 @@ def from_edition(office, model, writer, project, edition):
         model.layers[key] = dict(base=base)
 
 
-def create(office, user, data):
+def create(office, user, data, package=None):
     # New projects are private except for the explicitly isolated teaching workspace.
     with TemporaryDirectory(dir=office.root) as tmp:
         stage = ProjectStore(tmp)
@@ -52,7 +52,10 @@ def create(office, user, data):
         with stage.edit_standard(p, include_classes=True) as (model, writer):
             model.basis.update(propagate=True, name="Собственная модель", id="LOCAL", version=1)
             model.profiles.update(SQL=settings({}), Synapse=settings({}, "ECMAScript", 2048))
-            if data.get("edition"):
+            if package is not None:
+                from src.exchange.viewer import build_copy
+                build_copy(model, writer, package)
+            elif data.get("edition"):
                 from_edition(office, model, writer, data["project"], data["edition"])
             elif data.get("selection") or data.get("attributes"):
                 rdl.inherit(writer, model, data.get("selection",""), data.get("attributes",""),

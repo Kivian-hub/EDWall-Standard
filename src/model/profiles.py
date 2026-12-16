@@ -52,14 +52,25 @@ def check_profile(model, catalog, destination):
                          "Откройте «Атрибуты» → «Уточнить справочники». " + ", ".join(sorted(pending)[:3]))
     if destination not in DESTINATIONS or destination not in model.profiles:
         raise ValueError(f"Настройте профиль {destination}.")
-    config = settings(**model.profiles[destination])
-    if config["dialect"] == "ECMAScript":
-        if destination != "Synapse" or config["limit"] > 2048:
-            raise ValueError("ECMAScript доступен для Synapse с пределом до 2048 знаков.")
+    config = checked_settings(model, destination)
     missing = config["mappings"].keys() - targets(model, catalog).keys()
     if missing:
         raise ValueError(f"{destination} · удалите устаревшее сопоставление {min(missing)}.")
     masks = model.resolved(catalog)
+    for _, _, _, message in mask_errors(model, catalog, destination, config, masks):
+        raise ValueError(message)
+    return masks
+
+
+def checked_settings(model, destination):
+    config = settings(**model.profiles[destination])
+    if config["dialect"] == "ECMAScript":
+        if destination != "Synapse" or config["limit"] > 2048:
+            raise ValueError("ECMAScript доступен для Synapse с пределом до 2048 знаков.")
+    return config
+
+
+def mask_errors(model, catalog, destination, config, masks):
     names = {c.id: c.code for c in catalog.classes}
     for key, (rule, owner, mask) in masks.items():
         length = 2
@@ -68,10 +79,10 @@ def check_profile(model, catalog, destination):
             if config["dialect"] == "ECMAScript":
                 # Only the shared subset. Unicode shorthands and dot differ across engines.
                 if re.search(r"\\[a-zA-Z0-9]|(?<!\\)\.|[\U00010000-\U0010ffff]", fragment.source):
-                    raise ValueError(context + " · используйте явные диапазоны для ECMAScript.")
+                    yield key, rule, i, context + " · используйте явные диапазоны для ECMAScript."
             length += len(fragment.expression)
             if config["dialect"] == DIALECTS[1] and len(parse(fragment.source)) > 1:
-                raise ValueError(context + " · профиль не поддерживает альтернативы.")
+                yield key, rule, i, context + " · профиль не поддерживает альтернативы."
             if length > config["limit"]:
-                raise ValueError(context + f" · превышен предел {config['limit']} знаков.")
-    return masks
+                yield key, rule, i, context + f" · превышен предел {config['limit']} знаков."
+                break

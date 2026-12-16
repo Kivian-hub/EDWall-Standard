@@ -24,6 +24,9 @@ class Package:
     def __init__(self, snapshot, destination):
         self.snapshot = snapshot
         self.model = snapshot.model
+        if self.model.definitions:
+            raise ValueError("Схема 1.0.0 не поддерживает дополнительные определения: " +
+                             ", ".join(sorted(self.model.definitions)))
         self.destination = destination
         self.masks = check_profile(self.model, snapshot.catalog, destination)
         self.config = settings(**self.model.profiles[destination])

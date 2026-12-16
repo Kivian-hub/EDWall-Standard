@@ -42,6 +42,7 @@ def check(exe):
             assert "Условная станция · R1" in dom and "CFIHOS-30000521" in dom
             assert "Новая модель" in dom and "Центробежный насос" in dom and "Матрица" in dom
             assert "Схема" in dom and "Использовать весь стандарт" in dom
+            assert 'id="rail"' in dom and 'id="viewFile"' in dom and 'data-do="tab"' in dom
             port = int(address.read_text().split(":")[-1])
             request(port, "wrong", "list", 403)
             db = ProjectStore(home / "demo/projects")

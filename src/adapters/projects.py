@@ -51,7 +51,7 @@ def connection(path, create=False):
         db.execute("PRAGMA trusted_schema=OFF")
         db.execute("PRAGMA synchronous=FULL")
         db.execute("PRAGMA temp_store=MEMORY")
-        if not create and db.execute("PRAGMA user_version").fetchone()[0] not in (1, 2, 3, 4, 5, 6, 7):
+        if not create and db.execute("PRAGMA user_version").fetchone()[0] not in (1, 2, 3, 4, 5, 6, 7, 8):
             raise ProjectError("Неизвестная версия файла проекта.")
         yield db
 
@@ -199,7 +199,9 @@ class ProjectStore:
             if audit is not None:
                 audit(db, current.generation + 1)
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if (standard.profiles or standard.successors) and version < 6:
+            if standard.definitions and version < 8:
+                db.execute("PRAGMA user_version=8")
+            elif (standard.profiles or standard.successors) and version < 6:
                 db.execute("PRAGMA user_version=6")
             elif (standard.blocks or standard.bindings) and version < 5:
                 db.execute("PRAGMA user_version=5")

@@ -101,6 +101,11 @@ function drawTree() {
     }).join('') || empty(query?'Ничего не найдено':'Добавьте первый класс');
 }
 function render() {
+    if(!current)return;
+    renderContent();
+    discovery.sync();
+}
+function renderContent() {
     if (!current) return;
     const views=current.reference?{classes:'Классы',attributes:'Атрибуты',matrix:'Матрица',relations:'Связи',library:'Исходные карточки'}:pages;
     el('navigation').innerHTML=entries(views).filter(([k])=>k!=='library'||current.role!=='reviewer').map(([k,name])=>'<button data-page="'+k+'" class="'+(page===k?'active':'')+'">'+name+'</button>').join('');
@@ -121,7 +126,7 @@ function render() {
             '<input type="search" id="findClass" aria-label="Поиск класса" placeholder="Код или название" value="'+esc(filter)+'"><div id="nodes"></div>'+
             '<div class="treeBottom">'+editBtn('Из CFIHOS','inherit')+editBtn('Модель','metadata')+'</div>';
         drawTree();
-        el('findClass').oninput=e=>{filter=e.target.value;drawTree();};
+        el('findClass').oninput=e=>{filter=e.target.value;drawTree();discovery.mark();};
         el('nodes').querySelector('.chosen')?.scrollIntoView({block:'nearest'});
     }
     if (page==='revision') return;
@@ -542,8 +547,9 @@ function runButton(e) {
     const b=e.target.closest('button');
     if(!b || !current) return;
     const {page:dest,act,key}=b.dataset;
+    if(dest||act)discovery.remember();
     if(dest||['pickClass','neighbor','backNet'].includes(act))propertyTrail=[];
-    if(dest){page=dest;search='';visible=120;warn('');}
+    if(dest){discovery.browse();page=dest;search='';visible=120;warn('');}
     else if(act==='relatedProperties'||act==='previousProperties'){
         if(act==='previousProperties'){
             const prev=propertyTrail.pop();
@@ -593,4 +599,4 @@ el('newProject').onclick=run(()=>openForm('create'));
 el('useAll').onclick=run(()=>openForm('create','*'));
 el('usePart').onclick=run(()=>openForm('create','?'));
 el('more').onclick=run(()=>openForm('attribute',el('attribute').value));
-el('validate').onclick=run(async()=>{warn('');await api({op:'validate',project:current.id});notify('Ссылки, маски и профили проверены');});
+el('validate').onclick=run(()=>discovery.check());

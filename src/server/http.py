@@ -13,6 +13,10 @@ ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
           "/style.css": ("style.css", "text/css")}
 
 
+for asset in ("dependencies.js", "discovery.js", "search.js"):
+    ASSETS["/" + asset] = (asset, "text/javascript")
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -46,20 +50,23 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, (Path(__file__).parent / name).read_bytes(), mime + "; charset=utf-8")
 
     def do_POST(self):
-        if not self.valid() or self.path != "/api":
+        if not self.valid() or self.path not in ("/api", "/files"):
             return self.reply(403, {"error": "Запрос отклонён."})
         try:
             auth = self.headers.get("Authorization", "")
             if not auth.startswith("Bearer "):
                 raise Denied
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 196608 or self.headers.get_content_type() != "application/json":
-                return self.reply(400, {"error": "Ожидается JSON до 192 КиБ."})
+            limit = 64*1024**2 if self.path == "/files" else 196608
+            if not 0 < size <= limit or self.headers.get_content_type() != "application/json":
+                return self.reply(400, {"error": f"Ожидается JSON до {limit//1024} КиБ."})
             data = json.loads(self.rfile.read(size).decode())
             if not isinstance(data, dict) or any(
                     type(v) is not (int if k == "generation" else str) or
                     (isinstance(v, str) and ("\0" in v or any(0xd800 <= ord(c) <= 0xdfff for c in v)))
                     for k, v in data.items()):
+                raise TypeError
+            if (self.path == "/files") != (data.get("op") in ("viewFile", "copyFile")):
                 raise TypeError
             result = self.server.service.request(auth[7:], data)
         except Denied:

@@ -27,7 +27,7 @@ class Event:
 
 
 def history(db):
-    if db.execute("PRAGMA user_version").fetchone()[0] < 7:
+    if not db.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='workflow'").fetchone():
         return []
     return [Event(*row) for row in db.execute(
         "SELECT generation,revision,state,author,reason,time FROM workflow ORDER BY generation")]
@@ -79,7 +79,8 @@ def transition(store, project, action, author, reason):
                         BEGIN SELECT RAISE(ABORT,'immutable revision'); END""")
         db.execute("INSERT INTO workflow VALUES(?,?,?,?,?,?,?,?)",
                    (*asdict(event).values(), payload, checksum))
-        db.execute("PRAGMA user_version=7")
+        if db.execute("PRAGMA user_version").fetchone()[0] < 7:
+            db.execute("PRAGMA user_version=7")
         db.execute("UPDATE project SET modified=?,generation=generation+1", (time,))
         return read_project(db, project.id)
 

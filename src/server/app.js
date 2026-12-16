@@ -25,8 +25,8 @@ function conflict() {
     for (const b of el('actions').children) b.disabled = true;
     warn('Конфликт. Проект изменён. Скопируйте свои правки и нажмите «Обновить».');
 }
-async function api(data) {
-    const res = await fetch('/api', {method:'POST', headers:{
+async function api(data, path='/api') {
+    const res = await fetch(path, {method:'POST', headers:{
         'Content-Type':'application/json', Authorization:'Bearer ' + token
     }, body:JSON.stringify(data)});
     const value = await res.json();
@@ -51,6 +51,8 @@ function showAttribute() {
     if(edit)edit.hidden=!a;
     el('origin').textContent = a ? originName(el('attribute').value) : '';
     markSelection();
+    el('uses').hidden=!a;
+    if(typeof discovery!=='undefined')discovery.attribute();
 }
 function details(title, value) {
     const d = document.createElement('details'), summary = document.createElement('summary');
@@ -62,12 +64,14 @@ function details(title, value) {
 }
 async function refresh(preferred) {
     const previous = preferred || el('projects').value, attr = el('attribute').value;
+    discovery.clear();
     current = null;
     article.hidden = true;
     const {user, projects, create, teaching, reference} = await api({op:'list'});
     availableProjects=projects;
     canCreate=create;
     el('newProject').hidden = !create;
+    el('viewFile').hidden = !projects.some(p=>p.role!=='reviewer');
     el('projects').hidden = !projects.length;
     el('navigation').hidden = !projects.length;
     for (const field of el('bar').children) field.hidden = !projects.length && field.id !== 'refresh';
@@ -138,6 +142,7 @@ async function refresh(preferred) {
     }));
     article.hidden = false;
     initStudio();
+    discovery.init();
 }
 async function save(data) {
     await api(data);
@@ -191,6 +196,6 @@ setInterval(async () => {
         const result = await api({op:'version',project:p.id});
         if (current === p && p.generation !== result.generation) conflict();
     } catch (e) {
-        if (current === p) { current = null; article.hidden = true; warn(e.message); }
+        if (current === p) { discovery.clear(); current = null; article.hidden = true; warn(e.message); }
     }
 }, 1500);

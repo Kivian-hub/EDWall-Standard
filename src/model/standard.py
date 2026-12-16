@@ -220,8 +220,13 @@ class Standard(Tagging):
     successors: dict = field(default_factory=dict)
     profiles: dict = field(default_factory=dict)
 
+    # Version 8 stores extra definition collections with their published revision.
+    definitions: dict = field(default_factory=dict)
+
     def encode(self):
         data = asdict(self)
+        if not self.definitions:
+            del data["definitions"]
         if not self.successors:
             del data['successors']
         if not self.profiles:

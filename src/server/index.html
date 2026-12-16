@@ -7,11 +7,14 @@
 <script defer src="/app.js"></script>
 <script defer src="/studio.js"></script>
 <script defer src="/forms.js"></script>
+<script defer src="/dependencies.js"></script>
+<script defer src="/discovery.js"></script>
 <header>
 <strong><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#709ffb" d="M1 22l15-7 15 7-15 7z"/><path fill="#b6dbff" stroke="#14294a" d="M1 16l15-7 15 7-15 7z"/><path fill="white" stroke="#14294a" d="M1 10l15-7 15 7-15 7z"/></svg>Soma</strong>
 <select aria-label="Модель" id="projects" hidden></select>
 <button id="newProject" hidden>＋ Новая модель</button>
-<span id="identity"></span><button id="exit" hidden>Выйти</button>
+<button id="viewFile" hidden>Открыть файл</button>
+<button id="favTop" hidden></button><span id="identity"></span><button id="exit" hidden>Выйти</button>
 </header>
 <main>
 <form id="login">
@@ -29,7 +32,11 @@
 <button id="validate">Проверить модель</button>
 <button data-page="revision">Редакции</button>
 <button data-page="export" class="primary">Выгрузить</button></div>
+<div id="opened" hidden></div>
 <article hidden>
+<aside id="catalogue" hidden></aside>
+<div id="rail" aria-label="Панели стандарта"></div>
+<aside id="discovery" hidden></aside>
 <aside id="tree"></aside>
 <section id="canvas"></section>
 <aside id="inspector">
@@ -43,7 +50,7 @@
 <div class="pair"><label>Длина<input id="length"></label><label>Пример<input id="example"></label></div>
 </fieldset>
 <p id="format"></p>
-<button id="more">Все параметры</button>
+<div class="line"><button id="more">Все параметры</button><button id="uses">Где используется</button></div>
 <hr>
 </div>
 <div id="workflow">
@@ -71,6 +78,7 @@
 </article>
 </section>
 </main>
+<dialog id="viewer" aria-labelledby="viewerTitle"></dialog>
 <dialog id="dialog"><form id="editForm">
 <div class="line"><h2 id="dialogTitle"></h2><button type="button" id="close" aria-label="Закрыть">×</button></div>
 <div id="controls"></div>
