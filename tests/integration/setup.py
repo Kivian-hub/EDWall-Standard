@@ -9,12 +9,15 @@ import subprocess
 import sys
 import tempfile
 import time
-from urllib.parse import urlsplit
+from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPSConnection
+import hashlib
+import ssl
+import json
 
 from tests.integration.candidate import digest
 from tests.integration.exe_06 import ROOT, launch
 from tests.integration.launch import check as training
-from tests.unit.test_server import request
 from tests.integration.exchange import generate
 from src.adapters.backup import transfer
 from src.adapters.projects import ProjectStore
@@ -87,10 +90,15 @@ class App:
                                                         if len(k) < 38 or "error" in k.lower()]))
 
     def language(self, index):
+        def label_is_language(hwnd):
+            name = c.create_unicode_buffer(80)
+            send(hwnd, 13, len(name), c.addressof(name))
+            return name.value in ("English", "Русский")
+
         for hwnd in self.controls().values():
             kind = c.create_unicode_buffer(128)
             user.GetClassNameW(hwnd, kind, len(kind))
-            if "COMBOBOX" in kind.value.upper():
+            if "COMBOBOX" in kind.value.upper() and send(hwnd, 0x146, 0, 0) == 2 and label_is_language(hwnd):
                 assert send(hwnd, 0x14e, index, 0) == index
                 send(user.GetParent(hwnd), 0x111, 65536 | (user.GetDlgCtrlID(hwnd) & 65535), hwnd)
                 return
@@ -102,29 +110,78 @@ class App:
         send(button, 245, 0, 0)
 
 
+def first_key(path):
+    class Blob(c.Structure):
+        _fields_ = [("size", w.DWORD), ("ptr", c.c_void_p)]
+    raw = path.read_bytes()
+    buf = c.create_string_buffer(raw)
+    result = Blob()
+    assert c.windll.crypt32.CryptUnprotectData(c.byref(Blob(len(raw), c.addressof(buf))), None, None,
+                                               None, None, 1, c.byref(result))
+    try:
+        return c.string_at(result.ptr, result.size).decode()
+    finally:
+        c.windll.kernel32.LocalFree(c.c_void_p(result.ptr))
+
+
 def server(home, target, token=None):
-    with App(home, target/"Soma.exe") as app:
-        app.click("Start server")
-        app.wait("Stop server")
+    ip, port, profile = (target/"Soma.network").read_text().splitlines()
+    ip = ip.split("/")[0]
+    port = int(port)
+    assert profile == "private"
+    proc = subprocess.Popen([target/"Server/SomaService.exe", "--console"], cwd=home, env=context(home),
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        with ThreadPoolExecutor(1) as pool:
+            line = pool.submit(proc.stdout.readline)
+            try:
+                ready = line.result(60).decode().strip()
+            except TimeoutError:
+                proc.kill()
+                raise
+        if not ready:
+            raise AssertionError(proc.stderr.read().decode(errors="replace"))
+        assert ready == f"https://{ip}:{port}"
+        cert = (target/"ServicePublic/SomaServer.cer").read_bytes()
+        with App(home, target/"Soma.exe") as panel:
+            panel.wait(ready)
+            panel.wait(hashlib.sha256(cert).hexdigest().upper())
+            panel.wait("Administrator key")
+        assert proc.poll() is None
+        secret = target/"ServiceState/FirstKey.bin"
         if not token:
-            app.click("Show key")
-            controls = app.controls()
-            token, = [k for k in controls if re.fullmatch(r"[A-Za-z0-9_-]{43}", k)]
-            app.click("Hide key")
+            token = first_key(secret)
+            assert token.encode() not in secret.read_bytes()
+            secret.unlink()
         else:
-            assert not user.IsWindowEnabled(app.wait("Show key"))
-        address, = [k for k in app.controls() if k.startswith("http://127.0.0.1:")]
-        port = urlsplit(address).port
-        request(port, "no-access", "list", 403)
-        state = request(port, token, "list")
-        assert state["user"] == "admin" and state["capacity"] == "Administrator"
-        assert state["create"] and state["reference"]
-        app.click("Stop server")
-        app.wait("Start server")
-        with socket.socket() as probe:
-            assert probe.connect_ex(("127.0.0.1", port)) != 0
+            assert not secret.exists()
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.load_verify_locations(cadata=cert)
+        for host in ("127.0.0.1", ip):
+            def api(key, status=200, **headers):
+                conn = HTTPSConnection(host, port, context=ctx, timeout=10)
+                try:
+                    conn.request("POST", "/api", '{"op":"list"}',
+                                 {"Authorization": "Bearer "+key, "Content-Type": "application/json", **headers})
+                    res = conn.getresponse()
+                    assert res.status == status, res.status
+                    return json.loads(res.read())
+                finally:
+                    conn.close()
+            api("no-access", 403)
+            api(token, 403, Origin="https://example.org")
+            api(token, 403, Host=f"example.org:{port}")
+            state = api(token, Origin=f"https://{host}:{port}")
+            assert state["user"] == "admin" and state["capacity"] == "Administrator"
+            assert state["create"] and state["reference"]
+        print("Service worker, HTTPS on LAN IP and loopback, certificate, authorization and panel close OK", flush=True)
+    finally:
+        proc.stdin.close()
+        proc.wait(timeout=45)
+    assert proc.returncode == 0
     assert token.encode() not in (target/"ServerData/access.sqlite").read_bytes()
-    print("Local administrator, reference, authorization and shutdown OK", flush=True)
+    with socket.socket() as probe:
+        assert probe.connect_ex(("127.0.0.1", port)) != 0
     return token
 
 
@@ -133,20 +190,34 @@ def check(exe):
     home = Path(tempfile.mkdtemp(dir=ROOT/".local/tmp", prefix="Setup-"))
     print(home, flush=True)
     target = home/"Рабочее место 01"
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+
     def run(folder, *args, ok=True):
-        result = subprocess.run([exe, "--target", folder, *args], cwd=home, env=context(home),
+        extra = ["--lan", network, "--port", str(port)] if "server" in args or "both" in args else []
+        result = subprocess.run([exe, "--extract", "--target", folder, *args, *extra], cwd=home, env=context(home),
                                 capture_output=True, timeout=60)
         assert result.returncode == (0 if ok else 1), (result.returncode,result.stderr[:250])
 
-    with App(home, exe, "--target", target) as wizard:
+    with App(home, exe, "--extract", "--target", home/"Default") as wizard:
+        field = wizard.wait(str(home/"Default"))
+        value = c.create_unicode_buffer(str(target))
+        send(field, 12, 0, c.addressof(value))
+        wizard.wait(str(target))
         wizard.wait("Install")
         wizard.language(1)
         wizard.wait("Установить")
         wizard.language(0)
         wizard.click("Server  ·  Soma Server")
+        network, = [t for t in wizard.controls() if re.fullmatch(r"[0-9.]+/\d+", t)]
+        editor = wizard.wait("8743")
+        number = c.create_unicode_buffer(str(port))
+        send(editor, 12, 0, c.addressof(number))
         wizard.click("Install")
         wizard.wait("Open Soma", 60)
         assert (target/"Soma.install").read_text().splitlines()[1] == "both"
+    assert (target/"Soma.network").read_text().splitlines()[1] == str(port)
     print("Interactive setup OK",flush=True)
     token = server(home, target)
     run(target, "--install", "both")
@@ -157,7 +228,7 @@ def check(exe):
     transfer(store.path(p.id), projects)
     launch(target/"Desktop/Soma.exe", p.name+" — Soma", home)
     assert projects.open(p.id)==p
-    training(target/"SomaStart.exe", ROOT/"artifacts/start/b30c2a73dc/SHA256SUMS.txt")
+    training(target/"SomaStart.exe", ROOT/"artifacts/start/ddc2b2ac71/SHA256SUMS.txt")
     sentinel = target/"preserve.txt"
     sentinel.write_text("Keep", "utf8")
     (target/"Guide.txt").unlink()

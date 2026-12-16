@@ -39,3 +39,10 @@ Clean application and installer revision 9de3ea038298a6b2e54ac95e935a8fdfdb1b1f9
 Desktop rc.3, training and Server preview.21 resolve their own installation paths.
 Unit tests cover the local destination, peer subnet and rejected configurations.
 The service, deployment and client checks are recorded separately.
+
+## Service implementation
+
+The first disposable installation accepted a typed Unicode path and a custom port.
+The binary test caught an ambiguous CLI abbreviation. The parser now distinguishes
+the LAN option from the language selector. The Windows service host and managed
+firewall rule require elevated acceptance. Diagnostic extraction leaves both untouched.

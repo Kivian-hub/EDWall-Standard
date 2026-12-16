@@ -1,5 +1,6 @@
 """Build a private offline Windows installer from pinned, locally accepted binaries."""
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -13,12 +14,12 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 from candidate import ROOT, git
 
 KIT = ROOT / "tools/setup"
-DESKTOP = ("v1.0.0-rc.2/373f3bbfd0/Soma-1.0.0-rc.2-win64.zip",
-           "f9602e73656f7b4b1bd7cd00ccdfe0cec5574b9bdf9169c5351fe3ba6866738b")
-SERVER = ("server/b30c2a73dc/SomaServer-1.0.0-preview.20-win64.zip",
-          "91dfe97fb512bf2cc9d30529cb2505545542436a8d8719af064bb288a4b428a8")
-TRAINING = ("start/b30c2a73dc/SomaStart.exe",
-            "d1d9b1c967b16ba39f01d7e6de202b66978adf34b3533698dcf2c4286b91fa48")
+DESKTOP = ("v1.0.0-rc.3/ddc2b2ac71/Soma-1.0.0-rc.3-win64.zip",
+           "31862af572947948eb9af7cea8b8cf7176eb7b11379c9ce06480327142031f9e")
+SERVER = ("server/ddc2b2ac71/SomaServer-1.0.0-preview.21-win64.zip",
+          "e53b8b44e5fd7310174969448956d1f38da856f9b2b5c045036a24b38f66411f")
+TRAINING = ("start/ddc2b2ac71/SomaStart.exe",
+            "689201c3e6de96f2120712ec1ea7b80631cf115bfac911c4a133a13796d07da6")
 REFERENCE = "cfihos-2.0.0.sqlite"
 
 
@@ -35,9 +36,18 @@ def inputs(spec):
     return path
 
 
+def previous_files():
+    old = inputs(("setup/9de3ea0382/SomaSetup.exe",
+                  "8f5e822eab9a7fffb5debdf055534e88ec7567548a4d44ea738dbc51b6c7a2f1")).read_bytes()
+    with ZipFile(io.BytesIO(old[old.index(b"PK\x03\x04"):old.rindex(b"PK\x05\x06")+22])) as package:
+        return {name: hashlib.sha256(package.read(name)).hexdigest().upper() for name in package.namelist()}
+
+
 def compile_app(work, name, file, revision, checksum="", files=None):
     from src.ru_ui import MESSAGES
-    sources = [KIT / "Window.cs", KIT / file]
+    sources = [KIT / "Window.cs", KIT / "Machine.cs", KIT / file]
+    if files:
+        sources.append(KIT / "Deployment.cs")
     labels = sorted(set(re.findall(r'\bT\("([^"]+)"\)', "".join(s.read_text("utf8") for s in sources))))
 
     def dictionary(values):
@@ -50,12 +60,15 @@ def compile_app(work, name, file, revision, checksum="", files=None):
                        f'public const string Revision="{revision}", Digest="{checksum}", Language={json.dumps(LANGUAGES["ru"])};\n'
                        "public static readonly Dictionary<string,string> Ru=" +
                        dictionary({label: MESSAGES[label] for label in labels}) + ";\n"
+                       "public static readonly Dictionary<string,string> Previous=" +
+                       dictionary(previous_files() if files else {}) + ";\n"
                        "public static readonly Dictionary<string,string> Files=" + dictionary(files or {}) + ";\n}\n",
                        "utf8")
     compiler = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-    args = [str(compiler), "/nologo", "/target:winexe", "/optimize+", "/platform:x64", "/codepage:65001",
+    args = [str(compiler), "/nologo", "/utf8output", "/target:winexe", "/optimize+", "/platform:x64", "/codepage:65001",
             "/win32icon:Soma.ico", "/out:" + name, "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll",
-            "/r:System.IO.Compression.dll", "/r:System.Core.dll"]
+            "/r:System.IO.Compression.dll", "/r:System.Core.dll", "/r:System.ServiceProcess.dll",
+            "/r:System.Security.dll", "/r:Microsoft.CSharp.dll"]
     if files:
         args.append("/resource:payload.zip,payload")
     subprocess.run([*args, *map(str, sources), str(strings)], cwd=work, check=True)
@@ -80,6 +93,7 @@ def build(trial):
             raise ValueError("Missing icon")
         app.quit()
         controller = compile_app(work, "Soma.exe", "Control.cs", revision)
+        service = compile_app(work, "SomaService.exe", "Service.cs", revision)
         payload = work / "payload.zip"
         files = {}
         with ZipFile(payload, "w", compression=ZIP_DEFLATED, compresslevel=6) as package:
@@ -91,6 +105,7 @@ def build(trial):
                 package.writestr(name, data, compress_type=compression)
 
             add("Soma.exe", controller.read_bytes())
+            add("Server/SomaService.exe", service.read_bytes())
             add("Guide.txt", (ROOT / "docs/SETUP.md").read_text("utf8").encode("utf-8-sig"))
             add("SomaStart.exe", inputs(TRAINING).read_bytes(), ZIP_STORED)
             for spec, folder, dest in [(DESKTOP, "Soma", "Desktop"), (SERVER, "SomaServer", "Server")]:

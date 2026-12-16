@@ -1,12 +1,20 @@
 """LAN access is scoped to the chosen interface as well as the subnet."""
 from ipaddress import IPv4Interface
 from types import SimpleNamespace
+from unittest.mock import patch
+import soma_server
 import unittest
 
 from src.server.http import LanServer
 
 
 class LanTests(unittest.TestCase):
+    def test_lan_is_not_language_abbreviation(self):
+        with patch("sys.argv", ["SomaServer", "--language", "en", "missing-data-for-lan-test",
+                                "serve", "--lan", "192.168.5.16/24", "8743", "cert", "key"]):
+            with self.assertRaisesRegex(ValueError, "Server installation"):
+                soma_server.main()
+
     def test_interface_and_peer(self):
         server = SimpleNamespace(interface=IPv4Interface("192.168.5.16/24"))
 

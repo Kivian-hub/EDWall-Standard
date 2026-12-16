@@ -22,10 +22,10 @@ def local(value):
 
 
 def main():
-    options = argparse.ArgumentParser(add_help=False)
+    options = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     options.add_argument("--language", choices=LANGUAGES, default="en")
     select_language(options.parse_known_args()[0].language)
-    parser = argparse.ArgumentParser(parents=[options], description=tr('Soma Server · local installation'))
+    parser = argparse.ArgumentParser(parents=[options], allow_abbrev=False, description=tr('Soma Server · local installation'))
     parser.add_argument("root")
     commands = parser.add_subparsers(dest="command", required=True)
     for cmd, args in {"init": [], "check": [], "issue": ["name"], "rotate": ["name"],

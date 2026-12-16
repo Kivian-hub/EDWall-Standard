@@ -2,7 +2,7 @@
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
 
-**Windows deployment in progress.** Desktop rc.3 and preview.21 remove fixed runtime drive paths. The optional HTTPS listener restricts connections to loopback and one private IPv4 subnet. See [setup acceptance](acceptance/setup.md).
+**Windows deployment in progress.** Desktop rc.3 and preview.21 remove fixed runtime drive paths. The setup wizard selects a local folder, a private IPv4 interface and an HTTPS port. Windows service registration and firewall configuration require elevation. See [setup acceptance](acceptance/setup.md).
 
 **Previous Windows setup · 16 December 2026 · 9de3ea0382.** Run SomaSetup.exe from the repository root. [One offline installer](SETUP.md) packages Desktop rc.2, local Server and training preview.20, and the private CFIHOS reference. [Acceptance](acceptance/setup.md) uses disposable installations. The server remains interactive and loopback-only. This installation option does not change the original roadmap release decisions.
 
