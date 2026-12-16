@@ -196,7 +196,8 @@ def check(exe):
 
     def run(folder, *args, ok=True):
         extra = ["--lan", network, "--port", str(port)] if "server" in args or "both" in args else []
-        result = subprocess.run([exe, "--extract", "--target", folder, *args, *extra], cwd=home, env=context(home),
+        switches = [] if folder == home/"PC" and args == ("--install", "desktop", "--ru") else ["--extract"]
+        result = subprocess.run([exe, *switches, "--target", folder, *args, *extra], cwd=home, env=context(home),
                                 capture_output=True, timeout=60)
         assert result.returncode == (0 if ok else 1), (result.returncode,result.stderr[:250])
 
@@ -220,6 +221,7 @@ def check(exe):
     assert (target/"Soma.network").read_text().splitlines()[1] == str(port)
     print("Interactive setup OK",flush=True)
     token = server(home, target)
+    cert_before = digest(target/"ServicePublic/SomaServer.cer")
     run(target, "--install", "both")
     for path in ("Desktop/.local/library","Desktop/_internal/src/server","Server/_internal/src/server"):
         assert digest(target/path/"cfihos-2.0.0.sqlite") == HASH
@@ -241,6 +243,7 @@ def check(exe):
     run(target,"--install","server")
     assert not (target/"Desktop/Soma.exe").exists()
     server(home,target,token)
+    assert digest(target/"ServicePublic/SomaServer.cer") == cert_before
     run(target,"--install","desktop")
     assert projects.open(p.id)==p and (target/"Server/SomaServer.exe").exists()
     pc=home/"PC"
@@ -274,6 +277,9 @@ def check(exe):
     run(pc,"--install","server",ok=False)
     assert (pc/"Soma.install").read_bytes()==marker
     assert not list((pc/"Server").rglob("*.dll")) and (pc/"Desktop/Soma.exe").is_file()
+    bad = home/"BadNetwork"
+    run(bad, "--install", "desktop", "--lan", "8.8.8.8/24", ok=False)
+    assert not bad.exists()
     assert not list(home.glob(".soma-setup-*"))
     print("Desktop, Server, both, EN/RU, busy files, rollback, repair, reinstall and data preservation OK")
 

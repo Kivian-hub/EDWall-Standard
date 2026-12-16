@@ -203,6 +203,8 @@ class Setup : Window {
                     Deployment.Firewall(Root,network);
                 } else foreach(var dir in new[]{"ServerData","ServicePublic","ServiceState"})
                     Directory.CreateDirectory(At(dir));
+            } else if(mode=="desktop" && Machine.Admin && !extract) {
+                Deployment.DesktopPermissions(Root,user);
             } else if(manage) {
                 Deployment.Firewall(Root,null);
                 undo.Push(delegate {Deployment.Firewall(Root,previous);});
@@ -278,6 +280,7 @@ class Setup : Window {
                 allowPublic.Checked=network.Public;
             } else allowPublic.Checked=false;
             if(prior=="desktop" || prior=="both") pc.Checked=true;
+            if(prior=="server") pc.Checked=false;
             if(ServerMode(prior)) server.Checked=true;
             status.Text=T("Includes CFIHOS Extended 2.0.0. Keep this setup private.");
         } catch(Exception ex) {prior="";status.Text=ex.Message;}
@@ -288,8 +291,9 @@ class Setup : Window {
         pc.Enabled=prior!="desktop" && prior!="both";
         server.Enabled=!ServerMode(prior);
         addresses.Enabled=port.Enabled=allowPublic.Enabled=server.Checked;
-        remove.Visible=prior!="" && prior!="removed";
-        install.Text=remove.Visible?T("Repair or add"):T("Install");
+        bool active=prior!="" && prior!="removed";
+        remove.Visible=active;
+        install.Text=active?T("Repair or add"):T("Install");
         install.Enabled=pc.Checked || server.Checked;
     }
     CheckBox Option(string text,int y,bool value) {
@@ -430,14 +434,14 @@ class Setup : Window {
                 Execute(mode);
             } else {
                 Init();
-                string old="";
                 try {
-                    old=Installed();
+                    Installed();
                     CheckPath(At("Soma.language"));
-                    if(File.Exists(At("Soma.language"))) Russian=File.ReadAllText(At("Soma.language")).Trim()=="ru";
+                    string lang=File.Exists(At(@".local\Soma.language"))?At(@".local\Soma.language"):At("Soma.language");
+                    CheckPath(lang);
+                    if(File.Exists(lang)) Russian=File.ReadAllText(lang).Trim()=="ru";
                 } catch(IOException) {}
                 var setup=new Setup(target!=null);
-                if(old=="server") setup.pc.Checked=false;
                 Application.Run(setup);
             }
             return 0;

@@ -2,7 +2,7 @@
 
 16 December 2026 · [Instructions](../SETUP.md) · [Desktop](41.md) · [Server and training](preview-20.md)
 
-## Inputs and reproduction
+## Original loopback installer · historical inputs
 
 Windows 11 Pro x64 build 26300, .NET Framework x64 compiler, Python 3.14.7 and the local Desktop environment for packaging. The installer and its control panel use WinForms. The build pins the following inputs by SHA-256 and checks the executable or ZIP name against each adjacent manifest.
 
@@ -21,13 +21,13 @@ On a clean checkout run .local/desktop-env/Scripts/python.exe -B tools/build_set
 - The packaged Desktop opened a synthetic two-edition station. The packaged training launcher ran both English and Russian browser tests. The same setup restored a missing guide, removed tracked binaries, retained an unrelated file and project, installed Server alone and then added Desktop. A separate PC installation omitted Server.
 - Window review at 125% scaling exposed excess whitespace and an overlapping server label. Explicit control scaling and separate label bounds fixed both. Follow-up run Setup-pok5ucu9 passed language switching, busy file rejection, changed program files and rollback after a simulated file collision.
 
-## Limits
+## Original installer limits
 
 The installation stays under D:/Soma. It does not register Windows services, install a runtime system-wide, enable remote access or create user profile shortcuts. No firewall or system network change, installed Synapse change, external transfer or release action. Local checks do not certify a clean independent Windows host, a Windows Server installation or release stages 40–42.
 
-## Final package · 16 December 2026
+## Original package · 16 December 2026
 
-Clean application and installer revision 9de3ea038298a6b2e54ac95e935a8fdfdb1b1f96. The private executable under artifacts/setup/9de3ea0382 and the root SomaSetup.exe are identical. Size 102,476,288 bytes. SHA-256 8f5e822eab9a7fffb5debdf055534e88ec7567548a4d44ea738dbc51b6c7a2f1 in Python, Get-FileHash and SHA256SUMS.txt.
+Clean application and installer revision 9de3ea038298a6b2e54ac95e935a8fdfdb1b1f96. The private executable under artifacts/setup/9de3ea0382 and the former root SomaSetup.exe were identical. Size 102,476,288 bytes. SHA-256 8f5e822eab9a7fffb5debdf055534e88ec7567548a4d44ea738dbc51b6c7a2f1 in Python, Get-FileHash and SHA256SUMS.txt.
 
 - Windows 11 Pro x64 local checks passed in .local/tmp/Setup-omrnts5b. Real installer button presses selected both components in a fresh folder. A separate PC-only target omitted the server. Server-only reinstall retained the account. Adding Desktop recovered the test project. Both windows switched languages. Desktop reopened the station and the two training browser sessions passed under launch-bvekj5z_.
 - Server start returned a loopback URL. The initial key authorized admin with Administrator capacity and reference access. Invalid authentication was rejected. The key was absent as plain text in access.sqlite. Stop closed the port. The previous key still worked on restart without reappearing in the panel.
@@ -46,3 +46,15 @@ The first disposable installation accepted a typed Unicode path and a custom por
 The binary test caught an ambiguous CLI abbreviation. The parser now distinguishes
 the LAN option from the language selector. The Windows service host and managed
 firewall rule require elevated acceptance. Diagnostic extraction leaves both untouched.
+
+## HTTPS trial
+
+The initial TLS trial exposed an interrupted denial response on Windows.
+After the fix, 30 consecutive requests with an invalid origin returned complete 403 responses.
+The packaged worker passed certificate verification against loopback and its LAN IP
+in Setup-d3h21inx. The control panel closed without stopping it. Opening a prior
+installation also exposed an incorrect repair button label on first paint.
+
+The server ZIP from 5941551615 passed tests.integration.server in Сервер-rui1btga.
+Both CSV and XLSX were checked on a separate local Synapse lab copy.
+The installed Synapse was outside the test scope.

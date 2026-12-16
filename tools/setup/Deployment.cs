@@ -76,7 +76,7 @@ static class Deployment {
         Grant(acl,Admin,FileSystemRights.FullControl);
         Grant(acl,SystemAccount,FileSystemRights.FullControl);
         if(readable) Grant(acl,Users,FileSystemRights.ReadAndExecute);
-        Grant(acl,Service,serviceWrite?FileSystemRights.Modify:FileSystemRights.ReadAndExecute);
+        if(desktopUser==null) Grant(acl,Service,serviceWrite?FileSystemRights.Modify:FileSystemRights.ReadAndExecute);
         if(desktopUser!=null) Grant(acl,desktopUser,FileSystemRights.Modify);
         dir.SetAccessControl(acl);
     }
@@ -94,6 +94,10 @@ static class Deployment {
             foreach(var item in dir.EnumerateFileSystemInfos()) Inherit(item);
         }
     }
+    public static void DesktopPermissions(string root,SecurityIdentifier user) {
+        Secure(Path.Combine(root,".local"),false,false,user);
+        Secure(Path.Combine(root,@"Desktop\.local"),false,false,user);
+    }
     public static void Permissions(string root,SecurityIdentifier user,bool desktop) {
         Secure(root,true,false);
         foreach(var file in new[]{"Soma.exe",Machine.Config,"Soma.language","Soma.install","Guide.txt"})
@@ -104,10 +108,9 @@ static class Deployment {
             Secure(path,dir=="ServicePublic",true);
             foreach(var entry in new DirectoryInfo(path).EnumerateFileSystemInfos()) Inherit(entry);
         }
-        Secure(Path.Combine(root,".local"),false,false,user);
         if(desktop) {
             Inherit(new FileInfo(Path.Combine(root,"SomaStart.exe")));
-            Secure(Path.Combine(root,@"Desktop\.local"),false,false,user);
-        }
+            DesktopPermissions(root,user);
+        } else Secure(Path.Combine(root,".local"),false,false,user);
     }
 }
