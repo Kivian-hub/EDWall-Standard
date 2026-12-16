@@ -13,9 +13,10 @@ from src.adapters.projects import ProjectStore
 from tests.unit.test_server import request
 
 
-def check(exe):
+def check(exe, manifest=None):
     digest = hashlib.sha256(exe.read_bytes()).hexdigest()
-    assert digest == (exe.parent / "SHA256SUMS.txt").read_text().split()[0]
+    entry = (manifest or exe.parent / "SHA256SUMS.txt").read_text().split()
+    assert entry == [digest, exe.name]
     base = Path(__file__).resolve().parents[2] / ".local/tmp"
     home = Path(tempfile.mkdtemp(dir=base, prefix="launch-"))
     print(home, flush=True)
@@ -71,4 +72,4 @@ def check(exe):
 
 
 if __name__ == "__main__":
-    check(Path(sys.argv[1]).resolve())
+    check(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve() if len(sys.argv) == 3 else None)

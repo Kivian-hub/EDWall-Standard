@@ -88,9 +88,12 @@ async function openProject(path) {
     unexpected.push(url.origin);
     return route.abort();
   });
-  const bundle = page.waitForResponse(r => r.url().endsWith('/assets/' + asset));
-  await page.goto(portal.url + path);
-  assert.equal(hash(await (await bundle).body()), digest);
+  // Cold browser startup can outlast the interaction budget on a busy build host.
+  const [bundle] = await Promise.all([
+    page.waitForResponse(r => r.url().endsWith('/assets/' + asset), {timeout:30000}),
+    page.goto(portal.url + path, {timeout:30000})
+  ]);
+  assert.equal(hash(await bundle.body()), digest);
   await page.locator('#catalog-toggle-data').waitFor();
   return page;
 }

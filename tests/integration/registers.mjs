@@ -179,6 +179,19 @@ try {
         assert.equal(await p.locator('[data-act=register][data-key=""]').count(),0);
     }
     await p.screenshot({path:'units.png'});
+    await p.click('#rail [data-id=find]');
+    await p.click('#searchAll summary');
+    await p.selectOption('#searchAll [name=field]','aspect');
+    await p.selectOption('#searchAll [name=kind]','enumeration');
+    await p.fill('#searchAll [name=q]','disciplines');
+    await p.check('#searchAll [name=sensitive]');
+    await p.click('#searchAll button');
+    await p.locator('#hits .empty').waitFor();
+    await p.uncheck('#searchAll [name=sensitive]');
+    await p.click('#searchAll button');
+    await p.locator('#hits .result').waitFor();
+    assert.equal(await p.locator('#hits .result').count(),1);
+    await p.screenshot({path:'aspect.png'});
     assert.deepEqual(errors,[]);
 }catch(e){
     console.log(errors,await p.innerText('#message'),await p.evaluate(()=>[current?.name,Object.keys(M||{})]),await p.innerText('#problem'),await p.innerText('#toast'),await p.innerText('#canvas').then(v=>v.slice(0,360)));

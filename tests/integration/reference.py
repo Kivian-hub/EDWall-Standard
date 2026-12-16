@@ -10,7 +10,7 @@ from tests.integration.server import Installation, ROOT
 from tests.unit.test_server import request
 
 
-def check(archive):
+def check(archive, ui=False):
     home = Path(tempfile.mkdtemp(dir=ROOT/".local/tmp", prefix="CFIHOS-EXE-"))
     print(home, flush=True)
     store = ProjectStore(home/"seed")
@@ -48,7 +48,24 @@ def check(archive):
         assert api("open", project=REFERENCE)==ref
         assert api("open", project=copy)==final
         print("Restart, source UID and mixed project snapshot verified")
+        if ui:
+            import csv
+            from openpyxl import load_workbook
+            from tests.integration.team import browser
+            browser(home,port,dict(id=copy,editor=token),copy,"R1","reference")
+            assert api("open", project=copy)==final
+            folder = home / "Браузер"
+            with (folder/"Matrix.csv").open(encoding="utf-8-sig",newline="") as stream:
+                rows = list(csv.reader(stream))
+            assert len(rows) > 2017
+            assert {row[8] for row in rows[1:]} == {c["id"] for c in final["catalog"]["classes"]}
+            book = load_workbook(folder/"Matrix.xlsx",read_only=True)
+            try:
+                assert rows == [[v or "" for v in row] for row in book["Matrix"].values]
+            finally:
+                book.close()
+            print(len(rows)-1,"matching rows in both reports, unchanged project")
 
 
 if __name__ == "__main__":
-    check(Path(sys.argv[1]).resolve())
+    check(Path(sys.argv[1]).resolve(), "--ui" in sys.argv[2:])

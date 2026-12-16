@@ -1,12 +1,12 @@
 # Soma · План реализации функций и интерфейса AVEVA ISM
 
-16 декабря 2026 года · В работе · [Карта экранов](ISM-UI.md) · [Excel и CSV](ISM-EXCHANGE.md) · [Состояние Soma](STATUS.md)
+16 December 2026 · [Local Synapse acceptance](acceptance/I43-I44.md) · [Карта экранов](ISM-UI.md) · [Excel и CSV](ISM-EXCHANGE.md) · [Состояние Soma](STATUS.md)
 
 **Scope decision by Ilya, 16 December 2026.** Export the standard to Synapse only, in CSV and Excel (.xlsx). ISM is a reference for modelling and interaction. AVEVA compatibility, Workhub and vendor-specific exchange are out of scope. SQL is deferred. Preserve existing projects and published packages.
 
 **Extended exchange · 16 December 2026.** Ilya authorised development on a separate Synapse copy inside Soma. Keep the installed portal untouched. [Schema 2.0.0](../schemas/exchange/2.0.0/README.md) adds five tables for the lab. Version 1.0.0 remains the default. [Source acceptance](acceptance/synapse-2.md) covers both formats, restored server downloads and receiver restarts.
 
-[Preview.17 acceptance](acceptance/preview-17.md) records the separate lab, the two supported file formats and the remaining limits. The [three-project test](acceptance/I14-I16.md) covers the update choices in the end-to-end scenario. A favourites report is a separate extract for review. Only a complete standard is valid input to the lab.
+[Preview.19 acceptance](acceptance/preview-19.md) records the separate lab, the two supported file formats and the remaining limits. The [three-project test](acceptance/I14-I16.md) covers the update choices in the end-to-end scenario. A favourites report is a separate extract for review. Only a complete standard is valid input to the lab.
 
 The first workflow covers navigation from an issue to a pump, its inherited requirements, their uses and the effects of edits in one window. Continue with libraries, configuration and Synapse export.
 

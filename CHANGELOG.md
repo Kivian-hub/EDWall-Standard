@@ -2,7 +2,9 @@
 
 ## Ещё не выпущено
 
-### Local preview.19 changes
+### [Local preview.19](docs/acceptance/preview-19.md)
+
+Verified the root launcher, Server and Qt packages from dc92fed606. The local review includes 23 screen pairs, both published editions of the synthetic standard and three independent site outcomes. Tested legacy and extended CSV and Excel on isolated Synapse copies. The installed portal stays outside this workflow.
 
 Export filtered matrices to Excel and CSV. Check inherited maturity requirements. Assign properties to multiple classes, preserve local overrides during library updates and see change labels and field findings in the editor. Clear temporary Viewer content on close.
 

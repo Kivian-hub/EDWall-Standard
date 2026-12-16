@@ -53,6 +53,54 @@ class Composition(unittest.TestCase):
         with self.store.edit_standard(self.store.open(key)) as m:
             m.override(self.attr,"project",replace(m.attributes[self.attr],high=high),"Test")
 
+    def test_two_workbooks_and_equivalent_csv(self):
+        from io import BytesIO
+        from openpyxl import Workbook
+        from tests.unit.test_queue import upload
+        sheets = [
+            ("ISM Functional Class Attributes",["Id","Class_Id"],["SITE_REF","SITE"]),
+            ("ISM Functional Classes",["Name","Id"],["Local station","SITE"]),
+            ("ISM Attributes",["Id","Name"],["SITE_REF","Local reference"]),
+        ]
+        def workbook(name, tables):
+            book = Workbook()
+            book.remove(book.active)
+            for title, header, values in tables:
+                sheet = book.create_sheet(title)
+                sheet.append(header)
+                sheet.append(values)
+            raw = BytesIO()
+            book.save(raw)
+            book.close()
+            return upload(name,raw.getvalue())
+        books = [workbook("links.xlsx",sheets[:2]),workbook("library.xlsx",sheets[2:])]
+        csv = [upload(name+".csv",",".join(header)+"\n"+",".join(values))
+               for name,header,values in reversed(sheets)]
+        customer = self.call(self.base,"create",name="Customer",code="",edition="R1")["id"]
+        self.update(customer,"75")
+        publish(self.store,self.store.open(customer))
+        self.pins.append(dict(id=customer,revision="R1"))
+        sources = []
+        for label,source in (("Books",books),("CSV",csv)):
+            params = dict(files=json.dumps(source),mode="new",name=label)
+            preview = self.call("", "ismPreview", **params)
+            self.assertFalse(preview["errors"])
+            key = self.call("", "ismApply", **params, fingerprint=preview["fingerprint"])["id"]
+            first = self.call(key,"open")
+            sources.append(first["model"]["definitions"]["ism"])
+            data,plan = self.plan(key,self.pins)
+            self.assertEqual(plan["unresolved"],0)
+            self.call(key,"discard",generation=data["generation"])
+            self.assertEqual(self.call(key,"open")["model"],first["model"])
+            self.commit(key,self.pins)
+            self.office.grant(key,"guest","reader")
+            loaded = self.service.request(self.reader,dict(op="open",project=key))
+            self.assertEqual(loaded["attributes"][self.attr]["high"],"75")
+            self.assertIn("SITE",{c["code"] for c in loaded["catalog"]["classes"]})
+            with self.assertRaises(Denied):
+                self.service.request(self.reader,dict(op="take",project=key,generation=loaded["generation"]))
+        self.assertEqual(sources[0],sources[1])
+
     def test_order_and_dependencies(self):
         for name, high in (("Region","80"),("Customer","75")):
             other = self.call(self.base,"create",name=name,code="",edition="R1")["id"]

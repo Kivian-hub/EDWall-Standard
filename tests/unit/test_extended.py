@@ -166,7 +166,18 @@ class Extended(unittest.TestCase):
                     with ZipFile(io.BytesIO(raw)) as z:
                         z.extractall(output)
                 else:
+                    output = output.with_suffix(".xlsx")
                     output.write_bytes(raw)
                 self.assertEqual(read_package(output), self.data)
-            key = request(op="copyFile", name="Test " + fmt, code="", **params)["id"]
-            self.assertEqual(self.store.read_standard(key).definitions, self.store.read_standard(self.p.id).definitions)
+                reopened = upload(output)
+                result = request(op="viewFile", files=reopened)
+                self.assertEqual(result["fingerprint"],view["fingerprint"])
+                key = request(op="copyFile", name=fmt+" to "+dest, code="",
+                              files=reopened, fingerprint=result["fingerprint"])["id"]
+                self.assertNotEqual(key,self.p.id)
+                copied = self.store.read_standard(key)
+                original = self.store.read_standard(self.p.id)
+                self.assertEqual(copied.definitions, original.definitions)
+                self.assertEqual(copied.rules, original.rules)
+                self.assertEqual(copied.documents, original.documents)
+        self.assertEqual(package(self.store,self.p.id,"R1","Synapse",EXTENDED),self.data)
