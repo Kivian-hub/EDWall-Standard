@@ -82,7 +82,7 @@ def create(office, user, data, package=None, definitions=None, source=None, comp
                             marks = ",".join("?" for col in cursor.description)
                             writer._db.executemany(f"INSERT INTO {table}({names}) VALUES({marks})",cursor)
                 from src.adapters.intrinsic import resolve
-                resolve(model, writer, definitions)
+                resolve(model, writer, definitions, user)
             elif package is not None:
                 from src.exchange.viewer import build_copy
                 build_copy(model, writer, package)

@@ -579,6 +579,7 @@ el('viewFile').onclick=()=>{
 
 function ismWizard(dialog){
     const p=current, queue=[];
+    let decisions={};
     const modes={new:'[[t:New standard]]'};
     if(p&&!p.reference&&p.role!=='reviewer'){
         if(canCreate)modes.copy='[[t:Into a copy of this project]]';
@@ -595,7 +596,8 @@ function ismWizard(dialog){
     let request,version=0;
     const input=el('queueInput'), apply=el('applyQueue'), preview=el('previewQueue'), report=el('queueReport'),
         error=el('queueError'), target=el('applyTo');
-    function renderQueue(){
+    function renderQueue(preserve=false){
+        if(preserve!==true)decisions={};
         version++;request=null;apply.hidden=true;report.replaceChildren();error.textContent='';
         el('importName').hidden=target.value==='active'||!canCreate;
         preview.disabled=!queue.length;
@@ -618,22 +620,38 @@ function ismWizard(dialog){
         reader.readAsDataURL(file);
     });
     preview.onclick=async()=>{
-        renderQueue();
+        renderQueue(true);
         const v=version;
         try{
             if(queue.reduce((n,f)=>n+f.size,0)>47*1024*1024)throw Error('[[t:Select up to]] 47 [[t:MiB]].');
             error.textContent='[[t:Validation]]…';
-            const data={mode:target.value,files:JSON.stringify(await Promise.all(queue.map(encode))),
+            const data={mode:target.value,decisions:JSON.stringify(decisions),files:JSON.stringify(await Promise.all(queue.map(encode))),
                         project:p?.id,generation:p?.generation,started:p?.lock?.started};
             const result=await api({...data,op:'ismPreview'},'/files');
             if(v!==version||!report.isConnected)return;
             error.textContent=result.errors.join(' · ');
             const kinds={add:'[[t:Add]]',update:'[[t:Edit]]',delete:'[[t:Delete]]',skip:'[[t:Skip]]',clear:'[[t:Clear]]'};
-            report.innerHTML=heading('[[t:Records]] · '+result.total)+hint(entries(result.counts).map(([k,n])=>kinds[k]+' · '+n).join(' / '))+
+            if(result.expired)decisions={};
+            const conflictTable=result.conflicts.length?heading('[[t:Source conflicts]] · '+result.conflictCount)+
+                tableView(['[[t:Key]]','[[t:Field]]','[[t:Earlier value]]','[[t:Incoming value]]','[[t:Decision]]'],
+                    result.conflicts.map(c=>[esc(c.sheet+' · '+c.key.join(' / ')),esc(c.field),
+                        esc(c.earlier)+hint(c.previous),esc(c.incoming)+hint(c.source),
+                        '<select aria-label="[[t:Decision]]" data-conflict="'+esc(c.token)+'">'+
+                        options({'':'—',earlier:'[[t:Keep earlier]]',incoming:'[[t:Use incoming]]'},result.expired?'':c.choice)+'</select>'])):'';
+            report.innerHTML=conflictTable+heading('[[t:Records]] · '+result.total)+hint(entries(result.counts).map(([k,n])=>kinds[k]+' · '+n).join(' / '))+
                 result.warnings.map(hint).join('')+(result.total>result.rows.length?hint('[[t:Showing first]] 2000 [[t:processed records]].'):'')+
                 tableView(['[[t:Source · sheet · record]]','[[t:Key]]','[[t:Action]]','[[t:Field]]','[[t:Before]]','[[t:New value]]'],
                 result.rows.flatMap(r=>Object.keys(r.kind==='delete'?r.before:r.columns).map(k=>
                     [r.source+' · '+r.sheet+' · '+r.row,r.key.join(' / '),kinds[r.kind],k,r.before[k],r.after[k]].map(esc))));
+            report.onchange=e=>{
+                const token=e.target.dataset.conflict;
+                if(!token)return;
+                if(e.target.value)decisions[token]=e.target.value;
+                else delete decisions[token];
+                request=null;
+                apply.hidden=true;
+                error.textContent='[[t:Resolve competing source values and validate again.]]';
+            };
             request={...data,fingerprint:result.fingerprint};
             apply.hidden=!!result.errors.length||(!canCreate&&data.mode!=='active');
         }catch(e){if(v===version)error.textContent=e.message;}

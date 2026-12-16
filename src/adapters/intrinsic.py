@@ -9,13 +9,35 @@ from src.exchange.ism import ROLES as CONCEPTS
 CONCEPT = dict(zip(CONCEPTS, ROLES))
 
 
-def resolve(model, writer, tables):
+def resolve(model, writer, tables, user="Import"):
+    """Project both worksheet states onto stable IDs before changing derived records."""
+    base = model.definitions.get("ism", {})
+    previous = project(model, writer, base, user, baseline=True) if base else {}
+    updated = project(model, writer, tables, user, baseline=False)
+    for key in sorted(previous.keys() | updated.keys()):
+        local = model.definitions.get(key)
+        if key in previous and previous[key] == updated.get(key) and local is not None:
+            continue
+        if local != previous.get(key) and local != updated.get(key):
+            raise ValueError(tr("Conflicting project definition: ") + key)
+        if key in updated:
+            model.definitions[key] = updated[key]
+        else:
+            model.definitions.pop(key, None)
+    model.definitions["ism"] = tables
+    model.validate_classes(classes.catalog(writer._db))
+
+
+def project(model, writer, tables, user, baseline):
     db = writer._db
     existing = {(c.role, c.code): c for c in classes.catalog(db).classes}
     attrs = {a.code: key for key, a in model.attributes.items()}
     keys = {}
-    definitions = model.definitions
-    base = definitions.get("ism", {})
+    definitions = {}
+    base = model.definitions.get("ism", {})
+
+    def originals(sheet):
+        return {row["Id"]: row for row in base.get("ISM "+sheet, [])}
 
     def rows(name):
         return tables.get("ISM " + name, ())
@@ -69,19 +91,49 @@ def resolve(model, writer, tables):
             assign(key, record(section, code, data))
             related(key, row)
 
-    for name, old in base.items():
-        if name != "ISM Taxonomies" and name[4:] not in SHEETS and (not name.endswith((" Classes", " Attributes")) or name.startswith("ISM ANWH")):
-            continue
-        if any(row not in tables.get(name, ()) for row in old):
-            raise ValueError(tr("Changed or deleted definitions require reconciliation: ") + name)
+    for row in rows("Extension Namespaces"):
+        code = row["Prefix"]
+        key = path("namespace", code)
+        assign(key, record("namespace", code, row))
+        related(key, row)
+    for sheet, group in (("N&N Elements", "element"), ("N&N Templates", "template")):
+        for row in rows(sheet):
+            code = row["Id"]
+            key = path(group, code)
+            data = dict(row)
+            for flag in ("Mandatory", "HideOnEmptyValue"):
+                if flag in data:
+                    data[flag] = data[flag].lower()
+            assign(key, record(group, code, data))
+            related(key, row)
+    counts = {}
+    for pos, row in enumerate(rows("N&N Template Elements"), 1):
+        element, template = path("element", row["Id"]), path("template", row["Template_Id"])
+        pair = template+"/"+element
+        counts[pair] = counts.get(pair, 0)+1
+        code = pair+"/"+str(counts[pair])
+        data = dict(row, Element=element, Template=template)
+        for flag in ("Mandatory", "HideOnEmptyValue"):
+            if flag in data:
+                data[flag] = data[flag].lower()
+        data.setdefault("SortOrder", pos)
+        assign(path("occurrence", code), record("occurrence", code, data))
     for concept, role in CONCEPT.items():
+        prior = originals(concept + " Classes")
         for row in rows(concept + " Classes"):
             code = row["Id"]
             item = existing.get((role, code))
             if not item:
+                if baseline:
+                    conflict(code)
                 item = writer.create(role, code, row.get("Name", code))
-            elif row.get("Name", item.name) != item.name:
-                conflict(code)
+            elif not baseline:
+                title = row.get("Name", code if "Name" in prior.get(code, {}) else item.name)
+                previous = prior.get(code, {}).get("Name", code)
+                if title != item.name and (code not in prior or title != previous):
+                    if code not in prior or item.name != previous:
+                        conflict(code)
+                    writer.rename(item.id, title, user, "Excel / CSV import")
             keys[role, code] = item.id
             related("class/" + item.id, row)
             if any(k in row for k in ("LifeCycleType", "Abstract", "Obsolete", "SortOrder", "DocumentType", "Discipline")):
@@ -90,6 +142,18 @@ def resolve(model, writer, tables):
                        classification=row.get("DocumentType" if role=="document" else "Discipline", ""),
                        sortOrder=int(row["SortOrder"]) if "SortOrder" in row else None,
                        **({"cycle":path("cycle", row["LifeCycleType"])} if "LifeCycleType" in row else {})))
+    for concept, role in CONCEPT.items():
+        def associate(owner, template, data):
+            target = "class/" + keys[role, owner]
+            code = target+"/"+path("template", template)
+            assign(path("naming",code), record("naming",code,
+                   dict(data, Target=target, Template=path("template", template))))
+        for row in rows(concept + " Classes"):
+            if row.get("NamingTemplate_Id"):
+                purpose = row.get("NamingTemplate_ApplicableFor")
+                associate(row["Id"], row["NamingTemplate_Id"], {"ApplicableFor": purpose})
+        for row in rows(concept + " Class Naming Tpl"):
+            associate(row["Class_Id"], row["Id"], row)
     taxonomy_rows = rows("Taxonomies")
     for row in taxonomy_rows:
         code = row["Id"]
@@ -124,16 +188,19 @@ def resolve(model, writer, tables):
                 Node=path("node",code),Target="class/"+owner)))
     parents = dict(classes.catalog(db).parents)
     for concept, role in CONCEPT.items():
+        prior = originals(concept + " Classes")
         for row in rows(concept + " Classes"):
             parent = row.get("Extends", "")
-            if not parent:
+            before = prior.get(row["Id"], {}).get("Extends", "")
+            if baseline or not parent and not before:
                 continue
             obj = keys[role, row["Id"]]
-            target = None if parent.startswith("ISM_ROOT_") else keys[role, parent]
-            if (role,row["Id"]) in existing:
-                if parents.get(obj) != target:
+            target = None if not parent or parent.startswith("ISM_ROOT_") else keys[role, parent]
+            if parents.get(obj) != target:
+                prev = existing.get((role, before))
+                if (role,row["Id"]) in existing and (row["Id"] not in prior or
+                        parents.get(obj) != (prev.id if prev else None)):
                     conflict(row["Id"])
-            else:
                 writer.set_parent(obj, target)
 
     def constraint(row):
@@ -161,13 +228,31 @@ def resolve(model, writer, tables):
         return result
 
     library = {}
+    prior = originals("Attributes")
     for row in rows("Attributes"):
         code = row["Id"]
         name = row.get("Name",code)
         if code not in attrs:
+            if baseline:
+                conflict(code)
             attrs[code] = model.save_attribute(Attribute(code, name, row.get("Description",name)))
-        elif "Name" in row and model.attributes[attrs[code]].ru != name:
-            conflict(code)
+        elif not baseline:
+            from dataclasses import replace
+            current = model.attributes[attrs[code]]
+            before = prior.get(code, {})
+            updated = current
+            for field, prop in (("Name","ru"), ("Description","definition")):
+                if field not in row and field not in before:
+                    continue
+                value = row.get(field, name)
+                old = before.get(field, before.get("Name", code))
+                if value == getattr(current, prop) or code in prior and value == old:
+                    continue
+                if code not in prior or old != getattr(current, prop):
+                    conflict(code)
+                updated = replace(updated, **{prop:value})
+            if updated != current:
+                model.save_attribute(updated, attrs[code])
         library[code] = row
         related("attribute/" + attrs[code], row)
         roles = [CONCEPT.get(c) for c in row.get("Concept","").split()] or list(ROLES)
@@ -179,5 +264,25 @@ def resolve(model, writer, tables):
             data = constraint(library[code] | row)
             related("property/" + owner + "/" + attrs[code], row)
             assign("property/" + owner + "/" + attrs[code], dict(data,label=row.get("Name","")))
-    definitions["ism"] = tables
-    model.validate_classes(classes.catalog(db))
+    if not baseline:
+        from src.model.upgrade import retire
+        from src.model.tagging import ancestors
+        for code in prior.keys() - library.keys():
+            old = prior[code]
+            name = old.get("Name",code)
+            if model.attributes[attrs[code]] != Attribute(code,name,old.get("Description",name)):
+                conflict(code)
+            retire(model, attrs[code])
+        catalog = classes.catalog(db)
+        removed = []
+        for concept, role in CONCEPT.items():
+            for code, old in originals(concept+" Classes").items():
+                if (role, code) in keys:
+                    continue
+                item = existing[role, code]
+                if item.name != old.get("Name",code):
+                    conflict(code)
+                removed.append((len(ancestors(catalog, item.id)), item.id))
+        for _, obj in sorted(removed, reverse=True):
+            writer.retire(obj)
+    return definitions

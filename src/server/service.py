@@ -212,7 +212,7 @@ class Service:
                     if mode!="new" and stage.open(key).generation!=data["generation"]:
                         raise Conflict(tr('Version changed. Preview again.'))
                     base = {} if mode=="new" else stage.read_standard(key).definitions.get("ism",{})
-                    tables, report = merge(data["files"],base)
+                    tables, report = merge(data["files"],base,json.loads(data.get("decisions","{}")))
                     from src.model.profiles import digest
                     report["fingerprint"] = digest([report["fingerprint"],user,mode,key,
                                                      data.get("generation"),data.get("started")])
@@ -230,7 +230,7 @@ class Service:
                                     item = trial.open(key)
                                 try:
                                     with trial.edit_standard(item, include_classes=True) as (model, writer):
-                                        resolve(model, writer, tables)
+                                        resolve(model, writer, tables, user)
                                 except ValueError as exc:
                                     report["errors"].append(str(exc))
                         return report
@@ -254,7 +254,7 @@ class Service:
                         record(db,generation,rev,user,{"reason":"Excel / CSV import"},
                                dict(action="ism",counts=report["counts"],fingerprint=report["fingerprint"]))
                     with stage.edit_standard(project,audit=audit,include_classes=True) as (model, writer):
-                        resolve(model, writer, tables)
+                        resolve(model, writer, tables, user)
                     return dict(id=key)
             if op in ("viewFile", "copyFile", "convertFile"):
                 from src.exchange.viewer import read_upload, inspect_package

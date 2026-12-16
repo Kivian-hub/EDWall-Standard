@@ -1,6 +1,14 @@
 """Russian translations of Soma interface messages."""
 
 MESSAGES = {
+    "Invalid queue decision.": "Недопустимое решение для очереди.",
+    "Resolve competing source values and validate again.": "Выберите значения при конфликте источников и повторите проверку.",
+    "Queue decisions expired. Review the conflicts again.": "Решения для очереди устарели. Проверьте конфликты ещё раз.",
+    "Source conflicts": "Конфликты источников",
+    "Earlier value": "Предыдущее значение",
+    "Incoming value": "Входящее значение",
+    "Keep earlier": "Оставить предыдущее",
+    "Use incoming": "Принять входящее",
     "Choose a different schema in this namespace.": "Выберите другую схему в этом пространстве имён.",
     "No matching group in the new schema.": "В новой схеме нет соответствующей группы.",
     "No matching field in the new schema.": "В новой схеме нет соответствующего поля.",

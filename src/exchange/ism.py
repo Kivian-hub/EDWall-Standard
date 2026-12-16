@@ -127,7 +127,20 @@ def checked_rows(rows, place):
         raise ValueError(f"{place} · {exc}") from exc
 
 
-def merge(raw, base):
+def merge(raw, base, decisions=None):
+    if decisions is None:
+        decisions = {}
+    if not isinstance(decisions, dict) or any(v not in ("earlier", "incoming") for v in decisions.values()):
+        raise ValueError(tr("Invalid queue decision."))
+    writes, conflicts = {}, []
+
+    def choose(name, ident, field, prior, value, source):
+        old, previous = prior
+        token = digest([name,ident,field,old,previous,value,source])
+        choice = decisions.get(token, "")
+        conflicts.append(dict(token=token, sheet=name, key=list(ident), field=field, earlier=old,
+                              previous=previous, incoming=value, source=source, choice=choice))
+        return choice == "incoming"
     tables = deepcopy(base)
     totals, changes, warnings, errors = Counter(), [], [], []
     positions = {}
@@ -158,11 +171,17 @@ def merge(raw, base):
             continue
         records = tables.get(name,[])
         def identity(row):
+            if name.startswith("ISM Extensions "):
+                return (row["TargetNode"], row.get("DefaultNamespacePrefix", ""), row["PropertyName"])
             return tuple(row[h] for h in key)
         lookup = {identity(r):r for r in records}
         occurrence = Counter()
         repeated = name=="ISM N&N Template Elements" or name.startswith("ISM Extensions ")
         previous = {}
+        copies = {}
+        if repeated:
+            for record in records:
+                copies.setdefault(identity(record), []).append(record)
         for pos, row in enumerate(checked_rows(rows,place),2):
             where = tr('{0} · record {1}').format(place, pos)
             if len(row)>len(headers) and any(row[len(headers):]):
@@ -192,13 +211,30 @@ def merge(raw, base):
             if "{null}" in ident and name!="ISM Maturity Levels":
                 errors.append(where+tr(' · cannot clear key'))
                 continue
-            old = lookup.get(ident)
+            i = occurrence[ident] if repeated else 0
             if repeated:
-                matches = [r for r in records if identity(r)==ident]
-                i = occurrence[ident]
-                old = matches[i] if i<len(matches) else None
-                if not action:
-                    occurrence[ident]+=1
+                occurrence[ident] += 1
+            matches = copies.get(ident, ())
+            old = (matches[i] if i < len(matches) else None) if repeated else lookup.get(ident)
+            address = (name, ident, i)
+            source_id = f"{source} · {sheet} · {pos}"
+            prior = writes.setdefault(address, {})
+            incoming = "delete" if action else "update"
+            if "_ACTION" in prior and prior["_ACTION"][0] != incoming:
+                if not choose(name, ident, "_ACTION", prior["_ACTION"], incoming, source_id):
+                    totals["skip"] += 1
+                    continue
+                prior.clear()
+            prior["_ACTION"] = (incoming, source_id)
+            if not action:
+                for h, v in list(fields.items()):
+                    if h in key:
+                        continue
+                    if h in prior and prior[h][0] != v:
+                        if not choose(name, ident, h, prior[h], v, source_id):
+                            fields.pop(h)
+                            continue
+                    prior[h] = (v, source_id)
             new = dict(old or {})
             for h,v in fields.items():
                 if v=="{null}" and h not in key:
@@ -233,8 +269,15 @@ def merge(raw, base):
     if not totals and not errors:
         errors.append(tr('No recognised records ISM.'))
     errors.extend(validate(tables,positions))
-    return tables, dict(counts=dict(totals),rows=changes,warnings=warnings[:200],errors=errors[:200],
-                        fingerprint=digest([raw,base]), total=sum(totals.values())-totals["clear"])
+    unresolved = [c for c in conflicts if not c["choice"]]
+    if unresolved:
+        errors.insert(0, tr("Resolve competing source values and validate again."))
+    expired = bool(decisions.keys() - {c["token"] for c in conflicts})
+    if expired:
+        errors.insert(0, tr("Queue decisions expired. Review the conflicts again."))
+    return tables, dict(counts=dict(totals), rows=changes, warnings=warnings[:200], errors=errors[:200],
+                        conflicts=(unresolved or conflicts)[:200], conflictCount=len(conflicts), expired=expired,
+                        fingerprint=digest([raw,base,decisions]), total=sum(totals.values())-totals["clear"])
 
 
 def validate(tables, positions):

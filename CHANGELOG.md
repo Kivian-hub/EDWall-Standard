@@ -2,6 +2,10 @@
 
 ## Ещё не выпущено
 
+### Source reconciliation
+
+- Resolve competing cells and deletions in the Excel and CSV queue before applying it. Retain class identity across imported renames and resolve repeated naming elements.
+
 ### Configuration forms
 
 - Design field sizes and order with a live preview. Activate configurations from the revision view, page through repeating groups and migrate an instance with a preview and undo.

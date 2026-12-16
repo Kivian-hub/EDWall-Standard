@@ -178,9 +178,15 @@ try {
     await p.click('#ismWizard');
     await p.setInputFiles('#queueInput',['../ism functional class attributes.csv','../ISM Functional Classes.csv','../A.xlsx']);
     await p.click('[data-up="2"]');
+    await p.setInputFiles('#queueInput',{name:'ISM Attributes.csv',mimeType:'text/csv',buffer:Buffer.from('Id,Name\n001,Rate')});
+    await p.click('#previewQueue');
+    await p.locator('[data-conflict]').waitFor();
+    assert.ok(await p.isHidden('#applyQueue'));
+    await p.selectOption('[data-conflict]','incoming');
     await p.click('#previewQueue');
     await p.locator('#applyQueue').waitFor();
     assert.match(await p.innerText('#queueReport'),/001/);
+    assert.match(await p.innerText('#queueReport'),/Rate/);
     await p.screenshot({path:'queue.png'});
     await p.click('#applyQueue');
     await p.selectOption('#ismSheet','ISM Attributes');

@@ -59,6 +59,74 @@ class Queue(unittest.TestCase):
         self.assertEqual(b["ISM Attributes"][0]["Name"],"Flow")
         self.assertFalse(b["ISM Functional Class Attributes"])
 
+    def test_conflicts_and_repeated_rows(self):
+        sources = example()+[upload("ISM Attributes.csv","Id,Name,Description\n001,Rate,{null}")]
+        raw = json.dumps(sources)
+        tables, report = merge(raw,{})
+        self.assertEqual(report["conflictCount"],2)
+        self.assertTrue(report["errors"])
+        choices = {r["token"]:"incoming" if r["field"]=="Name" else "earlier" for r in report["conflicts"]}
+        result, final = merge(raw,{},choices)
+        self.assertFalse(final["errors"])
+        self.assertNotEqual(final["fingerprint"],report["fingerprint"])
+        self.assertEqual(result["ISM Attributes"][0]["Name"],"Rate")
+        self.assertIn("Description",result["ISM Attributes"][0])
+        self.assertTrue(merge(json.dumps(sources[::-1]),{},choices)[1]["errors"])
+        raw = json.dumps([upload("ISM Attributes.csv","Id,Name,_ACTION\nA,Name,\nA,,delete")])
+        _, report = merge(raw,{})
+        choice, = report["conflicts"]
+        self.assertEqual(choice["field"],"_ACTION")
+        result, final = merge(raw,{},{choice["token"]:"incoming"})
+        self.assertFalse(final["errors"])
+        self.assertEqual(result["ISM Attributes"],[])
+        raw = json.dumps([upload("ISM Extensions X.csv",
+              "TargetNode,DefaultNamespacePrefix,PropertyName,PropertyValue\nA,site,Code,1\n,,Code,2\nB,,Code,3")])
+        values, report = merge(raw,{})
+        self.assertFalse(report["errors"])
+        self.assertEqual(merge(raw,values)[0],values)
+
+    def test_reconcile(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path(".local/tmp").resolve())))
+        office = self.enterContext(exclusive(root))
+        user = office.issue("test")
+        office.set_role("test","Creator")
+        service = Service(office)
+        req = dict(project="",mode="new",name="Check")
+        def submit(items):
+            req.update(files=json.dumps(items))
+            result = service.request(user,dict(op="ismPreview",**req))
+            self.assertFalse(result["errors"])
+            return service.request(user,dict(op="ismApply",fingerprint=result["fingerprint"],**req))
+        base = example()+[
+            upload("ISM N&N Templates.csv","Id,ApplicableFor\nTAG,Validation"),
+            upload("ISM N&N Elements.csv","Id,FixedValue\nD,-\nP,P"),
+            upload("ISM N&N Template Elements.csv","Template_Id,Id\nTAG,D\nTAG,P\nTAG,D"),
+            upload("ISM Functional Class Naming Tpl.csv","Class_Id,Id\nPUMP,TAG"),
+            upload("ISM Extension Namespaces.csv","Prefix,Uri\nsite,urn:demo:site")]
+        project = submit(base)["id"]
+        def call(op, **args):
+            return service.request(user,dict(op=op,project=project,**args))
+        first = call("open")
+        pump = next(iter(first["naming"]))
+        self.assertEqual(len(first["naming"][pump][0]["parts"]),3)
+        self.assertIn("namespace/site", first["model"]["definitions"])
+        call("take",generation=first["generation"])
+        req.update(project=project,mode="active",generation=first["generation"],started=call("open")["lock"]["started"])
+        submit([upload("ISM Functional Class Attributes.csv","Class_Id,Id,_ACTION\nPUMP,001,delete"),
+                upload("ISM Attributes.csv","Id,Description,Name\n001,{null},Rate"),
+                upload("ISM Functional Classes.csv","Id,Name\nPUMP,Pump")])
+        changed = call("open")
+        self.assertFalse(any(k.startswith("property/") for k in changed["model"]["definitions"]))
+        attr, = changed["attributes"].values()
+        self.assertEqual((attr["ru"],attr["definition"]),("Rate","Rate"))
+        self.assertIn("Pump",changed["classes"][0])
+        self.assertEqual(changed["catalog"]["classes"][0]["id"],pump)
+        req.update(generation=changed["generation"])
+        submit([upload("ISM Attributes.csv","Id,_ACTION\n001,delete")])
+        self.assertFalse(call("open")["attributes"])
+        call("discard",generation=call("open")["generation"])
+        self.assertEqual(first["model"],call("open")["model"])
+
     def test_invalid(self):
         for content in ("Id,ID\n1,2","Id,_ACTION\n001,Other","Name\nБез кода","Id,Name\n,Без кода"):
             _,r = merge(json.dumps([upload("ISM Attributes.csv",content)]),{})

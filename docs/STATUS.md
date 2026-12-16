@@ -2,6 +2,8 @@
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
 
+**[Excel and CSV queue](acceptance/I33.md)** · Source supports decisions on competing cells and reconciles imported properties, class names, namespaces and repeated naming records. Directly conflicting project edits still block replacement.
+
 **[Configuration forms](acceptance/I29-I31.md)** · Source supports interactive layout and preview, field inheritance, paged rows, instance activation and checked schema migration. A Russian reader reopened the author’s changes after restart.
 
 **[Catalogue and recovery](acceptance/I10-I12.md)** · Source after preview.17 passed separate folder and shortcut permissions, explicit branch selection, recovery after file replacement, durable undo and redo and [older history](acceptance/I13.md). Tested on up to 2,009 synthetic classes and 1,705 attributes.
