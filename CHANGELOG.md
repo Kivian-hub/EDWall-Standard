@@ -2,6 +2,8 @@
 
 ## Ещё не выпущено
 
+- [Project search](docs/acceptance/I01-I09.md) includes aspect and configuration value filters, register records and links from attributes to naming occurrences.
+
 ### Local SomaStart and Server 1.0.0-preview.15
 
 [Verification and rollback](docs/acceptance/preview-15.md) · 8768a3ee4e.

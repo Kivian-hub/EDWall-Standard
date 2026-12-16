@@ -6,6 +6,8 @@
 
 [Synapse acceptance](acceptance/I41-I42.md) covers both formats on 1.0.0. Extended definitions still require a lossless representation.
 
+**After preview.15** · [Search](acceptance/I01-I09.md) now includes aspects, configuration values and naming references in source. Both Synapse formats passed on the local test build. The receiver contract decision for extended records remains pending.
+
 **Local preview.15** · [Build and rollback](acceptance/preview-15.md) and [coverage review](acceptance/I43-I44.md). The installed portal now displays CadLink and still accepts profile Synapse / 1. Both formats passed after restore. Full extended standard transfer is open.
 
 **I34–I37 source** · [Synapse preflight and conversion](acceptance/I34-I37.md) verified on schema 1.0.0. Extended records are reported before download.

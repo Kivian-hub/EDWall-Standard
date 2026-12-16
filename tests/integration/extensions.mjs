@@ -72,6 +72,19 @@ try {
         assert.equal(await p.locator('[data-act=configuration]').count(),0);
         await p.click('[data-act=tab][data-key="instance/Project"]');
         assert.doesNotMatch(await p.innerText('#sub'),/B02/);
+        await p.click('#rail [data-id=find]');
+        await p.click('#searchAll summary');
+        await p.selectOption('#searchAll [name=field]','extension');
+        await p.fill('#searchAll [name=q]','B02');
+        await p.click('#searchAll button');
+        await p.locator('#hits [data-do=jump]').filter({hasText:'Pump'}).waitFor();
+        assert.equal(await p.locator('#hits .result').count(),1);
+        await p.selectOption('#searchAll [name=field]','detail');
+        await p.selectOption('#searchAll [name=kind]','namespace');
+        await p.fill('#searchAll [name=q]','urn:demo:plant');
+        await p.click('#searchAll button');
+        await p.locator('#hits [data-do=jump]').filter({hasText:'plant'}).click();
+        assert.equal(await p.inputValue('#registerGroup'),'namespace');
     }
     assert.deepEqual(errors,[]);
 }catch(e){

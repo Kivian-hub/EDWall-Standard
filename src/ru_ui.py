@@ -1,6 +1,7 @@
 """Russian translations of Soma interface messages."""
 
 MESSAGES = {
+    "Configuration values": "Значения конфигурации",
     "Check draft for Synapse": "Проверить черновик для Synapse",
     "No known schema conflicts. Check the publication before export.": "Конфликтов со схемой не обнаружено. Перед выгрузкой проверьте публикацию.",
     "Select ECMAScript and a limit of at most 2048 characters in Profiles.": "В профиле выберите ECMAScript и ограничение до 2048 символов.",

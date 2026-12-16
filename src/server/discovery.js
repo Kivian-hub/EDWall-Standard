@@ -1,7 +1,7 @@
 'use strict';
 const discovery=(()=>{
     const panel=el('discovery'), strip=el('opened'), catalogue=el('catalogue');
-    const names={taxonomy:'[[t:Taxonomies]]',node:'[[t:Node]]',standard:'[[t:Standard]]',classes:'[[t:Classes]]',attributes:'[[t:Attributes]]',rules:'[[t:Masks]]',blocks:'[[t:Blocks]]',
+    const names={...registerNames,standard:'[[t:Standard]]',classes:'[[t:Classes]]',attributes:'[[t:Attributes]]',rules:'[[t:Masks]]',blocks:'[[t:Blocks]]',
         profiles:'[[t:Profiles]]',...groups};
     const status={derived:'[[t:Inherited]]',modified:'[[t:Modified]]',added:'[[t:Added]]',deleted:'[[t:Deleted]]'};
     const severity={error:'[[t:Error]]',warning:'[[t:Warning]]',suggestion:'[[t:Suggestion]]',hint:'[[t:Hint]]'};
@@ -156,7 +156,7 @@ const discovery=(()=>{
             if(query.star&&!currentSet().includes(uid))continue;
             if(query.severity&&!n.issues.some(i=>i.severity===query.severity)&&
                 !(query.children&&n.below.some(i=>i.severity===query.severity)))continue;
-            const parts={id:[n.key,n.code],title:[n.title],detail:[n.detail],source:[n.source],
+            const parts={id:[n.key,n.code],title:[n.title],detail:[n.detail],source:[n.source],aspect:[n.aspect],extension:[n.extension],
                 links:n.links.map(l=>graph.nodes.get(l.target).title)};
             rows.push([uid,(parts[query.field]||Object.values(parts).flat()).join(' ')]);
         }
@@ -180,7 +180,7 @@ const discovery=(()=>{
         const select=(k,all,items)=>'<select aria-label="'+all+'" name="'+k+'">'+options({'':all,...items},query[k])+'</select>';
         return '<form id="searchAll"><div class="line"><input type="search" name="q" maxlength="256" placeholder="[[t:Name, code or text]]" aria-label="[[t:Search model]]" value="'+esc(query.q)+'"><button class="primary">[[t:Find]]</button></div>'+
             select('kind','[[t:All types]]',{...names,...roleNames})+'<details '+(query.field||query.regex||query.severity?'open':'')+
-            '><summary>[[t:Search criteria]]</summary>'+select('field','[[t:All fields]]',{id:'[[t:Code and]] ID',title:'[[t:Name]]',detail:'[[t:Definition and translation]]',source:'[[t:Source]]',links:'[[t:Relationships]]'})+
+            '><summary>[[t:Search criteria]]</summary>'+select('field','[[t:All fields]]',{id:'[[t:Code and]] ID',title:'[[t:Name]]',detail:'[[t:Definition and translation]]',aspect:'[[t:Aspect]]',extension:'[[t:Configuration values]]',source:'[[t:Source]]',links:'[[t:Relationships]]'})+
             select('change','[[t:Any change]]',{...status,ancestor:'[[t:Ancestor changed]]',descendant:'[[t:Descendant changed]]'})+
             (issueRows?select('severity','[[t:All issues]]',severity)+check('children','[[t:Include children]]')+check('direct','[[t:Has direct issues]]')+check('below','[[t:Has child issues]]'):hint('[[t:Validate first to filter by issues]].'))+
             check('star','[[t:In active favourites]]')+check('sensitive','[[t:Match case]]')+check('regex','[[t:Regular expression]]')+check('invert','[[t:Invert selection]]')+'</details></form><div id="hits"></div>';
@@ -302,7 +302,7 @@ const discovery=(()=>{
         }else if(n.group==='attributes'){
             page='attributes';search=saved?.search??n.code;
             el('attribute').value=n.key;showAttribute();
-        }else if(['taxonomy','node'].includes(n.group)){
+        }else if(Object.hasOwn(registerNames,n.group)){
             page='registers';registerSection=n.group;registerSelection=k;
         }else if(n.group==='standard')page=current.reference?'classes':'profiles';
         else if(n.group in groups){

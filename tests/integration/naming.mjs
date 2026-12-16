@@ -66,6 +66,14 @@ try {
         await p.locator('#draftStatus').filter({hasText:'Synapse 1.0.0'}).waitFor();
         assert.match(await p.innerText('#draftStatus'),/P → Pump/);
         await p.screenshot({path:'naming.png'});
+        await p.click('#rail [data-id=find]');
+        await p.click('#searchAll summary');
+        await p.selectOption('#searchAll [name=field]','aspect');
+        await p.fill('#searchAll [name=q]','Plant');
+        await p.click('#searchAll button');
+        await p.locator('#hits [data-do=jump]').filter({hasText:'AREA'}).waitFor();
+        await p.click('#hits [data-do=uses]');
+        await p.locator('#discovery [data-id="occurrence/1"]').first().waitFor();
     }
     assert.deepEqual(errors,[]);
 }catch(e){

@@ -36,7 +36,21 @@ function dependencies(snapshot) {
             node(group,k,typeof v==='string'?v:v.name||k,'',v.regex||v.dialect||'');
     for(const [key,row] of Object.entries(model.definitions||{})){
         const [group,owner,attr]=key.split('/');
-        if(group==='taxonomy'||group==='node')node(group,owner,row.Name||row.Id,row.Id,row.Description);
+        if(Object.hasOwn(registerNames,group)){
+            node(group,owner,row.Name||row.Id,row.Id,[row.Description,row.Code,row.Source,row.Uri,row.Symbol].filter(Boolean).join(' '));
+            nodes.get(key).aspect=row.Aspect||'';
+        }
+        if(group==='attribute' || group==='property'){
+            const n=nodes.get('attributes/'+(attr||owner));
+            if(n&&row.Aspect)n.aspect=[n.aspect,row.Aspect].filter(Boolean).join(' ');
+        }
+        if(group==='formdata'){
+            const obj=nodes.get('classes/'+row.Target.slice(6));
+            if(obj){
+                const values=Object.values(row.Cells).flatMap(rows=>rows.flatMap(v=>Object.values(v)));
+                obj.extension=[obj.extension,...values].filter(Boolean).join(' ');
+            }
+        }
         if(group==='property'){
             connect(id('classes',owner),id('attributes',attr),'[[t:Permissible attribute]]','[[t:Applicable]]');
             for(const target of row.targets||[])connect(id('classes',owner),id('classes',target),row.relation,row.relation);
@@ -46,6 +60,32 @@ function dependencies(snapshot) {
         if(key.startsWith('node/'))connect(key,row.Parent,'[[t:Parent]]','[[t:Node]]');
         if(key.startsWith('membership/'))connect(row.Node,'classes/'+row.Target.slice(6),'[[t:Class]]','[[t:Taxonomies]]');
         if(key.startsWith('default/'))connect(row.Node,'attributes/'+row.Target.slice(10),'[[t:Attribute defaults]]','[[t:Node]]');
+    }
+    const reference=k=>{
+        const [type,uid]=k.split('/');
+        const group=({class:'classes',attribute:'attributes',rule:'rules'})[type];
+        return group?id(group,uid):null;
+    };
+    for(const [target,refs] of Object.entries(snapshot.registers?.back||{})){
+        const incoming=nodes.get(target)||nodes.get(reference(target));
+        if(!incoming)continue;
+        for(const key of refs){
+            const outgoing=nodes.get(key)||nodes.get(reference(key));
+            if(!outgoing||outgoing===incoming||incoming.links.some(link=>link.target===outgoing.uid))continue;
+            if(!Object.hasOwn(registerNames,incoming.group)&&!Object.hasOwn(registerNames,outgoing.group))continue;
+            connect(outgoing.uid,incoming.uid,namesFor(incoming),'[[t:Referenced by]] · '+namesFor(outgoing));
+        }
+    }
+    function namesFor(n){return registerNames[n.group]||n.title;}
+    for(const [obj,items] of Object.entries(snapshot.naming||{})){
+        for(const entry of items){
+            const source='classes/'+obj;
+            if(entry.owner!==obj)connect(source,entry.key,'[[t:inherited]]','[[t:Class]]',entry.owner);
+            entry.parts.forEach((part,i)=>{
+                if(part.attr)connect(part.key,'attributes/'+part.attr,part.row.Source,
+                    '[[t:Block]] '+(i+1)+' · '+nodes.get(source).code,obj);
+            });
+        }
     }
     const byOwner=new Map();
     for(const group of ['requirements','bindings','documents','nominations']){
@@ -105,7 +145,7 @@ function dependencies(snapshot) {
                 const v=change.before;
                 node(group,key,v.ru||v.original_name||v.name||key,v.code,'','',v.role,'deleted');
             }
-            const n=nodes.get(id(group,key));
+            const n=nodes.get(group==='definitions'?key:id(group,key));
             if(n&&(change.after==null||n.status!=='added'))n.status=change.after==null?'deleted':change.before==null?'added':'modified';
         }
     }
