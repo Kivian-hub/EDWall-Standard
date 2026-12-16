@@ -9,7 +9,7 @@ using System.Windows.Forms;
 [assembly: AssemblyVersion("1.0.0.3")]
 
 class Window : Form {
-    protected static string Root;
+    protected static string Root=String.Empty;
     protected static bool Russian;
     protected static string T(string text) { return Russian ? Strings.Ru[text] : text; }
     protected static string At(string file) { return Path.Combine(Root, file); }

@@ -16,8 +16,8 @@ from candidate import ROOT, git
 KIT = ROOT / "tools/setup"
 DESKTOP = ("v1.0.0-rc.3/ddc2b2ac71/Soma-1.0.0-rc.3-win64.zip",
            "31862af572947948eb9af7cea8b8cf7176eb7b11379c9ce06480327142031f9e")
-SERVER = ("server/ddc2b2ac71/SomaServer-1.0.0-preview.21-win64.zip",
-          "e53b8b44e5fd7310174969448956d1f38da856f9b2b5c045036a24b38f66411f")
+SERVER = ("server/7e508e264a/SomaServer-1.0.0-preview.21-win64.zip",
+          "6aa3d20a4013f216f972f72dd3635a1299a3ae0669245abaebfa51e5b2542e71")
 TRAINING = ("start/ddc2b2ac71/SomaStart.exe",
             "689201c3e6de96f2120712ec1ea7b80631cf115bfac911c4a133a13796d07da6")
 REFERENCE = "cfihos-2.0.0.sqlite"

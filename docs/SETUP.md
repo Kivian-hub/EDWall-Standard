@@ -1,29 +1,45 @@
-# Soma Setup · Windows x64 · private candidate
+# Soma Setup · private Windows x64 candidate
 
-Run SomaSetup.exe on the target Windows machine. Select PC, Server or both, then Install. Use the language selector for Russian. The installation requires a writable D:/Soma folder, .NET Framework 4.8 and 1 GB of free space. It does not require a separate Python, Node.js, Microsoft Office or database installation. Use a Windows machine with an interactive desktop. Chrome or Edge is required for the full editor and training project.
+Run SomaSetup.exe on Windows with .NET Framework 4.8, a graphical desktop and at least 1 GB free for installation. The offline installer includes Desktop rc.3, Server and training preview.21 and the CFIHOS Extended 2.0.0 library. No separate Python, Office or database installation is required. Use a current Edge or Chrome browser for the full editor. Keep this unsigned installer private. No Synapse installation is included or modified.
 
-The default location is D:/Soma/Installed. Select Open Soma at the end or open Soma.exe in that folder later. The installer does not create desktop shortcuts, edit the registry, configure a service or change firewall settings. Keep the installation folder private to authorized operators.
+## Install
+
+1. Select English or Russian and choose PC, Server or both. Choose Browse or type an absolute path to a dedicated folder on a local fixed drive. The default follows the Windows user profile for PC and ProgramData for Server. Pick an empty folder or a previous Soma installation. Avoid junctions, shared or synchronized folders and directories writable by untrusted users. For Server use NTFS and an administrator-controlled parent folder.
+2. For Server, choose the private IPv4 address and network prefix that belong to your LAN. Use a stable IP address or a DHCP reservation. Choose an available HTTPS port from 1024 through 65535. The default is 8743. The inbound Windows Firewall rule applies to Domain and Private profiles. Allow Public only if Windows assigned that profile to your trusted LAN. The selected address, application, TCP port and subnet restrictions still apply. Do not forward the port to the internet.
+3. Select Install. Accept the Windows administrator prompt for Server or a protected destination. Choose Open Soma or launch Soma.exe in the chosen folder. Use the same installer and select the same folder for maintenance.
 
 ## PC
 
-- Select Open Desktop for local projects. The native application is Desktop/Soma.exe. Projects, language, backups and full editor state stay in Desktop/.local. Use Project → Open full editor to open the same project in a private browser. Finish the browser session from Desktop.
-- Select Open training project for the separate SomaStart exercise with synthetic roles. This uses D:/Soma/.local/SomaStart, including any previous training state on that machine. Keep real project data out of training.
-- Desktop 1.0.0-rc.2 and the browser components include the local CFIHOS Extended 2.0.0 reference. Save published standards as Excel or CSV. Use exchange 2.0.0 only with the separate extended lab. No Synapse software, private projects or test credentials are installed.
+Open Desktop uses Desktop/.local for projects, backups and settings. Project → Open full editor opens the same project locally. End this session in Desktop. Open training project uses .local/SomaStart and synthetic roles. Desktop and training remain local. Save a published standard in Excel or CSV. Use exchange 2.0.0 only with a compatible receiver.
 
-## Server
+## Server and other PCs
 
-1. Select Start server. The first run creates ServerData and an account named admin with Administrator rights. Select Show key and save it securely before closing Soma. Select the key and press Ctrl+C to copy it. Keep the key private.
-2. Select Open editor. Enter the saved key. Manage accounts, roles and projects using the installation's Server/README.md and Server/SomaServer.exe. Additional keys and grants require stopping the listener first. Use the absolute ServerData path for the server root.
-3. Stop server before backups and before closing Windows. Closing Soma stops its listener. The next session uses the same accounts and projects. The local address can change. Server 1.0.0-preview.20 listens on the server machine's loopback address. Use the browser on that machine. Remote workstations cannot connect directly.
+- Setup registers Soma Server (SomaServer) for automatic startup under LocalService. It starts the service and adds a scoped inbound rule. Closing the control panel or signing out leaves the service running. Start and Stop require administrator rights. There is one managed server per machine.
+- In Soma.exe on the server, choose Administrator key and Show key. Store the initial admin key privately in a password manager. Select I saved the key to erase its encrypted recovery copy. Closing the dialog without confirming keeps it available to administrators. Existing accounts are preserved. Never share the administrator key with other users.
+- Give each user a personal key and permissions. To manage accounts, stop the service in Soma.exe. In an elevated PowerShell in the installation folder run the commands below with your actual user name and project identifier. Record the key printed by issue privately. Restart the service afterwards. See Server/README.md for other commands.
 
-An authorized local administrator can rotate a lost key while the server is stopped. From the installation folder in PowerShell run the following command. Save the new key. The previous key stops working.
+      .\Server\SomaServer.exe "$PWD\ServerData" issue engineer
+      .\Server\SomaServer.exe "$PWD\ServerData" grant PROJECT_ID engineer editor
 
-    .\Server\SomaServer.exe "$PWD\ServerData" rotate admin
+- Send the HTTPS address shown in Soma.exe to authorized users on this LAN. Example for a fictional network, https://192.168.50.20:8743. They only need a browser. Setup generates a private server certificate. Transfer only ServicePublic\SomaServer.cer through a trusted channel. Compare the SHA-256 value in Soma.exe with the output of the following command on the client.
+
+      Get-FileHash .\SomaServer.cer -Algorithm SHA256
+
+- After verification, have the administrator approve the certificate on the client under the organization's trust policy. For a dedicated Windows test account, open the verified certificate, choose Install Certificate, Current User, and Trusted Root Certification Authorities. Reopen the browser and require a trusted HTTPS connection before entering a key. Do not bypass certificate errors. Never send ServiceState or a private key. When replacing a certificate, remove the previous trust entry from clients. The service regenerates its certificate on a host name or IP change or on startup within 14 days of expiry. Restart before the one-year validity period ends and verify the new fingerprint.
+- If a client cannot connect, check service state, adapter address and prefix, port and firewall profile. Test from a second PC with Test-NetConnection using the server IP and -Port 8743 or your selected port. On the server, inspect ServiceState\startup-error.txt as administrator after a startup failure. If the LAN address changes, run Repair or add and select it again. No routing between subnets is enabled by Soma.
 
 ## Maintenance
 
-Back up Desktop/.local and ServerData with all applications closed. Run the same setup again to replace missing files or add a second component. Uninstall removes tracked program files, including the packaged reference copies. Projects, login data, settings and training data remain. Existing modified program files block changes. Move such files to a safe backup first. A new installation in the same folder can reopen the retained workspaces. For rollback use a matching closed backup and its original executable.
+Close applications and stop the service before copying Desktop/.local, .local/SomaStart, ServerData and ServiceState. Protect the backup like the original data. Use a matching backup and executable for rollback. For a lost administrator key, stop the service, run the following command from an elevated PowerShell in the installation folder, store the replacement securely and restart the service.
 
-Local unattended installation also accepts --install desktop, --install server or --install both, with optional --ru. Use --target followed by an empty local directory under D:/Soma to choose a different folder. Run the same setup with that target again for maintenance. --uninstall removes the selected installation's programs without a dialog. Zero means success. Close all Soma programs before maintenance.
+    .\Server\SomaServer.exe "$PWD\ServerData" rotate admin
 
-This is an unsigned, private offline build. It includes the local reference library. Do not publish or distribute it. The standalone ZIP candidate and its release conditions are separate.
+Repair or add restores missing programs, updates the selected LAN settings and can add another component. Changed managed files block maintenance. Save custom files separately. Uninstall removes managed programs, service registration and the Soma firewall rule. It retains data, accounts, certificates and preferences in the installation folder. Retain the folder's access restrictions. Reinstall there to reuse the data.
+
+For unattended installation use an elevated terminal for Server. Supply --target with the installation folder for every maintenance action. Replace the fictional network and folder in these examples. Add --ru for Russian and --public only for a trusted Public-profile LAN.
+
+    .\SomaSetup.exe --install desktop --target "$env:LOCALAPPDATA\Soma"
+    .\SomaSetup.exe --install both --target "$env:ProgramData\Soma" --lan 192.168.50.20/24 --port 8743
+    .\SomaSetup.exe --uninstall --target "$env:ProgramData\Soma"
+
+The diagnostic --extract switch is for isolated packaging tests only. It skips elevation, Windows registration, access rules and firewall changes. Never use it for deployment.

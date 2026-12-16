@@ -81,13 +81,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         self.choose_language()
-        if not self.valid() or self.path not in ("/api", "/files"):
-            return self.reply(403, {"error": tr('Request rejected.')})
         try:
-            auth = self.headers.get("Authorization", "")
-            if not auth.startswith("Bearer "):
-                raise Denied
             size = int(self.headers.get("Content-Length", "0"))
+            auth = self.headers.get("Authorization", "")
+            if not self.valid() or self.path not in ("/api", "/files") or not auth.startswith("Bearer "):
+                # Windows can reset a TLS connection with unread data before the 403 is delivered.
+                if 0 < size <= 196608:
+                    self.rfile.read(size)
+                return self.reply(403, {"error": tr('Request rejected.')})
             limit = 64*1024**2 if self.path == "/files" else 196608
             if not 0 < size <= limit or self.headers.get_content_type() != "application/json":
                 return self.reply(400, {"error": tr('Expected JSON to {0} KiB.').format(limit // 1024)})
@@ -188,6 +189,8 @@ class LanServer(ThreadingHTTPServer):
             request.settimeout(10)
             with self.context.wrap_socket(request, server_side=True) as secure:
                 self.finish_request(secure, client)
+                secure.settimeout(1)
+                secure.unwrap().close()
         except OSError:
             pass
         finally:
