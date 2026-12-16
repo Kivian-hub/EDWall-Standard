@@ -1,6 +1,13 @@
 """Russian translations of Soma interface messages."""
 
 MESSAGES = {
+    "Check draft for Synapse": "Проверить черновик для Synapse",
+    "No known schema conflicts. Check the publication before export.": "Конфликтов со схемой не обнаружено. Перед выгрузкой проверьте публикацию.",
+    "Select ECMAScript and a limit of at most 2048 characters in Profiles.": "В профиле выберите ECMAScript и ограничение до 2048 символов.",
+    "Synapse 1.0.0 cannot represent these records. No fields were discarded.": "Схема Synapse 1.0.0 не поддерживает эти записи. Все поля сохранены в проекте.",
+    "Choose Excel or CSV.": "Выберите Excel или CSV.",
+    "Select a Synapse profile 1 package.": "Выберите комплект Synapse с профилем 1.",
+    "Save the complete standard without changing the revision.": "Сохраните весь стандарт с исходной редакцией.",
     "Units": "Единицы",
     "Unresolved requirements": "Неопределённые требования",
     "Validation passed": "Проверка пройдена",

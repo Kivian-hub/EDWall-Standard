@@ -58,6 +58,12 @@ try {
         await p.locator('[data-field="field/Sizes"] input').last().fill('1,10');
         await save();
         await p.locator('#sub').filter({hasText:'B02'}).waitFor();
+    await p.screenshot({path:'instance.png',animations:'disabled'});
+        await p.click('[data-page=registers]');
+        await p.selectOption('#registerGroup','namespace');
+        await p.screenshot({path:'namespace.png'});
+        await p.selectOption('#registerGroup','schema');
+        await p.screenshot({path:'schema.png'});
         await p.click('[data-command=accept]');
         await p.locator('[data-command=take]').waitFor();
     }else{

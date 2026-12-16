@@ -50,6 +50,7 @@ try {
     };
     if(keys.role==='author'){
         await check('1140-P+-001');
+    await p.screenshot({path:'pump.png',animations:'disabled'});
         await p.click('[data-act=nameGroup][data-key=occurrence]');
         await p.click('[data-act=registerLink][data-key="occurrence/4"]');
         await p.click('[data-act=register][data-key="occurrence/4"]');
@@ -60,6 +61,10 @@ try {
         await p.locator('[data-command=take]').waitFor();
     }else{
         await check('1140-P+/001');
+        await p.click('[data-page=profiles]');
+        await p.click('#checkDraft');
+        await p.locator('#draftStatus').filter({hasText:'Synapse 1.0.0'}).waitFor();
+        assert.match(await p.innerText('#draftStatus'),/P → Pump/);
         await p.screenshot({path:'naming.png'});
     }
     assert.deepEqual(errors,[]);

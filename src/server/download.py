@@ -5,20 +5,35 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from src.exchange.files import save
-from src.exchange.package import package
+from src.adapters.revisions import publication
+from src.exchange.package import Package
+from src.exchange.synapse import blockers
 from src.model.profiles import DESTINATIONS
 
 
 def download(office, key, data):
     destination, rev = data["destination"], data["revision"]
-    rows = package(office.store, key, rev, destination)
+    snapshot = publication(office.store, key, rev)
+    if destination == "Synapse":
+        issues = blockers(snapshot.model,snapshot.catalog)
+        if issues:
+            message = "\n".join([rev+" · Synapse", *issues])
+            if data["op"] == "inventory":
+                return dict(description=message, blocked=True)
+            raise ValueError(message)
+    rows = Package(snapshot,destination).assemble()
     if data["op"] == "inventory":
         lines = [rev + " · " + destination, tr(DESTINATIONS[destination]),
                  tr('Profile ') + rows["Manifest"][0]["profile_version"]]
         lines.extend(f"{item['name']} · {item['version']}" for item in rows["Sources"])
         lines.extend(f"{table} · {len(items)}" for table, items in rows.items())
         return dict(description="\n".join(lines))
-    fmt = data["format"]
+    return encode(office, rows, data["format"])
+
+
+def encode(office, rows, fmt):
+    if fmt not in ("CSV", "XLSX"):
+        raise ValueError(tr("Choose Excel or CSV."))
     with TemporaryDirectory(dir=office.root) as folder:
         path = save(rows, Path(folder) / "standard", fmt)
         if fmt == "XLSX":

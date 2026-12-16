@@ -69,6 +69,7 @@ try {
     await find('\\bUNIT\\b');
     assert.equal(await p.locator('#hits .result').count(),1);
     await p.check('#searchAll [name=invert]');
+    await p.screenshot({path:'search.png',animations:'disabled'});
     await find('UNIT');
     for(const row of await p.locator('#hits .result').allTextContents()){
         assert.match(row,/Атрибуты/);assert.doesNotMatch(row,/UNIT/);
@@ -101,6 +102,7 @@ try {
     await p.locator('#favTop').filter({hasText:'Временный (1)'}).waitFor();
     await p.click('[data-do=branch]');
     await p.locator('[data-do=ungroup][data-id=classes]').waitFor();
+    await p.screenshot({path:'favourites.png',animations:'disabled'});
     await p.click('[data-do=starsTree]');
     assert.ok(await p.locator('#nodes button').count()>0);
     assert.doesNotMatch(await p.innerText('#nodes'),/Двигатель/);
@@ -119,6 +121,7 @@ try {
     assert.notEqual(await p.inputValue('#name'),'Несохранённое название');
     await p.click('#validate');
     await p.locator('#level').waitFor();
+    await p.screenshot({path:'validation.png',animations:'disabled'});
     await p.selectOption('#level','suggestion');
     assert.match(await p.innerText('#discovery'),/не определено требование/);
     await p.setViewportSize({width:390,height:844});
@@ -150,11 +153,18 @@ try {
     assert.equal(await p.locator('#projects option').count(),before);
     await p.click('#viewFile');
     await p.setInputFiles('#fileInput','../exchange/Synapse-R2.xlsx');
+    await p.fill('#fileQuery','no matching class');
+    for(const format of ['CSV','XLSX']){
+        const [file]=await Promise.all([p.waitForEvent('download'),p.click('#convert'+format)]);
+        assert.equal(file.suggestedFilename(),'Synapse-R2.'+(format==='CSV'?'zip':'xlsx'));
+        assert.equal(await file.failure(),null);
+    }
     await p.click('#saveCopy summary');
     await p.fill('#copyTitle','Из книги R2');
     await p.screenshot({path:'viewer.png'});
     await p.click('#copyFile');
     await p.locator('#title').filter({hasText:'Из книги R2'}).waitFor();
+    await p.screenshot({path:'copy.png',animations:'disabled'});
     assert.equal(await p.locator('#projects option').count(),before+1);
     assert.match(await p.innerText('#sub'),/Расход/);
     await p.click('#viewFile');

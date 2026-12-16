@@ -1,6 +1,6 @@
 'use strict';
 const pages = {classes:'[[t:Classes]]',attributes:'[[t:Attributes]]',matrix:'[[t:Matrix]]',relations:'[[t:Relationships]]',
-    documents:'[[t:Documents]]',tags:'[[t:Tagging]]',terms:'[[t:Dictionaries]]',registers:'[[t:Reference data]]',profiles:'[[t:Profiles]]',definitions:'[[t:Definitions]] ISM',library:'CFIHOS'};
+    documents:'[[t:Documents]]',tags:'[[t:Tagging]]',terms:'[[t:Dictionaries]]',registers:'[[t:Reference data]]',profiles:'[[t:Profiles]]',definitions:'[[t:Definitions]]',library:'CFIHOS'};
 const roleNames = {tag:'[[t:Functional positions]]',equipment:'[[t:Equipment]]',document:'[[t:Documents]]',general:'[[t:General]]'};
 const groups = {stages:'[[t:Stages]]',disciplines:'[[t:Disciplines]]',sources:'[[t:Data sources]]'};
 const sections = {properties:'[[t:Properties]]',network:'[[t:Schema]]',relations:'[[t:Relationships]]',documents:'[[t:Documents]]',tags:'[[t:Mask]]',source:'[[t:Origin]]'};
@@ -202,7 +202,7 @@ function renderContent() {
     else if(page==='registers') registerView(canvas);
     else if(page==='definitions'){
         const tables=M.definitions?.ism||{};
-        canvas.innerHTML=heading('[[t:Definitions]] ISM')+hint('[[t:Classes and permissible attributes appear on cards. Original sheets remain under Definitions]].')+
+        canvas.innerHTML=heading('[[t:Definitions]]')+hint('[[t:Classes and permissible attributes appear on cards. Original sheets remain under Definitions]].')+
             pick('ismSheet','[[t:Section]]',Object.fromEntries(entries(tables).map(([k,v])=>[k,k+' · '+v.length])))+
             '<div id="definitionRows"></div>';
         const show=()=>{
@@ -481,9 +481,15 @@ function terms(canvas) {
         }));
 }
 function profiles(canvas) {
-    canvas.innerHTML=heading('[[t:Export profiles]]')+tableView(['[[t:System]]','[[t:Dialect]]','[[t:Limit]]','[[t:Mappings]]',''],
+    canvas.innerHTML=heading('[[t:Export profiles]]')+hint('Synapse 1.0.0 · ECMAScript · 2048')+
+        '<button id="checkDraft">[[t:Check draft for Synapse]]</button><pre id="draftStatus" aria-live="polite"></pre>'+tableView(['[[t:System]]','[[t:Dialect]]','[[t:Limit]]','[[t:Mappings]]',''],
         ['Synapse'].map(dest=>{const p=M.profiles[dest];return [esc(dest),esc(p?.dialect||'—'),esc(p?.limit),
             count(p?.mappings),btn(p?'[[t:Open]]':'[[t:Configure]]','profile',dest)];}));
+    el('checkDraft').onclick=run(async()=>{
+        const host=el('draftStatus');
+        const response=await api({op:'preflight',project:current.id,generation:current.generation});
+        host.textContent=response.issues.join('\n')||'[[t:No known schema conflicts. Check the publication before export.]]';
+    });
 }
 function tagCard(sub) {
     const owner=lineage(selected).find(k=>M.nominations[k]), key=M.nominations[owner]?.rule;

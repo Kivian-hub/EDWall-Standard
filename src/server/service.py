@@ -248,7 +248,7 @@ class Service:
                     with stage.edit_standard(project,audit=audit,include_classes=True) as (model, writer):
                         resolve(model, writer, tables)
                     return dict(id=key)
-            if op in ("viewFile", "copyFile"):
+            if op in ("viewFile", "copyFile", "convertFile"):
                 from src.exchange.viewer import read_upload, inspect_package
                 from src.model.profiles import digest
                 if not readable or (op == "copyFile" and not create):
@@ -258,6 +258,12 @@ class Service:
                     return inspect_package(rows)
                 if data["fingerprint"] != digest(rows):
                     raise Conflict(tr('Contents changed. Reopen the files.'))
+                if op == "convertFile":
+                    from src.server.download import encode
+                    head = rows["Manifest"][0]
+                    if head["profile"] != "Synapse" or head["profile_version"] != "1":
+                        raise ValueError(tr("Select a Synapse profile 1 package."))
+                    return encode(self.office, rows, data["format"])
                 return editor.create(self.office, user, data, package=rows)
             if op in ("create", "library", "card"):
                 if not readable or (op == "create" and not create):
@@ -334,7 +340,7 @@ class Service:
                     return dict(id=key)
             if versions.retired(db, key) and op not in (
                     "open", "version", "compareFiles", "archive", "editions", "validate", "compare",
-                    "inspect", "nameTest", "export", "inventory"):
+                    "inspect", "nameTest", "preflight", "export", "inventory"):
                 raise Denied
             if op in ("take","undo","discard","recover","accept","saveWork"):
                 if op=="recover":
@@ -391,9 +397,12 @@ class Service:
             return download(self.office, key, data)
         if op == "suggest" and "edit" in info["actions"]:
             return dict(items=rdl.proposals(store.read_standard(key)))
-        if op == "diagnose":
+        if op in ("diagnose","preflight"):
             if data["generation"] != project.generation:
                 raise Conflict(tr('Model changed. Validate again.'))
+            if op == "preflight":
+                from src.exchange.synapse import blockers
+                return dict(issues=blockers(store.read_standard(key),store.read_classes(key)))
             return validation.run(db, project, store.read_standard(key), store.read_classes(key), user)
         if op in ("open", "inspect", "validate", "compare", "maturity", "nameTest"):
             model = store.read_standard(key)

@@ -6,6 +6,8 @@
 
 [Synapse acceptance](acceptance/I41-I42.md) covers both formats on 1.0.0. Extended definitions still require a lossless representation.
 
+**I34–I37 source** · [Synapse preflight and conversion](acceptance/I34-I37.md) verified on schema 1.0.0. Extended records are reported before download.
+
 **I32 source** · [Validation policy](acceptance/I32.md). Next verify standard exchange and the Synapse compatibility boundary.
 
 **I29–I31 source** · [Configuration forms](acceptance/I29-I31.md) tested separately from [preview.14](acceptance/preview-14.md). Next check validation policies and release checks.

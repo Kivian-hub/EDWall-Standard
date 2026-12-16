@@ -124,6 +124,7 @@ try {
         assert.deepEqual(await again.locator('#destination option').allTextContents(),['Synapse']);
         await again.click('#inventory');
         await again.locator('#manifest:has-text("ClassRules")').waitFor();
+    await again.screenshot({path:'export.png',animations:'disabled'});
         for (const ext of ['csv','xlsx']) {
             const [download] = await Promise.all([again.waitForEvent('download'),again.click('#'+ext)]);
             assert.equal(download.suggestedFilename(),'Synapse-R1.'+(ext==='csv'?'zip':ext));

@@ -1,4 +1,14 @@
-# SomaStart · Windows x64 · 1.0.0-preview.14
+# SomaStart · Windows x64 · 1.0.0-preview.15
+
+## Export a published standard to Synapse
+
+1. Open Profiles and choose Check draft for Synapse. Verify ECMAScript, a maximum of 2048 characters and mappings. Review the list of unsupported records. A profile check does not approve a release.
+2. Review and publish the revision. Under Full standard select that publication and check the inventory. An unsupported record blocks both file formats. Reopening an older publication uses its own snapshot.
+3. Download the Excel workbook or unpack the CSV download into a fresh directory. Synapse profile 1 needs all 22 sheets or files. Select the workbook or the complete set of CSV files in the Synapse standard importer.
+4. Verify the active revision, discipline and stage in Synapse. In the synthetic R1 example, 1140-UP-001 matches the pump rule and 1140-EM-001 belongs to a different class. Check the same cards again after restart.
+5. To change just the file format, use Open file and choose CSV or Excel above the viewer. The saved data retains the identity of the publication and all its rows, even with a search filter. Save copy creates a separate editable draft with effective requirements.
+
+The current Synapse importer supports schema 1.0.0. Additional definitions, including ordered templates and configurable tabs, require a receiver extension. The definition queue retains its existing table identifiers for local data. AVEVA compatibility is outside scope.
 
 ## Preview.10 · Composing standards
 
@@ -16,9 +26,9 @@ Soma starts in English. In the launcher choose **Settings → Русский** o
 
 Выберите проект и нажмите «Взять в работу». После сохранения команды её результат попадает в ваш набор. Отмена последней правки относится к одной сохранённой команде. Для завершения примите набор или отбросьте его. Не закрывайте программу во время принятия. В каталоге можно закрепить панель и разместить ярлыки.
 
-«Открыть файл» → «Очередь ISM» принимает листы .xlsx и таблицы .csv с именами разделов ISM. Выберите порядок и назначение, нажмите «Проверить очередь». Для обновления текущего проекта нужен свой набор правок. Сверьте сообщения и ячейки до применения. Обычная пустая ячейка оставляет старое значение, `{null}` очищает свойство. Для примера создайте CSV «ISM Attributes.csv» с заголовком `Id,Name` и строкой `001,Расход`. Данные условные.
+«Открыть файл» → «Очередь» принимает листы .xlsx и таблицы .csv с именами разделов ISM. Выберите порядок и назначение, нажмите «Проверить очередь». Для обновления текущего проекта нужен свой набор правок. Сверьте сообщения и ячейки до применения. Обычная пустая ячейка оставляет старое значение, `{null}` очищает свойство. Для примера создайте CSV «ISM Attributes.csv» с заголовком `Id,Name` и строкой `001,Расход`. Данные условные.
 
-В этой версии раздел «Определения ISM» хранит импортированные таблицы. Связь с действующими требованиями Soma ещё разрабатывается. Полная выгрузка таких моделей по прежней схеме 1.0.0 заблокирована, поэтому для испытаний выбирайте новый стандарт или копию.
+В этой версии раздел «Определения» хранит импортированные таблицы. Связь с действующими требованиями Soma ещё разрабатывается. Полная выгрузка таких моделей по прежней схеме 1.0.0 заблокирована, поэтому для испытаний выбирайте новый стандарт или копию.
 
 ## Каталог, поиск и проверка
 

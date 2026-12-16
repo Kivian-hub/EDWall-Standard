@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QFormLayout, QPlainTextEdit, QVBoxLayout, QWidget
 
 from src.adapters.projects import ProjectError
 from src.adapters.revisions import events_for
-from src.exchange.package import package
+from src.exchange.package import Package
 from src.model.profiles import DESTINATIONS
 DESTINATIONS = labels(DESTINATIONS)
 from src.ui.draft import action, caption
@@ -59,7 +59,11 @@ class Export(QWidget):
         try:
             if not self.revision.currentData():
                 raise ValueError(tr('Publish a revision first.'))
-            self.data = package(e.store, e.project.id, self.revision.currentData(), dest)
+            from src.adapters.revisions import publication
+            from src.exchange.synapse import require_supported
+            snapshot = publication(e.store, e.project.id, self.revision.currentData())
+            require_supported(snapshot.model, snapshot.catalog)
+            self.data = Package(snapshot, dest).assemble()
             self.save.setEnabled(True)
             sources = [row["name"] + " · " + row["version"] for row in self.data["Sources"]]
             counts = [f"{k}    {len(v)}" for k, v in self.data.items()]

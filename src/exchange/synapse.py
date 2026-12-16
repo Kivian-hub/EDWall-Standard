@@ -1,0 +1,47 @@
+"""Report incompatible data before creating either Synapse file format."""
+from collections import defaultdict
+from src.i18n import tr
+from src.model.profiles import check_profile
+from src.model.registers import kind
+
+
+def blockers(model,catalog):
+    issues = []
+    config = model.profiles.get("Synapse")
+    if config is None:
+        issues.append(tr("Configure profile {0}.").format("Synapse"))
+    elif config["dialect"] != "ECMAScript":
+        issues.append(tr("Select ECMAScript and a limit of at most 2048 characters in Profiles."))
+    else:
+        try:
+            check_profile(model,catalog,"Synapse")
+        except ValueError as exc:
+            issues.append(str(exc))
+    names = {c.id:c.code for c in catalog.classes}
+    names.update({k:v.code for k,v in model.attributes.items()})
+    groups = defaultdict(list)
+    for c in catalog.classes:
+        if c.role == "general":
+            groups["General"].append(c.code)
+    for key, row in sorted(model.definitions.items()):
+        if key == "policy":
+            continue
+        ids = key.split("/")[1:]
+        title = " / ".join(names.get(k,k) for k in ids)
+        if isinstance(row,dict):
+            title = row.get("Id") or title
+            if kind(key)=="naming":
+                title = names.get(row["Target"][6:],"?")+" → "+model.definitions[row["Template"]]["Id"]
+        groups[kind(key)].append(title or key)
+    if groups:
+        issues.append(tr("Synapse 1.0.0 cannot represent these records. No fields were discarded."))
+        for label, records in groups.items():
+            issues.append(f"{label} ({len(records)}) · " + ", ".join(records[:5]) +
+                          (" …" if len(records)>5 else ""))
+    return issues
+
+
+def require_supported(model, catalog):
+    issues = blockers(model,catalog)
+    if issues:
+        raise ValueError("\n".join(issues))

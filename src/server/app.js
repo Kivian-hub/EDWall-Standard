@@ -203,24 +203,29 @@ function selection() {
 }
 el('inventory').onclick = run(async () => {
     const data = selection();
+    el('downloads').hidden=true;
     const result = await api({...data,op:'inventory'});
     if (!current || JSON.stringify(data) !== JSON.stringify(selection())) return;
     el('manifest').textContent = result.description;
     el('downloads').hidden = false;
+    el('csv').hidden=el('xlsx').hidden=!!result.blocked;
     warn('');
 });
 for (const fmt of ['csv','xlsx']) el(fmt).onclick = run(async () => {
     const data = selection();
-    const res = await fetch('/api',{method:'POST',headers:{
+    await downloadFile('/api',{...data,op:'export',format:fmt.toUpperCase()},data.destination+'-'+data.revision);
+});
+async function downloadFile(path,request,name){
+    const res = await fetch(path,{method:'POST',headers:{
         'X-Soma-Language':document.documentElement.lang, 'Content-Type':'application/json', Authorization:'Bearer ' + token
-    },body:JSON.stringify({...data,op:'export',format:fmt.toUpperCase()})});
+    },body:JSON.stringify(request)});
     if (!res.ok) throw Error((await res.json()).error);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(await res.blob());
-    link.download = data.destination + '-' + data.revision + (fmt === 'csv' ? '.zip' : '.xlsx');
+    link.download = name + (request.format === 'CSV' ? '.zip' : '.xlsx');
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href),30000);
-});
+}
 setInterval(async () => {
     const p = current;
     if (!p) return;

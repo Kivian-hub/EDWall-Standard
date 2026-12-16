@@ -76,14 +76,17 @@ try {
     await p.fill('#magnitude','7');
     await p.click('#evaluateLevel');
     await p.locator('#levelPreview').filter({hasText:keys.role==='author'?'Preferred':'Желательно'}).waitFor();
+    await p.screenshot({path:'maturity.png',animations:'disabled'});
     if(keys.role==='author'){
         await p.locator('[data-act=permissible][data-key]:not([data-key=""])').first().click();
         assert.equal(await p.locator('select[name="Discipline"]').count(),1);
+    await p.screenshot({path:'property.png',animations:'disabled'});
         await p.keyboard.press('Escape');
     }
     await p.click('[data-page=registers]');
     await p.selectOption('#registerGroup','taxonomy');
     await p.locator('#taxGrid [data-act=gridProperty]').first().waitFor();
+    await p.screenshot({path:'taxonomy.png',animations:'disabled'});
     assert.equal(await p.locator('#taxGrid [data-act=gridProperty]').count(),4);
     assert.equal((await p.innerText('#taxGrid')).split('☑').length,3);
     await p.selectOption('#registerGroup','unit');
@@ -129,6 +132,7 @@ try {
         await p.fill('#lookupCode','P');
         assert.equal(await p.locator('#lookupResult button').count(),2);
         assert.match(await p.innerText('#lookupResult'),/Select a matching record/);
+    await p.screenshot({path:'mapping.png',animations:'disabled'});
         await p.click('[data-page=matrix]');
         await p.click('[data-act=transpose]');
         await p.click('[data-act=range]');

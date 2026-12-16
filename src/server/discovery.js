@@ -446,7 +446,7 @@ document.addEventListener('contextmenu',e=>{
 el('viewFile').onclick=()=>{
     const dialog=el('viewer');
     dialog.innerHTML='<div class="line"><h1 id="viewerTitle">[[t:View standard]]</h1><button id="closeViewer">[[t:Close]]</button></div>'+
-        '<button id="ismWizard">[[t:Queue]] ISM · Excel [[t:and]] CSV</button>'+
+        '<button id="ismWizard">[[t:Queue]] · Excel [[t:and]] CSV</button>'+
         hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 [[t:CSV files]] [[t:in package]] Soma 1.0.0. [[t:Data stays outside the catalogue until you save a copy]].')+
         '<input type="file" id="fileInput" multiple accept=".xlsx,.csv"><p id="fileError" role="alert"></p><section id="filePreview"></section>';
     dialog.showModal();
@@ -480,6 +480,26 @@ el('viewFile').onclick=()=>{
                 '<div id="fileRows"></div>'+(canCreate?'<details id="saveCopy"><summary>[[t:Create project from effective requirements]]</summary>'+
                     hint('[[t:The new draft includes effective values, relationships, masks and the selected profile. Approval history, base layers and permissions stay in the source system. Inherited cells become explicit]].')+
                     '<div class="line"><input id="copyTitle" placeholder="[[t:New project name]]"><button class="primary" id="copyFile">[[t:Save copy]]</button></div></details>':'');
+            if(head.profile==='Synapse'&&head.profile_version==='1'){
+                const bar=document.createElement('div');
+                bar.className='line';
+                bar.innerHTML=hint('[[t:Save the complete standard without changing the revision.]]');
+                for(const format of ['CSV','XLSX']){
+                    const button=document.createElement('button');
+                    button.id='convert'+format;
+                    button.textContent=format==='CSV'?'CSV (.zip)':'Excel (.xlsx)';
+                    button.onclick=async()=>{
+                        button.disabled=true;
+                        try{
+                            await downloadFile('/files',{op:'convertFile',files,fingerprint,format},
+                                'Synapse-'+head.revision.replace(/[^a-zA-Z0-9_.-]/g,'_'));
+                        }catch(e){error.textContent=e.message;}
+                        finally{button.disabled=false;}
+                    };
+                    bar.append(button);
+                }
+                area.querySelector('.line').after(bar);
+            }
             const table=el('fileTable'),q=el('fileQuery'),box=el('fileRows');
             let offset=0,target=null;
             function draw(){
@@ -538,11 +558,11 @@ function ismWizard(dialog){
         if(canCreate)modes.copy='[[t:Into a copy of this project]]';
         if(p.lock&&editable())modes.active='[[t:Into my change set]]';
     }
-    dialog.innerHTML='<div class="line"><h1>[[t:Import definitions]] ISM</h1><button id="dismiss">[[t:Close]]</button></div>'+
+    dialog.innerHTML='<div class="line"><h1>[[t:Import definitions]]</h1><button id="dismiss">[[t:Close]]</button></div>'+
         hint('[[t:Add sources in order. Later values replace earlier ones. Check out the current standard before changing it]].')+
         hint('[[t:Classes and permissible attributes appear on cards. Original sheets remain under Definitions]]. [[t:Export version]] 1.0.0 [[t:does not support this section]].')+
         '<input id="queueInput" type="file" multiple accept=".csv,.xlsx"><div id="queue"></div>'+
-        pair(pick('applyTo','[[t:Assignment]]',modes,'new'),'<label id="importName">[[t:Project name]]<input id="newTitle" value="[[t:Import]] ISM"></label>')+
+        pair(pick('applyTo','[[t:Assignment]]',modes,'new'),'<label id="importName">[[t:Project name]]<input id="newTitle" value="[[t:Import]]"></label>')+
         '<div class="line"><button id="previewQueue" class="primary">[[t:Validate queue]]</button><button id="applyQueue" hidden>[[t:Apply entire queue]]</button></div>'+
         '<p id="queueError" role="alert"></p><div id="queueReport"></div>';
     el('dismiss').onclick=()=>dialog.close();

@@ -42,6 +42,22 @@ class EditorTest(unittest.TestCase):
             self.request("apply", **cmd)
         return saved["key"]
 
+    def test_synapse_preflight(self):
+        def check():
+            return self.request("preflight",generation=self.p.generation)["issues"]
+        self.assertEqual(check(),[])
+        self.mutate("register",section="element",Id="Plant",FixedValue="P+")
+        self.assertIn("Plant"," ".join(check()))
+        self.p = publish(self.store,self.p)
+        original = self.request("inventory",revision="R1",destination="Synapse")
+        self.assertIn("ClassRules",original["description"])
+        result = self.request("inventory",revision="R2",destination="Synapse")
+        self.assertTrue(result["blocked"])
+        self.assertIn("Plant",result["description"])
+        for fmt in ("CSV","XLSX"):
+            with self.assertRaisesRegex(ValueError,"Plant"):
+                self.request("export",revision="R2",destination="Synapse",format=fmt)
+
     def test_policy_and_stamp(self):
         from src.model.policy import DEFAULT
         from src.adapters.revisions import transition
