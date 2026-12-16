@@ -4,6 +4,7 @@
 
 - Press F8 to hide or restore the side panels. A project switch clears the previous inspector.
 - In Viewer, open Details and follow a record link. Use Back to return to the previous card and then to the selected table row.
+- In Queue, validate the sources and select Details to inspect one record at a time. Review the previous and new values before applying. Readers can close the preview without creating a project.
 - Use the aspect register to inspect the backing list and dependent fields. Template metadata does not override the validation policy.
 
 - Matrix reports include every filtered row across pages, with the supplying class, assignment and stable keys. Choose CSV or Excel and narrow the filter for more than 1,048,575 rows. For a complete published standard use the Synapse export.

@@ -1,5 +1,6 @@
 import {chromium} from '../../.local/synapse-lab/node_modules/playwright-core/index.mjs';
 import assert from 'node:assert/strict';
+import {resolve} from 'node:path';
 import {readdir} from 'node:fs/promises';
 let input='';
 for await(const chunk of process.stdin) input+=chunk;
@@ -247,6 +248,9 @@ try {
     await p.locator('#applyQueue').waitFor();
     assert.match(await p.innerText('#queueReport'),/001/);
     assert.match(await p.innerText('#queueReport'),/Rate/);
+    await p.locator('#queueCells [data-details]').last().click();
+    assert.match(await p.innerText('#queueCard'),/Rate/);
+    await p.click('#queueBack');
     await p.screenshot({path:'queue.png'});
     await p.click('#applyQueue');
     await p.selectOption('#ismSheet','ISM Attributes');
@@ -270,7 +274,23 @@ try {
     assert.equal(await p.locator('#copyFile').count(),0);
     await p.click('#closeViewer');
     await p.locator('#viewer > *').first().waitFor({state:'detached'});
-    console.log('Viewer CSV/XLSX and independent R2 copy OK');
+    const count=await p.locator('#projects option').count();
+    const dir=keys.workbook?resolve(keys.workbook,'../..'):'..';
+    await p.click('#viewFile');
+    await p.click('#ismWizard');
+    await p.setInputFiles('#queueInput',['ISM Functional Classes.csv','A.xlsx'].map(name=>resolve(dir,name)));
+    await p.click('#previewQueue');
+    await p.click('#queueCells [data-details="0"]');
+    assert.match(await p.innerText('#queueCard'),/PUMP/);
+    await p.click('#queueCard [data-details="1"]');
+    assert.match(await p.innerText('#queueCard'),/001/);
+    assert.ok(await p.isHidden('#applyQueue'));
+    await p.screenshot({path:'temporary.png'});
+    await p.click('#queueBack');
+    await p.click('#dismiss');
+    await p.locator('#viewer > *').first().waitFor({state:'detached'});
+    assert.equal(await p.locator('#projects option').count(),count);
+    console.log('Viewer CSV/XLSX, temporary definition cards and independent R2 copy OK');
     console.log('links, search, draft, tabs, favourites, diagnostics, grid, 390px and reader OK');
     }
     assert.deepEqual(errors,[]);

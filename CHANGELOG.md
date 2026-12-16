@@ -2,6 +2,10 @@
 
 ## Ещё не выпущено
 
+### Definition preview
+
+Inspect individual queue records and their previous and proposed values before importing. Readers can navigate between sources without writing a project.
+
 ### [Review of I01–I44](docs/acceptance/I01-I44-audit.md)
 
 Restore the two side panels with F8. Follow linked Viewer records and return to the selected row. Clear stale inspectors, close revoked sessions and propagate property changes to related records. Connect dictionary fields to all 17 aspects. Distinguish a missing rule from an unavailable alternative in isolated Synapse checks. Add a named lab slot and a 23-screen workspace recovery test.

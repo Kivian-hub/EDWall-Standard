@@ -702,6 +702,7 @@ function ismWizard(dialog){
     function renderQueue(preserve=false){
         if(preserve!==true)decisions={};
         version++;request=null;apply.hidden=true;report.replaceChildren();error.textContent='';
+        report.onclick=null;report.onchange=null;
         el('importName').hidden=target.value==='active'||!canCreate;
         preview.disabled=!queue.length;
         el('queue').innerHTML=queue.map((f,i)=>'<div class="line"><strong>'+esc((i+1)+' · '+f.name)+'</strong>'+
@@ -743,9 +744,33 @@ function ismWizard(dialog){
                         options({'':'—',earlier:'[[t:Keep earlier]]',incoming:'[[t:Use incoming]]'},result.expired?'':c.choice)+'</select>'])):'';
             report.innerHTML=conflictTable+heading('[[t:Records]] · '+result.total)+hint(entries(result.counts).map(([k,n])=>kinds[k]+' · '+n).join(' / '))+
                 result.warnings.map(hint).join('')+(result.total>result.rows.length?hint('[[t:Showing first]] 2000 [[t:processed records]].'):'')+
+                '<section id="queueCard" hidden></section><div id="queueCells">'+
                 tableView(['[[t:Source · sheet · record]]','[[t:Key]]','[[t:Action]]','[[t:Field]]','[[t:Before]]','[[t:New value]]'],
-                result.rows.flatMap(r=>Object.keys(r.kind==='delete'?r.before:r.columns).map(k=>
-                    [r.source+' · '+r.sheet+' · '+r.row,r.key.join(' / '),kinds[r.kind],k,r.before[k],r.after[k]].map(esc))));
+                result.rows.flatMap((r,i)=>Object.keys(r.kind==='delete'?r.before:r.columns).map((k,j)=>[
+                    (j?'':'<button data-details="'+i+'">[[t:Details]]</button> ')+esc(r.source+' · '+r.sheet+' · '+r.row),
+                    ...[r.key.join(' / '),kinds[r.kind],k,r.before[k],r.after[k]].map(esc)])))+'</div>';
+            const card=el('queueCard'),cells=el('queueCells');
+            let origin,scroll;
+            report.onclick=e=>{
+                if(e.target.id==='queueBack'){
+                    card.hidden=true;card.replaceChildren();cells.hidden=false;
+                    origin.focus({preventScroll:true});dialog.scrollTop=scroll;
+                    return;
+                }
+                const i=Number(e.target.dataset.details),r=result.rows[i];
+                if(!r)return;
+                if(!cells.hidden){origin=e.target;scroll=dialog.scrollTop;}
+                const fields=new Set([...Object.keys(r.before),...Object.keys(r.after),...Object.keys(r.columns)]);
+                card.innerHTML='<div class="line"><button id="queueBack">← [[t:Back]]</button>'+
+                    '<button aria-label="[[t:Previous]]" data-details="'+(i-1)+'" '+(i?'':'disabled')+'>←</button>'+
+                    '<span>'+(i+1)+' / '+result.rows.length+'</span>'+
+                    '<button aria-label="[[t:Next]]" data-details="'+(i+1)+'" '+(i+1<result.rows.length?'':'disabled')+'>→</button></div>'+
+                    heading([r.sheet,r.key.join(' / '),kinds[r.kind]].join(' · '))+hint(r.source+' · '+r.row)+
+                    tableView(['[[t:Field]]','[[t:Before]]','[[t:New value]]'],
+                        [...fields].map(k=>[k,r.before[k],r.after[k]].map(esc)));
+                cells.hidden=true;card.hidden=false;
+                el('queueBack').focus();card.scrollIntoView({block:'nearest'});
+            };
             report.onchange=e=>{
                 const token=e.target.dataset.conflict;
                 if(!token)return;
