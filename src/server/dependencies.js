@@ -34,6 +34,19 @@ function dependencies(snapshot) {
     for(const group of ['stages','disciplines','sources','blocks','rules','profiles'])
         for(const [k,v] of Object.entries(model[group]||{}))
             node(group,k,typeof v==='string'?v:v.name||k,'',v.regex||v.dialect||'');
+    for(const [key,row] of Object.entries(model.definitions||{})){
+        const [group,owner,attr]=key.split('/');
+        if(group==='taxonomy'||group==='node')node(group,owner,row.Name||row.Id,row.Id,row.Description);
+        if(group==='property'){
+            connect(id('classes',owner),id('attributes',attr),'[[t:Permissible attribute]]','[[t:Applicable]]');
+            for(const target of row.targets||[])connect(id('classes',owner),id('classes',target),row.relation,row.relation);
+        }
+    }
+    for(const [key,row] of Object.entries(model.definitions||{})){
+        if(key.startsWith('node/'))connect(key,row.Parent,'[[t:Parent]]','[[t:Node]]');
+        if(key.startsWith('membership/'))connect(row.Node,'classes/'+row.Target.slice(6),'[[t:Class]]','[[t:Taxonomies]]');
+        if(key.startsWith('default/'))connect(row.Node,'attributes/'+row.Target.slice(10),'[[t:Attribute defaults]]','[[t:Node]]');
+    }
     const byOwner=new Map();
     for(const group of ['requirements','bindings','documents','nominations']){
         for(const [k,value] of Object.entries(model[group]||{})){
@@ -121,4 +134,139 @@ function dependencies(snapshot) {
         }
     }
     return {nodes,children,annotate};
+}
+
+// The dialog owns view state only. Every redraw derives both node and edge sets.
+function exploreNetwork(root,nodes,favourites,results,jump,toggle,check){
+    if(!nodes.has(root))return;
+    const dialog=document.createElement('dialog'), stack=[];
+    dialog.id='networkDialog';
+    dialog.innerHTML='<div class="line"><button id="netBack">← [[t:Back]]</button><h2 id="netTitle"></h2>'+
+        '<button id="netClose">[[t:Close]]</button></div><div class="line">'+
+        '<input id="netQuery" type="search" placeholder="[[t:Code or name]]">'+
+        pick('netFilter','[[t:Filter]]',{'':'[[t:All]]',stars:'[[t:Favourites]]',results:'[[t:Search results]]'})+
+        '<label>[[t:Depth]] '+pick('netDepth','[[t:Depth]]',{1:1,2:2,3:3,4:4},'2')+'</label>'+
+        '<button id="netMode"></button><span id="netCount"></span></div>'+
+        '<div id="netView"></div><div class="line" id="netActions"></div>'+
+        '<div class="line"><button id="netUndo">[[t:Revert view]]</button>'+
+        '<button id="netLayout">[[t:Improve layout]]</button><button id="netFit">[[t:Zoom to fit]]</button>'+
+        '<button id="netReset">[[t:Reset]]</button><button id="netRefresh">[[t:Refresh]]</button>'+
+        '<button id="netFull">[[t:Full screen]]</button></div>';
+    document.body.append(dialog);
+    dialog.onclose=()=>dialog.remove();
+    dialog.showModal();
+    const fresh=id=>({id,focus:id,depth:2,hidden:new Set(),query:'',filter:'',list:false,fit:true,sort:false});
+    let state=fresh(root), prior;
+    const view=el('netView');
+    function choose(id){
+        state.focus=id;
+        const n=nodes.get(id);
+        for(const row of view.querySelectorAll('[data-node]'))row.classList.toggle('picked',row.dataset.node===id);
+        el('netActions').innerHTML='<strong>'+esc(n.title)+'</strong>'+
+            '<button id="netStar">'+(favourites().includes(id)?'★':'☆')+' [[t:Favourites]]</button>'+
+            '<button id="netOpen">[[t:Details]]</button><button id="netExpand">[[t:Network]]</button>'+
+            '<button id="netHide">[[t:Hide node]]</button><button id="netSiblings">[[t:Hide siblings]]</button>'+
+            '<button id="netIssues">[[t:Validation]] · '+n.issues.length+'</button>';
+        el('netHide').disabled=el('netSiblings').disabled=id===state.id;
+        el('netExpand').disabled=id===state.id;
+        el('netExpand').onclick=()=>{stack.push([state,prior]);state=fresh(id);prior=null;draw();};
+        el('netOpen').onclick=()=>{dialog.close();run(()=>jump(id))();};
+        el('netIssues').onclick=()=>{dialog.close();run(check)();};
+        el('netStar').onclick=run(async()=>{await toggle(id);if(dialog.open)draw();});
+        el('netHide').onclick=()=>{prior=structuredClone(state);state.hidden.add(id);draw();};
+        el('netSiblings').onclick=()=>{
+            prior=structuredClone(state);
+            for(const [k,p] of tree)if(p.parent===tree.get(id).parent&&k!==id)state.hidden.add(k);
+            draw();
+        };
+    }
+    let tree;
+    function draw(){
+        el('netLayout').disabled=true;
+        const fav=new Set(favourites()), matches=new Set(results());
+        const q=state.query.toLowerCase();
+        tree=new Map([[state.id,{depth:0}]]);
+        for(const [id,{depth}] of tree){
+            if(depth>=state.depth)continue;
+            const links=nodes.get(id).links.slice();
+            if(state.sort)links.sort((a,b)=>a.reason.localeCompare(b.reason)||nodes.get(a.target).title.localeCompare(nodes.get(b.target).title));
+            for(const {target,reason} of links){
+                if(!tree.has(target)&&!state.hidden.has(target))tree.set(target,{depth:depth+1,parent:id,reason});
+            }
+        }
+        const keep=new Set([state.id]);
+        for(const id of tree.keys()){
+            const n=nodes.get(id);
+            if(state.filter==='stars'&&!fav.has(id)||state.filter==='results'&&!matches.has(id)||
+                ![n.title,n.code,n.detail].join(' ').toLowerCase().includes(q))continue;
+            for(let key=id;key&&!keep.has(key);key=tree.get(key).parent)keep.add(key);
+        }
+        const ids=[...tree.keys()].filter(id=>keep.has(id));
+        const shown=new Set(ids.slice(0,state.list?1000:100));
+        const edges=[];
+        for(const id of shown)for(const link of nodes.get(id).links){
+            if(shown.has(link.target)&&id<link.target)edges.push([id,link.target,link.reason]);
+        }
+        el('netTitle').textContent=nodes.get(state.id).title;
+        el('netCount').textContent=shown.size+' / '+ids.length+' · [[t:Links]] '+edges.length;
+        el('netMode').textContent=state.list?'[[t:Network]]':'[[t:List view]]';
+        el('netDepth').value=state.depth;el('netFilter').value=state.filter;el('netQuery').value=state.query;
+        el('netBack').disabled=!stack.length;el('netUndo').disabled=!prior;
+        if(state.list){
+            view.innerHTML=tableView(['[[t:Depth]]','[[t:Name]]','[[t:Code]]','[[t:Relationships]]'],[...shown].map(id=>{
+                const n=nodes.get(id);
+                return [tree.get(id).depth,'<button data-node="'+esc(id)+'">'+esc(n.title)+'</button>',esc(n.code),
+                    n.links.filter(l=>shown.has(l.target)).map(l=>esc(l.reason+' · '+nodes.get(l.target).title)).join('<br>')];
+            }));
+        }else{
+            const levels=Array.from({length:state.depth+1},()=>[]);
+            for(const id of shown)levels[tree.get(id).depth].push(id);
+            const points=new Map([[state.id,[0,0]]]);
+            let radius=0;
+            levels.slice(1).forEach((level,i)=>{
+                if(!level.length)return;
+                radius=Math.max(radius+222,level.length*225/(2*Math.PI));
+                level.forEach((id,j)=>{
+                    const angle=2*Math.PI*j/level.length+i*0.22;
+                    points.set(id,[Math.cos(angle)*radius,Math.sin(angle)*radius*0.61]);
+                });
+            });
+            const w=2*radius+230,h=2*radius*0.61+105;
+            const paths=edges.map(([a,b,label])=>{
+                const [x,y]=points.get(a),[u,v]=points.get(b);
+                return '<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'"><title>'+esc(label)+'</title></line>';
+            });
+            const cards=[...points].map(([id,[x,y]])=>{
+                const n=nodes.get(id),info=tree.get(id);
+                const cut=t=>esc(t.length>23?t.slice(0,22)+'…':t);
+                return '<g tabindex="0" role="button" data-node="'+esc(id)+'" transform="translate('+x+','+y+')">'+
+                    '<title>'+esc([n.title,n.code,info.reason].filter(Boolean).join(' · '))+'</title>'+
+                    '<rect x="-97" y="-35" width="194" height="70" rx="12"/><text y="-12">'+cut(n.title)+
+                    '</text><text y="6">'+cut(n.code)+'</text><text y="24">'+cut(info.reason||'[[t:Network]]')+'</text></g>';
+            });
+            view.innerHTML='<svg viewBox="'+[-w/2,-h/2,w,h].join(' ')+'" width="'+(state.fit?'100%':w)+'" height="'+
+                (state.fit?'100%':h)+'">'+paths.join('')+cards.join('')+'</svg>';
+        }
+        choose(shown.has(state.focus)?state.focus:state.id);
+        el('netLayout').disabled=state.list;
+    }
+    view.onclick=view.oncontextmenu=view.ondblclick=view.onkeydown=e=>{
+        const node=e.target.closest('[data-node]');
+        if(!node||e.type==='keydown'&&e.key!=='Enter')return;
+        e.preventDefault();choose(node.dataset.node);
+        if(e.type==='dblclick'||e.type==='keydown')el(e.ctrlKey?'netExpand':'netOpen').click();
+    };
+    el('netClose').onclick=()=>dialog.close();
+    el('netBack').onclick=()=>{[state,prior]=stack.pop();draw();};
+    el('netUndo').onclick=()=>{state=prior;prior=null;draw();};
+    el('netReset').onclick=()=>{prior=state;state=fresh(state.id);draw();};
+    el('netRefresh').onclick=draw;
+    el('netDepth').onchange=e=>{state.depth=Number(e.target.value);draw();};
+    el('netQuery').oninput=e=>{state.query=e.target.value;draw();};
+    el('netFilter').onchange=e=>{state.filter=e.target.value;draw();};
+    el('netMode').onclick=()=>{state.list=!state.list;draw();};
+    el('netLayout').onclick=()=>{state.sort=!state.sort;draw();};
+    el('netFit').onclick=()=>{state.fit=!state.fit;draw();};
+    el('netFull').onclick=()=>dialog.classList.toggle('expanded');
+    draw();
 }

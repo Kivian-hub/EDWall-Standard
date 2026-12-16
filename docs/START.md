@@ -1,4 +1,4 @@
-# SomaStart · Windows x64 · 1.0.0-preview.12
+# SomaStart · Windows x64 · 1.0.0-preview.13
 
 ## Preview.10 · Composing standards
 

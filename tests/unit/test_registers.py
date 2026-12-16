@@ -17,6 +17,9 @@ from src.model.tagging import Block
 
 def synthetic():
     return {
+        "ISM Taxonomies":[dict(Id="Plant|Area|Water",ClassIds="P"),dict(Id="Plant|Area"),
+                          dict(Id="Plant",Concept="Functional"),dict(Id="Team|ME",ClassIds="P"),
+                          dict(Id="Team",Concept="Functional")],
         "ISM Functional Class Attributes":[dict(Class_Id="P", Id="FLOW"),dict(Class_Id="P", Id="TYPE")],
         "ISM Life Cycle Types":[dict(Id=k, Concept="Functional", MaturityLevels="0,5,8") for k in ("A","B")],
         "ISM Maturity Levels":[dict(Id=k, Presence=p) for k,p in
@@ -139,3 +142,28 @@ class Registers(unittest.TestCase):
         self.records["cycle/A"]["Role"]="document"
         with self.assertRaisesRegex(ValueError,"role mismatch"):
             m.validate_classes(self.cat)
+
+    def test_taxonomy(self):
+        m = self.model
+        target = "class/" + self.obj
+        attr = "attribute/" + self.attrs["FLOW"]
+        water, team = [registers.path("node",k) for k in ("Plant|Area|Water","Team|ME")]
+        params = dict(section="default", Target=attr, Node=team, Id="team")
+        first = registers.edit(m,dict(params,Node=registers.path("node","Plant|Area"),Id="flow",Value="0"))
+        for fields, message in [({}, "value or unit"), (dict(Unit="unit/M"),"not permitted"),
+                                (dict(Value="bad"),"numeric"),(dict(Value="1"),"Plant.*Team")]:
+            k = registers.edit(m,dict(params,**fields))
+            with self.assertRaisesRegex(ValueError,message):
+                m.validate_classes(self.cat)
+            del self.records[k]
+        second = registers.edit(m,dict(params,Unit="unit/H"))
+        m.validate_classes(self.cat)
+        roles = {self.obj:"tag"}
+        self.assertEqual(registers.index(m,roles)["defaults"][target][attr],dict(Value=first,Unit=second))
+        with self.store.edit_standard(self.store.open(self.key),include_classes=True) as (copy,writer):
+            parent = writer.create("tag","EQ","Equipment")
+            writer.set_parent(self.obj,parent.id)
+            member = next(k for k,r in copy.definitions.items() if r.get("Node")==water)
+            registers.edit(copy,dict(section="membership",key=member,remove="yes"))
+        self.assertEqual(dict(self.store.read_classes(self.key).parents)[self.obj],parent.id)
+        self.assertEqual(sum(k.startswith("membership/") for k in self.store.read_standard(self.key).definitions),1)

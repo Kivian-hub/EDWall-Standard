@@ -124,6 +124,15 @@ class Service:
                                                      registers.consequences(model, catalog, key)) - {""})
                     if data["action"] == "class" and data.get("key") and "parents" in diff:
                         result["cells"] = editor.branch_changes(model, previous, catalog, key, labels)
+                    if data["action"] == "range":
+                        result["cells"] = []
+                        for obj in data["objects"].split(","):
+                            for attr in data["columns"].split(","):
+                                cell = "/".join((obj, attr, data["stage"]))
+                                old = original.requirements.get(cell, {})
+                                message = tr("Protected") if old.get("local") or "rdl" in old else (
+                                    tr("will change") if cell in diff["requirements"] else tr("no change"))
+                                result["cells"].append(" · ".join((labels[obj],model.attributes[attr].code,message)))
                     if data["action"] == "requirement":
                         result["cells"] = [
                             labels[obj] + " · " + (tr('will change') if "/".join((obj,data["attr"],data["stage"]))

@@ -70,7 +70,7 @@ def resolve(model, writer, tables):
             related(key, row)
 
     for name, old in base.items():
-        if name[4:] not in SHEETS and (not name.endswith((" Classes", " Attributes")) or name.startswith("ISM ANWH")):
+        if name != "ISM Taxonomies" and name[4:] not in SHEETS and (not name.endswith((" Classes", " Attributes")) or name.startswith("ISM ANWH")):
             continue
         if any(row not in tables.get(name, ()) for row in old):
             raise ValueError(tr("Changed or deleted definitions require reconciliation: ") + name)
@@ -90,6 +90,38 @@ def resolve(model, writer, tables):
                        classification=row.get("DocumentType" if role=="document" else "Discipline", ""),
                        sortOrder=int(row["SortOrder"]) if "SortOrder" in row else None,
                        **({"cycle":path("cycle", row["LifeCycleType"])} if "LifeCycleType" in row else {})))
+    taxonomy_rows = rows("Taxonomies")
+    for row in taxonomy_rows:
+        code = row["Id"]
+        parent, sep, _ = code.rpartition("|")
+        if sep:
+            if row.get("Concept"):
+                conflict(code)
+            data = dict(row, Parent=path("node" if "|" in parent else "taxonomy", parent))
+            group = "node"
+        else:
+            if row.get("ClassIds"):
+                conflict(code)
+            data = dict(row, Role=CONCEPT.get(row.get("Concept", "Functional")))
+            group = "taxonomy"
+        key = path(group,code)
+        assign(key,record(group,code,data))
+        related(key,row)
+    for row in taxonomy_rows:
+        if not row.get("ClassIds"):
+            continue
+        code = row["Id"]
+        root = definitions.get(path("taxonomy",code.split("|")[0]),{})
+        ids = [s.strip() for s in row["ClassIds"].split(",")]
+        if len(set(ids)) != len(ids):
+            conflict(code)
+        for token in ids:
+            owner = keys.get((root.get("Role"),token.strip()))
+            if not owner:
+                conflict(code + " · " + token)
+            name = code + "/" + owner
+            assign(path("membership",name),record("membership",name,dict(
+                Node=path("node",code),Target="class/"+owner)))
     parents = dict(classes.catalog(db).parents)
     for concept, role in CONCEPT.items():
         for row in rows(concept + " Classes"):

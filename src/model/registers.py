@@ -17,8 +17,9 @@ FIELDS = dict(measure="GroupId Parent", unit="GroupId Symbol Standard System",
               allowed="Measure Unit", enumeration="", item="Parent Code",
               convention="Separator", mapping="Target Convention Code",
               culture="", translation="Target Culture", level="Presence Discipline",
-              cycle="Role Levels", gate="Target Level Presence Discipline")
-EDGES = dict(Measure="measure", Unit="unit", Convention="convention", Culture="culture",
+              taxonomy="Role", node="Parent", membership="Node Target",
+              default="Node Target Unit Value", cycle="Role Levels", gate="Target Level Presence Discipline")
+EDGES = dict(Node="node", Measure="measure", Unit="unit", Convention="convention", Culture="culture",
              Level="level", Levels="level", cycle="cycle", measure="measure",
              unit="unit", enumeration="enumeration")
 SHEETS = {"UoM Classes":"measure", "UoM Units":"unit", "Enumerations":"enumeration",
@@ -70,6 +71,14 @@ def edit(model, data):
     if not key and path(group, code) in records:
         fail(code, "Duplicate code.")
     key = key or path(group, code)
+    if group == "node" and not data.get("key"):
+        parent = records.get(data.get("Parent"), {})
+        if "|" in code or not code or "Id" not in parent:
+            fail(code, "Invalid identifier.")
+        code = parent["Id"] + "|" + code
+        key = path(group, code)
+        if key in records:
+            fail(code, "Duplicate code.")
     row = record(group, code, data)
     if group == "cycle":
         row["Levels"] = data.get("Levels", "").split(",") if data.get("Levels") else []
@@ -180,7 +189,7 @@ def validate(model, roles):
             target = row.get("Target", "")
             if target not in valid or kind(target) not in (
                     ("property", "attribute", "document") if group == "gate"
-                    else ("class", "attribute", "property", *SHEETS.values(), "item")):
+                    else ("class", "attribute", "property", *SHEETS.values(), "item", "taxonomy", "node")):
                 fail(key, "Invalid target.")
         if group == "unit" and row.get("System", "") not in ("", "Metric", "US", "Imperial"):
             fail(key, "Invalid measurement system.")
@@ -234,7 +243,73 @@ def validate(model, roles):
             base = records.get("attribute/" + key.split("/")[-1], {})
             if base.get("measure") and base["measure"] != row.get("measure"):
                 fail(key, "Unit not permitted for this quantity.")
+    taxonomy(model, roles, allowed, codes)
     return codes
+
+
+def taxonomy(model, roles, allowed=None, codes=None):
+    """Resolve nearest defaults per field on each path, without changing class inheritance."""
+    from src.model.permissible import check
+    records = model.definitions
+    members, defaults = defaultdict(list), defaultdict(dict)
+    seen = set()
+    for key, row in records.items():
+        group = kind(key)
+        if group == "taxonomy":
+            if "|" in row["Id"] or row.get("Role") not in CLASS_ASPECT:
+                fail(key, "Invalid taxonomy concept or path.")
+        if group == "node":
+            parent, _, local = row["Id"].rpartition("|")
+            expected = path("node" if "|" in parent else "taxonomy", parent)
+            if not local.strip() or not parent or row.get("Parent") != expected or expected not in records:
+                fail(row["Id"], "Missing parent or hierarchy cycle.")
+        if group not in ("membership", "default"):
+            continue
+        node, target = row.get("Node"), row.get("Target","")
+        if not node or node not in records or (node,target) in seen:
+            fail(key, "Missing or duplicate association.")
+        seen.add((node,target))
+        root = path("taxonomy", records[node]["Id"].split("|")[0])
+        role = records.get(root, {}).get("Role")
+        ref = target.partition("/")[2]
+        if group == "membership":
+            if kind(target) != "class" or not role or roles.get(ref) != role:
+                fail(key, "Invalid target.")
+            members[target].append(node)
+        else:
+            spec = records.get(target,{})
+            if kind(target) != "attribute" or ref not in model.attributes or role not in spec.get("roles", CLASS_ASPECT):
+                fail(key, "Invalid target.")
+            if not row.get("Value","").strip() and not row.get("Unit"):
+                fail(key, "Enter a value or unit.")
+            if allowed is not None:
+                if row.get("Unit") and (spec.get("measure"),row["Unit"]) not in allowed:
+                    fail(key, "Unit not permitted for this quantity.")
+                if row.get("Value"):
+                    model.attributes[ref].check(row["Value"])
+                    if spec:
+                        check(resolved(spec,codes), roles, [row["Value"]])
+            defaults[node][target] = key
+    effective = defaultdict(dict)
+    for owner, nodes in members.items():
+        for node in nodes:
+            local = set()
+            current = node
+            while current:
+                for target, key in defaults[current].items():
+                    values = effective[owner].setdefault(target,{})
+                    for field in ("Value","Unit"):
+                        value = records[key].get(field)
+                        if not value or (target,field) in local:
+                            continue
+                        local.add((target,field))
+                        source = values.get(field)
+                        if source and records[source][field] != value:
+                            paths = [records[records[k]["Node"]]["Id"] for k in (source,key)]
+                            fail(" · ".join([owner,target,*paths]), "Conflicting taxonomy defaults.")
+                        values[field] = key
+                current = records[current].get("Parent")
+    return dict(effective)
 
 
 def index(model, roles):
@@ -249,6 +324,10 @@ def index(model, roles):
             if field in row:
                 for ref in row[field] if field == "Levels" else [row[field]]:
                     back[ref].add(key)
+        if group == "membership":
+            back[key].add(row["Target"])
+        if group == "default":
+            back[key].add(row["Node"])
         if group == "property":
             _, owner, attr = key.split("/")
             back["attribute/" + attr].add(key)
@@ -272,7 +351,7 @@ def index(model, roles):
             for rule, data in model.rules.items():
                 if block in data["order"]:
                     back["attribute/" + source.attribute].add("rule/" + rule)
-    return dict(aspects=aspects, codes=dict(codes), roots=roots, providers=ASPECTS,
+    return dict(defaults=taxonomy(model, roles), aspects=aspects, codes=dict(codes), roots=roots, providers=ASPECTS,
                 back={k:sorted(v) for k, v in back.items()})
 
 

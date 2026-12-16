@@ -232,6 +232,23 @@ def command(m, writer, d, user):
         if d["stage"] == m.basis.get("stage"):
             raise ValueError(tr('Select a project stage.'))
         m.assign(d["attr"], d["stage"], d["discipline"], d["source"])
+    elif action == "range":
+        stage = d["stage"]
+        objects, attrs = d["objects"].split(","), d["columns"].split(",")
+        if (stage == m.basis.get("stage") or stage not in m.stages or
+                len(objects)*len(attrs) > 1000 or len(set(objects)) != len(objects) or
+                len(set(attrs)) != len(attrs) or not set(attrs) <= m.attributes.keys() or
+                not set(objects) <= {c.id for c in classes.catalog(db).classes}):
+            raise ValueError(tr("Invalid matrix selection. Select up to 1000 cells."))
+        for obj in objects:
+            for attr in attrs:
+                cell = "/".join((obj, attr, stage))
+                old = m.requirements.get(cell, {})
+                if old.get("local") or "rdl" in old or old.get("state") == d["state"]:
+                    continue
+                m.decide(cell, d["state"], reason, local=False, author=user)
+                if old.get("copied"):
+                    m.requirements[cell]["copied"] = old["copied"]
     elif action == "requirement":
         if d["stage"] == m.basis.get("stage"):
             raise ValueError(tr('Specify a project stage to edit.'))

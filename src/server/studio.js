@@ -166,7 +166,7 @@ function renderContent() {
         const source=copy?'[[t:Copy]] CFIHOS '+copy.version+' · '+copy.code:c.origin.source==='PROJECT'?'[[t:Project class]]':c.origin.source+' '+c.origin.version;
         const use=current.reference&&canCreate?btn('[[t:To project]]…','create',c.origin.record_id):'';
         canvas.innerHTML='<div class="crumbs">'+[roleNames[c.role],...crumbs].join(' / ')+'</div>'+
-            heading(titleOf(selected),use+editBtn('[[t:Edit class]]','class',selected)+editBtn('＋ [[t:Child]]','child',selected))+
+            heading(titleOf(selected),btn('[[t:Network]]','network','classes/'+selected)+use+editBtn('[[t:Edit class]]','class',selected)+editBtn('＋ [[t:Child]]','child',selected))+
             '<div class="line">'+code(c.code)+hint(compositionSource('classes',selected)||source)+(current.reference?link('[[t:Card]] CFIHOS','card',c.origin.record_id):'')+'</div>'+
             (meta?.cycle?registerLink(meta.cycle):'')+(meta?hint([meta.abstract&&'[[t:Abstract]]',meta.obsolete&&'[[t:Obsolete]]',meta.classification,
                 meta.sortOrder!=null&&'[[t:Sort order]] '+meta.sortOrder].filter(Boolean).join(' · ')):'')+
@@ -300,13 +300,14 @@ function attributes(canvas) {
     filtering(()=>{
         const rows=entries(M.attributes).filter(([k,a])=>(a.code+' '+a.ru+' '+a.en).toLowerCase().includes(search.toLowerCase()) &&
             (!onlyIssues || issue(k,a))).map(([k,a])=>[
-                code(a.code),link(a.ru,'focus',k)+'<small>'+esc(M.definitions?.['attribute/'+k]?.group)+'</small>',esc(M.definitions?.['attribute/'+k]?.type||current.kinds[a.kind]),esc(a.unit || a.length || '—'),
+                code(a.code),link(a.ru,'focus',k)+link('[[t:Network]]','network','attributes/'+k)+'<small>'+esc(M.definitions?.['attribute/'+k]?.group)+'</small>',esc(M.definitions?.['attribute/'+k]?.type||current.kinds[a.kind]),esc(a.unit || a.length || '—'),
                 esc(originName(k)),btn(editable()?'[[t:Edit]]':'[[t:Open]]','attribute',k)+
                 (current.reference?'':btn('[[t:Constraints]]','constraints',k))+(current.reference&&canCreate?link('[[t:To project]]','create','@'+k):'')]);
         sliceRows(rows,['[[t:Code]]','[[t:Name]]','[[t:Type]]','[[t:Unit / length]]','[[t:Source]]','[[t:Parameters]]']);
         markSelection();
     });
 }
+let matrixSlice;
 function classGrid(){
     const grouped=k=>M.assignments[k+'/'+stage]?.discipline||'-';
     const groups={'':'[[t:All disciplines]]',...M.disciplines,'-':'[[t:No discipline]]'};
@@ -329,6 +330,7 @@ function classGrid(){
         const size=8;
         if(gridOffset>=attrs.length)gridOffset=0;
         const columns=attrs.slice(gridOffset,gridOffset+size);
+        matrixSlice={rows:keys.slice(0,visible),cols:columns};
         const chunks=[];
         for(const k of columns){
             if(chunks.at(-1)?.id!==grouped(k))chunks.push({id:grouped(k),size:0});
@@ -340,17 +342,36 @@ function classGrid(){
                 '<small>'+esc(C[obj].code+' · '+roleNames[C[obj].role])+'</small></td>'+columns.map(k=>{
                     const suffix='/'+k+'/'+stage, owner=owners.find(x=>M.requirements[x+suffix]);
                     const cell=owner?{owner,value:M.requirements[owner+suffix]}:null;
-                    return '<td>'+cellButton(k,stage,cell,obj)+'</td>';
+                    const source=M.sources[M.assignments[k+'/'+stage]?.source];
+                    return '<td>'+cellButton(k,stage,cell,obj)+'<small>'+esc(source)+
+                        (owner===obj&&cell.value.local?' · [[t:Protected]]':'')+'</small></td>';
                 }).join('')+'</tr>';
         });
         el('rows').innerHTML='<div class="line">'+hint('[[t:Class count]] · '+keys.length+'   /   [[t:Attributes]] '+(gridOffset+1)+'–'+
             (gridOffset+columns.length)+' [[t:of]] '+attrs.length)+(gridOffset?btn('← [[t:Back]]','gridPrev'):'')+
-            (gridOffset+size<attrs.length?btn('[[t:Next]] →','gridNext'):'')+'</div>'+
+            (gridOffset+size<attrs.length?btn('[[t:Next]] →','gridNext'):'')+
+            (stage!==M.basis.stage?editBtn('[[t:Edit range]]','range'):'')+
+            '<button id="matrixReport">[[t:Report]] · CSV</button></div>'+
             '<div class="grid byClass"><table><thead><tr><th rowspan="2">[[t:Class]]</th>'+
             chunks.map(g=>'<th colspan="'+g.size+'">'+esc(groups[g.id])+'</th>').join('')+
             '</tr><tr>'+columns.map(k=>'<th>'+link(attrTitle(k),'attribute',k)+'<small>'+esc(M.attributes[k].code)+'</small></th>').join('')+
             '</tr></thead><tbody>'+body.join('')+'</tbody></table></div>'+
             (keys.length>visible?btn('[[t:Show more]]','next'):'');
+        el('matrixReport').onclick=()=>{
+            const rows=[['Class','Attribute','Stage','State','Owner','Source','Discipline','Reason']];
+            for(const obj of keys){
+                const cells=effective('requirements',obj);
+                for(const attr of attrs){
+                    const cell=cells.get(attr+'/'+stage), assignment=M.assignments[attr+'/'+stage];
+                    rows.push([C[obj].code,M.attributes[attr].code,M.stages[stage],cell?.value.state,C[cell?.owner]?.code,
+                        M.sources[assignment?.source],M.disciplines[assignment?.discipline],cell?.value.reason]);
+                }
+            }
+            const quote=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
+            const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv'}));
+            const link=document.createElement('a');
+            link.href=url;link.download='Matrix.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+        };
     }
     el('search').oninput=e=>{search=e.target.value;gridOffset=0;draw();};
     draw();
@@ -602,6 +623,12 @@ function runButton(e) {
         el('canvas').scrollTop=0;
         if(innerWidth<1100)heading.scrollIntoView({block:'start'});
         return;
+    }
+    else if(act==='network')return discovery.network(key);
+    else if(act==='gridProperty'){
+        const [obj,attr]=key.split('/');
+        selected=obj;
+        run(()=>openForm('permissible',attr))();return;
     }
     else if(act==='registerLink'){page='registers';registerSection=sectionOf(key);registerSelection=key;}
     else if(act==='association'){selected=key;page='classes';tab='properties';filter='';}

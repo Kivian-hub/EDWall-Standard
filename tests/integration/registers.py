@@ -18,6 +18,19 @@ if __name__ == "__main__":
         project = office.store.create("Synthetic")
         with office.store.edit_standard(project, include_classes=True) as (model, writer):
             resolve(model,writer,synthetic())
+            from src.model.standard import Attribute
+            for code in ("A","B"):
+                model.save_attribute(Attribute(code,code,"Synthetic"))
+                writer.create("tag",code,code)
+            stage = model.add_term("stages","FEED")
+            discipline = model.add_term("disciplines","ME")
+            source = model.add_term("sources","Synthetic")
+            for attr in model.attributes:
+                model.assign(attr,stage,discipline,source)
+            from src.adapters.classes import catalog
+            owner = next(c.id for c in catalog(writer._db).classes if c.code=="P")
+            for attr in list(model.attributes)[:2]:
+                model.decide("/".join((owner,attr,stage)),"optional","Exception")
         key = project.id
         for role in ("Author", "Reader"):
             name = role.lower()

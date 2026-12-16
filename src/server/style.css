@@ -323,3 +323,17 @@ th[aria-sort=descending]::after{content:" ↓"}
 #versions label:has(#abstractPart){display:flex;align-items:center;gap:8px}
 #baseResult td details{margin:0}
 #baseResult td details div{margin:4px 0}
+
+#taxGrid thead tr:last-child th{writing-mode:vertical-rl}
+#networkDialog{width:min(1140px,96vw);padding:16px;max-height:96dvh}
+#networkDialog.expanded{width:100vw;height:100dvh;max-height:none;max-width:none;border-radius:0}
+#netTitle{flex:1}
+#netView{height:51dvh;overflow:auto;background:#f6f9fe;border:1px solid var(--border);border-radius:8px;margin:12px 0}
+.expanded #netView{height:68dvh}
+#netView svg{display:block}
+#netView line{stroke:#93abc6;stroke-width:1.6}
+#netView g{cursor:pointer}
+#netView rect{fill:white;stroke:#9badc3}
+#netView text{fill:var(--sub);text-anchor:middle;font-size:12px}
+#netView text:first-of-type{font-weight:600;font-size:14px;fill:var(--ink)}
+#netView g:hover rect,#netView g:focus rect,#netView .picked rect,#netView button.picked{stroke:var(--blue);stroke-width:2;fill:var(--pale);background:var(--pale)}

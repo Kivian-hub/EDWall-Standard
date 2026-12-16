@@ -2,6 +2,10 @@
 
 ## Ещё не выпущено
 
+### Local SomaStart and Server 1.0.0-preview.13
+
+- [I24–I26](docs/acceptance/I24-I26.md) add alternate taxonomies with inherited defaults, a permissible grid, protected matrix ranges, CSV reports and a network explorer. Existing 1.0.0 receivers still require a model without extended definitions.
+
 ### Local SomaStart and Server 1.0.0-preview.12
 
 [Verification and rollback](docs/acceptance/preview-12.md) · ddf24757a3.

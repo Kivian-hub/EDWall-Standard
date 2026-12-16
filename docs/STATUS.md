@@ -2,6 +2,8 @@
 
 16 декабря 2026 года · [План и критерии](ROADMAP.md) · [Конституция 1.1](CONCEPT.md)
 
+**I24–I26 source** · [Taxonomies, matrix and network](acceptance/I24-I26.md) are available for synthetic checks. Next implement I27–I28 naming elements and multiple template assignments. Extended exchange and external acceptance remain open.
+
 **I20–I23 source** · [Reference data and maturity](acceptance/I20-I23.md). Shared lists, quantities, corresponding identifiers, translations and maturity rules are available for local checks. Extended exchange and the remaining aspect consumers are open. Next implement I24–I26.
 
 **I17–I19 source** · [Class and property checks](acceptance/I17-I19.md). Schema 9 is activated by the first General class. Existing publications keep their snapshots. The import queue now resolves class and property references, with conflicts reported before application. [Preview.11](acceptance/preview-11.md) passed local packaging and four legacy routes. Extended exchange remains open.

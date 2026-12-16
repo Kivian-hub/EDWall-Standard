@@ -39,6 +39,40 @@ try {
     };
     await p.locator('#nodes [data-act=pickClass]').filter({hasText:/^Pump$/}).click();
     assert.match(await p.innerText('#canvas'),/Pumpe/);
+    const snap=()=>p.evaluate(()=>JSON.stringify([current.generation,M]));
+    const before=await snap();
+    await p.click('#canvas [data-act=network]');
+    await p.selectOption('#netDepth','1');
+    const counts=()=>p.evaluate(()=>['g','line'].map(tag=>document.querySelectorAll('#netView svg '+tag).length));
+    const original=await counts();
+    assert.ok(original[0]>=5&&original[1]>=4);
+    const flowNode=p.locator('#netView g[data-node^="attributes/"]').filter({hasText:'FLOW'}).first();
+    await flowNode.click();
+    await p.click('#netSiblings');
+    const fewer=await counts();
+    assert.equal(fewer[0],2);
+    assert.ok(fewer[1]>0&&fewer[1]<original[1]);
+    await p.click('#netUndo');
+    assert.deepEqual(await counts(),original);
+    await p.fill('#netQuery','FLOW');
+    assert.deepEqual(await counts(),fewer);
+    await p.fill('#netQuery','');
+    await flowNode.click();
+    await p.click('#netStar');
+    await p.locator('#netStar').filter({hasText:'★'}).waitFor();
+    await p.selectOption('#netFilter','stars');
+    assert.deepEqual(await counts(),fewer);
+    await flowNode.dblclick({modifiers:['Control']});
+    assert.equal(await p.innerText('#netTitle'),'FLOW');
+    await p.click('#netMode');
+    assert.ok(await p.locator('#netView table button').count()>1);
+    await p.click('#netBack');
+    assert.deepEqual(await counts(),fewer);
+    await p.click('#netReset');
+    assert.ok((await counts())[0]>original[0]);
+    await p.screenshot({path:'network.png'});
+    await p.click('#netClose');
+    assert.equal(await snap(),before);
     await p.fill('#magnitude','7');
     await p.click('#evaluateLevel');
     await p.locator('#levelPreview').filter({hasText:keys.role==='author'?'Preferred':'Желательно'}).waitFor();
@@ -48,6 +82,10 @@ try {
         await p.keyboard.press('Escape');
     }
     await p.click('[data-page=registers]');
+    await p.selectOption('#registerGroup','taxonomy');
+    await p.locator('#taxGrid [data-act=gridProperty]').first().waitFor();
+    assert.equal(await p.locator('#taxGrid [data-act=gridProperty]').count(),4);
+    assert.equal((await p.innerText('#taxGrid')).split('☑').length,3);
     await p.selectOption('#registerGroup','unit');
     await p.click('#registerRows [data-key="unit/H"]');
     await p.locator('#canvas [data-key="measure/V"]').first().click();
@@ -75,9 +113,14 @@ try {
                 else await p.fill(input(k),v);
             }
             await save();
-            await p.waitForFunction(id=>Object.values(M.definitions).some(r=>r.Id===id),id);
+            await p.waitForFunction(id=>Object.values(M.definitions).some(r=>r.Id===id||r.Id?.endsWith('|'+id)),id);
         };
         const [owner,attr]=await p.evaluate(()=>[Object.keys(C)[0],Object.keys(M.attributes)[0]]);
+        const flow=await p.evaluate(()=>entries(M.attributes).find(([,a])=>a.code==='FLOW')[0]);
+        await addRow('default','water',{Node:'node/Plant%7CArea',Target:'attribute/'+flow,Unit:'unit/H',Value:'0'});
+        await addRow('node','Sub',{Parent:'node/Team%7CME'});
+        await p.selectOption('#registerGroup','node');
+        assert.match(await p.innerText('#registerRows'),/Team\|ME\|Sub/);
         await addRow('convention','SQL',{});
         await addRow('mapping','map1',{Target:'class/'+owner,Convention:'convention/SQL',Code:'P'});
         await addRow('mapping','map2',{Target:'attribute/'+attr,Convention:'convention/SQL',Code:'P'});
@@ -86,10 +129,40 @@ try {
         await p.fill('#lookupCode','P');
         assert.equal(await p.locator('#lookupResult button').count(),2);
         assert.match(await p.innerText('#lookupResult'),/Select a matching record/);
+        await p.click('[data-page=matrix]');
+        await p.click('[data-act=transpose]');
+        await p.click('[data-act=range]');
+        await p.fill(input('reason'),'Synthetic range');
+        await p.click('#submit');
+        await p.locator('#plan:visible').waitFor();
+        const plan=await p.innerText('#plan');
+        assert.equal(plan.split('Protected').length-1,2);
+        assert.equal(plan.split('will change').length-1,10);
+        const generation=await p.evaluate(()=>current.generation);
+        await p.click('#submit');
+        await p.waitForFunction(n=>current?.generation>n,generation);
+        assert.equal(await p.evaluate(()=>Object.values(M.requirements).filter(r=>r.state==='required').length),10);
+        const download=p.waitForEvent('download');
+        await p.click('#matrixReport');
+        const csv=await (await download).createReadStream();
+        let report='';
+        for await(const chunk of csv)report+=chunk.toString('utf8');
+        assert.equal(report.split('\r\n').length,13);
+        assert.equal(report.split('"required"').length-1,10);
+        assert.equal(report.split('"optional"').length-1,2);
+        await p.screenshot({path:'range.png'});
+        const stale=await p.evaluate(async generation=>{
+            try{await api({op:'apply',action:'range',project:current.id,generation,reason:'Stale',
+                objects:Object.keys(C).join(','),columns:Object.keys(M.attributes).join(','),stage,state:'optional'});}
+            catch(e){return e.message;}
+        },generation);
+        assert.match(stale,/Conflict/);
         await p.click('[data-command=accept]');
         await p.locator('[data-command=take]').waitFor();
     }else{
         assert.match(await p.innerText('#registerRows'),/m³\/hr/);
+        assert.equal(await p.evaluate(()=>Object.values(M.requirements).filter(r=>r.state==='required').length),10);
+        assert.equal(await p.evaluate(()=>Object.keys(current.registers.defaults).length),1);
         assert.match(await p.innerText('#navigation'),/Справочные данные/);
         assert.equal(await p.locator('[data-act=register][data-key=""]').count(),0);
     }

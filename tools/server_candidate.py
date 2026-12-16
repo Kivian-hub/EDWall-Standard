@@ -11,7 +11,7 @@ import zipfile
 
 from candidate import git, ROOT, local_reference
 
-VERSION = "1.0.0-preview.12"
+VERSION = "1.0.0-preview.13"
 
 
 def main():

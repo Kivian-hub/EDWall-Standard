@@ -1,7 +1,7 @@
 'use strict';
 const discovery=(()=>{
     const panel=el('discovery'), strip=el('opened'), catalogue=el('catalogue');
-    const names={standard:'[[t:Standard]]',classes:'[[t:Classes]]',attributes:'[[t:Attributes]]',rules:'[[t:Masks]]',blocks:'[[t:Blocks]]',
+    const names={taxonomy:'[[t:Taxonomies]]',node:'[[t:Node]]',standard:'[[t:Standard]]',classes:'[[t:Classes]]',attributes:'[[t:Attributes]]',rules:'[[t:Masks]]',blocks:'[[t:Blocks]]',
         profiles:'[[t:Profiles]]',...groups};
     const status={derived:'[[t:Inherited]]',modified:'[[t:Modified]]',added:'[[t:Added]]',deleted:'[[t:Deleted]]'};
     const severity={error:'[[t:Error]]',warning:'[[t:Warning]]',suggestion:'[[t:Suggestion]]',hint:'[[t:Hint]]'};
@@ -298,6 +298,8 @@ const discovery=(()=>{
         }else if(n.group==='attributes'){
             page='attributes';search=saved?.search??n.code;
             el('attribute').value=n.key;showAttribute();
+        }else if(['taxonomy','node'].includes(n.group)){
+            page='registers';registerSection=n.group;registerSelection=k;
         }else if(n.group==='standard')page=current.reference?'classes':'profiles';
         else if(n.group in groups){
             if(current.reference)return notify(n.title);
@@ -350,7 +352,17 @@ const discovery=(()=>{
     });
     el('favTop').onclick=()=>show('stars');
     el('uses').onclick=()=>dispatch({dataset:{do:'uses',id:'attributes/'+el('attribute').value}});
-    return {treeFilter:()=>starsOnly?new Set(currentSet()):null,init,clear,sync,remember,mark,attribute,check,browse:()=>show('')};
+    function network(key){
+        exploreNetwork(key,graph.nodes,currentSet,()=>results,jump,k=>modify('star',k),check);
+    }
+    document.addEventListener('click',e=>{
+        const b=e.target.closest('[data-act=pickClass],[data-act=focus]');
+        if(b&&graph&&e.ctrlKey){
+            e.stopPropagation();e.preventDefault();
+            network((b.dataset.act==='focus'?'attributes/':'classes/')+b.dataset.key);
+        }
+    },true);
+    return {network,treeFilter:()=>starsOnly?new Set(currentSet()):null,init,clear,sync,remember,mark,attribute,check,browse:()=>show('')};
 })();
 
 // Common grid operations. Existing matrix headers are structural and keep their own ordering.

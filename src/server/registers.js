@@ -1,5 +1,6 @@
 'use strict';
 const registerNames={
+    taxonomy:'[[t:Taxonomies]]',node:'[[t:Taxonomy nodes]]',membership:'[[t:Class membership]]',default:'[[t:Attribute defaults]]',
     measure:'[[t:Measure classes]]',unit:'[[t:Measure units]]',allowed:'[[t:Permissible units]]',
     enumeration:'[[t:Enumerations]]',item:'[[t:List items]]',convention:'[[t:Naming conventions]]',
     mapping:'[[t:Corresponding identifiers]]',culture:'[[t:Languages]]',translation:'[[t:Translations]]',
@@ -20,6 +21,7 @@ function registerTitle(k){
     if(g==='attribute')return attrTitle(a);
     if(g==='property')return cls(a)+' / '+attrTitle(b);
     if(g==='document')return cls(a)+' / '+cls(b)+' / '+M.stages[c];
+    if(r.Node)return [rec(r.Node).Id,registerTitle(r.Target),r.Value,r.Unit&&registerTitle(r.Unit)].filter(Boolean).join(' · ');
     if(g==='unit')return [r.Id,r.Name,r.Symbol||r.Name||r.Id,r.Obsolete==='true'?'[[t:Obsolete]]':'']
         .filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · ');
     if(g==='allowed')return registerTitle(r.Measure)+' → '+registerTitle(r.Unit);
@@ -53,11 +55,45 @@ function registerForm(key){
     const text=(field,title,required=false)=>input(field,title,r[field],required);
     const flags={'':'—',true:'[[t:Yes]]',false:'[[t:No]]'};
     let body=key?hint(r.Id):input('Id',g==='culture'?'[[t:Culture code]] (en-GB)':'[[t:Identifier]]','',true);
+    if(g==='taxonomy')body+=select('Role','[[t:Role]]',roleNames,r.Role,true);
+    if(g==='node')body+=key?hint(registerTitle(r.Parent)):
+        select('Parent','[[t:Parent]]',{'':'—',...registerOptions('taxonomy'),...registerOptions('node')},'',true);
+    if(g==='node'&&key)draft.Parent=r.Parent;
+    if(g==='default'||g==='membership'){
+        const member=g==='membership';
+        const disciplines=[...new Set(registerRows('attribute').map(([,v])=>v.Discipline).filter(Boolean))];
+        body+=ref('Node','[[t:Node]]','node')+
+            (member?'':select('filterBy','[[t:Discipline]]',{'':'[[t:All disciplines]]',...Object.fromEntries(disciplines.map(d=>[d,d]))}))+
+            select('Target',member?'[[t:Class]]':'[[t:Attribute]]',{},'',true)+
+            (member?'':pair(text('Value','[[t:Value]]'),ref('Unit','[[t:Unit]]','unit',false)));
+        afterOpen=()=>{
+            const target=control('Target'), node=control('Node');
+            const units=()=>{
+                const measure=rec(target.value).measure;
+                const ids=registerRows('allowed').filter(([,v])=>v.Measure===measure&&v.Obsolete!=='true').map(([,v])=>v.Unit);
+                control('Unit').innerHTML=options({'':'—',...registerOptions('unit',k=>ids.includes(k))},target.value===r.Target?r.Unit:'');
+            };
+            const refresh=()=>{
+                let root=node.value;
+                while(rec(root).Parent)root=rec(root).Parent;
+                const role=rec(root).Role;
+                const choices=member?entries(classOptions(role)):entries(attrOptions()).filter(([k])=>{
+                    const attr=rec('attribute/'+k), d=control('filterBy').value;
+                    return (!d||attr.Discipline===d)&&(!role||!attr.roles||attr.roles.includes(role));
+                });
+                target.innerHTML=options({'':'—',...Object.fromEntries(choices.map(([k,v])=>[(member?'class/':'attribute/')+k,v]))},r.Target);
+                if(!member)units();
+            };
+            if(!member){control('filterBy').onchange=refresh;target.onchange=units;}
+            node.onchange=refresh;
+            refresh();
+        };
+    }
     if(['mapping','translation','gate'].includes(g)){
         const targets={};
         if(g!=='gate'){
             for(const k of Object.keys(C))targets['class/'+k]=cls(k);
-            for(const type of ['unit','measure','item','enumeration','cycle','level','allowed'])
+            for(const type of ['unit','measure','item','enumeration','cycle','level','allowed','node','taxonomy'])
                 Object.assign(targets,registerOptions(type));
         }else for(const k of Object.keys(M.documents)){
             targets['document/'+k]=registerTitle('document/'+k);
@@ -103,7 +139,7 @@ function registerView(canvas){
     };
     const items=rows.map(([k,v])=>[tree(k),k,v]).sort(([a],[b])=>a.localeCompare(b));
     const links=key?(current.registers.back[key]||[]):[];
-    const fields={Measure:'[[t:Measure class]]',Unit:'[[t:Unit]]',Parent:'[[t:Parent]]',Level:'[[t:Maturity level]]',
+    const fields={Node:'[[t:Node]]',Measure:'[[t:Measure class]]',Unit:'[[t:Unit]]',Parent:'[[t:Parent]]',Level:'[[t:Maturity level]]',
         Convention:'[[t:Naming convention]]',Culture:'[[t:Culture code]]',Target:'[[t:Target]]'};
     const details=entries(fields).filter(([f])=>r[f]).map(([f,t])=>esc(t)+' '+registerLink(r[f]));
     if(r.Levels)details.push(...r.Levels.map(registerLink));
@@ -116,6 +152,7 @@ function registerView(canvas){
         (key?'<div class="line"><h2>'+esc(registerTitle(key))+'</h2>'+btn('[[t:Details]]','register',key)+'</div>'+
             hint(other.join(' · '))+'<div class="line">'+details.join(' ')+'</div>'+
             (links.length?'<h3>[[t:Referenced by]]</h3><div class="line">'+links.map(registerLink).join(' ')+'</div>':''):'');
+    if(key&&['node','taxonomy'].includes(group))taxonomyGrid(canvas,key);
     if(group==='mapping'){
         canvas.insertAdjacentHTML('beforeend','<div class="line">'+pick('lookupSource','[[t:Naming convention]]',registerOptions('convention'))+
             '<input id="lookupCode" placeholder="[[t:External code]]"></div><div id="lookupResult"></div>');
@@ -138,6 +175,12 @@ function registerView(canvas){
 
 function classReferences(host,meta){
     const target='class/'+selected;
+    const nodes=registerRows('membership').filter(([,r])=>r.Target===target);
+    if(nodes.length)host.insertAdjacentHTML('beforeend','<h3>[[t:Taxonomies]]</h3>'+nodes.map(([,r])=>registerLink(r.Node)).join(' '));
+    const defaults=entries(current.registers?.defaults?.[target]);
+    if(defaults.length)host.insertAdjacentHTML('beforeend',tableView(['[[t:Attribute]]','[[t:Value]]','[[t:Unit]]','[[t:Source]]'],
+        defaults.map(([k,v])=>[registerLink(k),esc(rec(v.Value).Value),v.Unit?registerLink(rec(v.Unit).Unit):'',
+            [...new Set(Object.values(v))].map(id=>registerLink(rec(id).Node)).join(' ')])));
     const refs=registerRows('mapping').filter(([,r])=>r.Target===target).sort((a,b)=>
         (rec(a[1].Convention).SortOrder??Infinity)-(rec(b[1].Convention).SortOrder??Infinity));
     if(refs.length)host.insertAdjacentHTML('beforeend','<h3>[[t:Corresponding identifiers]]</h3>'+
@@ -158,4 +201,48 @@ function classReferences(host,meta){
             entries(rows).map(([k,r])=>[esc(registerTitle(k)),r.Level?registerLink(r.Level):'—',
                 esc(presenceNames[r.Presence||'']),esc(r.Discipline)]));
     });
+}
+
+function taxonomyGrid(canvas,key){
+    const prefix=rec(key).Id;
+    const members=new Set(registerRows('membership').filter(([,r])=>{
+        const path=rec(r.Node).Id;
+        return path===prefix||path.startsWith(prefix+'|');
+    }).map(([,r])=>r.Target.slice(6)));
+    const disciplines=new Set(registerRows('attribute').map(([,v])=>v.Discipline).filter(Boolean));
+    const host=document.createElement('section');
+    canvas.append(host);
+    host.innerHTML='<div class="line"><h2>[[t:Permissible grid]] · '+members.size+'</h2>'+
+        pick('taxDiscipline','[[t:Discipline]]',{'':'[[t:All disciplines]]',...Object.fromEntries([...disciplines].map(d=>[d,d]))})+
+        pick('taxStage','[[t:Stage]]',M.stages,stage)+'</div><div id="taxGrid"></div>';
+    const draw=()=>{
+        const d=el('taxDiscipline').value,s=el('taxStage').value;
+        const attrs=Object.keys(M.attributes).filter(k=>!d||rec('attribute/'+k).Discipline===d);
+        const groups=new Map();
+        for(const attr of attrs){
+            const group=rec('attribute/'+attr).group||'—';
+            if(!groups.has(group))groups.set(group,[]);
+            groups.get(group).push(attr);
+        }
+        const ordered=[...groups.values()].flat();
+        const head=[...groups].map(([name,ids])=>'<th colspan="'+ids.length+'">'+esc(name)+'</th>').join('');
+        const rows=[...members].map(obj=>{
+            const chain=lineage(obj),cells=effective('requirements',obj);
+            return '<tr><td>'+link(cls(obj),'association',obj)+'</td>'+ordered.map(attr=>{
+                const owner=chain.find(k=>M.definitions['property/'+k+'/'+attr]);
+                const row=rec('property/'+owner+'/'+attr), cell=cells.get(attr+'/'+s);
+                const source=M.sources[M.assignments[attr+'/'+s]?.source];
+                const valid=rec('attribute/'+attr).roles;
+                const flag=owner?'☑ [[t:Applicable]]':'☐ [[t:No assignment]]';
+                return '<td>'+(valid&&!valid.includes(C[obj].role)?'—':btn(flag,'gridProperty',obj+'/'+attr))+
+                    '<small>'+esc([owner&&cls(owner),row.Presence&&presenceNames[row.Presence]].filter(Boolean).join(' · '))+
+                    '</small><small>'+esc([current.states[cell?.value.state],source,cell&&cls(cell.owner)].filter(Boolean).join(' · '))+'</small></td>';
+            }).join('')+'</tr>';
+        });
+        el('taxGrid').innerHTML='<div class="grid byClass"><table><thead><tr><th rowspan="2">[[t:Class]]</th>'+head+
+            '</tr><tr>'+ordered.map(k=>'<th>'+esc(attrTitle(k))+'</th>').join('')+
+            '</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+    };
+    el('taxDiscipline').onchange=el('taxStage').onchange=draw;
+    draw();
 }
