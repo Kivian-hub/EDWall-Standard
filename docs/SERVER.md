@@ -1,14 +1,14 @@
-# Soma Server 1.0.0-preview.15 · локальная проверка на Windows x64
+# Soma Server 1.0.0-preview.16 · локальная проверка на Windows x64
 
 ## Export a published standard to Synapse
 
-1. Open Profiles and choose Check draft for Synapse. Verify ECMAScript, a maximum of 2048 characters and mappings. Review the list of unsupported records. A profile check does not approve a release.
-2. Review and publish the revision. Under Full standard select that publication and check the inventory. An unsupported record blocks both file formats. Reopening an older publication uses its own snapshot.
-3. Download the Excel workbook or unpack the CSV download into a fresh directory. Synapse profile 1 needs all 22 sheets or files. Select the workbook or the complete set of CSV files in the Synapse standard importer.
-4. Verify the active revision, discipline and stage in Synapse. In the synthetic R1 example, 1140-UP-001 matches the pump rule and 1140-EM-001 belongs to a different class. Check the same cards again after restart.
-5. To change just the file format, use Open file and choose CSV or Excel above the viewer. The saved data retains the identity of the publication and all its rows, even with a search filter. Save copy creates a separate editable draft with effective requirements.
+1. In Profiles choose the exchange schema and check the draft. Set ECMAScript, a limit up to 2048 characters and the class and attribute mappings.
+2. Publish the revision. In Full standard select the publication and schema. Check the inventory. The default Installed option uses 1.0.0 and blocks extended records. Isolated copy uses 2.0.0 and lists templates that cannot run in the receiver. Review these limitations before transfer.
+3. Download Excel or extract the CSV ZIP to an empty folder. Select the workbook or the whole folder in the matching receiver. Version 1 has 22 tables. Version 2 has 27 and requires the separate local Synapse lab.
+4. Check the active revision, class, discipline and stage again after restart. In the synthetic R1 example, 1140-UP-001 matches the pump rule and 1140-EM-001 belongs to a different class.
+5. To convert a file, open the package and choose CSV or Excel. Filters do not change the exported standard. Save copy creates a new editable draft from effective requirements without the original approvals or live library links.
 
-The current Synapse importer supports schema 1.0.0. Additional definitions, including ordered templates and configurable tabs, require a receiver extension. The definition queue retains its existing table identifiers for local data. AVEVA compatibility is outside scope.
+The lab only validates supported expressions. It does not reserve sequence numbers. Keep lab files and projects separate from the installed portal.
 
 ## Preview.10 · Composing standards
 

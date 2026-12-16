@@ -3,7 +3,7 @@ from src.i18n import tr
 import csv
 from pathlib import Path
 
-from src.exchange.contract import TABLES, PackageError, check_names, columns, decode_cell, validate
+from src.exchange.contract import specification, version_of, PackageError, check_names, columns, decode_cell, validate
 
 
 def decode_table(name, rows):
@@ -26,9 +26,10 @@ def decode_table(name, rows):
 
 def read_folder(path):
     files = {p.name: p for p in path.iterdir() if p.is_file()}
-    check_names(files, [name + ".csv" for name in TABLES], "CSV")
+    tables = specification(version_of(Path(f).stem for f in files))["tables"]
+    check_names(files, [name + ".csv" for name in tables], "CSV")
     result = {}
-    for name in TABLES:
+    for name in tables:
         try:
             with files[name + ".csv"].open("r", encoding="utf-8", newline="") as stream:
                 result[name] = decode_table(name, csv.reader(stream, strict=True))
@@ -54,10 +55,11 @@ def read_book(path):
         with path.open("rb") as stream:
             book = load_workbook(stream, read_only=True, data_only=False, keep_links=False)
             try:
-                check_names(book.sheetnames, TABLES, "XLSX")
-                if len(book.sheetnames) != len(TABLES):
+                tables = specification(version_of(book.sheetnames))["tables"]
+                check_names(book.sheetnames, tables, "XLSX")
+                if len(book.sheetnames) != len(tables):
                     raise PackageError(tr('XLSX: duplicate sheets'))
-                return {name: decode_table(name, text_rows(book[name])) for name in TABLES}
+                return {name: decode_table(name, text_rows(book[name])) for name in tables}
             finally:
                 book.close()
     except (InvalidFileException, zipfile.BadZipFile, KeyError, IndexError, ParseError) as exc:

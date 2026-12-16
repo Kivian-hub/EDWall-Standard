@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
-import {chromium} from 'file:///D:/Synapse/Portal/node_modules/playwright-core/index.mjs';
+import {chromium} from '../../.local/synapse-lab/node_modules/playwright-core/index.mjs';
 
 let input='';
 for await(const chunk of process.stdin) input+=chunk;

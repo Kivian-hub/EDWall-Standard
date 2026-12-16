@@ -5,7 +5,7 @@ from src.model.profiles import check_profile
 from src.model.registers import kind
 
 
-def blockers(model,catalog):
+def blockers(model, catalog, version="1.0.0"):
     issues = []
     config = model.profiles.get("Synapse")
     if config is None:
@@ -17,6 +17,8 @@ def blockers(model,catalog):
             check_profile(model,catalog,"Synapse")
         except ValueError as exc:
             issues.append(str(exc))
+    if version == "2.0.0":
+        return issues
     names = {c.id:c.code for c in catalog.classes}
     names.update({k:v.code for k,v in model.attributes.items()})
     groups = defaultdict(list)
@@ -45,3 +47,10 @@ def require_supported(model, catalog):
     issues = blockers(model,catalog)
     if issues:
         raise ValueError("\n".join(issues))
+
+
+def limitations(rows, catalog):
+    names = {c.id:c.code for c in catalog.classes}
+    return [tr("Validation unavailable") + " · " + names[r["class_id"]] + " · " +
+            r["template_id"] + " · " + r["limitation"]
+            for r in rows.get("ClassTemplates", ()) if r["limitation"]]

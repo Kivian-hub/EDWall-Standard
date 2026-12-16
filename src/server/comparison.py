@@ -56,5 +56,5 @@ def compare(office, store, project, data):
             snapshot = SimpleNamespace(project=project.id, model=model, catalog=catalog,
                                        event=SimpleNamespace(revision="draft"),
                                        checksum=digest([project.id,project.generation,model.encode()]))
-        right = Package(snapshot,left["Manifest"][0]["profile"]).assemble()
+        right = Package(snapshot,left["Manifest"][0]["profile"],left["Manifest"][0]["schema_version"]).assemble()
     return compare_packages(left,right)

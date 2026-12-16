@@ -4,7 +4,7 @@ import csv
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from src.exchange.contract import TABLES, columns, encode_cell, validate
+from src.exchange.contract import columns, encode_cell, validate
 
 
 def records(name, rows):
@@ -16,7 +16,7 @@ def records(name, rows):
 
 def write_csv(data, path, progress):
     path.mkdir()
-    for n, name in enumerate(TABLES):
+    for n, name in enumerate(data):
         progress(n, name)
         with (path / (name + ".csv")).open("x", newline="", encoding="utf-8") as stream:
             writer = csv.writer(stream)
@@ -36,7 +36,7 @@ def write_xlsx(data, path, progress):
     try:
         with xlsxwriter.Workbook(raw, options) as book:
             style = book.add_format({"bold": True, "bg_color": "#1647B8", "font_color": "white"})
-            for n, name in enumerate(TABLES):
+            for n, name in enumerate(data):
                 progress(n, name)
                 if len(data[name]) > 1048575:
                     raise ValueError(tr('{0} · limit exceeded XLSX in 1 048 575 data rows.').format(name))
@@ -79,6 +79,6 @@ def save(data, path, fmt, progress=lambda n, name: None):
     with TemporaryDirectory(dir=path.parent, prefix=".pending-") as folder:
         pending = Path(folder) / "payload"
         writer(data, pending, progress)
-        progress(len(TABLES), tr('Finishing'))
+        progress(len(data), tr('Finishing'))
         pending.rename(path)
     return path

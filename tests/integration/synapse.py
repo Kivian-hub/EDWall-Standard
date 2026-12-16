@@ -10,7 +10,7 @@ import tempfile
 
 from tests.integration.exchange import ROOT, Path, generate, indexed
 
-BASE = Path("D:/Synapse/Portal")
+BASE = ROOT / ".local/synapse-lab/base"
 
 
 def receive(out, expected, fmt):

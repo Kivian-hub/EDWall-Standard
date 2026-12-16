@@ -2,11 +2,13 @@
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
 
+**Extended exchange · 16 December 2026.** Ilya authorised development on a separate Synapse copy inside Soma. Keep the installed portal untouched. [Schema 2.0.0](../schemas/exchange/2.0.0/README.md) adds five tables for the lab. Version 1.0.0 remains the default. [Source acceptance](acceptance/synapse-2.md) covers both formats, restored server downloads and receiver restarts.
+
 16 декабря 2026 года · [План и критерии](ROADMAP.md) · [Конституция 1.1](CONCEPT.md)
 
-[Synapse acceptance](acceptance/I41-I42.md) covers both formats on 1.0.0. Extended definitions still require a lossless representation.
+[Synapse acceptance](acceptance/I41-I42.md) covers both formats on 1.0.0. See the separate lab report for extended definitions.
 
-**After preview.15** · [Search](acceptance/I01-I09.md) now includes aspects, configuration values and naming references in source. Both Synapse formats passed on the local test build. The receiver contract decision for extended records remains pending.
+**After preview.15** · [Search](acceptance/I01-I09.md) now includes aspects, configuration values and naming references in source. Both Synapse formats passed on the local test build. The subsequent lab decision is recorded above.
 
 **Local preview.15** · [Build and rollback](acceptance/preview-15.md) and [coverage review](acceptance/I43-I44.md). The installed portal now displays CadLink and still accepts profile Synapse / 1. Both formats passed after restore. Full extended standard transfer is open.
 

@@ -481,13 +481,17 @@ function terms(canvas) {
         }));
 }
 function profiles(canvas) {
-    canvas.innerHTML=heading('[[t:Export profiles]]')+hint('Synapse 1.0.0 · ECMAScript · 2048')+
+    canvas.innerHTML=heading('[[t:Export profiles]]')+hint('Synapse 1.0.0 / 2.0.0 · ECMAScript · 2048')+
+        '<label>[[t:Exchange schema]]<select id="draftSchema">'+el('schemaVersion').innerHTML+'</select></label>'+
         '<button id="checkDraft">[[t:Check draft for Synapse]]</button><pre id="draftStatus" aria-live="polite"></pre>'+tableView(['[[t:System]]','[[t:Dialect]]','[[t:Limit]]','[[t:Mappings]]',''],
         ['Synapse'].map(dest=>{const p=M.profiles[dest];return [esc(dest),esc(p?.dialect||'—'),esc(p?.limit),
             count(p?.mappings),btn(p?'[[t:Open]]':'[[t:Configure]]','profile',dest)];}));
+    el('draftSchema').onchange=()=>{el('draftStatus').textContent='';};
     el('checkDraft').onclick=run(async()=>{
         const host=el('draftStatus');
-        const response=await api({op:'preflight',project:current.id,generation:current.generation});
+        const schemaVersion=el('draftSchema').value;
+        const response=await api({op:'preflight',project:current.id,generation:current.generation,schemaVersion});
+        if(el('draftSchema')?.value!==schemaVersion)return;
         host.textContent=response.issues.join('\n')||'[[t:No known schema conflicts. Check the publication before export.]]';
     });
 }

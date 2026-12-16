@@ -261,8 +261,8 @@ class Service:
                 if op == "convertFile":
                     from src.server.download import encode
                     head = rows["Manifest"][0]
-                    if head["profile"] != "Synapse" or head["profile_version"] != "1":
-                        raise ValueError(tr("Select a Synapse profile 1 package."))
+                    if head["profile"] != "Synapse" or (head["schema_version"],head["profile_version"]) not in (("1.0.0","1"),("2.0.0","2")):
+                        raise ValueError(tr("Select a Synapse package."))
                     return encode(self.office, rows, data["format"])
                 return editor.create(self.office, user, data, package=rows)
             if op in ("create", "library", "card"):
@@ -401,8 +401,16 @@ class Service:
             if data["generation"] != project.generation:
                 raise Conflict(tr('Model changed. Validate again.'))
             if op == "preflight":
-                from src.exchange.synapse import blockers
-                return dict(issues=blockers(store.read_standard(key),store.read_classes(key)))
+                from src.exchange.synapse import blockers, limitations
+                from src.exchange.extended import project as extended_rows
+                from src.exchange.contract import specification, EXTENDED, VERSION
+                model, cat = store.read_standard(key), store.read_classes(key)
+                version = data.get("schemaVersion", VERSION)
+                specification(version)
+                issues = blockers(model, cat, version)
+                if not issues and version == EXTENDED:
+                    issues = limitations(extended_rows(model, cat, model.profiles["Synapse"]["limit"]), cat)
+                return dict(issues=issues)
             return validation.run(db, project, store.read_standard(key), store.read_classes(key), user)
         if op in ("open", "inspect", "validate", "compare", "maturity", "nameTest"):
             model = store.read_standard(key)

@@ -1,4 +1,4 @@
-"""Session-only inspection and explicit creation from a validated Soma 1.0.0 package."""
+"""Session-only inspection and explicit creation from a validated Soma package."""
 from src.i18n import tr
 import base64
 from collections import defaultdict
@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import zipfile
 
-from src.exchange.contract import TABLES
+from src.exchange.contract import ALL_TABLES
 from src.exchange.reader import read_package
 from src.model.standard import Attribute
 from src.model.tagging import Block
@@ -18,7 +18,7 @@ from src.adapters.classes import catalog
 
 def read_upload(raw, root):
     items = json.loads(raw)
-    if not isinstance(items, list) or not items or len(items) > len(TABLES):
+    if not isinstance(items, list) or not items or len(items) > len(ALL_TABLES):
         raise ValueError(tr('Select one workbook XLSX or a full package CSV.'))
     with TemporaryDirectory(dir=root) as directory:
         target = Path(directory)
@@ -35,7 +35,7 @@ def read_upload(raw, root):
                 target = target / "input.xlsx"
                 target.write_bytes(content)
             else:
-                if name not in {k+".csv" for k in TABLES} or (target / name).exists():
+                if name not in {k+".csv" for k in ALL_TABLES} or (target / name).exists():
                     raise ValueError(tr('Select tables from one package Soma without duplicates.'))
                 (target / name).write_bytes(content)
         return read_package(target)
@@ -43,30 +43,10 @@ def read_upload(raw, root):
 
 def inspect_package(rows):
     return dict(tables=rows, fingerprint=digest(rows),
-                refs={k:v.get("refs", {}) for k,v in TABLES.items()})
+                refs={k:v.get("refs", {}) for k,v in ALL_TABLES.items() if k in rows})
 
 
-def build_copy(model, writer, rows):
-    """Recreate effective rules. Revision history and source grants stay with the original."""
-    head = rows["Manifest"][0]
-    dest = head["profile"]
-    writer._draft()
-    db = writer._db
-    for name in ("Classes","Attributes","Stages","Rules","Blocks","Disciplines"):
-        for row in rows[name]:
-            if "/" in row["id"] or row["id"] in ("__proto__","constructor","prototype"):
-                raise ValueError(tr('{0} · invalid record ID.').format(name))
-    model.basis.update(id=head["project_id"], name="Импорт Soma", version=head["revision"],
-                       checksum=digest(rows), propagate=False)
-    for row in rows["Classes"]:
-        db.execute("""INSERT INTO class_record(id,role,code,original_name,source,version,record_id)
-            VALUES(?,?,?,?,'PROJECT','DRAFT',?)""",
-                   (row["id"],row["role"],row["code"],row["name"],row["id"]))
-    for row in rows["Hierarchy"]:
-        writer.set_parent(row["child_id"], row["parent_id"])
-    for row in rows["Relations"]:
-        db.execute("""INSERT INTO installation(id,tag_id,equipment_id,source,version,record_id)
-            VALUES(?,?,?,'PROJECT','DRAFT',?)""",(row["id"],row["from_id"],row["to_id"],row["id"]))
+def restore_attributes(model, rows):
     values = defaultdict(dict)
     for v in rows["ListValues"]:
         values[v["list_id"]][v["code"]] = v["name"]
@@ -83,6 +63,38 @@ def build_copy(model, writer, rows):
             en=en.get("name",""),english=en.get("definition",""),kind=fmt["kind"],
             quantity=quantity,unit=r["unit_id"] or "",low=r["minimum"] or "",high=r["maximum"] or "",
             length=str(r["length"] or ""),values=values.get(r["list_id"],{}),example=fmt["example"])
+
+
+def build_copy(model, writer, rows):
+    """Recreate effective rules. Revision history and source grants stay with the original."""
+    head = rows["Manifest"][0]
+    dest = head["profile"]
+    writer._draft()
+    if any(r["role"] == "general" for r in rows["Classes"]):
+        writer.enable_general()
+    if "Definitions" in rows:
+        from src.exchange.extended import definitions
+        model.definitions = definitions(rows)
+        # Effective copies cannot retain live links to projects in a different catalogue.
+        model.definitions.pop("composition", None)
+        model.definitions.pop("abstract", None)
+    db = writer._db
+    for name in ("Classes","Attributes","Stages","Rules","Blocks","Disciplines"):
+        for row in rows[name]:
+            if "/" in row["id"] or row["id"] in ("__proto__","constructor","prototype"):
+                raise ValueError(tr('{0} · invalid record ID.').format(name))
+    model.basis.update(id=head["project_id"], name="Импорт Soma", version=head["revision"],
+                       checksum=digest(rows), propagate=False)
+    for row in rows["Classes"]:
+        db.execute("""INSERT INTO class_record(id,role,code,original_name,source,version,record_id)
+            VALUES(?,?,?,?,'PROJECT','DRAFT',?)""",
+                   (row["id"],row["role"],row["code"],row["name"],row["id"]))
+    for row in rows["Hierarchy"]:
+        writer.set_parent(row["child_id"], row["parent_id"])
+    for row in rows["Relations"]:
+        db.execute("""INSERT INTO installation(id,tag_id,equipment_id,source,version,record_id)
+            VALUES(?,?,?,'PROJECT','DRAFT',?)""",(row["id"],row["from_id"],row["to_id"],row["id"]))
+    restore_attributes(model, rows)
     model.stages = {r["id"]:r["name"] for r in rows["Stages"] if r["id"]!="@tag"}
     model.disciplines = {r["id"]:r["name"] for r in rows["Disciplines"] if r["id"] not in ("@tag","@unassigned")}
     reasons = {r["target_id"]:r for r in rows["Overrides"] if r["target_table"]=="Requirements"}

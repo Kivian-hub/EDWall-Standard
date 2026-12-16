@@ -447,7 +447,7 @@ el('viewFile').onclick=()=>{
     const dialog=el('viewer');
     dialog.innerHTML='<div class="line"><h1 id="viewerTitle">[[t:View standard]]</h1><button id="closeViewer">[[t:Close]]</button></div>'+
         '<button id="ismWizard">[[t:Queue]] · Excel [[t:and]] CSV</button>'+
-        hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 [[t:CSV files]] [[t:in package]] Soma 1.0.0. [[t:Data stays outside the catalogue until you save a copy]].')+
+        hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 / 27 [[t:CSV files]] [[t:in package]] Soma 1.0.0 / 2.0.0. [[t:Data stays outside the catalogue until you save a copy]].')+
         '<input type="file" id="fileInput" multiple accept=".xlsx,.csv"><p id="fileError" role="alert"></p><section id="filePreview"></section>';
     dialog.showModal();
     el('ismWizard').onclick=()=>ismWizard(dialog);
@@ -473,14 +473,14 @@ el('viewFile').onclick=()=>{
             if(!dialog.open||!input.isConnected)return;
             error.textContent='';
             const head=tables.Manifest[0],history=[];
-            area.innerHTML=heading(head.profile+' · '+head.revision)+
+            area.innerHTML=heading(head.profile+' · '+head.schema_version+' · '+head.revision)+
                 '<div class="line"><button id="prevTable">← [[t:Back]]</button>'+
                 pick('fileTable','[[t:Package table]]',Object.fromEntries(entries(tables).map(([k,v])=>[k,(groupNames[k.toLowerCase()]||k)+' · '+v.length])),'Classes')+
                 '<input type="search" id="fileQuery" placeholder="[[t:Code, name or value]]"></div>'+
                 '<div id="fileRows"></div>'+(canCreate?'<details id="saveCopy"><summary>[[t:Create project from effective requirements]]</summary>'+
                     hint('[[t:The new draft includes effective values, relationships, masks and the selected profile. Approval history, base layers and permissions stay in the source system. Inherited cells become explicit]].')+
                     '<div class="line"><input id="copyTitle" placeholder="[[t:New project name]]"><button class="primary" id="copyFile">[[t:Save copy]]</button></div></details>':'');
-            if(head.profile==='Synapse'&&head.profile_version==='1'){
+            if(head.profile==='Synapse'&&['1.0.0/1','2.0.0/2'].includes(head.schema_version+'/'+head.profile_version)){
                 const bar=document.createElement('div');
                 bar.className='line';
                 bar.innerHTML=hint('[[t:Save the complete standard without changing the revision.]]');
@@ -492,7 +492,7 @@ el('viewFile').onclick=()=>{
                         button.disabled=true;
                         try{
                             await downloadFile('/files',{op:'convertFile',files,fingerprint,format},
-                                'Synapse-'+head.revision.replace(/[^a-zA-Z0-9_.-]/g,'_'));
+                                'Synapse-'+(head.schema_version==='2.0.0'?'lab-v2-':'')+head.revision.replace(/[^a-zA-Z0-9_.-]/g,'_'));
                         }catch(e){error.textContent=e.message;}
                         finally{button.disabled=false;}
                     };

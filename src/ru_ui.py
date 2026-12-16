@@ -1,6 +1,11 @@
 """Russian translations of Soma interface messages."""
 
 MESSAGES = {
+    "Validation unavailable": "Проверка недоступна",
+    "Exchange schema": "Схема обмена",
+    "Installed · 1.0.0": "Установленная версия · 1.0.0",
+    "Isolated copy · 2.0.0": "Отдельная копия · 2.0.0",
+    "Select a Synapse package.": "Выберите пакет Synapse.",
     "Configuration values": "Значения конфигурации",
     "Check draft for Synapse": "Проверить черновик для Synapse",
     "No known schema conflicts. Check the publication before export.": "Конфликтов со схемой не обнаружено. Перед выгрузкой проверьте публикацию.",
@@ -1164,7 +1169,7 @@ MESSAGES = {
     "Standard": "Стандарт",
     "Standard busy or changed. Refresh catalogue.": "Стандарт занят или изменён. Обновите каталог.",
     "Standard changed. Open the current version.": "Стандарт изменился. Откройте актуальную версию.",
-    "Standard import Synapse 1 requires ECMAScript, to 2048 chars. Soma-1 keeps the previous format.": "Импорт стандарта Synapse 1 требует ECMAScript, до 2048 знаков. Soma-1 сохраняет прежний формат.",
+    "Synapse requires ECMAScript with a limit of 2048 characters.": "Synapse требует ECMAScript с ограничением до 2048 знаков.",
     "Standard panels": "Панели стандарта",
     "Standard record": "Запись стандарта",
     "Standards": "Стандарты",

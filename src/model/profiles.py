@@ -9,7 +9,7 @@ from src.model.expressions import parse
 
 DESTINATIONS = {
     "SQL": 'PostgreSQL stores the expression. The client checks full matches.',
-    "Synapse": 'Standard import Synapse 1 requires ECMAScript, to 2048 chars. Soma-1 keeps the previous format.',
+    "Synapse": 'Synapse requires ECMAScript with a limit of 2048 characters.',
 }
 DIALECTS = ("Soma-1", "Soma-1 без альтернатив", "ECMAScript")
 

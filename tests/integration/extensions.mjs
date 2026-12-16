@@ -1,4 +1,4 @@
-import {chromium} from 'file:///D:/Synapse/Portal/node_modules/playwright-core/index.mjs';
+import {chromium} from '../../.local/synapse-lab/node_modules/playwright-core/index.mjs';
 import assert from 'node:assert/strict';
 let input='';
 for await(const chunk of process.stdin) input+=chunk;

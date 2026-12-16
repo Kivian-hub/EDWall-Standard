@@ -1,4 +1,4 @@
-"""Logical exchange package, version 1.0.0. No filesystem or database writes."""
+"""Logical exchange packages, versions 1.0.0 and 2.0.0. No filesystem or database writes."""
 
 import json
 import re
@@ -14,11 +14,58 @@ class PackageError(ValueError):
     """The caller must reject the entire package."""
 
 
+EXTENDED = "2.0.0"
+EXTRA = {
+    "Definitions": dict(primary=["id"], columns=dict(id="key", kind="key", payload="key")),
+    "DefinitionChunks": dict(
+        primary=["id"], unique=[["definition_id", "position"]],
+        columns=dict(id="key", definition_id="key", position="positive", payload="key"),
+        refs=dict(definition_id="Definitions.id")),
+    "ClassProperties": dict(
+        primary=["id"], unique=[["class_id", "attribute_id"]],
+        columns=dict(id="key", class_id="key", role="role", attribute_id="key",
+                     assigned_at_id="key", definition_id="key"),
+        refs=dict(class_id="Classes.id", assigned_at_id="Classes.id", attribute_id="Attributes.id",
+                  definition_id="Definitions.id"),
+        roles=dict(class_id="@role", assigned_at_id="@role")),
+    "ClassTemplates": dict(
+        primary=["id"], unique=[["class_id", "position"], ["class_id", "template_id"]],
+        columns=dict(id="key", class_id="key", role="role", assigned_at_id="key", assignment_id="key",
+                     template_id="key", position="positive", purpose="purpose", expression="key?",
+                     limitation="key?"),
+        refs=dict(class_id="Classes.id", assigned_at_id="Classes.id", assignment_id="Definitions.id",
+                  template_id="Definitions.id"),
+        roles=dict(class_id="@role", assigned_at_id="@role")),
+    "TemplateParts": dict(
+        primary=["id"], unique=[["owner_id", "position"], ["owner_id", "occurrence_id"]],
+        columns=dict(id="key", owner_id="key", position="positive", occurrence_id="key", element_id="key",
+                     attribute_id="key?", sequence_id="key?", sequence_scope="key?", settings="key"),
+        refs=dict(owner_id="ClassTemplates.id", occurrence_id="Definitions.id", element_id="Definitions.id",
+                  attribute_id="Attributes.id")),
+}
+ALL_TABLES = TABLES | EXTRA
+LAB_SPEC = dict(SPEC, version=EXTENDED, tables=ALL_TABLES, enums=dict(
+    SPEC["enums"], role=[*SPEC["enums"]["role"], "general"], profile=["Synapse"],
+    purpose=["None", "Validation", "Allocation", "Validation Allocation"]))
+
+
+def specification(version):
+    if version == EXTENDED:
+        return LAB_SPEC
+    if version == VERSION:
+        return SPEC
+    raise PackageError(f"Unsupported schema {version}")
+
+
+def version_of(names):
+    return EXTENDED if EXTRA.keys() & set(names) else VERSION
+
+
 def columns(name):
-    return {**SPEC["common"], **TABLES[name]["columns"]}
+    return {**SPEC["common"], **ALL_TABLES[name]["columns"]}
 
 
-def valid(value, kind):
+def valid(value, kind, schema=None):
     if value is None:
         return kind.endswith("?")
     kind = kind.removesuffix("?")
@@ -34,7 +81,9 @@ def valid(value, kind):
         return value != ""
     if kind == "decimal":
         return re.fullmatch(r"-?(0|[1-9][0-9]*)(\.[0-9]+)?", value) is not None
-    return value in SPEC["enums"][kind]
+    if schema is None:
+        schema = SPEC if kind == "profile" else LAB_SPEC
+    return value in schema["enums"][kind]
 
 
 def encode_cell(value, kind):
@@ -71,16 +120,17 @@ def decode_cell(text, kind):
     return value
 
 
-def schema_rows(package_id):
+def schema_rows(package_id, version=VERSION):
     """Derive the package dictionary from the trusted schema, including its own fields."""
-    for name, spec in TABLES.items():
+    schema = specification(version)
+    for name, spec in schema["tables"].items():
         constraints = {k: v for k, v in spec.items() if k not in ("columns", "primary")}
         for pos, (field, kind) in enumerate(columns(name).items(), 1):
             primary = spec["primary"]
             rules = dict(constraints) if pos == 1 else {}
             base = kind.removesuffix("?")
-            if base in SPEC["enums"]:
-                rules["enum"] = SPEC["enums"][base]
+            if base in schema["enums"]:
+                rules["enum"] = schema["enums"][base]
             yield {
                 "package_id": package_id, "table_name": name, "column_name": field,
                 "position": pos, "type": base, "nullable": kind.endswith("?"),
@@ -96,8 +146,8 @@ def check_names(actual, wanted, where):
         raise PackageError(f"{where}: missing {missing}, unexpected {extra}")
 
 
-def check_keys(name, rows):
-    spec = TABLES[name]
+def check_keys(name, rows, schema=SPEC):
+    spec = ALL_TABLES[name]
     fields = columns(name)
     keys = [spec["primary"], *spec.get("unique", [])]
     seen = [set() for _ in keys]
@@ -108,7 +158,7 @@ def check_keys(name, rows):
             raise PackageError(f"{where}: expected row")
         check_names(row, fields, where)
         for field, kind in fields.items():
-            if not valid(row[field], kind):
+            if not valid(row[field], kind, schema):
                 raise PackageError(f"{where}.{field}: expected {kind}, got {row[field]!r}")
         for key, values in zip(keys, seen):
             value = tuple(row[k] for k in key)
@@ -120,13 +170,13 @@ def check_keys(name, rows):
 
 
 def check_links(name, row, indexes, where):
-    spec = TABLES[name]
+    spec = ALL_TABLES[name]
     for field, ref in spec.get("refs", {}).items():
         value = row[field]
         if value is None:
             continue
         table, column = ref.split(".")
-        if TABLES[table]["primary"] != [column]:
+        if ALL_TABLES[table]["primary"] != [column]:
             raise PackageError(f"{name}.{field}: invalid schema reference {ref}")
         target = indexes[table].get((value,))
         if target is None:
@@ -140,7 +190,7 @@ def check_links(name, row, indexes, where):
         table, key = row["target_table"], row["target_id"]
         if table not in spec["targets"] or (key,) not in indexes[table]:
             raise PackageError(f"{where}.target_id: invalid {table}.{key}")
-        if name == "Overrides" and row["field"] not in TABLES[table]["columns"]:
+        if name == "Overrides" and row["field"] not in ALL_TABLES[table]["columns"]:
             raise PackageError(f"{where}.field: unknown {table}.{row['field']}")
     group = spec.get("exactly_one")
     if group and sum(row[k] is not None for k in group) != 1:
@@ -151,17 +201,22 @@ def validate(package):
     """Validate one decoded package without modifying it. Fail on the first error."""
     if not isinstance(package, dict):
         raise PackageError("Package: expected named tables")
-    check_names(package, TABLES, "Package")
+    version = version_of(package)
+    schema = specification(version)
+    tables = schema["tables"]
+    check_names(package, tables, "Package")
     indexes = {}
-    for name in TABLES:
+    for name in tables:
         if not isinstance(package[name], list):
             raise PackageError(f"{name}: expected list of rows")
-        indexes[name] = check_keys(name, package[name])
+        indexes[name] = check_keys(name, package[name], schema)
 
     manifest = package["Manifest"]
-    check_names([row["table_name"] for row in manifest], TABLES, "Manifest")
+    check_names([row["table_name"] for row in manifest], tables, "Manifest")
     header = manifest[0]
-    if header["schema_version"] != VERSION:
+    if version == EXTENDED and (header["profile"], header["profile_version"]) != ("Synapse", "2"):
+        raise PackageError("Manifest: expected Synapse profile 2")
+    if header["schema_version"] != version:
         raise PackageError(f"Manifest: unsupported schema {header['schema_version']}")
     for row in manifest:
         name = row["table_name"]
@@ -180,8 +235,11 @@ def validate(package):
         name = entry["table_name"]
         if entry["row_count"] != len(package[name]):
             raise PackageError(f"Manifest[{name}]: wrong row_count")
-    expected = {(r["table_name"], r["column_name"]): r for r in schema_rows(package_id)}
+    expected = {(r["table_name"], r["column_name"]): r for r in schema_rows(package_id, version)}
     check_names(indexes["Schema"], expected, "Schema")
     for key, row in expected.items():
         if indexes["Schema"][key] != row:
             raise PackageError(f"Schema: modified definition of {key}")
+    if version == EXTENDED:
+        from src.exchange.extended import verify
+        verify(package)

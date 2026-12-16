@@ -4,6 +4,8 @@
 
 **Scope decision by Ilya, 16 December 2026.** Export the standard to Synapse only, in CSV and Excel (.xlsx). ISM is a reference for modelling and interaction. AVEVA compatibility, Workhub and vendor-specific exchange are out of scope. SQL is deferred. Preserve existing projects and published packages.
 
+**Extended exchange · 16 December 2026.** Ilya authorised development on a separate Synapse copy inside Soma. Keep the installed portal untouched. [Schema 2.0.0](../schemas/exchange/2.0.0/README.md) adds five tables for the lab. Version 1.0.0 remains the default. [Source acceptance](acceptance/synapse-2.md) covers both formats, restored server downloads and receiver restarts.
+
 The first workflow covers navigation from an issue to a pump, its inherited requirements, their uses and the effects of edits in one window. Continue with libraries, configuration and Synapse export.
 
 **Конечный результат** — собрать стандарт из версий нескольких библиотек, настроить его карточки и правила без изменения кода, принять изменения, воспроизвести выпуск и передать его в выбранное ПО. Для каждого экрана проверяем действие и результат в модели. Для каждого внешнего формата отдельно устанавливаем, что действительно принимает получатель.

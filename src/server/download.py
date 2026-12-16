@@ -5,26 +5,29 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from src.exchange.files import save
+from src.exchange.contract import VERSION
 from src.adapters.revisions import publication
 from src.exchange.package import Package
-from src.exchange.synapse import blockers
+from src.exchange.synapse import blockers, limitations
 from src.model.profiles import DESTINATIONS
 
 
 def download(office, key, data):
     destination, rev = data["destination"], data["revision"]
     snapshot = publication(office.store, key, rev)
+    version = data.get("schemaVersion", VERSION)
     if destination == "Synapse":
-        issues = blockers(snapshot.model,snapshot.catalog)
+        issues = blockers(snapshot.model, snapshot.catalog, version)
         if issues:
-            message = "\n".join([rev+" · Synapse", *issues])
+            message = "\n".join([rev+" · Synapse · "+version, *issues])
             if data["op"] == "inventory":
                 return dict(description=message, blocked=True)
             raise ValueError(message)
-    rows = Package(snapshot,destination).assemble()
+    rows = Package(snapshot,destination,version).assemble()
     if data["op"] == "inventory":
-        lines = [rev + " · " + destination, tr(DESTINATIONS[destination]),
+        lines = [rev + " · " + destination + " · " + version, tr(DESTINATIONS[destination]),
                  tr('Profile ') + rows["Manifest"][0]["profile_version"]]
+        lines.extend(limitations(rows, snapshot.catalog))
         lines.extend(f"{item['name']} · {item['version']}" for item in rows["Sources"])
         lines.extend(f"{table} · {len(items)}" for table, items in rows.items())
         return dict(description="\n".join(lines))

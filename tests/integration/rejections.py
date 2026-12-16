@@ -12,9 +12,9 @@ CASES = {
 }
 
 
-def damage(out, dest, ext):
+def damage(out, dest, ext, cases=CASES):
     source = out / (dest + "-R2" + ext)
-    for name, (table, field, value) in CASES.items():
+    for name, (table, field, value) in cases.items():
         target = out / (dest + "-" + name + ext)
         if ext:
             book = load_workbook(source)

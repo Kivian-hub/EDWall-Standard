@@ -32,6 +32,8 @@ class Export(QWidget):
         self.dest = combo({"Synapse": "Synapse"})
         form.addRow(tr('Revision'), self.revision)
         form.addRow(tr('Assignment'), self.dest)
+        self.schema = combo({"1.0.0": tr("Installed · 1.0.0"), "2.0.0": tr("Isolated copy · 2.0.0")})
+        form.addRow(tr("Exchange schema"), self.schema)
         self.format = combo({"CSV": tr('CSV · folder UTF-8'), "XLSX": tr('XLSX · workbook')})
         form.addRow(tr('Format'), self.format)
         self.preview = QPlainTextEdit(readOnly=True)
@@ -43,6 +45,7 @@ class Export(QWidget):
         layout.addWidget(self.result)
         self.revision.currentIndexChanged.connect(self.inspect)
         self.dest.currentIndexChanged.connect(self.inspect)
+        self.schema.currentIndexChanged.connect(self.inspect)
 
     def refresh(self):
         e = self.editor
@@ -60,20 +63,23 @@ class Export(QWidget):
             if not self.revision.currentData():
                 raise ValueError(tr('Publish a revision first.'))
             from src.adapters.revisions import publication
-            from src.exchange.synapse import require_supported
+            from src.exchange.synapse import require_supported, limitations
             snapshot = publication(e.store, e.project.id, self.revision.currentData())
-            require_supported(snapshot.model, snapshot.catalog)
-            self.data = Package(snapshot, dest).assemble()
+            version = self.schema.currentData()
+            if version == "1.0.0":
+                require_supported(snapshot.model, snapshot.catalog)
+            self.data = Package(snapshot, dest, version).assemble()
             self.save.setEnabled(True)
             sources = [row["name"] + " · " + row["version"] for row in self.data["Sources"]]
             counts = [f"{k}    {len(v)}" for k, v in self.data.items()]
-            self.preview.setPlainText("\n".join([DESTINATIONS[dest], *sources, "", *counts]))
+            issues = limitations(self.data, snapshot.catalog)
+            self.preview.setPlainText("\n".join([DESTINATIONS[dest], version, *issues, *sources, "", *counts]))
         except (ProjectError, ValueError, sqlite3.Error, OSError) as exc:
             self.preview.setPlainText(str(exc))
 
     def write(self):
         header = self.data["Manifest"][0]
-        name = "-".join([header["project_id"][:8], header["revision"], header["profile"],
+        name = "-".join([header["project_id"][:8], header["revision"], header["profile"], header["schema_version"],
                          datetime.now().strftime("%Y%m%d-%H%M%S-%f")])
         fmt = self.format.currentData()
         folder = self.editor.store.folder

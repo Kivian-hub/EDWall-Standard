@@ -177,7 +177,7 @@ const management=(()=>{
         for(const e of p.events)if(e.state==='published')choices[e.revision]=e.revision;
         const input=id=>'<input type="file" multiple accept=".xlsx,.csv" id="'+id+'">';
         panel.innerHTML='<summary>[[t:Compare packages]] · Excel / CSV</summary>'+
-            hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 [[t:CSV files]] · Soma 1.0.0')+
+            hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 / 27 [[t:CSV files]] · Soma 1.0.0 / 2.0.0')+
             '<div class="line">'+input('fileA')+pick('otherSource','[[t:Compare to]]',choices,'file')+
             input('fileB')+'<button id="comparePackages">[[t:Compare]]</button></div><div id="fileDelta"></div>';
         const out=el('fileDelta'), a=el('fileA'), b=el('fileB'), select=el('otherSource');

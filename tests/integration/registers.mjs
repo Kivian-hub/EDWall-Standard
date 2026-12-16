@@ -1,4 +1,4 @@
-import {chromium} from 'file:///D:/Synapse/Portal/node_modules/playwright-core/index.mjs';
+import {chromium} from '../../.local/synapse-lab/node_modules/playwright-core/index.mjs';
 import assert from 'node:assert/strict';
 import {readdir} from 'node:fs/promises';
 let input='';

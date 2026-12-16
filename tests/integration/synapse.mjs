@@ -7,15 +7,15 @@ import { pathToFileURL } from 'node:url';
 
 import { registerHooks } from 'node:module';
 const fmt = process.argv[2];
-// Resolve third-party dependencies read-only, keep all Portal code local.
-registerHooks({resolve(specifier, context, next) {
+const lab = process.env.SOMA_LAB_SHA;
+const base=resolve(import.meta.dirname,'../../.local/synapse-lab');
+if(!lab) registerHooks({resolve(specifier, context, next) {
   if (/^[@a-z]/.test(specifier) && !specifier.startsWith('node:') &&
       context.parentURL?.startsWith(pathToFileURL(process.cwd()).href)) {
-    return next(specifier, {...context, parentURL:'file:///D:/Synapse/Portal/server.mjs'});
+    return next(specifier, {...context, parentURL:pathToFileURL(join(base,'base/server.mjs')).href});
   }
   return next(specifier, context);
 }});
-const base = 'D:/Synapse/Portal';
 const builds = new Map([
   ['2.2.0-beta.1/index-1Znl3uks.js','9be48dd123c33e3b8849db006a8d99ad79fc60efb0e611c21dc8d86c9c50f07d'],
   ['2.2.0-beta.1/index-BJh3poYB.js','d9cf7f0ecd2f63a36a675a5585fbdf4e01fab3bdf12ed2e349d1e8ad6f2600c0'],
@@ -28,7 +28,7 @@ const builds = new Map([
 const {version} = JSON.parse(await readFile(resolve('package.json'),'utf8'));
 const html = await readFile(resolve('dist/index.html'),'utf8');
 const asset = html.match(/src="\/assets\/(index-[\w-]+\.js)"/)?.[1];
-const digest = builds.get(version+'/'+asset);
+const digest = lab || builds.get(version+'/'+asset);
 assert.ok(digest, 'Unverified Synapse build '+version+' '+asset);
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 assert.equal(hash(await readFile(resolve('dist/assets', asset))), digest);
@@ -39,7 +39,7 @@ const { startPortal } = await import(pathToFileURL(resolve('server.mjs')));
 const { chromium } = await import(pathToFileURL(join(base, 'node_modules/playwright-core/index.mjs')));
 const code = '1140-UP-001';
 const geometry = '0000000000000000000017';
-const paths = {};
+const extra = lab ? ['ALT-007','SKIP-ALLOCATION','1140-P+-001-A','1140-P+-01','ALT-0099'] : [];
 const unexpected = [];
 const launch = () => startPortal({ port: 0, dbPath: resolve('tags.sqlite'), lanConfigPath: resolve('lan.json') });
 let portal;
@@ -64,7 +64,8 @@ async function seed(format) {
     name:'Замер А', source:'Замер А.xlsx', sheet:'Факт', tagColumn:0, headerRow:1,
     headers:['Тег','Класс','Synapse_flow','Единица'], mapping:{1:'category'},
     rows:[[code,'Synapse-T-PUMP','125','м³/ч'],['1140-EM-001','Synapse-T-PUMP','120','м³/ч'],
-      ['01140-UP-001','Synapse-T-PUMP','120','м³/ч'],['1140-UP-002','PUMP','120','м³/ч']]
+      ['01140-UP-001','Synapse-T-PUMP','120','м³/ч'],['1140-UP-002','PUMP','120','м³/ч'],
+      ...extra.map(tag=>[tag,'Synapse-T-PUMP','120','m3/h'])]
   });
   await api(path + '/api/tags/' + code + '/geometry', {globalId:geometry});
   return path;
@@ -102,7 +103,7 @@ try {
   console.log('Chromium',browser.version(),portal.url);
 
   const path = await seed(fmt);
-  const codes = [code,'1140-UP-002','1140-EM-001','01140-UP-001'];
+  const codes = [code,'1140-UP-002','1140-EM-001','01140-UP-001',...extra];
   const facts = () => Promise.all(codes.map(tag=>api(path+'/api/tags/'+tag)));
   const initial = await facts();
   const state = () => api(path+'/api/soma');
@@ -116,12 +117,12 @@ try {
     await dialog.locator(csv?'input[webkitdirectory]':'input[accept=".xlsx"]').setInputFiles(file);
     const apply = dialog.getByText('Применить',{exact:true});
     try {
-      await dialog.getByText(rejection || (repeat?'уже сохранена':'Строк — 252')).first().waitFor();
+      await dialog.getByText(rejection || (repeat?'уже сохранена':'Строк — '+(process.env.SOMA_LAB_COUNT||252))).first().waitFor();
       if (rejection || repeat) {
         assert.ok(await apply.isDisabled());
         await dialog.getByText('Закрыть',{exact:true}).click();
       } else {
-        assert.equal(await dialog.locator('tbody tr').count(),22);
+        assert.equal(await dialog.locator('tbody tr').count(),lab?27:22);
         await apply.click();
         await dialog.waitFor({state:'hidden'});
       }
@@ -135,12 +136,22 @@ try {
     const card=page.locator('#tag-card .soma-card');
     for (const tag of codes) {
       await page.locator('#search').fill(tag);
-      await page.locator('button.tag-button').filter({hasText:new RegExp('^'+tag)}).first().click();
-      await page.locator('#tag-card').getByRole('heading',{name:new RegExp('^'+tag)}).waitFor();
-      const ok = tag===(rev==='R1'?code:codes[3]);
+      await page.locator('button.tag-button').filter({hasText:new RegExp('^'+tag.replaceAll('+','\\+'))}).first().click();
+      await page.locator('#tag-card').getByRole('heading',{name:new RegExp('^'+tag.replaceAll('+','\\+'))}).waitFor();
+      const ok = tag===(rev==='R1'?code:codes[3]) ||
+        (lab && (tag===extra[2] || tag===(rev==='R1'?extra[0]:extra[4])));
       const result=tag===codes[1]?'Класс не определён':ok?'Соответствует':'Не соответствует';
       try {
         await card.getByText(result,{exact:ok}).first().waitFor();
+        if(lab && tag===extra[2]){
+          const details=card.locator('.soma-v2');
+          for(const section of await details.all()) await section.evaluate(el=>el.open=true);
+          for(const part of ['Alternate','Validation Allocation','Area, Code','X01','1,10','AREA','North'])
+            assert.ok((await card.innerText()).includes(part),part);
+          await page.setViewportSize({width:1500,height:1750});
+          await card.screenshot({path:resolve(rev+'-templates.png'),animations:'disabled'});
+          await page.setViewportSize({width:1500,height:960});
+        }
         if (tag!==code) continue;
         await card.getByLabel('Дисциплина').selectOption({label:'Механика'});
         for(const [stage,need] of [['FEED','Необязательно'],['РД','Обязательно'],['Поставка','Паспорт насоса']]) {
@@ -161,7 +172,8 @@ try {
   await check('R1');
   const saved = await state();
   for(const [name,reason] of [['missing','ClassRules'],['schema','9.9.9'],
-    ['duplicate','повтор ключа'],['broken','UNKNOWN']]) {
+    ['duplicate','повтор ключа'],['broken','UNKNOWN'],...(lab?[['position','position'],['changed','package_id'],
+      ['role','role'],['purpose','purpose']]:[])]) {
     await upload(name,reason);
     assert.deepEqual(await state(),saved);
   }

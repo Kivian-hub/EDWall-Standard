@@ -3,7 +3,7 @@ from src.i18n import tr
 import json
 
 from src.adapters.revisions import publication
-from src.exchange.contract import TABLES, VERSION, schema_rows, validate
+from src.exchange.contract import specification, EXTENDED, VERSION, schema_rows, validate
 from src.model.profiles import check_profile, digest, settings, value_id
 from src.model.standard import number
 
@@ -22,24 +22,28 @@ def bound(value):
 
 
 class Package:
-    def __init__(self, snapshot, destination):
+    def __init__(self, snapshot, destination, version=VERSION):
         self.snapshot = snapshot
         self.model = snapshot.model
-        if any(c.role == "general" for c in snapshot.catalog.classes):
+        self.version = version
+        self.tables = specification(version)["tables"]
+        if version == VERSION and any(c.role == "general" for c in snapshot.catalog.classes):
             raise ValueError(tr("General classes require an extended schema."))
-        if self.model.definitions.keys() - {"policy"}:
+        if version == VERSION and self.model.definitions.keys() - {"policy"}:
             raise ValueError(tr('Schema 1.0.0 does not support additional definitions: ') +
                              ", ".join(sorted(self.model.definitions.keys() - {"policy"})))
         self.destination = destination
         self.masks = check_profile(self.model, snapshot.catalog, destination)
         self.config = settings(**self.model.profiles[destination])
+        if version == EXTENDED and (destination != "Synapse" or self.config["dialect"] != "ECMAScript"):
+            raise ValueError(tr("Select ECMAScript and a limit of at most 2048 characters in Profiles."))
         self.revision = snapshot.event.revision
-        self.key = digest([snapshot.checksum, destination, VERSION])
-        self.rows = {name: [] for name in TABLES}
+        self.key = digest([snapshot.checksum, destination, version])
+        self.rows = {name: [] for name in self.tables}
         self.roles = {c.id: c.role for c in snapshot.catalog.classes}
 
     def add(self, table, **values):
-        spec = TABLES[table]["columns"]
+        spec = self.tables[table]["columns"]
         if "layer_id" in spec:
             values.setdefault("layer_id", "project")
         self.rows[table].append(dict.fromkeys(spec) | values | {"package_id": self.key})
@@ -215,15 +219,26 @@ class Package:
         self.attributes()
         self.requirements()
         self.rules()
-        self.rows["Schema"] = list(schema_rows(self.key))
-        for table in TABLES:
+        if self.version == EXTENDED:
+            from src.exchange.extended import project
+            for table, rows in project(self.model, self.snapshot.catalog, self.config["limit"]).items():
+                for row in rows:
+                    self.add(table, **row)
+        self.rows["Schema"] = list(schema_rows(self.key, self.version))
+        for table in self.tables:
             self.add("Manifest", project_id=self.snapshot.project, revision=self.revision,
-                     table_name=table, schema_version=VERSION, profile=self.destination,
-                     profile_version="1" if self.config["dialect"] == "ECMAScript" else digest(self.config),
-                     row_count=len(TABLES) if table == "Manifest" else len(self.rows[table]))
+                     table_name=table, schema_version=self.version, profile=self.destination,
+                     profile_version="2" if self.version == EXTENDED else "1" if self.config["dialect"] == "ECMAScript" else digest(self.config),
+                     row_count=len(self.tables) if table == "Manifest" else len(self.rows[table]))
+        if self.version == EXTENDED:
+            from src.exchange.extended import fingerprint
+            self.key = fingerprint(self.rows)
+            for rows in self.rows.values():
+                for row in rows:
+                    row["package_id"] = self.key
         validate(self.rows)
         return self.rows
 
 
-def package(store, project, revision, destination):
-    return Package(publication(store, project, revision), destination).assemble()
+def package(store, project, revision, destination, version=VERSION):
+    return Package(publication(store, project, revision), destination, version).assemble()

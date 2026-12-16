@@ -2,6 +2,8 @@
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
 
+**Extended exchange · 16 December 2026.** Ilya authorised development on a separate Synapse copy inside Soma. Keep the installed portal untouched. [Schema 2.0.0](../schemas/exchange/2.0.0/README.md) adds five tables for the lab. Version 1.0.0 remains the default. [Source acceptance](acceptance/synapse-2.md) covers both formats, restored server downloads and receiver restarts.
+
 Приложение к [конституции 1.1](CONCEPT.md) · 15 декабря 2026 года
 
 Здесь заданы требования к обмену и сценарии будущей приёмки. Таблицы и правила передачи значений определяет [схема 1.0.0](../schemas/exchange/1.0.0/README.md). Для первой реализации на [этапе 01](ENVIRONMENT.md) выбраны PostgreSQL 17 с клиентским загрузчиком и Synapse Desktop 2.1.0 для пробной передачи. [Готовность маршрутов](STATUS.md) проверяется отдельно.

@@ -199,7 +199,7 @@ article.oninput = cancel;
 el('commit').onclick = run(() => save(prepared));
 el('exchange').onchange = () => { el('downloads').hidden = true; };
 function selection() {
-    return {project:current.id, revision:el('edition').value, destination:el('destination').value};
+    return {project:current.id, revision:el('edition').value, destination:el('destination').value, schemaVersion:el('schemaVersion').value};
 }
 el('inventory').onclick = run(async () => {
     const data = selection();
@@ -213,7 +213,7 @@ el('inventory').onclick = run(async () => {
 });
 for (const fmt of ['csv','xlsx']) el(fmt).onclick = run(async () => {
     const data = selection();
-    await downloadFile('/api',{...data,op:'export',format:fmt.toUpperCase()},data.destination+'-'+data.revision);
+    await downloadFile('/api',{...data,op:'export',format:fmt.toUpperCase()},data.destination+'-'+data.revision+(data.schemaVersion==='2.0.0'?'-lab-v2':''));
 });
 async function downloadFile(path,request,name){
     const res = await fetch(path,{method:'POST',headers:{
