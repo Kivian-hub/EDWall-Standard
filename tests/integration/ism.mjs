@@ -22,8 +22,14 @@ async function task(name,fn) {
     console.log(name,Math.round(performance.now()-start),'ms');
     await p.screenshot({path:name+'.png'});
 }
+async function login(role){
+    if(keys.url) return p.goto(role==='editor'?keys.url:keys.reader);
+    await p.goto(url);
+    await p.fill('#token',keys[role]);
+    await p.press('#token','Enter');
+}
 try {
-    await p.goto(keys.url);
+    await login('editor');
     await p.locator('article').waitFor();
     console.log(browser.version());
     await task('roles',async()=>{
@@ -123,7 +129,7 @@ try {
     assert.equal(await p.locator('#projects option').count(),before+1);
     assert.match(await p.innerText('#sub'),/Расход/);
     await p.goto('about:blank');
-    await p.goto(keys.reader);
+    await login('reader');
     await p.locator('article').waitFor();
     await p.selectOption('#projects',keys.id);
     await p.locator('#favTop:visible').filter({hasText:'(0)'}).waitFor();
