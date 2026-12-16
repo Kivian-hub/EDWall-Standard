@@ -1,6 +1,6 @@
 # Soma · План реализации функций и интерфейса AVEVA ISM
 
-16 December 2026 · [Local Synapse acceptance](acceptance/I43-I44.md) · [Карта экранов](ISM-UI.md) · [Excel и CSV](ISM-EXCHANGE.md) · [Состояние Soma](STATUS.md)
+16 December 2026 · [Current criterion review](acceptance/I01-I44-audit.md) · [Local Synapse acceptance](acceptance/preview-20.md) · [Карта экранов](ISM-UI.md) · [Excel и CSV](ISM-EXCHANGE.md) · [Состояние Soma](STATUS.md)
 
 **Scope decision by Ilya, 16 December 2026.** Export the standard to Synapse only, in CSV and Excel (.xlsx). ISM is a reference for modelling and interaction. AVEVA compatibility, Workhub and vendor-specific exchange are out of scope. SQL is deferred. Preserve existing projects and published packages.
 

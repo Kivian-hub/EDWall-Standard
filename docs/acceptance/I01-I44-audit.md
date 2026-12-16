@@ -2,7 +2,7 @@
 
 16 December 2026 · [Plan](../ISM-PLAN.md) · [Previous build](preview-19.md)
 
-Read the last applicable result in each linked protocol. The original partial results describe earlier builds. This index checks the current Synapse scope against the individual gates. Evidence combines previous regression runs and targeted retests on Windows with synthetic projects. A local pass applies to the named case, role and interface. The final two gates depend on the packaged replay.
+Read the last applicable result in each linked protocol. The original partial results describe earlier builds. This index checks the current Synapse scope against the individual gates. Evidence combines previous regression runs and targeted retests on Windows with synthetic projects. A local pass applies to the named case, role and interface. The [packaged replay](preview-20.md) covers I43 and I44. All 40 active local gates passed. Two were excluded and two deferred.
 
 ## Gaps found on rechecking preview.19
 
@@ -20,7 +20,7 @@ Panel restoration and cross-project selection, derived change labels, access wit
 | [I06](I01-I09.md) | Search identity, labels, description, aspects and configuration. Check case, inversion, bounded regex, related classes and disabled filters. |
 | [I07](I01-I09.md) | Show missing list, unit and mask errors together. Correct the list, retain both other causes and compare the published R1 Synapse package. Check direct and child markers. |
 | [I08](I01-I09.md) | Personal lists support copying, branches, group removal, clearing and deletion. Read both selection reports against the published order. |
-| [I09](I01-I09.md) | Follow foreign keys from Details and navigate back to a row. Clear Viewer state on close. Editor makes a separate project. Check both file formats and the active exchange profiles. |
+| [I09](I01-I09.md) | Follow foreign keys from Details and navigate back to a row. Clear Viewer state on close. Editor makes a separate project. Inspect [temporary definition cards](I33.md) across mixed CSV and Excel sources as a reader. Apply as an editor in a new project. |
 | [I10](I10-I12.md) | Move shortcuts, enforce folder depth and system protection. Removing the last placement preserves content. |
 | [I11](I10-I12.md) | Role and direct operation checks, descendant grants and later additions. A revoked reader loses the open network dialog and data and receives HTTP 403. |
 | [I12](I10-I12.md) | Two editors, conflict, recovery around file replacement, forced release with saved copy, history and persisted undo/redo. |

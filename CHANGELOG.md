@@ -2,7 +2,7 @@
 
 ## Ещё не выпущено
 
-### Definition preview
+### [Local preview.20](docs/acceptance/preview-20.md)
 
 Inspect individual queue records and their previous and proposed values before importing. Readers can navigate between sources without writing a project.
 

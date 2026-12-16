@@ -2,9 +2,9 @@
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
 
-**[Definition cards](acceptance/I33.md)** · CSV and workbook queue records passed the temporary reader check in the browser and Desktop. Rebuild the local preview from the final application revision.
+**[Local preview.20](acceptance/preview-20.md)** · b30c2a73dc passed the 40 active local scenarios. Use the root SomaStart.exe and the separate Start Synapse Lab 20.cmd under artifacts/synapse-lab. The restored gallery includes 23 workflows. [Temporary records](acceptance/I33.md) passed CSV and workbook checks in the browser and Desktop. The previous launcher and lab are retained. Earlier roadmap release gates 40–42 remain open.
 
-**[Criterion review](acceptance/I01-I44-audit.md)** · The preview.20 source adds Viewer record navigation, panel recovery, access revocation cleanup and dictionary coverage. Recheck all 23 views after restoring a single workspace. Keep the existing Synapse lab slot intact.
+**[Criterion review](acceptance/I01-I44-audit.md)** · The preview.20 source adds Viewer record navigation, panel recovery, access revocation cleanup and dictionary coverage. All 23 views were checked after restoring a single workspace. The existing Synapse lab slot was preserved.
 
 **[Local preview.19](acceptance/preview-19.md)** · The [current Synapse scenarios](acceptance/I43-I44.md) passed on Windows x64, including two books versus CSV, 23 screen pairs, large matrix and graph checks, and both schemas on isolated receivers. Use the updated root launcher. Schema 2.0.0 requires the extended copy. Release stages 40–42 remain separate.
 
