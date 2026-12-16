@@ -2,7 +2,7 @@
 
 ## Ещё не выпущено
 
-### Local SomaStart and Server 1.0.0-preview.16
+### [Local SomaStart and Server 1.0.0-preview.16](docs/acceptance/preview-16.md)
 
 - Added [Synapse 2](docs/acceptance/synapse-2.md) in Excel and CSV for an isolated receiver built from the 2.2.0-beta.1 fixture. The original 22-table choice remains the default. The new 27-table choice requires the lab.
 - Added class-specific templates, resolved properties, configuration and taxonomy details to the lab receiver. Unsupported expressions are retained with limitations. No sequence numbers are issued.
