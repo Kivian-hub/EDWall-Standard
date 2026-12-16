@@ -6,7 +6,7 @@
 
 **I17–I19 source** · [Class and property checks](acceptance/I17-I19.md). Schema 9 is activated by the first General class. Existing publications keep their snapshots. The import queue now resolves class and property references, with conflicts reported before application. [Preview.11](acceptance/preview-11.md) passed local packaging and four legacy routes. Extended exchange remains open.
 
-**English-first source build** · English is the product and development default. The [launcher](START.md), [Server](SERVER.md) and [Desktop source](DESKTOP.md) support Russian in Settings. Browser preferences survive local port changes. The root SomaStart.exe now runs [verified preview.11](acceptance/preview-11.md). The [preview.10 backup](acceptance/preview-10.md) remains available.
+**English-first source build** · English is the product and development default. The [launcher](START.md), [Server](SERVER.md) and [Desktop source](DESKTOP.md) support Russian in Settings. Browser preferences survive local port changes. The root SomaStart.exe now runs [verified preview.12](acceptance/preview-12.md). The [preview.11 backup](acceptance/preview-11.md) remains available.
 
 **Source after preview.9** · [I13](acceptance/I13.md) adds catalogue release tags, retirement guards, the latest 200 events and authorised archive comparisons. [I14–I16](acceptance/I14-I16.md) add ordered bases, external comparison and three-way updates. Preview.10 passed the four legacy exchange routes. Extended definitions remain outside schema 1.0.0. See I17 above for the hierarchy extension.
 
