@@ -17,6 +17,7 @@ registerHooks({resolve(specifier, context, next) {
 }});
 const base = 'D:/Synapse/Portal';
 const builds = new Map([
+  ['2.2.0-beta.1/index-DDIcI49n.js','b33bde7f566e546a23b1ca0261a180205c26879c0ee8dc4c3d6f931428816444'],
   ['2.2.0-beta.1/index-CWNdJ7qc.js','217942b25f14b9511e83a1415f1cce472849c72e938eadd801f9c447442f5d2c'],
   ['2.1.0/index-CbQGF74k.js','e2c183ccd288047daa5341719093e744a87e4cf439cecfc3d8663482dd692272'],
   ['2.2.0-beta.1/index-p_Lxzduv.js','ea045e927f724cec218df55f8ab90b345836b8b9cbfd92ca857f45c9541ee2f6'],
@@ -69,6 +70,7 @@ async function seed(format) {
 
 async function openProject(path) {
   const page = await browser.newPage({viewport:{width:1500,height:960},locale:'ru-RU',serviceWorkers:'block'});
+  await page.addInitScript(() => localStorage.setItem('synapse.language', 'ru'));
   page.setDefaultTimeout(6000);
   await page.route('**/*', route => {
     const url = new URL(route.request().url());

@@ -2,6 +2,8 @@
 
 ## Ещё не выпущено
 
+[Preview.9 verification and rollback](docs/acceptance/preview-9.md) · cf5e2c28de.
+
 ### SomaStart, Server 1.0.0-preview.9 and Desktop source
 
 - English by default, with Russian available in Settings. Native Desktop applies the choice on restart. Browser changes reload the page and preserve sign-in using a short-lived ticket. Save pending edits before switching.

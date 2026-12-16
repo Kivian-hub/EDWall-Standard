@@ -2,9 +2,9 @@
 
 16 декабря 2026 года · [План и критерии](ROADMAP.md) · [Конституция 1.1](CONCEPT.md)
 
-**English-first source build** · English is the product and development default. The [launcher](START.md), [Server](SERVER.md) and [Desktop source](DESKTOP.md) support Russian in Settings. Browser preferences survive local port changes. Verification of preview.9 binaries is pending. The next scope is I13–I16.
+**English-first source build** · English is the product and development default. The [launcher](START.md), [Server](SERVER.md) and [Desktop source](DESKTOP.md) support Russian in Settings. Browser preferences survive local port changes. The [verified preview.9](acceptance/preview-9.md) now runs from the root SomaStart.exe. The next scope is I13–I16.
 
-**Local preview.8** · [Build verification](acceptance/preview-8.md) · [Catalogue, groups and checkouts](acceptance/I10-I12.md) · [Excel and CSV queue](acceptance/I33.md). Four roles, one-step undo, recovery, search and favourites tested. ISM definitions are stored separately from effective Soma requirements. I01–I12 and I33 remain partially accepted. The root launcher is still preview.7.
+**Local preview.8** · [Build verification](acceptance/preview-8.md) · [Catalogue, groups and checkouts](acceptance/I10-I12.md) · [Excel and CSV queue](acceptance/I33.md). Four roles, one-step undo, recovery, search and favourites tested. ISM definitions are stored separately from effective Soma requirements. I01–I12 and I33 remain partially accepted. The launcher at that checkpoint was preview.7.
 
 **Веб-редактор и Server 1.0.0-preview.7** · [Запуск](START.md) · [План I01–I44](ISM-PLAN.md) · [Проверки и оставшиеся задачи I01–I09](acceptance/I01-I09.md). Обновлён SomaStart.exe. Добавлены вкладки, поиск по модели, обратные ссылки, проверка, личное избранное и просмотр пакетов Soma 1.0.0 из Excel и CSV с созданием самостоятельного черновика. Проверены четыре маршрута на условных данных. Этапы I01–I09 реализованы частично. Книги AVEVA ISM и обмен новыми разделами пока не поддерживаются.
 
