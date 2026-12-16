@@ -13,6 +13,7 @@ const discovery=(()=>{
     const action=(label,op,k='',style='')=>'<button type="button" class="'+style+'" data-do="'+op+'" data-id="'+esc(k)+'">'+esc(label)+'</button>';
     el('rail').innerHTML=entries(tools).map(([id,label])=>'<button data-do="tool" data-id="'+id+'" aria-label="'+label+'" title="'+label+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[id]+'"/></svg><span>'+label+'</span></button>').join('');
     let graph,mode='',active='',list='',favs,worker,deadline,results=[],issueRows=null,origin='',lastProject;
+    let starsOnly=false,pinned=false;
     let lastMode='',lastPage=0,query={},issueLevel='',tabs=new Map(),dirty=new Map(),panelPage=0;
     const currentSet=()=>favs?.lists[list]||[];
     function clear(){
@@ -27,9 +28,10 @@ const discovery=(()=>{
     function init(){
         const snapshot=current;
         if(lastProject!==current.id){
-            tabs.clear();query={};list='';issueLevel='';lastProject=current.id;
+            starsOnly=false;tabs.clear();query={};list='';issueLevel='';lastProject=current.id;
         }
         graph=dependencies(current);
+        if(pinned)catalogueView();
         show('');
         for(const key of tabs.keys())if(!graph.nodes.has(key))tabs.delete(key);
         sync();
@@ -39,6 +41,7 @@ const discovery=(()=>{
             if(!Object.hasOwn(favs.lists,list))list=Object.keys(favs.lists)[0];
             updateCount();
             if(mode==='stars')show(mode,true);
+            if(starsOnly&&el('nodes')){drawTree();mark();}
         }).catch(e=>{if(snapshot===current)warn(e.message);});
     }
     function updateCount(){
@@ -92,10 +95,11 @@ const discovery=(()=>{
         const rows=n?[...n.issues,...n.below]:[];
         element.classList.toggle('noted',!!rows.length);
         if(rows.length){
-            element.title=rows.slice(0,3).map(r=>severity[r.severity]+' · '+r.message).join('\n');
+            element.dataset.note=(n.issues.length?'Прямые · '+n.issues.length+' ':'')+(n.below.length?'Дочерние · '+n.below.length:'');
+            element.title=element.dataset.note+'\n'+rows.slice(0,3).map(r=>severity[r.severity]+' · '+r.message).join('\n');
             element.dataset.severity=rows.some(r=>r.severity==='error')?'error':rows[0].severity;
         }else if(element.dataset.severity){
-            delete element.dataset.severity;element.removeAttribute('title');
+            delete element.dataset.note;delete element.dataset.severity;element.removeAttribute('title');
         }
     }
     function mark(){
@@ -111,6 +115,8 @@ const discovery=(()=>{
             const n=graph.nodes.get(b.dataset.id||(b.dataset.act==='focus'?'attributes/':'classes/')+b.dataset.key);
             decorate(b,n);
             if(n?.status)b.dataset.state=n.status;
+            if(n?.ancestor)b.dataset.ancestor='yes';
+            if(n&&b.dataset.act==='pickClass'&&currentSet().includes(n.uid))b.dataset.star='yes';
         }
     }
     function star(k){
@@ -121,7 +127,7 @@ const discovery=(()=>{
         return '<div class="result" data-state="'+esc(n.status)+'"><div class="line">'+
             action(n.title,'jump',n.uid,'link')+star(n.uid)+'</div><small>'+
             esc([n.code,roleNames[n.role]||names[n.group],status[n.status],extra].filter(Boolean).join(' · '))+
-            '</small>'+action('Где используется · '+n.links.length,'uses',n.uid,'link')+'</div>';
+            '</small>'+(n.ancestor?action('Изменён предок · '+graph.nodes.get(n.ancestor).title,'jump',n.ancestor,'link'):'')+action('Где используется · '+n.links.length,'uses',n.uid,'link')+'</div>';
     }
     function sliced(items,row){
         const start=panelPage*40;
@@ -145,6 +151,9 @@ const discovery=(()=>{
         for(const [uid,n] of graph.nodes){
             if(query.kind&&query.kind!==n.group&&query.kind!==n.role)continue;
             if(query.change&&query.change!==n.status&&!n[query.change])continue;
+            if(query.direct&&!n.issues.length)continue;
+            if(query.below&&!n.below.length)continue;
+            if(query.star&&!currentSet().includes(uid))continue;
             if(query.severity&&!n.issues.some(i=>i.severity===query.severity)&&
                 !(query.children&&n.below.some(i=>i.severity===query.severity)))continue;
             const parts={id:[n.key,n.code],title:[n.title],detail:[n.detail],source:[n.source],
@@ -160,7 +169,7 @@ const discovery=(()=>{
             if(data.error)return failure(data.error);
             stop();
             const matches=new Set(data.result);
-            results=Array.from(graph.nodes.keys()).filter(k=>query.invert?!matches.has(k):keys.has(k)&&matches.has(k));
+            results=Array.from(graph.nodes.keys()).filter(k=>keys.has(k)&&(query.invert?!matches.has(k):matches.has(k)));
             resultsView();
         };
         deadline=setTimeout(()=>failure('Превышено время поиска. Упростите выражение.'),1200);
@@ -173,8 +182,8 @@ const discovery=(()=>{
             select('kind','Все типы',{...names,...roleNames})+'<details '+(query.field||query.regex||query.severity?'open':'')+
             '><summary>Условия поиска</summary>'+select('field','Все поля',{id:'Код и ID',title:'Название',detail:'Определение и перевод',source:'Источник',links:'Связи'})+
             select('change','Любое изменение',{...status,ancestor:'Изменён предок',descendant:'Изменён потомок'})+
-            (issueRows?select('severity','Все замечания',severity)+check('children','Включить дочерние'):hint('Фильтр замечаний доступен после проверки.'))+
-            check('sensitive','Учитывать регистр')+check('regex','Регулярное выражение')+check('invert','Инвертировать выборку')+'</details></form><div id="hits"></div>';
+            (issueRows?select('severity','Все замечания',severity)+check('children','Включить дочерние')+check('direct','Есть прямые замечания')+check('below','Есть дочерние замечания'):hint('Фильтр замечаний доступен после проверки.'))+
+            check('star','В активном избранном')+check('sensitive','Учитывать регистр')+check('regex','Регулярное выражение')+check('invert','Инвертировать выборку')+'</details></form><div id="hits"></div>';
     }
     function uses(){
         const n=graph.nodes.get(origin);
@@ -211,6 +220,8 @@ const discovery=(()=>{
         return pick('favList','Текущий список',Object.fromEntries(Object.keys(favs.lists).map(k=>[k,k])),list)+
             '<div class="line">'+['Создать','Копия','Имя','Очистить','Удалить'].map((v,i)=>action(v,'list',String(i))).join('')+'</div>'+
             (selected?action('Добавить ветвь','branch')+action('Исключить ветвь','unbranch'):'')+
+            action(starsOnly?'Показать всё дерево':'Только избранное в дереве','starsTree')+
+            [...new Set(currentSet().map(k=>k.split('/')[0]))].map(g=>action('Убрать группу · '+(names[g]||g),'ungroup',g)).join('')+
             sliced(currentSet(),k=>token(graph.nodes.get(k))||action('Убрать недоступную запись','star',k));
     }
     async function modify(op,key){
@@ -231,7 +242,9 @@ const discovery=(()=>{
                 else{delete lists[list];next=Object.keys(lists)[0];}
             }
         }else{
-            if(op==='star'){if(items.has(key))items.delete(key);else items.add(key);}
+            if(op==='ungroup'){
+                for(const item of items)if(item.startsWith(key+'/'))items.delete(item);
+            }else if(op==='star'){if(items.has(key))items.delete(key);else items.add(key);}
             else{
                 const visit=k=>{
                     const uid='classes/'+k;
@@ -244,7 +257,7 @@ const discovery=(()=>{
         }
         const data=await api({op:'favourites',project:snapshot.id,version:favs.version,lists:JSON.stringify(lists)});
         if(current!==snapshot)return;
-        favs=data;list=next;updateCount();
+        favs=data;list=next;updateCount();if(el('nodes')){drawTree();mark();}
         if(mode)show(mode,true);
     }
     function show(next,keep=false){
@@ -261,17 +274,15 @@ const discovery=(()=>{
                 hint('Пунктир — только чтение. Волнистая линия — замечание к объекту или его связям. Нажмите «Проверка», чтобы увидеть причины.')+
                 hint('Щелчок по заголовку таблицы меняет сортировку. Правой кнопкой выберите колонки.')})[mode]();
         if(mode==='find'){el('searchAll').onsubmit=e=>{e.preventDefault();searchNow();};resultsView();if(!keep)el('searchAll').elements.q.focus();}
-        if(el('favList'))el('favList').onchange=e=>{list=e.target.value;updateCount();show(mode);};
+        if(el('favList'))el('favList').onchange=e=>{list=e.target.value;updateCount();if(el('nodes')){drawTree();mark();}show(mode);};
         if(el('level'))el('level').onchange=e=>{issueLevel=e.target.value;show(mode);};
         panel.scrollTop=scroll;
     }
     function catalogueView(){
         catalogue.hidden=!catalogue.hidden;
         if(catalogue.hidden)return;
-        catalogue.innerHTML='<div class="line"><h2>Каталог</h2>'+action('×','tool','catalogue')+'</div>'+
-            Array.from(el('projects').options,o=>action(o.text,'project',o.value,o.selected?'chosen':'')).join('')+
-            '<h2>Журнал изменений</h2>'+current.events.slice(0,200).map(e=>'<p>'+esc(e.revision+' · '+states[e.state]+' · '+e.author)+
-            '<small>'+esc(e.time.slice(0,16).replace('T',' ')+' UTC')+'</small>'+esc(e.reason)+'</p>').join('');
+        catalogue.innerHTML='<div class="line"><h2>Каталог</h2>'+action('×','tool','catalogue')+'</div>'+action(pinned?'Открепить':'Закрепить','pin');
+        run(()=>management.catalogue(catalogue))();
     }
     async function jump(k,restore=false){
         const n=graph.nodes.get(k);
@@ -329,7 +340,9 @@ const discovery=(()=>{
         if(op==='check')await check();
         if(op==='clear'){issueRows=null;graph.annotate([]);mark();attribute();warn('');show('issues');}
         if(op==='resolve')await openForm('resolve');
-        if(['list','branch','unbranch','star'].includes(op))await modify(op,k);
+        if(op==='pin'){pinned=!pinned;b.textContent=pinned?'Открепить':'Закрепить';}
+        if(op==='starsTree'){starsOnly=!starsOnly;page='classes';show('');render();}
+        if(['list','ungroup','branch','unbranch','star'].includes(op))await modify(op,k);
     }
     document.addEventListener('click',e=>{
         const b=e.target.closest('[data-do]');
@@ -337,7 +350,7 @@ const discovery=(()=>{
     });
     el('favTop').onclick=()=>show('stars');
     el('uses').onclick=()=>dispatch({dataset:{do:'uses',id:'attributes/'+el('attribute').value}});
-    return {init,clear,sync,remember,mark,attribute,check,browse:()=>show('')};
+    return {treeFilter:()=>starsOnly?new Set(currentSet()):null,init,clear,sync,remember,mark,attribute,check,browse:()=>show('')};
 })();
 
 // Common grid operations. Existing matrix headers are structural and keep their own ordering.

@@ -66,12 +66,15 @@ async function refresh(preferred) {
     const previous = preferred || el('projects').value, attr = el('attribute').value;
     discovery.clear();
     current = null;
+    el('work').hidden=true;
     article.hidden = true;
-    const {user, projects, create, teaching, reference} = await api({op:'list'});
+    const {user, projects, create, teaching, reference, capacity:role} = await api({op:'list'});
     availableProjects=projects;
+    capacity=role;
+    el('manageAccess').hidden=role!=='Administrator';
     canCreate=create;
     el('newProject').hidden = !create;
-    el('viewFile').hidden = !projects.some(p=>p.role!=='reviewer');
+    el('viewFile').hidden = !create&&!projects.some(p=>p.role!=='reviewer');
     el('projects').hidden = !projects.length;
     el('navigation').hidden = !projects.length;
     for (const field of el('bar').children) field.hidden = !projects.length && field.id !== 'refresh';
@@ -99,6 +102,7 @@ async function refresh(preferred) {
     }
     if (project !== el('projects').value) return;
     current = p;
+    management.work(p);
     el('usePart').hidden=el('useAll').hidden=!p.reference||!create;
     for(const button of el('bar').querySelectorAll('[data-page]'))button.hidden=!!p.reference;
     el('workflow').hidden=!!p.reference;
@@ -108,7 +112,7 @@ async function refresh(preferred) {
     initComparison(editions);
     el('downloads').hidden = true;
     el('title').textContent = p.name + ' / ' + p.revision + ' · ' + p.state;
-    el('context').textContent = labels[p.role] + ' · версия ' + p.generation + (teaching ? ' · Учебная установка' : '');
+    el('context').textContent = labels[p.role] + (p.role==='reviewer'?'':' · '+capacity) + ' · версия ' + p.generation + (teaching ? ' · Учебная установка' : '');
     if(p.reference)el('context').textContent='Только чтение · '+p.catalog.classes.length+' классов · '+Object.keys(p.attributes).length+' атрибутов';
     el('assignment').textContent = 'Согласующий · ' + (p.reviewer || 'не назначен');
     el('attribute').replaceChildren(...Object.entries(p.attributes).map(([id,a]) => new Option(a.code + ' · ' + a.ru,id)));
@@ -194,8 +198,13 @@ setInterval(async () => {
     if (!p) return;
     try {
         const result = await api({op:'version',project:p.id});
-        if (current === p && p.generation !== result.generation) conflict();
+        if(current!==p)return;
+        if(!p.reference&&(p.role!==result.role||p.profile!==result.profile||p.lock?.started!==result.lock?.started)){
+            el('dialog').close();await refresh(p.id);return;
+        }
+        if(p.generation!==result.generation)conflict();
     } catch (e) {
-        if (current === p) { discovery.clear(); current = null; article.hidden = true; warn(e.message); }
+        if (current === p) { el('dialog').close();discovery.clear(); current = null; article.hidden = true;
+            el('work').hidden=true;resetStudio();warn(e.message); }
     }
 }, 1500);

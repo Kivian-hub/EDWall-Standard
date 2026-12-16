@@ -10,7 +10,7 @@ from src.model.diagnostics import diagnose
 from src.server.favourites import favourites
 from src.server.access import Denied
 from src.server.download import download
-from src.server import editor, rdl
+from src.server import editor, rdl, catalogue, work
 from src.adapters import classes
 from src.model.profiles import targets, check_profile
 from src.model.standard import UNITS, STATES, KINDS
@@ -89,8 +89,7 @@ class Service:
         self.office = office
         self.lock = RLock()
 
-    def mutate(self, user, project, info, data):
-        store = self.office.store
+    def mutate(self, user, project, info, data, store):
         def audit(db, generation):
             rev = info["revision"]
             if info["state"] == TITLES["published"]:
@@ -132,21 +131,41 @@ class Service:
             user, grants = self.office.identify(token)
             store = self.office.store
             op = data["op"]
-            readable = bool({"editor","reader"}.intersection(grants.values()))
+            db = self.office.db
+            role_name = catalogue.role_for(db, user, grants)
+            grants, profiles = catalogue.resolve(db, user, grants)
+            admin = role_name == "Administrator"
+            create = role_name in ("Creator","Administrator")
+            if op in ("access","permission","team","removeTeam","join","leave"):
+                return catalogue.admin(db,user,data,self.office)
+            if op in ("catalogue","link","move","unlink","folder","removeFolder"):
+                visible = {k for k,r in grants.items() if r!="reviewer"}
+                return catalogue.catalogue(self.office,user,visible,role_name,data)
+            readable = create or bool({"editor","reader"}.intersection(grants.values()))
             if op == "list":
                 projects = []
                 for key, role in grants.items():
                     try:
-                        projects.append(describe(store, key, role)[2])
+                        item = describe(store, key, role)[2]
+                        lock = work.status(self.office, key)
+                        if lock or catalogue.capacity(db,user):
+                            if lock and lock["owner"]==user and role=="editor":
+                                item["generation"] = lock["generation"]
+                                item["actions"] = ["edit"]
+                            elif lock:
+                                item["actions"] = []
+                            elif "edit" in item["actions"]:
+                                item["actions"].remove("edit")
+                        projects.append(item)
                     except Denied:
                         continue
-                return dict(user=user, projects=projects, create="editor" in grants.values(),
+                return dict(user=user, projects=projects, create=create, capacity=role_name,
                             reference=rdl.REFERENCE if readable and rdl.LIBRARY.is_file() else None,
                             teaching=getattr(self.office, "teaching", False))
             if op in ("viewFile", "copyFile"):
                 from src.exchange.viewer import read_upload, inspect_package
                 from src.model.profiles import digest
-                if not readable or (op == "copyFile" and "editor" not in grants.values()):
+                if not readable or (op == "copyFile" and not create):
                     raise Denied
                 rows = read_upload(data["files"], self.office.root)
                 if op == "viewFile":
@@ -155,7 +174,7 @@ class Service:
                     raise Conflict("Содержимое изменилось. Откройте файлы повторно.")
                 return editor.create(self.office, user, data, package=rows)
             if op in ("create", "library", "card"):
-                if "editor" not in grants.values() and (op == "create" or "reader" not in grants.values()):
+                if not readable or (op == "create" and not create):
                     raise Denied
                 if op == "create" and data.get("edition") and grants.get(data.get("project")) != "editor":
                     raise Denied
@@ -185,74 +204,107 @@ class Service:
                             catalog=data_catalog, kinds=KINDS, states=STATES, units=UNITS)
             if key not in grants:
                 raise Denied
-            project, events, info = describe(store, key, grants[key])
-            reviewer = self.office.reviewer(key)
-            if op == "version":
-                return dict(generation=project.generation)
-            if op == "editions":
-                if data["generation"] != project.generation:
-                    raise Conflict("Проект изменён. Обновите данные перед сравнением.")
-                return editor.compare_editions(store, key, data["edition"], data.get("against", ""))
-            if op in ("export", "inventory"):
-                if grants[key] == "reviewer":
+            lock = work.status(self.office,key)
+            active = lock and lock["owner"]==user and grants[key]=="editor"
+            if op in ("take","undo","discard","recover","accept","saveWork"):
+                if op=="recover":
+                    if not admin:
+                        raise Denied
+                elif "edit" not in describe(store,key,grants[key])[2]["actions"]:
                     raise Denied
-                return download(self.office, key, data)
-            if op == "suggest" and "edit" in info["actions"]:
-                return dict(items=rdl.proposals(store.read_standard(key)))
-            if op == "diagnose":
-                if data["generation"] != project.generation:
-                    raise Conflict("Модель изменилась. Повторите проверку.")
-                return dict(issues=diagnose(store.read_standard(key), store.read_classes(key)))
-            if op in ("open", "inspect", "validate", "compare"):
-                model = store.read_standard(key)
-                catalog = store.read_classes(key)
-                if op == "validate":
-                    if not model.profiles or not catalog.classes:
-                        raise ValueError("Добавьте классы и профиль выгрузки.")
-                    for destination in model.profiles:
-                        check_profile(model, catalog, destination)
-                    return dict(ok=True)
-                if op == "compare":
-                    return dict(changes=compare(model.rule_history[data["rule"]][int(data["index"])]["value"],
-                                                model.snapshot(data["rule"])))
-                if op == "inspect":
-                    rule = data.get("rule") or model.effective(catalog, data["obj"])[0]
-                    if data.get("order"):
-                        rule = model.save_rule("Предпросмотр", data["order"].split(","))
-                    mask = model.calculate(catalog, data["obj"], rule)
-                    return dict(expression=mask.expression, example=mask.example,
-                                verdict=mask.inspect(data.get("sample", mask.example)))
-                return dict(**info, reviewer=reviewer, code=project.code, description=project.description,
-                    units=UNITS, kinds=KINDS, states=STATES, targets=targets(model, catalog), attributes={
-                    k: asdict(a) for k, a in model.attributes.items()},
-                    classes=[c.name + " · " + c.role for c in catalog.classes],
-                    model=json.loads(model.encode()), catalog=asdict(catalog),
-                    events=trail(store, key, events))
-            action = "edit" if op in ("preview", "plan", "apply") else op
-            if action not in info["actions"]:
+                return work.checkout(self.office,key,user,op,data,lock,admin)
+            if lock and store.open(key).generation!=lock["base"] and op in ("apply","plan","preview","edit"):
+                raise Conflict("Изменена основа набора. Завершите принятие или сохраните набор отдельно.")
+            if op in ("apply","plan","preview","edit"):
+                if (lock and not active) or (not lock and catalogue.capacity(db,user)):
+                    raise Denied
+                if (data.get("action")=="profile" or data.get("group")=="profiles") and key not in profiles:
+                    raise Denied
+            if lock and op in ("review","returned","approved","published"):
                 raise Denied
+            with work.session(self.office,key,user,active,op) as store:
+                return self.project_request(store, user, grants, key, data, lock, active, key in profiles)
+
+    def project_request(self, store, user, grants, key, data, lock, active, profile):
+        db, op = self.office.db, data["op"]
+        project, events, info = describe(store,key,grants[key])
+        info.update(lock=lock, profile=profile, take="edit" in info["actions"])
+        if lock or catalogue.capacity(db,user) and info["take"]:
+            info["actions"] = ["edit"] if active else ([] if lock else [
+                a for a in info["actions"] if a!="edit"])
+        reviewer = self.office.reviewer(key)
+        if op == "version":
+            return dict(generation=lock["generation"] if active else project.generation,
+                        lock=lock, role=grants[key], profile=profile)
+        if op == "editions":
             if data["generation"] != project.generation:
-                raise Conflict("Конфликт. Проект изменён. Скопируйте свои правки и обновите данные.")
-            if not data["reason"].strip():
-                raise ValueError("Укажите основание.")
-            if op in ("plan", "apply"):
-                return self.mutate(user, project, info, data)
-            if op == "preview":
-                old, new = store.read_standard(key), store.read_standard(key)
-                change(new, data, user)
-                catalog = store.read_classes(key)
-                new.validate_classes(catalog)
-                return dict(impact=impact(project, catalog, old, new))
-            if op == "edit":
-                def audit(db, generation):
-                    revision = info["revision"]
-                    if info["state"] == TITLES["published"]:
-                        revision = "R" + str(int(revision[1:]) + 1)
-                    record(db, generation, revision, user, data, changes)
-                with store.edit_standard(project, audit=audit) as model:
-                    changes = change(model, data, user)
-            else:
-                if op == "review" and not reviewer:
-                    raise ValueError("Администратор должен назначить согласующего.")
-                transition(store, project, op, user, data["reason"])
-            return dict(saved=True)
+                raise Conflict("Проект изменён. Обновите данные перед сравнением.")
+            return editor.compare_editions(store, key, data["edition"], data.get("against", ""))
+        if op in ("export", "inventory"):
+            if grants[key] == "reviewer":
+                raise Denied
+            return download(self.office, key, data)
+        if op == "suggest" and "edit" in info["actions"]:
+            return dict(items=rdl.proposals(store.read_standard(key)))
+        if op == "diagnose":
+            if data["generation"] != project.generation:
+                raise Conflict("Модель изменилась. Повторите проверку.")
+            return dict(issues=diagnose(store.read_standard(key), store.read_classes(key)))
+        if op in ("open", "inspect", "validate", "compare"):
+            model = store.read_standard(key)
+            catalog = store.read_classes(key)
+            if op == "validate":
+                if not model.profiles or not catalog.classes:
+                    raise ValueError("Добавьте классы и профиль выгрузки.")
+                for destination in model.profiles:
+                    check_profile(model, catalog, destination)
+                return dict(ok=True)
+            if op == "compare":
+                return dict(changes=compare(model.rule_history[data["rule"]][int(data["index"])]["value"],
+                                            model.snapshot(data["rule"])))
+            if op == "inspect":
+                rule = data.get("rule") or model.effective(catalog, data["obj"])[0]
+                if data.get("order"):
+                    rule = model.save_rule("Предпросмотр", data["order"].split(","))
+                mask = model.calculate(catalog, data["obj"], rule)
+                return dict(expression=mask.expression, example=mask.example,
+                            verdict=mask.inspect(data.get("sample", mask.example)))
+            with db:
+                db.execute("""INSERT INTO visits VALUES(?,?,1,?) ON CONFLICT(name,project)
+                              DO UPDATE SET visits=visits+1,last=excluded.last""", (user,key,timestamp()))
+            info["operations"] = list(db.execute("""SELECT name,operation,changed,note FROM operations
+                WHERE project=? ORDER BY seq DESC LIMIT 200""", (key,)))
+            return dict(**info, reviewer=reviewer, code=project.code, description=project.description,
+                units=UNITS, kinds=KINDS, states=STATES, targets=targets(model, catalog), attributes={
+                k: asdict(a) for k, a in model.attributes.items()},
+                classes=[c.name + " · " + c.role for c in catalog.classes],
+                model=json.loads(model.encode()), catalog=asdict(catalog),
+                events=trail(store, key, events))
+        action = "edit" if op in ("preview", "plan", "apply") else op
+        if action not in info["actions"]:
+            raise Denied
+        if data["generation"] != project.generation:
+            raise Conflict("Конфликт. Проект изменён. Скопируйте свои правки и обновите данные.")
+        if not data["reason"].strip():
+            raise ValueError("Укажите основание.")
+        if op in ("plan", "apply"):
+            return self.mutate(user, project, info, data, store)
+        if op == "preview":
+            old, new = store.read_standard(key), store.read_standard(key)
+            change(new, data, user)
+            catalog = store.read_classes(key)
+            new.validate_classes(catalog)
+            return dict(impact=impact(project, catalog, old, new))
+        if op == "edit":
+            def audit(db, generation):
+                revision = info["revision"]
+                if info["state"] == TITLES["published"]:
+                    revision = "R" + str(int(revision[1:]) + 1)
+                record(db, generation, revision, user, data, changes)
+            with store.edit_standard(project, audit=audit) as model:
+                changes = change(model, data, user)
+        else:
+            if op == "review" and not reviewer:
+                raise ValueError("Администратор должен назначить согласующего.")
+            transition(store, project, op, user, data["reason"])
+        return dict(saved=True)

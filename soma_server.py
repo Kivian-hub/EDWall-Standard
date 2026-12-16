@@ -29,7 +29,7 @@ def main():
     parser.add_argument("root")
     commands = parser.add_subparsers(dest="command", required=True)
     for cmd, args in {"init": [], "check": [], "issue": ["name"], "rotate": ["name"],
-                      "grant": ["project", "name", "role"], "import": ["file"],
+                      "role": ["name", "role"], "grant": ["project", "name", "role"], "import": ["file"],
                       "export": ["project", "folder"], "backup": ["file"],
                       "restore": ["file", "sha256"]}.items():
         sub = commands.add_parser(cmd)
@@ -53,6 +53,8 @@ def main():
     with exclusive(root) as office:
         if cmd in ("issue", "rotate"):
             print(office.issue(args.name, rotate=cmd == "rotate"))
+        elif cmd == "role":
+            office.set_role(args.name, args.role)
         elif cmd == "grant":
             office.grant(args.project, args.name, args.role)
         elif cmd == "import":

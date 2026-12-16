@@ -93,7 +93,7 @@ function dependencies(snapshot) {
                 node(group,key,v.ru||v.original_name||v.name||key,v.code,'','',v.role,'deleted');
             }
             const n=nodes.get(id(group,key));
-            if(n&&n.status!=='added')n.status=change.after==null?'deleted':change.before==null?'added':'modified';
+            if(n&&(change.after==null||n.status!=='added'))n.status=change.after==null?'deleted':change.before==null?'added':'modified';
         }
     }
     function ancestors(k,visit){
@@ -102,7 +102,7 @@ function dependencies(snapshot) {
     }
     for(const n of nodes.values())if(n.group==='classes')
         ancestors(n.key,parent=>{
-            if(parent?.status==='modified')n.ancestor=true;
+            if(parent?.status==='modified'&&!n.ancestor)n.ancestor=parent.uid;
             if(n.status==='modified'&&parent)parent.descendant=true;
         });
     function annotate(rows){
@@ -110,6 +110,7 @@ function dependencies(snapshot) {
         for(const issue of rows){
             const n=nodes.get(id(issue.group,issue.key))||nodes.get('standard/');
             n.issues.push(issue);
+            if(n.group!=='standard')nodes.get('standard/').below.push(issue);
             const targets=new Set(issue.obj?[issue.obj]:n.links.map(x=>nodes.get(x.target))
                 .filter(x=>x.group==='classes').map(x=>x.key));
             for(const obj of targets){

@@ -33,6 +33,8 @@ def exclusive(root):
                 CREATE UNIQUE INDEX IF NOT EXISTS assigned ON grants(project)
                     WHERE role='reviewer';
             """)
+            from src.server.catalogue import install
+            install(db)
             yield Office(root, db)
 
 
@@ -60,6 +62,13 @@ class Office:
             db.execute("DELETE FROM grants WHERE project=? AND name=?", (key, name))
             if role != "none":
                 db.execute("INSERT INTO grants VALUES(?,?,?)", (key, name, role))
+
+    def set_role(self, name, role):
+        from src.server.catalogue import ROLES
+        if role not in ROLES:
+            raise ValueError("Выберите роль из " + ", ".join(ROLES))
+        with self.db as db:
+            db.execute("INSERT OR REPLACE INTO capacities VALUES(?,?)", (name, role))
 
     def reviewer(self, key):
         row = self.db.execute("SELECT name FROM grants WHERE project=? AND role='reviewer'",

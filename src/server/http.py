@@ -13,7 +13,7 @@ ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
           "/style.css": ("style.css", "text/css")}
 
 
-for asset in ("dependencies.js", "discovery.js", "search.js"):
+for asset in ("dependencies.js", "discovery.js", "management.js", "search.js"):
     ASSETS["/" + asset] = (asset, "text/javascript")
 
 

@@ -82,18 +82,18 @@ function initStudio() {
     render();
 }
 function drawTree() {
-    const query=filter.toLocaleLowerCase().trim();
+    const query=filter.toLocaleLowerCase().trim(), stars=discovery.treeFilter();
     const children={};
     const shown=new Set();
     for (const [k,c] of entries(C)) {
         (children[parents[k] || c.role] ||= []).push(k);
-        if (query && (cls(k)+' '+c.original_name).toLowerCase().includes(query)) lineage(k).forEach(id=>shown.add(id));
+        if ((stars||query) && (!stars||stars.has('classes/'+k)) && (cls(k)+' '+c.original_name).toLowerCase().includes(query)) lineage(k).forEach(id=>shown.add(id));
     }
-    const nodes = k => (children[k] || []).filter(id=>!query || shown.has(id)).map(id=>{
+    const nodes = k => (children[k] || []).filter(id=>(!stars&&!query)||shown.has(id)).map(id=>{
         const descendants=nodes(id);
         const row=btn(titleOf(id),'pickClass',id,selected===id?'chosen':'');
         if (!descendants) return '<div class="leaf">'+row+'</div>';
-        return '<details'+(query || lineage(selected).includes(id) || count(C)<40?' open':'')+'><summary>'+row+'</summary>'+descendants+'</details>';
+        return '<details'+(stars || query || lineage(selected).includes(id) || count(C)<40?' open':'')+'><summary>'+row+'</summary>'+descendants+'</details>';
     }).join('');
     el('nodes').innerHTML=entries(roleNames).map(([k,name])=>{
         const rows=nodes(k);

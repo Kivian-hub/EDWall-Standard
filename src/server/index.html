@@ -8,14 +8,16 @@
 <script defer src="/studio.js"></script>
 <script defer src="/forms.js"></script>
 <script defer src="/dependencies.js"></script>
+<script defer src="/management.js"></script>
 <script defer src="/discovery.js"></script>
 <header>
 <strong><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#709ffb" d="M1 22l15-7 15 7-15 7z"/><path fill="#b6dbff" stroke="#14294a" d="M1 16l15-7 15 7-15 7z"/><path fill="white" stroke="#14294a" d="M1 10l15-7 15 7-15 7z"/></svg>Soma</strong>
 <select aria-label="Модель" id="projects" hidden></select>
 <button id="newProject" hidden>＋ Новая модель</button>
 <button id="viewFile" hidden>Открыть файл</button>
-<button id="favTop" hidden></button><span id="identity"></span><button id="exit" hidden>Выйти</button>
+<button id="manageAccess" hidden>Доступ</button><button id="favTop" hidden></button><span id="identity"></span><button id="exit" hidden>Выйти</button>
 </header>
+<dialog id="accessDialog"></dialog>
 <main>
 <form id="login">
 <h1>Стандарты данных</h1>
@@ -32,6 +34,7 @@
 <button id="validate">Проверить модель</button>
 <button data-page="revision">Редакции</button>
 <button data-page="export" class="primary">Выгрузить</button></div>
+<div id="work" class="line" hidden></div>
 <div id="opened" hidden></div>
 <article hidden>
 <aside id="catalogue" hidden></aside>
@@ -84,7 +87,7 @@
 <div id="controls"></div>
 <label id="why">Основание изменения<input name="reason" required></label>
 <pre id="plan" hidden></pre><div id="problem" role="alert"></div>
-<footer><button type="button" id="cancel">Отмена</button><button id="submit" class="primary">Сохранить</button></footer>
+<footer><button type="button" id="cancel">Отмена</button><button hidden id="again">Добавить</button><button id="submit" class="primary">Сохранить</button></footer>
 </form></dialog>
 <div id="toast" role="status" hidden></div>
 </html>

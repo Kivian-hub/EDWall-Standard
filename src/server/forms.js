@@ -45,6 +45,7 @@ const F=el('editForm'), control=name=>F.elements.namedItem(name);
 let draft, savedRequest, afterOpen, transaction;
 function invalidate() {
     savedRequest=null;
+    el('again').hidden=true;
     el('plan').hidden=true;
     el('problem').textContent='';
     el('submit').textContent=draft?.op==='create'?'Создать модель':'Проверить изменения';
@@ -150,7 +151,7 @@ async function modelForm(action,key) {
     const create=action==='create', fromSource=create&&!!key;
     let info, warning='';
     try {info=await library();} catch(e) {if(!create||fromSource)throw e;warning=hint(e.message);}
-    const editions=current.role==='editor'?current.events.filter(e=>e.state==='published').map(e=>e.revision):[];
+    const editions=current?.role==='editor'?current.events.filter(e=>e.state==='published').map(e=>e.revision):[];
     const choices={...(create&&!fromSource?{empty:'С нуля'}:{}),...(info?{some:'Часть CFIHOS · классы и атрибуты',all:'Вся действующая CFIHOS 2.0.0'}:{}),
         ...(create&&!fromSource&&editions.length?{published:'Опубликованная редакция · '+current.name}:{})};
     const attr=key.startsWith('@');
@@ -397,7 +398,7 @@ async function openForm(action,key='') {
         const result=await api({op:'compare',project:current.id,rule,index});
         el('problem').textContent=result.changes.join('\n')||'Совпадает с сохранённой маской';return;
     }
-    draft={op:action==='create'?'create':'plan',project:current.id,generation:current.generation,action,key};
+    draft={op:action==='create'?'create':'plan',project:current?.id,generation:current?.generation,action,key};
     if(action==='create'||action==='inherit')return modelForm(action,key);
     if(action==='card')return card(key);
     if(action==='resolve')return resolveLists();
@@ -405,7 +406,7 @@ async function openForm(action,key='') {
         document:'Требование к документу',assignment:'Ответственность',requirement:'Требование к атрибуту',bind:'Формат для класса',
         nominate:'Назначить маску',rule:'Конструктор маски',copyRule:'Копия маски',block:'Блок маски',profile:'Профиль '+key,
         restore:'Вернуться к наследованию'};
-    popup(titles[action]||'Подтвердите изменение',buildForm(action,key),!editable());
+    popup(titles[action]||'Подтвердите изменение',buildForm(action,key),!editable()||action==='profile'&&!current.profile);
     const immutable={requirement:['obj','attr','stage'],assignment:['attr','stage'],
         document:['obj','document','stage'],bind:['obj','attr']};
     if(key && key!=='bulk')for(const name of immutable[action]||[]){
@@ -417,7 +418,7 @@ F.onsubmit=async e=>{
     e.preventDefault();
     if(el('submit').disabled||el('submit').hidden)return;
     el('problem').textContent='';
-    el('submit').disabled=true;
+    el('again').disabled=el('submit').disabled=true;
     try {
         const data={...draft,...Object.fromEntries(new FormData(F))};
         transaction?.(data);
@@ -430,19 +431,31 @@ F.onsubmit=async e=>{
             el('plan').hidden=false;
             el('plan').textContent=entries(result.counts).map(([k,v])=>(groupNames[k]||k)+' · '+v).join('\n')+'\n'+
                 (result.cells||[]).join('\n')+result.impact;
-            el('submit').textContent='Сохранить';
+            const repeat=!data.key&&['class','attribute','term','rule','block'].includes(data.action);
+            el('again').hidden=!repeat;
+            el('submit').textContent=repeat?'Добавить и закрыть':'Сохранить';
             el('submit').scrollIntoView({block:'nearest'});
             return;
         }
+        const repeat=e.submitter===el('again');
         el('dialog').close();
         if(data.op==='create'||current.id!==data.project)resetStudio();
         if(['class','inherit'].includes(data.action)) {selected=result.key;page=selected?'classes':'attributes';tab='properties';filter='';}
         if(data.attributes&&!data.selection)page='attributes';
         await refresh(result.id||data.project);
         if(data.action==='attribute'&&result.key){el('attribute').value=result.key;showAttribute();}
+        if(repeat&&current?.id===data.project){
+            await openForm(data.action==='class'&&data.parent?'child':data.action,data.parent||'');
+            if(data.action==='class'){
+                control('role').value=data.role;
+                control('role').onchange();
+            }
+            control('reason').value=data.reason;
+            (control('code')||control('name'))?.focus();
+        }
         notify(data.op==='create'?'Модель создана':'Изменения сохранены');
     } catch(err) {
         el('problem').textContent=err.message;
         el('submit').textContent=savedRequest?'Сохранить':draft.op==='create'?'Создать модель':'Проверить изменения';
-    } finally {el('submit').disabled=false;}
+    } finally {el('again').disabled=el('submit').disabled=false;}
 };

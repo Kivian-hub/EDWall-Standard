@@ -33,7 +33,7 @@ def main():
         cmd = [sys.executable, "-B", "-m", "PyInstaller", "--onedir", "--console",
                "--name", "SomaServer", "--noupx", "--log-level", "WARN",
                "--add-data", "schemas/exchange/1.0.0/schema.json;schemas/exchange/1.0.0"]
-        for file in ("index.html", "style.css", "app.js", "studio.js", "forms.js", "dependencies.js", "discovery.js", "search.js"):
+        for file in ("index.html", "style.css", "app.js", "studio.js", "forms.js", "dependencies.js", "discovery.js", "management.js", "search.js"):
             cmd.extend(["--add-data", "src/server/" + file + ";src/server"])
         local_reference(cmd, src)
         subprocess.run(cmd + ["soma_server.py"], cwd=src, env=env, check=True)

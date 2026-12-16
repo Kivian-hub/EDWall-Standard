@@ -67,6 +67,16 @@ try {
     await p.check('#searchAll [name=regex]');
     await find('\\bUNIT\\b');
     assert.equal(await p.locator('#hits .result').count(),1);
+    await p.check('#searchAll [name=invert]');
+    await find('UNIT');
+    for(const row of await p.locator('#hits .result').allTextContents()){
+        assert.match(row,/Атрибуты/);assert.doesNotMatch(row,/UNIT/);
+    }
+    await p.uncheck('#searchAll [name=invert]');
+    await p.fill('#searchAll [name=q]','(.*)+ZZZZZZ');
+    await p.click('#searchAll button');
+    await p.locator('#hits').filter({hasText:'Превышено время'}).waitFor();
+    await find('UNIT');
     await p.click('#hits [data-do=uses]');
     const uses=await p.innerText('#discovery');
     assert.match(uses,/Насос/);assert.match(uses,/Двигатель/);assert.match(uses,/Блок 1/);
@@ -85,6 +95,24 @@ try {
     await p.locator('#favTop:visible').filter({hasText:'(1)'}).waitFor();
     await p.click('#favTop');
     assert.equal(await p.locator('#discovery .result').count(),1);
+    p.once('dialog',d=>d.accept('Временный'));
+    await p.click('[data-do=list][data-id="1"]');
+    await p.locator('#favTop').filter({hasText:'Временный (1)'}).waitFor();
+    await p.click('[data-do=branch]');
+    await p.locator('[data-do=ungroup][data-id=classes]').waitFor();
+    await p.click('[data-do=starsTree]');
+    assert.ok(await p.locator('#nodes button').count()>0);
+    assert.doesNotMatch(await p.innerText('#nodes'),/Двигатель/);
+    await p.click('#favTop');
+    await p.click('[data-do=starsTree]');
+    await p.click('#favTop');
+    await p.click('[data-do=ungroup][data-id=classes]');
+    await p.locator('#favTop').filter({hasText:'Временный (1)'}).waitFor();
+    for(const id of [3,4]){
+        p.once('dialog',d=>d.accept());
+        await p.click('[data-do=list][data-id="'+id+'"]');
+        await p.locator('#favTop').filter({hasText:id===3?'Временный (0)':'Основной (1)'}).waitFor();
+    }
     await p.click('#discovery [data-do=jump]');
     assert.equal(await p.inputValue('#attribute'),unit);
     assert.notEqual(await p.inputValue('#name'),'Несохранённое название');

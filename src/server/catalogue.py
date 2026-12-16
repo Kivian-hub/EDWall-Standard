@@ -1,0 +1,174 @@
+"""Access database for the server catalogue. No project data in shortcut names."""
+from uuid import uuid4
+
+from src.adapters.projects import timestamp
+from src.server.access import Denied
+
+ROLES = ("Reader", "Author", "Creator", "Administrator")
+SYSTEM = {"frequent": "Часто используемые", "loose": "Без размещения",
+          "personal": "Личные", "public": "Общие"}
+
+
+def install(db):
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS capacities(name TEXT PRIMARY KEY REFERENCES users, role TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS teams(id TEXT PRIMARY KEY, title TEXT UNIQUE NOT NULL);
+        CREATE TABLE IF NOT EXISTS members(team TEXT REFERENCES teams ON DELETE CASCADE,
+            name TEXT REFERENCES users, PRIMARY KEY(team,name));
+        CREATE TABLE IF NOT EXISTS permissions(project TEXT, subject TEXT, capability TEXT,
+            decision TEXT, author TEXT, changed TEXT, PRIMARY KEY(project,subject,capability));
+        CREATE TABLE IF NOT EXISTS folders(id TEXT PRIMARY KEY, parent TEXT, title TEXT, owner TEXT,
+            UNIQUE(parent,title,owner));
+        CREATE TABLE IF NOT EXISTS shortcuts(folder TEXT, project TEXT, owner TEXT,
+            PRIMARY KEY(folder,project,owner));
+        CREATE TABLE IF NOT EXISTS visits(name TEXT, project TEXT, visits INTEGER, last TEXT,
+            PRIMARY KEY(name,project));
+        CREATE TABLE IF NOT EXISTS operations(seq INTEGER PRIMARY KEY, project TEXT, name TEXT,
+            operation TEXT, changed TEXT, note TEXT);
+        CREATE TABLE IF NOT EXISTS work(project TEXT PRIMARY KEY, owner TEXT, base INTEGER,
+            generation INTEGER, body BLOB, previous BLOB, started TEXT, saved TEXT);
+        CREATE TABLE IF NOT EXISTS archives(id TEXT PRIMARY KEY, project TEXT, owner TEXT,
+            saved TEXT, label TEXT, body BLOB);
+    """)
+
+
+def log(db, key, user, op, note=""):
+    db.execute("INSERT INTO operations VALUES(NULL,?,?,?,?,?)", (key, user, op, timestamp(), note))
+
+
+def capacity(db, user):
+    row = db.execute("SELECT role FROM capacities WHERE name=?", (user,)).fetchone()
+    return row[0] if row else None
+
+
+def role_for(db, user, grants):
+    return capacity(db, user) or ("Creator" if "editor" in grants.values() else "Reader")
+
+
+def resolve(db, user, grants):
+    role = role_for(db, user, grants)
+    rules = {}
+    for key, right, decision in db.execute("""
+        SELECT project,capability,decision FROM permissions
+        WHERE subject IN (?, 'Everyone') OR subject IN
+        (SELECT '@'||team FROM members WHERE name=?)""", (user, user)):
+        rules.setdefault(key, {}).setdefault(right, set()).add(decision)
+    profiles = set()
+    for key in set(grants) | set(rules):
+        old = grants.get(key)
+        if old == "reviewer":
+            if "deny" in rules.get(key, {}).get("read", set()):
+                grants.pop(key)
+            continue
+        def permitted(right, default):
+            flags = rules.get(key, {}).get(right, set())
+            return "deny" not in flags and (default or "allow" in flags)
+        if not permitted("read", bool(old)):
+            grants.pop(key, None)
+            continue
+        writer = role != "Reader" and permitted("write", old == "editor")
+        grants[key] = "editor" if writer else "reader"
+        if writer and permitted("profile", old == "editor" and capacity(db, user) is None):
+            profiles.add(key)
+    return grants, profiles
+
+
+def folders(db, user):
+    return {k: dict(parent=p, title=t, owner=o) for k, p, t, o in db.execute(
+        "SELECT * FROM folders WHERE owner IN ('',?) ORDER BY title", (user,))}
+
+
+def admin(db, user, data, office):
+    if capacity(db, user) != "Administrator":
+        raise Denied
+    op = data["op"]
+    users = [n for n, in db.execute("SELECT name FROM users ORDER BY name")]
+    teams = dict(db.execute("SELECT id,title FROM teams ORDER BY title"))
+    if op == "access":
+        return dict(users=users, teams=teams, members=list(db.execute("SELECT * FROM members")),
+                    rights=list(db.execute("SELECT * FROM permissions")),
+                    projects={p.id: p.name for p in office.store.catalog()[0]})
+    with db:
+        if op == "team":
+            name = data["title"].strip()
+            if not name or len(name)>80 or name=="Everyone":
+                raise ValueError("Укажите имя группы до 80 символов.")
+            db.execute("INSERT INTO teams VALUES(?,?)", (uuid4().hex, name))
+            log(db, "", user, op, name)
+        elif op == "permission":
+            subject, right, decision = data["subject"], data["right"], data["decision"]
+            if (subject not in users + ["Everyone"] + ["@" + t for t in teams]
+                    or right not in ("read", "write", "profile") or decision not in ("allow","deny","reset")):
+                raise ValueError("Проверьте получателя и право.")
+            for key in set(data["projects"].split(",")):
+                office.store.open(key)
+                db.execute("DELETE FROM permissions WHERE project=? AND subject=? AND capability=?",
+                           (key, subject, right))
+                if decision != "reset":
+                    db.execute("INSERT INTO permissions VALUES(?,?,?,?,?,?)",
+                               (key, subject, right, decision, user, timestamp()))
+                log(db, key, user, op, " ".join((subject, right, decision)))
+        else:
+            team = data["team"]
+            if team not in teams:
+                raise ValueError("Выберите группу.")
+            if op == "removeTeam":
+                db.execute("DELETE FROM members WHERE team=?", (team,))
+                db.execute("DELETE FROM teams WHERE id=?", (team,))
+                db.execute("DELETE FROM permissions WHERE subject=?", ("@"+team,))
+            elif op == "join":
+                db.execute("INSERT OR IGNORE INTO members VALUES(?,?)", (team, data["name"]))
+            elif op == "leave":
+                db.execute("DELETE FROM members WHERE team=? AND name=?", (team, data["name"]))
+            else:
+                raise Denied
+            log(db, "", user, op, teams[team]+" "+data.get("name",""))
+    return dict(saved=True)
+
+
+def catalogue(office, user, allowed, role, data):
+    db, op = office.db, data["op"]
+    tree = folders(db, user)
+    if op == "catalogue":
+        links = [(f,k) for f,k in db.execute("SELECT folder,project FROM shortcuts WHERE owner IN ('',?)",
+                                             (user,)) if k in allowed]
+        links.extend(("loose", k) for k in allowed - {k for _,k in links})
+        frequent = [k for k, in db.execute("SELECT project FROM visits WHERE name=? ORDER BY visits DESC,last DESC",
+                                         (user,)) if k in allowed][:8]
+        return dict(system=SYSTEM, folders=tree, links=links, frequent=frequent)
+    if role not in ROLES[2:]:
+        raise Denied
+    folder = data["folder"]
+    if folder not in ("", "personal","public") and folder not in tree:
+        raise Denied
+    owner = user if folder=="personal" else tree.get(folder,{}).get("owner","")
+    with db:
+        if op == "folder":
+            title = data["title"].strip()
+            if tree.get(folder,{}).get("parent") or not title or len(title)>80:
+                raise ValueError("Допустимы корневая папка и один уровень подпапок. Имя до 80 знаков.")
+            folder_id = uuid4().hex
+            db.execute("INSERT INTO folders VALUES(?,?,?,?)", (folder_id, folder, title, owner))
+            log(db, "", user, op, title)
+            return dict(id=folder_id)
+        if op == "removeFolder":
+            if folder not in tree:
+                raise Denied
+            if db.execute("SELECT 1 FROM folders WHERE parent=? UNION SELECT 1 FROM shortcuts WHERE folder=?",
+                          (folder,folder)).fetchone():
+                raise ValueError("Сначала перенесите ярлыки и подпапки.")
+            db.execute("DELETE FROM folders WHERE id=?", (folder,))
+            log(db, "", user, op, tree[folder]["title"])
+        else:
+            key = data["project"]
+            if key not in allowed or not folder:
+                raise Denied
+            if op in ("unlink","move"):
+                old = data["source"] if op=="move" else folder
+                if not db.execute("DELETE FROM shortcuts WHERE folder=? AND project=? AND owner IN ('',?)",
+                                  (old,key,user)).rowcount:
+                    raise ValueError("Ярлык уже перенесён.")
+            if op in ("link","move"):
+                db.execute("INSERT OR IGNORE INTO shortcuts VALUES(?,?,?)", (folder,key,owner))
+            log(db, key, user, op, folder)
+    return dict(saved=True)
