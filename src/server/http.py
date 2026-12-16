@@ -1,4 +1,4 @@
-"""Loopback only. No file serving except for the fixed client assets."""
+"""Private loopback editors and a separate TLS listener for the Windows service."""
 from src.i18n import tr, select_language, language
 from http.cookies import SimpleCookie, CookieError
 import re
@@ -9,6 +9,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import sqlite3
+import ssl
+import ipaddress
+import socket
 
 from src.adapters.projects import ProjectError
 from src.server.access import Denied
@@ -32,9 +35,12 @@ class Handler(BaseHTTPRequestHandler):
         self.connection.settimeout(10)
 
     def valid(self):
-        host = "127.0.0.1:" + str(self.server.server_port)
-        return self.headers.get_all("Host") == [host] and self.headers.get(
-            "Origin", "http://" + host) == "http://" + host
+        hosts = self.headers.get_all("Host", [])
+        origins = self.headers.get_all("Origin", [])
+        if len(hosts) != 1 or hosts[0].lower() not in self.server.hosts:
+            return False
+        expected = self.server.scheme + "://" + hosts[0].lower()
+        return not origins or len(origins) == 1 and origins[0].lower() == expected
 
     def reply(self, status, value, mime="application/json"):
         if mime == "application/json":
@@ -139,8 +145,66 @@ class LanguageTickets:
             return token
 
 
-def listen(office, default_language=lambda: "en"):
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+class LanServer(ThreadingHTTPServer):
+    """Accept only same-subnet IPv4 clients or this host. Handshake on a worker."""
+    allow_reuse_address = False
+
+    def __init__(self, address, port, certificate, key):
+        self.interface = ipaddress.IPv4Interface(address)
+        net = self.interface.network
+        private = ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+        if not (1024 <= port <= 65535 and net.prefixlen <= 30
+                and self.interface.ip not in (net.network_address, net.broadcast_address)
+                and any(net.subnet_of(ipaddress.IPv4Network(n)) for n in private)):
+            raise ValueError(tr("Select a private IPv4 subnet and a port between 1024 and 65535."))
+        self.context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        self.context.minimum_version = ssl.TLSVersion.TLSv1_2
+        self.context.load_cert_chain(certificate, key)
+        self.slots = threading.BoundedSemaphore(48)
+        super().__init__(("0.0.0.0", port), Handler)
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+    def verify_request(self, request, client):
+        local = request.getsockname()[0]
+        return ((local == "127.0.0.1" and client[0] == local)
+                or (local == str(self.interface.ip) and
+                    ipaddress.IPv4Address(client[0]) in self.interface.network))
+
+    def process_request(self, request, client):
+        if not self.slots.acquire(blocking=False):
+            return self.shutdown_request(request)
+        try:
+            super().process_request(request, client)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, client):
+        try:
+            request.settimeout(10)
+            with self.context.wrap_socket(request, server_side=True) as secure:
+                self.finish_request(secure, client)
+        except OSError:
+            pass
+        finally:
+            request.close()
+            self.slots.release()
+
+
+def listen(office, default_language=lambda: "en", *, lan=None):
+    if lan is None:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        server.scheme = "http"
+        names = ["127.0.0.1"]
+    else:
+        server = LanServer(*lan)
+        server.scheme = "https"
+        names = ["127.0.0.1", "localhost", str(server.interface.ip), socket.gethostname().lower()]
+    server.hosts = {name + ":" + str(server.server_port) for name in names}
     server.daemon_threads = False
     server.default_language = default_language
     server.tickets = LanguageTickets()

@@ -1,6 +1,8 @@
 """Russian translations of Soma interface messages."""
 
 MESSAGES = {
+    "Select a local folder or file.": "Выберите локальную папку или файл.",
+    "Select a private IPv4 subnet and a port between 1024 and 65535.": "Выберите частную подсеть IPv4 и порт от 1024 до 65535.",
     "A file already exists.": "Файл уже существует.",
     "A managed file has changed. Save it separately first.": "Файл программы изменён. Сначала сохраните его отдельно.",
     "Administrator key": "Ключ администратора",

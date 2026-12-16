@@ -16,7 +16,7 @@ from src.adapters.projects import ProjectStore
 from src.model.classes import Origin
 from src.model.standard import Attribute
 
-LOCAL = Path("D:/Soma/.local")
+LOCAL = Path(__file__).resolve().parents[2] / ".local"
 BUNDLED = Path(__file__).resolve().with_name("cfihos-2.0.0.sqlite")
 LIBRARY = BUNDLED if BUNDLED.is_file() else LOCAL / "library" / BUNDLED.name
 HASH = "32bc1e20d6396429f79ca0f1ff25795d0a15bf8bda468aaae54f42c3893c8318"

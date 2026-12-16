@@ -1,6 +1,9 @@
-# SomaStart · Windows x64 · 1.0.0-preview.20
+# SomaStart · Windows x64 · 1.0.0-preview.21
 
-## Working with preview.20
+Installed applications use the chosen local folder. The training launcher and regular console server use loopback. Only the managed service enables HTTPS for other computers. See [Setup](SETUP.md) for service access. Earlier example paths below describe a development workspace and are optional.
+
+
+## Working with preview.21
 
 - Press F8 to hide or restore the side panels. A project switch clears the previous inspector.
 - In Viewer, open Details and follow a record link. Use Back to return to the previous card and then to the selected table row.

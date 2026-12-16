@@ -10,7 +10,7 @@ import zipfile
 
 from candidate import git, ROOT, local_reference
 
-VERSION = "1.0.0-preview.20"
+VERSION = "1.0.0-preview.21"
 
 
 def prepare():
@@ -47,7 +47,7 @@ def main():
         subprocess.run([sys.executable, "-B", "tools/build_start.py", "--seed"],
                        cwd=src, env=env, check=True)
         cmd = [sys.executable, "-B", "-m", "PyInstaller", "--onefile", "--windowed",
-               "--runtime-tmpdir", str(ROOT / ".local/tmp"), "--name", "SomaStart",
+               "--name", "SomaStart",
                "--icon", "Soma.ico", "--noupx", "--log-level", "WARN",
                "--add-data", "Soma.ico;.", "--add-data", "seed;seed",
                "--add-data", "schemas/exchange/1.0.0/schema.json;schemas/exchange/1.0.0"]

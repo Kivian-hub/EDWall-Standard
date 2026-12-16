@@ -1,7 +1,6 @@
-"""Soma Server for a local Windows installation under D:/Soma."""
+"""Soma Server CLI and managed HTTPS worker."""
 from src.i18n import tr, select_language, LANGUAGES
 import argparse
-import os
 from pathlib import Path
 import sqlite3
 import sys
@@ -16,12 +15,9 @@ from src.server.snapshot import backup, check, restore
 
 
 def local(value):
-    path = Path(value)
-    if path.drive and path.drive.lower() != "d:":
-        raise ValueError(tr('Use a local path under D:/Soma.'))
-    path = path.resolve()
-    if Path("D:/Soma") not in path.parents:
-        raise ValueError(tr('Use a directory under D:/Soma.'))
+    path = Path(value).resolve()
+    if not path.name or path.drive.startswith("\\\\"):
+        raise ValueError(tr("Select a local folder or file."))
     return path
 
 
@@ -39,19 +35,18 @@ def main():
         sub = commands.add_parser(cmd)
         for name in args:
             sub.add_argument(name)
-    commands.add_parser("serve").add_argument("--stdin", action="store_true")
+    serving = commands.add_parser("serve")
+    serving.add_argument("--stdin", action="store_true")
+    serving.add_argument("--lan", nargs=4, metavar=("IP/PREFIX", "PORT", "CERT", "KEY"))
     args = parser.parse_args()
     cmd = args.command
     root = local(args.root)
-    temp = Path("D:/Soma/.local/tmp")
-    temp.mkdir(parents=True, exist_ok=True)
-    for name in ("TEMP", "TMP", "TMPDIR"):
-        os.environ[name] = str(temp)
     if cmd == "restore":
         restore(root, local(args.file), args.sha256)
         return
     if cmd == "init":
-        root.mkdir()
+        if not root.is_dir() or any(root.iterdir()):
+            root.mkdir()
     elif not (root / "access.sqlite").is_file() or not (root / "projects").is_dir():
         raise ValueError(tr('Server installation not found.'))
     with exclusive(root) as office:
@@ -77,8 +72,12 @@ def main():
                 print(*grant)
         elif cmd == "serve":
             check(office)
-            with listen(office, lambda: args.language) as server:
-                print("http://127.0.0.1:" + str(server.server_port), flush=True)
+            lan = None
+            if args.lan:
+                ip, port, cert, key = args.lan
+                lan = (ip, int(port), local(cert), local(key))
+            with listen(office, lambda: args.language, lan=lan) as server:
+                print(server.scheme + "://127.0.0.1:" + str(server.server_port), flush=True)
                 if args.stdin:
                     def wait_for_stop():
                         sys.stdin.readline()

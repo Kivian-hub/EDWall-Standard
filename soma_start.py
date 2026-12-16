@@ -11,12 +11,12 @@ from soma_server import local
 from src.server.browser import launch_browser
 from src.server.launch import ROLES, running
 
-BASE = Path("D:/Soma/.local")
+BASE = (Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent / ".local")
 ASSETS = Path(__file__).resolve().parent
 
 
 def main():
-    temp = BASE / "tmp"
+    temp = local(sys.argv[2]).parent if len(sys.argv) == 3 and sys.argv[1] == "--test-demo" else BASE / "tmp"
     temp.mkdir(parents=True, exist_ok=True)
     for name in ("TEMP", "TMP", "TMPDIR"):
         os.environ[name] = str(temp)
@@ -31,7 +31,7 @@ def main():
     try:
         if capture:
             home = local(sys.argv[2])
-            if home.parent != temp or not home.name.startswith("launch-"):
+            if not home.name.startswith("launch-") or not home.is_dir():
                 raise ValueError(tr('Use a separate temporary folder for testing.'))
         else:
             home = BASE / "SomaStart"
