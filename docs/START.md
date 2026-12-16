@@ -1,8 +1,12 @@
-# SomaStart · Windows x64 · 1.0.0-preview.8
+# SomaStart · Windows x64 · 1.0.0-preview.9
+
+## Interface language
+
+Soma starts in English. In the launcher choose **Settings → Русский** or **English**. This choice is saved next to the private browser profile. In the editor use **Settings → Interface language → Save**. Save pending edits first. The browser remembers its own choice on 127.0.0.1 across port changes. The language of the project, including the bundled synthetic station, stays unchanged.
 
 Дважды щёлкните SomaStart.exe. Сервер работает на 127.0.0.1 со случайным портом. В Chrome или Edge первым открывается проект **CFIHOS Extended 2.0.0 · Эталон**. Условная станция с вымышленными требованиями и ранее созданные проекты остаются в верхнем списке. Python и отдельная загрузка справочника не нужны. Эта локальная сборка для данного ПК содержит проверенную базу CFIHOS, использует D:\Soma\.local\tmp и не предназначена для распространения.
 
-## Правка и импорт в preview.8
+## Правка и импорт в preview.9
 
 Выберите проект и нажмите «Взять в работу». После сохранения команды её результат попадает в ваш набор. Отмена последней правки относится к одной сохранённой команде. Для завершения примите набор или отбросьте его. Не закрывайте программу во время принятия. В каталоге можно закрепить панель и разместить ярлыки.
 

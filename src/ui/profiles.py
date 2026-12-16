@@ -1,8 +1,10 @@
+from src.i18n import tr, labels
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QComboBox, QFormLayout, QSpinBox, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
 from src.model.profiles import DESTINATIONS, DIALECTS, check_profile, settings, targets
+DESTINATIONS = labels(DESTINATIONS)
 from src.ui.draft import action, caption
 
 
@@ -16,20 +18,21 @@ class Profiles(QWidget):
         self.destination = QComboBox()
         self.destination.addItems(list(DESTINATIONS))
         self.dialect = QComboBox()
-        self.dialect.addItems(DIALECTS)
+        for index, value in enumerate(DIALECTS):
+            self.dialect.addItem("Soma-1 " + tr("without alternatives") if index == 1 else value, value)
         self.limit = QSpinBox()
         self.limit.setRange(1, 32767)
-        form.addRow("Назначение", self.destination)
-        form.addRow("Диалект · вся строка, с учётом регистра", self.dialect)
-        form.addRow("Предел длины выражения", self.limit)
+        form.addRow(tr('Assignment'), self.destination)
+        form.addRow(tr('Dialect · full string, case sensitive'), self.dialect)
+        form.addRow(tr('Expression length limit'), self.limit)
         self.warning = caption("")
         layout.addWidget(self.warning)
         self.table = QTableWidget(0, 2)
-        self.table.setHorizontalHeaderLabels(["В проекте", "Внешнее имя · пусто для отмены"])
+        self.table.setHorizontalHeaderLabels([tr('In project'), tr('External name · leave blank to remove')])
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.setColumnWidth(0, 450)
         layout.addWidget(self.table)
-        self.save = action("Сохранить и проверить профиль", self.apply, True)
+        self.save = action(tr('Save and validate profile'), self.apply, True)
         layout.addWidget(self.save)
         self.destination.currentIndexChanged.connect(self.refresh)
 
@@ -38,11 +41,11 @@ class Profiles(QWidget):
         dest = self.destination.currentText()
         default = settings({}, "ECMAScript", 2048) if dest == "Synapse" else settings({})
         cfg = settings(**model.profiles.get(dest, default))
-        self.dialect.setCurrentText(cfg["dialect"])
+        self.dialect.setCurrentIndex(self.dialect.findData(cfg["dialect"]))
         self.limit.setValue(cfg["limit"])
         rows = targets(model, catalog)
         for key in cfg["mappings"]:
-            rows.setdefault(key, "Удалено · " + key)
+            rows.setdefault(key, tr('Deleted · ') + key)
         self.table.setRowCount(len(rows))
         for i, (key, label) in enumerate(rows.items()):
             item = QTableWidgetItem(label)
@@ -52,7 +55,7 @@ class Profiles(QWidget):
             self.table.setItem(i, 1, QTableWidgetItem(cfg["mappings"].get(key, "")))
         try:
             count = len(check_profile(model, catalog, dest))
-            status = f"Проверено выражений в сохранённом профиле — {count}."
+            status = tr('Expressions checked in saved profile — {0}.').format(count)
         except ValueError as exc:
             status = str(exc)
         self.warning.setWordWrap(True)
@@ -63,5 +66,5 @@ class Profiles(QWidget):
             mappings = {self.table.item(i, 0).data(Qt.UserRole): self.table.item(i, 1).text()
                         for i in range(self.table.rowCount()) if self.table.item(i, 1).text()}
             model.profiles[self.destination.currentText()] = settings(
-                mappings, self.dialect.currentText(), self.limit.value())
+                mappings, self.dialect.currentData(), self.limit.value())
         self.editor.commit(change)

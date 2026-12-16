@@ -1,12 +1,13 @@
 """Access database for the server catalogue. No project data in shortcut names."""
+from src.i18n import tr, labels
 from uuid import uuid4
 
 from src.adapters.projects import timestamp
 from src.server.access import Denied
 
 ROLES = ("Reader", "Author", "Creator", "Administrator")
-SYSTEM = {"frequent": "Часто используемые", "loose": "Без размещения",
-          "personal": "Личные", "public": "Общие"}
+SYSTEM = {"frequent": 'Frequently used', "loose": 'Unfiled',
+          "personal": 'Personal', "public": 'Shared'}
 
 
 def install(db):
@@ -92,14 +93,14 @@ def admin(db, user, data, office):
         if op == "team":
             name = data["title"].strip()
             if not name or len(name)>80 or name=="Everyone":
-                raise ValueError("Укажите имя группы до 80 символов.")
+                raise ValueError(tr('Enter a group name up to 80 characters.'))
             db.execute("INSERT INTO teams VALUES(?,?)", (uuid4().hex, name))
             log(db, "", user, op, name)
         elif op == "permission":
             subject, right, decision = data["subject"], data["right"], data["decision"]
             if (subject not in users + ["Everyone"] + ["@" + t for t in teams]
                     or right not in ("read", "write", "profile") or decision not in ("allow","deny","reset")):
-                raise ValueError("Проверьте получателя и право.")
+                raise ValueError(tr('Check recipient and permission.'))
             for key in set(data["projects"].split(",")):
                 office.store.open(key)
                 db.execute("DELETE FROM permissions WHERE project=? AND subject=? AND capability=?",
@@ -111,7 +112,7 @@ def admin(db, user, data, office):
         else:
             team = data["team"]
             if team not in teams:
-                raise ValueError("Выберите группу.")
+                raise ValueError(tr('Select a group.'))
             if op == "removeTeam":
                 db.execute("DELETE FROM members WHERE team=?", (team,))
                 db.execute("DELETE FROM teams WHERE id=?", (team,))
@@ -135,7 +136,7 @@ def catalogue(office, user, allowed, role, data):
         links.extend(("loose", k) for k in allowed - {k for _,k in links})
         frequent = [k for k, in db.execute("SELECT project FROM visits WHERE name=? ORDER BY visits DESC,last DESC",
                                          (user,)) if k in allowed][:8]
-        return dict(system=SYSTEM, folders=tree, links=links, frequent=frequent)
+        return dict(system=labels(SYSTEM), folders=tree, links=links, frequent=frequent)
     if role not in ROLES[2:]:
         raise Denied
     folder = data["folder"]
@@ -146,7 +147,7 @@ def catalogue(office, user, allowed, role, data):
         if op == "folder":
             title = data["title"].strip()
             if tree.get(folder,{}).get("parent") or not title or len(title)>80:
-                raise ValueError("Допустимы корневая папка и один уровень подпапок. Имя до 80 знаков.")
+                raise ValueError(tr('Only the root and one subfolder level are supported. Maximum name length 80 chars.'))
             folder_id = uuid4().hex
             db.execute("INSERT INTO folders VALUES(?,?,?,?)", (folder_id, folder, title, owner))
             log(db, "", user, op, title)
@@ -156,7 +157,7 @@ def catalogue(office, user, allowed, role, data):
                 raise Denied
             if db.execute("SELECT 1 FROM folders WHERE parent=? UNION SELECT 1 FROM shortcuts WHERE folder=?",
                           (folder,folder)).fetchone():
-                raise ValueError("Сначала перенесите ярлыки и подпапки.")
+                raise ValueError(tr('Move shortcuts and subfolders first.'))
             db.execute("DELETE FROM folders WHERE id=?", (folder,))
             log(db, "", user, op, tree[folder]["title"])
         else:
@@ -167,7 +168,7 @@ def catalogue(office, user, allowed, role, data):
                 old = data["source"] if op=="move" else folder
                 if not db.execute("DELETE FROM shortcuts WHERE folder=? AND project=? AND owner IN ('',?)",
                                   (old,key,user)).rowcount:
-                    raise ValueError("Ярлык уже перенесён.")
+                    raise ValueError(tr('Shortcut already moved.'))
             if op in ("link","move"):
                 db.execute("INSERT OR IGNORE INTO shortcuts VALUES(?,?,?)", (folder,key,owner))
             log(db, key, user, op, folder)

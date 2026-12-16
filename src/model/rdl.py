@@ -1,4 +1,5 @@
 """Typed values and exact identity matching for one Extended RDL revision."""
+from src.i18n import tr
 
 from collections import defaultdict
 from datetime import datetime
@@ -15,14 +16,14 @@ def convert(value, rule):
         return None
     if rule == "yes_no":
         if value.lower() not in ("yes", "no"):
-            raise ValueError(f"Неизвестный индикатор {value!r}")
+            raise ValueError(tr('Unknown indicator {0!r}').format(value))
         return value.lower() == "yes"
     if rule == "integer_text":
         return int(value)
     if rule == "timestamp":
         return datetime.fromisoformat(value.replace("Z", "+00:00")).isoformat()
     if rule == "datatype" and value not in ("Boolean", "Number", "Text"):
-        raise ValueError(f"Неизвестный тип свойства {value!r}")
+        raise ValueError(tr('Unknown property type {0!r}').format(value))
     return value
 
 
@@ -30,7 +31,7 @@ def positions(spec, columns):
     # Profile 2.0.0 uses A:Z for all keys, including the table starting at B1.
     result = tuple(ord(letter) - ord(spec["range"][0]) for letter in columns)
     if not result or any(i < 0 or i >= len(spec["fields"]) for i in result):
-        raise ValueError(f"Ключ вне таблицы {spec['entity']}: {columns}")
+        raise ValueError(tr('Key outside table {0}: {1}').format(spec['entity'], columns))
     return result
 
 
@@ -45,15 +46,15 @@ def records(sheet, spec, rule, rows):
     seen, secondary = {}, {}
     for line, raw in rows:
         if len(raw) != len(spec["fields"]):
-            raise ValueError(f"{sheet}!{line}: неверное число полей")
+            raise ValueError(tr('{0}!{1}: incorrect field count').format(sheet, line))
         key = pick(raw, primary)
         if not all(key):
-            raise ValueError(f"{sheet}!{line}: неполный ключ {key}")
+            raise ValueError(tr('{0}!{1}: incomplete key {2}').format(sheet, line, key))
         for value, index in ((key, seen), (pick(raw, alternate), secondary)):
             if not value:
                 continue
             if value in index:
-                raise ValueError(f"{sheet}!{line}: повтор {value}, первая строка {index[value]}")
+                raise ValueError(tr('{0}!{1}: duplicate {2}, first row {3}').format(sheet, line, value, index[value]))
             index[value] = line
         uid = uuid5(NAMESPACE_URL, encode(["CFIHOS", sheet, key])).hex
         try:

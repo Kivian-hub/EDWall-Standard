@@ -8,6 +8,9 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
+from src.i18n import select_language
+select_language("ru")
+
 from src.adapters.projects import ProjectStore
 from src.ui.appearance import configure_app
 from src.model.profiles import settings

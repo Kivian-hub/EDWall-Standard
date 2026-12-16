@@ -11,9 +11,9 @@ function rowEditor(container,values,targets) {
     function append(id='',name='') {
         const row=document.createElement('div');
         row.className='line entry';
-        row.innerHTML=(mapping?'<span>'+esc(targets[id])+'</span>':'<input aria-label="Код" placeholder="Код">')+
-            '<textarea aria-label="Значение" rows="1" placeholder="'+(mapping?'Внешнее имя':'Название')+'"></textarea>'+
-            (editable()?'<button type="button" aria-label="Удалить строку">×</button>':'');
+        row.innerHTML=(mapping?'<span>'+esc(targets[id])+'</span>':'<input aria-label="[[t:Code]]" placeholder="[[t:Code]]">')+
+            '<textarea aria-label="[[t:Value]]" rows="1" placeholder="'+(mapping?'[[t:External name]]':'[[t:Name]]')+'"></textarea>'+
+            (editable()?'<button type="button" aria-label="[[t:Delete row]]">×</button>':'');
         row.dataset.key=id;
         if(!mapping)row.querySelector('input').value=id;
         row.querySelector('textarea').value=name;
@@ -26,7 +26,7 @@ function rowEditor(container,values,targets) {
     if(editable()) {
         const addRow=document.createElement('button');
         addRow.type='button';
-        addRow.textContent=mapping?'＋ Добавить сопоставление':'＋ Добавить значение';
+        addRow.textContent=mapping?'＋ [[t:Add mapping]]':'＋ [[t:Add value]]';
         addRow.onclick=()=>{
             const key=mapping?el('mapTarget').value:'';
             if(mapping&&!key)return;
@@ -48,7 +48,7 @@ function invalidate() {
     el('again').hidden=true;
     el('plan').hidden=true;
     el('problem').textContent='';
-    el('submit').textContent=draft?.op==='create'?'Создать модель':'Проверить изменения';
+    el('submit').textContent=draft?.op==='create'?'[[t:Create model]]':'[[t:Check changes]]';
 }
 F.oninput=e=>{if(e.target.name)invalidate();};
 el('close').onclick=el('cancel').onclick=()=>el('dialog').close();
@@ -84,7 +84,7 @@ function installPicker(key) {
                 c.fields.forEach(a=>fields.add(a));
             }
         }
-        el('chosen').textContent='Выбрано · '+chosen.size+'   /   С родителями и свойствами · классов '+nodes.size+', атрибутов '+fields.size;
+        el('chosen').textContent='[[t:Selected]] · '+chosen.size+'   /   [[t:Including parents and properties · classes]] '+nodes.size+', [[t:attributes]] '+fields.size;
     }
     function update() {
         const role=el('chooseRole').value, attr=role==='attribute';
@@ -92,11 +92,11 @@ function installPicker(key) {
             (!el('pickedOnly').checked||chosen.has((attr?'@':'')+c.uid))&&matches(c,el('libSearch').value));
         out.innerHTML=rows.slice(0,150).map(c=>{
             const id=(attr?'@':'')+c.uid;
-            const note=attr?'Атрибут':roleNames[c.role]+' · '+c.count+' св.';
+            const note=attr?'[[t:Attribute]]':roleNames[c.role]+' · '+c.count+' [[t:props]].';
             return '<div class="pickRow"><label><input type="checkbox" value="'+esc(id)+'"'+(chosen.has(id)?' checked':'')+'>'+
                 '<span>'+esc(c.ru||c.name)+'<small>'+esc(c.code+' · '+note)+'</small></span></label>'+
-                (!attr&&children.has(id)?'<button type="button" class="link" data-branch="'+esc(id)+'">＋ Ветвь</button>':'')+'</div>';
-        }).join('')+(rows.length>150?hint('Показаны первые 150. Уточните запрос.'):rows.length?'':hint('Нет совпадений'));
+                (!attr&&children.has(id)?'<button type="button" class="link" data-branch="'+esc(id)+'">＋ [[t:Branch]]</button>':'')+'</div>';
+        }).join('')+(rows.length>150?hint('[[t:Showing first]] 150. [[t:Refine your search]].'):rows.length?'':hint('[[t:No matches]]'));
         summary();
     }
     out.onchange=e=>{if(e.target.checked)chosen.add(e.target.value);else chosen.delete(e.target.value);invalidate();summary();};
@@ -123,8 +123,8 @@ function installPicker(key) {
         el('full').hidden=mode!=='all';
         el('method').hidden=mode!=='some';
         el('methodNote').textContent=control('method').value==='copy'?
-            'Собственные записи с новыми ID и суффиксом -LOCAL. Можно менять коды, родителей и свойства. Связи с обновлениями основы нет.':
-            'Исходные коды и иерархия закреплены. Переопределения свойств можно снять. Версия основы фиксируется в проекте.';
+            '[[t:Independent records with new]] ID [[t:and suffix]] -LOCAL. [[t:Codes, parents and properties are editable. The copy receives no base updates]].':
+            '[[t:Source codes and hierarchy are fixed. You can remove property overrides. The project pins the base version]].';
         if(mode==='some')update();
         if(control('edition')) {
             control('edition').disabled=mode!=='published';
@@ -135,7 +135,7 @@ function installPicker(key) {
     control('mode').onchange=control('method').onchange=toggle;
     toggle();
     transaction=d=>{
-        if(d.mode==='some'&&!chosen.size)throw Error('Отметьте классы или атрибуты.');
+        if(d.mode==='some'&&!chosen.size)throw Error('[[t:Select classes or attributes]].');
         const selected=d.mode==='some'?[...chosen]:[];
         d.selection=d.mode==='all'?'*':selected.filter(id=>!id.startsWith('@')).join(',');
         d.attributes=selected.filter(id=>id.startsWith('@')).map(id=>id.slice(1)).join(',');
@@ -152,45 +152,45 @@ async function modelForm(action,key) {
     let info, warning='';
     try {info=await library();} catch(e) {if(!create||fromSource)throw e;warning=hint(e.message);}
     const editions=current?.role==='editor'?current.events.filter(e=>e.state==='published').map(e=>e.revision):[];
-    const choices={...(create&&!fromSource?{empty:'С нуля'}:{}),...(info?{some:'Часть CFIHOS · классы и атрибуты',all:'Вся действующая CFIHOS 2.0.0'}:{}),
-        ...(create&&!fromSource&&editions.length?{published:'Опубликованная редакция · '+current.name}:{})};
+    const choices={...(create&&!fromSource?{empty:'[[t:From scratch]]'}:{}),...(info?{some:'[[t:Subset of]] CFIHOS · [[t:classes and attributes]]',all:'[[t:Entire active]] CFIHOS 2.0.0'}:{}),
+        ...(create&&!fromSource&&editions.length?{published:'[[t:Published revision]] · '+current.name}:{})};
     const attr=key.startsWith('@');
     const item=attr?info?.attributes.find(c=>c.uid===key.slice(1)):info?.items.find(c=>c.uid===key);
     const targets=Object.fromEntries(availableProjects.filter(p=>p.actions.includes('edit')).map(p=>[p.id,p.name+' · '+p.revision+' · '+p.id.slice(0,6)]));
-    const fields=create?'<fieldset id="projectFields">'+pair(input('name','Название модели','',true),input('code','Код проекта'))+
-        (fromSource?'':area('description','Описание','',2))+'</fieldset>':'';
+    const fields=create?'<fieldset id="projectFields">'+pair(input('name','[[t:Model name]]','',true),input('code','[[t:Project code]]'))+
+        (fromSource?'':area('description','[[t:Description]]','',2))+'</fieldset>':'';
     afterOpen=()=>installPicker(key);
-    popup(fromSource?'CFIHOS → проект':create?'Новая модель':'Добавить из CFIHOS',
-        (fromSource?select('target','Куда добавить',{'':'Новый проект',...targets}):'')+
-        fields+warning+select('mode','Состав',choices,key==='*'?'all':create&&!key?'empty':'some')+
-        (choices.published?select('edition','Снимок основы',Object.fromEntries(editions.map(v=>[v,v])),editions.at(-1)):'')+
-        '<div id="method">'+select('method','Способ добавления',{inherit:'Наследовать от CFIHOS',copy:'Перенести независимую копию'})+
+    popup(fromSource?'CFIHOS → [[t:project]]':create?'[[t:New model]]':'[[t:Add from]] CFIHOS',
+        (fromSource?select('target','[[t:Add to]]',{'':'[[t:New project]]',...targets}):'')+
+        fields+warning+select('mode','[[t:Contents]]',choices,key==='*'?'all':create&&!key?'empty':'some')+
+        (choices.published?select('edition','[[t:Base snapshot]]',Object.fromEntries(editions.map(v=>[v,v])),editions.at(-1)):'')+
+        '<div id="method">'+select('method','[[t:Method]]',{inherit:'[[t:Inherit from]] CFIHOS',copy:'[[t:Transfer independent copy]]'})+
         '<p id="methodNote" class="hint"></p></div>'+
-        '<div id="selection"><div class="line"><input type="search" id="libSearch" placeholder="Код или название" aria-label="Найти в CFIHOS" value="'+esc(item?.code)+'">'+
-        pick('chooseRole','Тип элемента',{'':'Все классы',...roleNames,attribute:'Атрибуты'},attr?'attribute':'')+'</div>'+
-        '<div class="line"><b id="chosen"></b><label class="check"><input type="checkbox" id="pickedOnly">Выбранные</label>'+
-        '<button type="button" class="link" id="clearPicks">Снять выбор</button></div><div id="matches"></div></div>'+
-        '<div id="full">'+hint('Наследование всей действующей модели · '+(info?.items.length||0)+' классов и '+(info?.properties||0)+' атрибутов. Стадии и обязательность задаются в проекте. Справочники без точной ссылки требуют проверки.')+'</div>');
+        '<div id="selection"><div class="line"><input type="search" id="libSearch" placeholder="[[t:Code or name]]" aria-label="[[t:Search in]] CFIHOS" value="'+esc(item?.code)+'">'+
+        pick('chooseRole','[[t:Item type]]',{'':'[[t:All classes]]',...roleNames,attribute:'[[t:Attributes]]'},attr?'attribute':'')+'</div>'+
+        '<div class="line"><b id="chosen"></b><label class="check"><input type="checkbox" id="pickedOnly">[[t:Selected items]]</label>'+
+        '<button type="button" class="link" id="clearPicks">[[t:Clear selection]]</button></div><div id="matches"></div></div>'+
+        '<div id="full">'+hint('[[t:Inherit the entire active model]] · '+(info?.items.length||0)+' [[t:classes and]] '+(info?.properties||0)+' [[t:attributes. Define stages and obligations in the project. Check lists without exact references]].')+'</div>');
 }
 async function card(key) {
     const data=await api({op:'card',uid:key});
     const c=data.item;
     const rows=items=>items.map(r=>[r.target?link(r.cells[0],'card',r.target):esc(r.cells[0]),
         esc(r.cells.slice(1).join(' · ')),esc(r.detail),esc(r.source)]);
-    popup(c.ru||c.name,code(c.code)+hint(roleNames[c.role]+' · '+c.name)+hint(c.definition)+editBtn('Добавить в модель','inherit',key)+
-        (current.reference&&canCreate?btn('В проект…','create',key,'primary'):'')+
+    popup(c.ru||c.name,code(c.code)+hint(roleNames[c.role]+' · '+c.name)+hint(c.definition)+editBtn('[[t:Add to model]]','inherit',key)+
+        (current.reference&&canCreate?btn('[[t:To project]]…','create',key,'primary'):'')+
         ['properties','relations','documents'].map((group,i)=>'<details'+(!i?' open':'')+'><summary>'+
-            ['Свойства','Связи','Документы и условия'][i]+' · '+data[group].length+'</summary>'+
-            tableView(['Название','Параметры','Описание','Источник'],rows(data[group]))+'</details>').join(''),true);
+            ['[[t:Properties]]','[[t:Relationships]]','[[t:Documents and conditions]]'][i]+' · '+data[group].length+'</summary>'+
+            tableView(['[[t:Name]]','[[t:Parameters]]','[[t:Description]]','[[t:Source]]'],rows(data[group]))+'</details>').join(''),true);
 }
 function attributeForm(key) {
     const a=M.attributes[key] || {}, chain=M.layers[key];
-    const layerNames={base:'Основа',customer:'Заказчик',project:'Проект'};
-    const layers=chain?tableView(['Уровень','Название','Основание',''],entries(chain).map(([level,x])=>[
-        esc(layerNames[level]),esc(x.value.ru),esc(x.reason),level==='base'?'':editBtn('Снять','restore',key+'/'+level)]))+
+    const layerNames={base:'[[t:Base]]',customer:'[[t:Customer]]',project:'[[t:Project]]'};
+    const layers=chain?tableView(['[[t:Layer]]','[[t:Name]]','[[t:Reason]]',''],entries(chain).map(([level,x])=>[
+        esc(layerNames[level]),esc(x.value.ru),esc(x.reason),level==='base'?'':editBtn('[[t:Revert]]','restore',key+'/'+level)]))+
         (chain.base.datatype?hint([chain.base.datatype,chain.base.width,chain.base.dimension,chain.base.picklist].filter(Boolean).join(' · ')):'')+
-        (chain.base.unresolved?hint('Нет точной ссылки на список. Укажите проверенные значения в проекте.'):'')+
-        select('layer','Уровень изменения',{project:'Проект',customer:'Заказчик'}):'';
+        (chain.base.unresolved?hint('[[t:No exact list reference. Enter verified values in the project]].'):'')+
+        select('layer','[[t:Change layer]]',{project:'[[t:Project]]',customer:'[[t:Customer]]'}):'';
     const uses=entries(M.rules).filter(([,r])=>r.order.some(b=>M.blocks[b].attribute===key));
     afterOpen=()=>{
         if(chain)control('code').readOnly=true;
@@ -210,18 +210,18 @@ function attributeForm(key) {
         control('quantity').oninput();
     };
     const source=M.basis.copies?.[key];
-    return (source?hint(originName(key)+' · '+source.uid):'')+layers+pair(input('code','Код',a.code,true),select('kind','Тип данных',current.kinds,a.kind))+
-        pair(input('ru','Название',a.ru,true),input('en','Название EN',a.en))+
-        area('definition','Определение',a.definition)+area('english','Определение EN',a.english,2)+
-        '<div id="bounds">'+pair(input('quantity','Величина',a.quantity,true).replace('<input','<input list="quantities"'),
-        input('unit','Единица',a.unit).replace('<input','<input list="unitList"'))+
+    return (source?hint(originName(key)+' · '+source.uid):'')+layers+pair(input('code','[[t:Code]]',a.code,true),select('kind','[[t:Data type]]',current.kinds,a.kind))+
+        pair(input('ru','[[t:Name]]',a.ru,true),input('en','[[t:Name]] EN',a.en))+
+        area('definition','[[t:Definition]]',a.definition)+area('english','[[t:Definition]] EN',a.english,2)+
+        '<div id="bounds">'+pair(input('quantity','[[t:Quantity]]',a.quantity,true).replace('<input','<input list="quantities"'),
+        input('unit','[[t:Unit]]',a.unit).replace('<input','<input list="unitList"'))+
         '<datalist id="quantities">'+Object.keys(current.units).map(q=>'<option>'+esc(q)+'</option>').join('')+
-        '</datalist><datalist id="unitList"></datalist>'+hint('Для своей величины используйте «Проект · Мощность» и укажите единицу.')+
-        pair(input('low','Минимум',a.low),input('high','Максимум',a.high))+'</div>'+
-        '<div id="digits">'+input('length','Точная длина',a.length)+'</div>'+
-        '<div id="codes"><h3>Значения справочника</h3><div id="values"></div></div>'+
-        input('example','Пример',a.example)+(uses.length?'<h3>Использование в масках</h3>'+uses.map(([k,r])=>link(r.name,'rule',k)).join(' '):'')+
-        (key&&!chain?editBtn('Удалить атрибут','removeAttribute',key,'danger'):'');
+        '</datalist><datalist id="unitList"></datalist>'+hint('[[t:For custom quantities, use the Project · Power format and specify a unit]].')+
+        pair(input('low','[[t:Minimum]]',a.low),input('high','[[t:Maximum]]',a.high))+'</div>'+
+        '<div id="digits">'+input('length','[[t:Exact length]]',a.length)+'</div>'+
+        '<div id="codes"><h3>[[t:List values]]</h3><div id="values"></div></div>'+
+        input('example','[[t:Example]]',a.example)+(uses.length?'<h3>[[t:Mask usage]]</h3>'+uses.map(([k,r])=>link(r.name,'rule',k)).join(' '):'')+
+        (key&&!chain?editBtn('[[t:Delete attribute]]','removeAttribute',key,'danger'):'');
 }
 function orderEditor(rule) {
     const blocks=rule.order?.slice()||[];
@@ -229,7 +229,7 @@ function orderEditor(rule) {
     const host=el('sequence');
     let start;
     const inspect=tester(el('sample'),()=>{
-        if(!blocks.length)throw Error('Добавьте блок маски.');
+        if(!blocks.length)throw Error('[[t:Add a mask block]].');
         return {obj:obj.value,order:blocks.join(',')};
     });
     obj.onchange=inspect;
@@ -241,7 +241,7 @@ function orderEditor(rule) {
         control('order').value=blocks.join(',');
         host.innerHTML=blocks.map((id,i)=>'<div class="line step" draggable="'+editable()+'" data-index="'+i+'"><b>'+(i+1)+
             '</b><span>'+esc(M.blocks[id].name)+'</span>'+code(M.blocks[id].regex||M.attributes[M.blocks[id].attribute].code)+
-            (editable()?['↑','↓','Копия','×'].map((s,n)=>'<button type="button" data-move="'+n+'">'+s+'</button>').join(''):'')+'</div>').join('');
+            (editable()?['↑','↓','[[t:Copy]]','×'].map((s,n)=>'<button type="button" data-move="'+n+'">'+s+'</button>').join(''):'')+'</div>').join('');
         invalidate();inspect();
     }
     host.onclick=e=>{
@@ -260,10 +260,10 @@ function buildForm(action,key) {
     const c=C[key]||{}, sourceKey=key.split('/'), [obj,attr,s]=sourceKey;
     const objOpts=classOptions();
     const stages=Object.fromEntries(entries(M.stages).filter(([id])=>id!==M.basis.stage));
-    const opt=(name,title,list,value)=>select(name,title,{'':'Выберите…',...list},value,true);
-    const del=(group)=>key?editBtn('Удалить запись','delete',group+':'+key,'danger'):'';
+    const opt=(name,title,list,value)=>select(name,title,{'':'[[t:Select]]…',...list},value,true);
+    const del=(group)=>key?editBtn('[[t:Delete record]]','delete',group+':'+key,'danger'):'';
     switch(action) {
-        case 'metadata':return pair(input('name','Название',current.name,true),input('code','Код',current.code))+area('description','Описание',current.description)+hint('Идентификатор · '+current.id);
+        case 'metadata':return pair(input('name','[[t:Name]]',current.name,true),input('code','[[t:Code]]',current.code))+area('description','[[t:Description]]',current.description)+hint('[[t:Identifier]] · '+current.id);
         case 'class':case 'child':{
             const child=action==='child', existing=key&&!child, own=!existing||c.origin.source==='PROJECT';
             const parent=child?key:existing?parents[key]:'';
@@ -274,31 +274,31 @@ function buildForm(action,key) {
                 control('role').onchange=()=>{
                     const choices=classOptions(control('role').value);
                     if(existing)delete choices[key];
-                    control('parent').innerHTML=options({'':'Нет родителя',...choices},parent);
+                    control('parent').innerHTML=options({'':'[[t:No parent]]',...choices},parent);
                 };
                 control('role').onchange();
                 control('parent').disabled=!own || !editable();
             };
-            return pair(select('role','Роль',roleNames,c.role),input('code','Код',existing?c.code:'',true))+
-                input('name','Название',existing?titleOf(key):'',true)+select('parent','Родитель',{})+
-                (existing&&own?editBtn('Вывести класс','retire',key,'danger'):'')+
-                (!own?hint('Имя меняется на уровне проекта. Код и иерархия исходной библиотеки закреплены.'):'');
+            return pair(select('role','[[t:Role]]',roleNames,c.role),input('code','[[t:Code]]',existing?c.code:'',true))+
+                input('name','[[t:Name]]',existing?titleOf(key):'',true)+select('parent','[[t:Parent]]',{})+
+                (existing&&own?editBtn('[[t:Retire class]]','retire',key,'danger'):'')+
+                (!own?hint('[[t:The project controls the name. Source codes and hierarchy are fixed]].'):'');
         }
         case 'attribute':return attributeForm(key);
         case 'term':draft.group=dictionary;return input('name',groups[dictionary],M[dictionary][key],true)+
-            (key?editBtn('Удалить','removeTerm',key,'danger'):'');
+            (key?editBtn('[[t:Delete]]','removeTerm',key,'danger'):'');
         case 'removeTerm':draft.group=dictionary;return hint(M[dictionary][key]);
-        case 'restore':draft.key=obj;draft.layer=attr;return hint('Убрать переопределение и пересчитать действующее значение.');
+        case 'restore':draft.key=obj;draft.layer=attr;return hint('[[t:Remove override and recalculate effective value]].');
         case 'delete':{
             const pos=key.indexOf(':');draft.group=key.slice(0,pos);draft.key=key.slice(pos+1);
-            return hint('Раздел «'+groupNames[draft.group]+'». Перед удалением сервер проверит зависимости.');
+            return hint('[[t:Section]] «'+groupNames[draft.group]+'». [[t:The server checks dependencies before deletion]].');
         }
-        case 'connect':return opt('tag','Функциональная позиция',classOptions('tag'),selected)+opt('equipment','Физическое оборудование',classOptions('equipment'),selected);
+        case 'connect':return opt('tag','[[t:Functional position]]',classOptions('tag'),selected)+opt('equipment','[[t:Physical equipment]]',classOptions('equipment'),selected);
         case 'document':{
             const old=M.documents[key]||{};
-            return opt('obj','Класс объекта',{...classOptions('tag'),...classOptions('equipment')},obj||selected)+
-                opt('document','Класс документа',classOptions('document'),attr||selected)+pair(opt('stage','Стадия',stages,s||stage),
-                opt('discipline','Дисциплина',M.disciplines,old.discipline))+select('state','Обязательность',current.states,old.state||'required')+del('documents');
+            return opt('obj','[[t:Object class]]',{...classOptions('tag'),...classOptions('equipment')},obj||selected)+
+                opt('document','[[t:Document class]]',classOptions('document'),attr||selected)+pair(opt('stage','[[t:Stage]]',stages,s||stage),
+                opt('discipline','[[t:Discipline]]',M.disciplines,old.discipline))+select('state','[[t:Obligation]]',current.states,old.state||'required')+del('documents');
         }
         case 'assignment':case 'requirement':{
             const req=action==='requirement', old=M.requirements[key];
@@ -313,69 +313,69 @@ function buildForm(action,key) {
             const multi=req && key==='bulk';
             const inherited=req && key && !multi && !old && effective('requirements',obj).get(attr+'/'+s);
             if(multi)transaction=data=>{data.obj=Array.from(control('obj').selectedOptions,o=>o.value).join(',');};
-            return (multi?'<label>Классы · Ctrl или Shift для выбора нескольких<select name="obj" multiple required size="6">'+options(objOpts,selected)+'</select></label>'+
-                select('replace','Локальные исключения',{no:'Сохранить',yes:'Заменить'}) :
-                req?opt('obj','Класс',objOpts,obj||selected):'')+opt('attr','Атрибут',attrOptions(),aid)+
-                pair(opt('stage','Стадия',stages,sid),req?select('state','Требование',current.states,old?.state||inherited?.value?.state||'required'):'')+
-                (inherited?hint('От класса «'+titleOf(inherited.owner)+'». Сохранение создаст локальное исключение.'):'')+
-                hint('Ответственность общая для атрибута на выбранной стадии. Списки настраиваются в «Справочниках».')+
-                pair(select('discipline','Дисциплина',{'':'Не задана',...M.disciplines}),select('source','Источник',{'':'Не задан',...M.sources}))+
+            return (multi?'<label>[[t:Classes]] · Ctrl [[t:or]] Shift [[t:to select multiple items]]<select name="obj" multiple required size="6">'+options(objOpts,selected)+'</select></label>'+
+                select('replace','[[t:Local exceptions]]',{no:'[[t:Save]]',yes:'[[t:Replace]]'}) :
+                req?opt('obj','[[t:Class]]',objOpts,obj||selected):'')+opt('attr','[[t:Attribute]]',attrOptions(),aid)+
+                pair(opt('stage','[[t:Stage]]',stages,sid),req?select('state','[[t:Requirement]]',current.states,old?.state||inherited?.value?.state||'required'):'')+
+                (inherited?hint('[[t:From class]] «'+titleOf(inherited.owner)+'». [[t:Saving creates a local exception]].'):'')+
+                hint('[[t:Responsibility is shared for this attribute at the selected stage. Configure lists in «Dictionaries]]».')+
+                pair(select('discipline','[[t:Discipline]]',{'':'[[t:Unset]]',...M.disciplines}),select('source','[[t:Source]]',{'':'[[t:Unassigned]]',...M.sources}))+
                 (old?del('requirements'):!req?del('assignments'):'');
         }
         case 'bind':{
             const item=M.bindings[key]||{};
-            return opt('obj','Класс',objOpts,obj||selected)+opt('attr','Атрибут',attrOptions(),attr||el('attribute').value)+
-                select('enabled','Применимость',{yes:'Доступен',no:'Недоступен'},item.enabled===false?'no':'yes')+
-                area('codes','Коды по одному на строке. Пусто для формата атрибута',(item.codes||[]).join('\n'))+del('bindings');
+            return opt('obj','[[t:Class]]',objOpts,obj||selected)+opt('attr','[[t:Attribute]]',attrOptions(),attr||el('attribute').value)+
+                select('enabled','[[t:Applicability]]',{yes:'[[t:Available]]',no:'[[t:Unavailable]]'},item.enabled===false?'no':'yes')+
+                area('codes','[[t:One code per line. Leave blank for attribute format]]',(item.codes||[]).join('\n'))+del('bindings');
         }
-        case 'nominate':return opt('obj','Класс',objOpts,selected)+select('rule','Маска',{'':'Снять назначение и наследовать',
+        case 'nominate':return opt('obj','[[t:Class]]',objOpts,selected)+select('rule','[[t:Mask]]',{'':'[[t:Remove assignment and inherit]]',
             ...Object.fromEntries(entries(M.rules).map(([k,r])=>[k,r.name]))},M.nominations[selected]?.rule);
         case 'block':{
             const block=M.blocks[key]||{};
-            return input('name','Название блока',block.name,true)+hint('Выберите один источник блока.')+
-                select('attr','Атрибут',{'':'Регулярное выражение',...attrOptions()},block.attribute)+input('regex','Фрагмент Regex',block.regex)+
+            return input('name','[[t:Block name]]',block.name,true)+hint('[[t:Select one block source]].')+
+                select('attr','[[t:Attribute]]',{'':'[[t:Regular expression]]',...attrOptions()},block.attribute)+input('regex','[[t:Fragment]] Regex',block.regex)+
                 entries(M.rules).filter(([,r])=>r.order.includes(key)).map(([k,r])=>link(r.name,'rule',k)).join(' ')+del('blocks');
         }
         case 'rule':case 'copyRule':{
             const rule=M.rules[key]||{}, copy=action==='copyRule';
             if(copy){draft.action='rule';draft.key='';}
             afterOpen=()=>orderEditor(rule);
-            return input('name','Название маски',copy?rule.name+' · копия':rule.name,true)+
+            return input('name','[[t:Mask name]]',copy?rule.name+' · [[t:copy]]':rule.name,true)+
                 '<input type="hidden" name="order"><div id="sequence"></div>'+
-                (editable()?'<div class="line">'+pick('blockPick','Блок',Object.fromEntries(entries(M.blocks).map(([k,b])=>[k,b.name])))+
-                '<button type="button" id="append">＋ Вставить блок</button></div>':'')+
-                hint('Пример и проверка по классу')+pick('testClass','Испытание маски',objOpts,selected)+'<div id="sample"></div>'+
-                (M.rule_history[key]||[]).map((row,i)=>btn('Сравнить с версией '+row.generation,'compare',key+'/'+i)).join(' ')+
+                (editable()?'<div class="line">'+pick('blockPick','[[t:Block]]',Object.fromEntries(entries(M.blocks).map(([k,b])=>[k,b.name])))+
+                '<button type="button" id="append">＋ [[t:Insert block]]</button></div>':'')+
+                hint('[[t:Example and class validation]]')+pick('testClass','[[t:Test mask]]',objOpts,selected)+'<div id="sample"></div>'+
+                (M.rule_history[key]||[]).map((row,i)=>btn('[[t:Compare with version]] '+row.generation,'compare',key+'/'+i)).join(' ')+
                 (copy?'':del('rules'));
         }
         case 'profile':{
             draft.destination=key;
             const old=M.profiles[key]||{};
             afterOpen=()=>rowEditor('mappings',old.mappings,current.targets);
-            return pair(select('dialect','Диалект',{'Soma-1':'Soma-1','Soma-1 без альтернатив':'Soma-1 без альтернатив',...(key==='Synapse'?{ECMAScript:'ECMAScript'}:{})},old.dialect),
-                input('limit','Предел знаков',old.limit||2048,true,'number'))+
-                '<label>Элемент модели'+pick('mapTarget','Объект',current.targets)+'</label><div id="mappings"></div>'+(old.dialect?del('profiles'):'');
+            return pair(select('dialect','[[t:Dialect]]',{'Soma-1':'Soma-1','Soma-1 без альтернатив':'Soma-1 [[t:without alternatives]]',...(key==='Synapse'?{ECMAScript:'ECMAScript'}:{})},old.dialect),
+                input('limit','[[t:Character limit]]',old.limit||2048,true,'number'))+
+                '<label>[[t:Model item]]'+pick('mapTarget','[[t:Object]]',current.targets)+'</label><div id="mappings"></div>'+(old.dialect?del('profiles'):'');
         }
-        case 'retire':return hint('Вывести из действующих классов · '+cls(key));
-        case 'removeAttribute':return hint('Удалить · '+attrTitle(key));
-        case 'disconnect':return hint('Снять связь позиции с оборудованием.');
-        default:throw Error('Неизвестная команда.');
+        case 'retire':return hint('[[t:Retire from active classes]] · '+cls(key));
+        case 'removeAttribute':return hint('[[t:Delete]] · '+attrTitle(key));
+        case 'disconnect':return hint('[[t:Unlink functional position and equipment]].');
+        default:throw Error('[[t:Unknown command]].');
     }
 }
 async function resolveLists() {
     const request=draft;
     const {items}=await api({op:'suggest',project:request.project});
     if(request!==draft || current?.id!==request.project)return;
-    if(!count(items))return popup('Сверка с CFIHOS',hint('Нет однозначных совпадений без правок. Проверьте каждый атрибут вручную.'),true);
+    if(!count(items))return popup('[[t:Reconcile with]] CFIHOS',hint('[[t:No unambiguous matches without edits. Check each attribute manually]].'),true);
     const rows=entries(items).sort(([a],[b])=>M.attributes[a].code.localeCompare(M.attributes[b].code));
-    popup('Сверка справочников · CFIHOS 2.0.0',
-        hint('Название отличается только регистром. Отметьте проверенные пары во всей модели. В проекте текст станет закрытым списком. Библиотека останется без изменений.')+
-        '<div class="line"><label class="check"><input id="everyPair" type="checkbox">Выбрать все</label><b id="totalPairs"></b></div>'+
+    popup('[[t:Check lists]] · CFIHOS 2.0.0',
+        hint('[[t:Only letter case differs. Select verified pairs across the model. Project text becomes a closed list. The library stays unchanged]].')+
+        '<div class="line"><label class="check"><input id="everyPair" type="checkbox">[[t:Select all]]</label><b id="totalPairs"></b></div>'+
         '<div id="proposals">'+rows.map(([id,r])=>'<section><label class="check"><input type="checkbox" value="'+esc(id+':'+r.code)+'">'+
             '<span>'+code(M.attributes[id].code)+' '+esc(attrTitle(id))+'</span></label>'+
             '<div>'+esc(r.source)+' → <b>'+esc(r.name)+'</b></div>'+
-            '<details><summary>'+esc(r.code)+' · значений '+count(r.values)+'</summary>'+
-            tableView(['Код','Значение'],entries(r.values).map(([k,v])=>[esc(k),esc(v)]))+'</details></section>').join('')+'</div>');
+            '<details><summary>'+esc(r.code)+' · [[t:values]] '+count(r.values)+'</summary>'+
+            tableView(['[[t:Code]]','[[t:Value]]'],entries(r.values).map(([k,v])=>[esc(k),esc(v)]))+'</details></section>').join('')+'</div>');
     const boxes=[...el('proposals').querySelectorAll('input')], all=el('everyPair');
     const chosen=()=>boxes.filter(b=>b.checked);
     function sync(){
@@ -383,7 +383,7 @@ async function resolveLists() {
         const n=chosen().length;
         all.checked=n===boxes.length;
         all.indeterminate=n>0&&!all.checked;
-        el('totalPairs').textContent='Выбрано '+n+' из '+boxes.length;
+        el('totalPairs').textContent='[[t:Selected]] '+n+' [[t:of]] '+boxes.length;
         el('submit').disabled=!n;
     }
     all.onchange=()=>{boxes.forEach(b=>b.checked=all.checked);sync();};
@@ -396,17 +396,17 @@ async function openForm(action,key='') {
     if(action==='compare'){
         const [rule,index]=key.split('/');
         const result=await api({op:'compare',project:current.id,rule,index});
-        el('problem').textContent=result.changes.join('\n')||'Совпадает с сохранённой маской';return;
+        el('problem').textContent=result.changes.join('\n')||'[[t:Matches saved mask]]';return;
     }
     draft={op:action==='create'?'create':'plan',project:current?.id,generation:current?.generation,action,key};
     if(action==='create'||action==='inherit')return modelForm(action,key);
     if(action==='card')return card(key);
     if(action==='resolve')return resolveLists();
-    const titles={metadata:'Параметры модели',class:'Класс',child:'Дочерний класс',attribute:'Атрибут',term:'Справочник',connect:'Связь',
-        document:'Требование к документу',assignment:'Ответственность',requirement:'Требование к атрибуту',bind:'Формат для класса',
-        nominate:'Назначить маску',rule:'Конструктор маски',copyRule:'Копия маски',block:'Блок маски',profile:'Профиль '+key,
-        restore:'Вернуться к наследованию'};
-    popup(titles[action]||'Подтвердите изменение',buildForm(action,key),!editable()||action==='profile'&&!current.profile);
+    const titles={metadata:'[[t:Model settings]]',class:'[[t:Class]]',child:'[[t:Child class]]',attribute:'[[t:Attribute]]',term:'[[t:Dictionary]]',connect:'[[t:Relationship]]',
+        document:'[[t:Document requirement]]',assignment:'[[t:Responsibility]]',requirement:'[[t:Attribute requirement]]',bind:'[[t:Class format]]',
+        nominate:'[[t:Assign mask]]',rule:'[[t:Mask designer]]',copyRule:'[[t:Copy mask]]',block:'[[t:Mask block]]',profile:'[[t:Profile]] '+key,
+        restore:'[[t:Restore inheritance]]'};
+    popup(titles[action]||'[[t:Confirm change]]',buildForm(action,key),!editable()||action==='profile'&&!current.profile);
     const immutable={requirement:['obj','attr','stage'],assignment:['attr','stage'],
         document:['obj','document','stage'],bind:['obj','attr']};
     if(key && key!=='bulk')for(const name of immutable[action]||[]){
@@ -424,7 +424,7 @@ F.onsubmit=async e=>{
         transaction?.(data);
         const confirm=JSON.stringify(data)===savedRequest;
         if(confirm)data.op='apply';
-        el('submit').textContent='Обработка…';
+        el('submit').textContent='[[t:Processing]]…';
         const result=await api(data);
         if(data.op==='plan'){
             savedRequest=JSON.stringify(data);
@@ -433,7 +433,7 @@ F.onsubmit=async e=>{
                 (result.cells||[]).join('\n')+result.impact;
             const repeat=!data.key&&['class','attribute','term','rule','block'].includes(data.action);
             el('again').hidden=!repeat;
-            el('submit').textContent=repeat?'Добавить и закрыть':'Сохранить';
+            el('submit').textContent=repeat?'[[t:Add and close]]':'[[t:Save]]';
             el('submit').scrollIntoView({block:'nearest'});
             return;
         }
@@ -453,9 +453,9 @@ F.onsubmit=async e=>{
             control('reason').value=data.reason;
             (control('code')||control('name'))?.focus();
         }
-        notify(data.op==='create'?'Модель создана':'Изменения сохранены');
+        notify(data.op==='create'?'[[t:Model created]]':'[[t:Changes saved]]');
     } catch(err) {
         el('problem').textContent=err.message;
-        el('submit').textContent=savedRequest?'Сохранить':draft.op==='create'?'Создать модель':'Проверить изменения';
+        el('submit').textContent=savedRequest?'[[t:Save]]':draft.op==='create'?'[[t:Create model]]':'[[t:Check changes]]';
     } finally {el('again').disabled=el('submit').disabled=false;}
 };

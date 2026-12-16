@@ -2,6 +2,11 @@
 
 ## Ещё не выпущено
 
+### SomaStart, Server 1.0.0-preview.9 and Desktop source
+
+- English by default, with Russian available in Settings. Native Desktop applies the choice on restart. Browser changes reload the page and preserve sign-in using a short-lived ticket. Save pending edits before switching.
+- Exchange contract 1.0.0 and stored project data are unchanged. No new Desktop release.
+
 ### Web editor and Server 1.0.0-preview.8 · e7b3a58
 
 - [Local build verification](docs/acceptance/preview-8.md) covers both executables and all four routes for the 1.0.0 exchange contract. The root launcher remains on preview.7 pending localization.

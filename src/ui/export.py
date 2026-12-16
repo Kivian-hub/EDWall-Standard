@@ -1,3 +1,4 @@
+from src.i18n import tr, labels
 import sqlite3
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
@@ -14,6 +15,7 @@ from src.adapters.projects import ProjectError
 from src.adapters.revisions import events_for
 from src.exchange.package import package
 from src.model.profiles import DESTINATIONS
+DESTINATIONS = labels(DESTINATIONS)
 from src.ui.draft import action, caption
 from src.ui.standard import combo, fill
 
@@ -23,18 +25,18 @@ class Export(QWidget):
         super().__init__()
         self.editor = editor
         layout = QVBoxLayout(self)
-        layout.addWidget(caption("Весь опубликованный стандарт · все классы и стадии"))
+        layout.addWidget(caption(tr('Full published standard · all classes and stages')))
         form = QFormLayout()
         layout.addLayout(form)
         self.revision = combo({})
         self.dest = combo({k: k for k in DESTINATIONS})
-        form.addRow("Редакция", self.revision)
-        form.addRow("Назначение", self.dest)
-        self.format = combo({"CSV": "CSV · папка UTF-8", "XLSX": "XLSX · книга"})
-        form.addRow("Формат", self.format)
+        form.addRow(tr('Revision'), self.revision)
+        form.addRow(tr('Assignment'), self.dest)
+        self.format = combo({"CSV": tr('CSV · folder UTF-8'), "XLSX": tr('XLSX · workbook')})
+        form.addRow(tr('Format'), self.format)
         self.preview = QPlainTextEdit(readOnly=True)
         layout.addWidget(self.preview)
-        self.save = action("Выгрузить в локальную папку exports", self.write, True)
+        self.save = action(tr('Export to local folder exports'), self.write, True)
         layout.addWidget(self.save)
         self.result = caption("")
         self.result.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
@@ -56,7 +58,7 @@ class Export(QWidget):
         self.save.setEnabled(False)
         try:
             if not self.revision.currentData():
-                raise ValueError("Сначала опубликуйте редакцию стандарта.")
+                raise ValueError(tr('Publish a revision first.'))
             self.data = package(e.store, e.project.id, self.revision.currentData(), dest)
             self.save.setEnabled(True)
             sources = [row["name"] + " · " + row["version"] for row in self.data["Sources"]]
@@ -73,7 +75,7 @@ class Export(QWidget):
         folder = self.editor.store.folder
         root = folder.parent if folder.name == "projects" else folder
         path = root / "exports" / (name + (".xlsx" if fmt == "XLSX" else ""))
-        bar = QProgressDialog("Запись таблиц", "Отмена", 0, len(self.data), self)
+        bar = QProgressDialog(tr('Writing tables'), tr('Cancel'), 0, len(self.data), self)
         bar.setWindowModality(Qt.WindowModal)
         bar.setAutoReset(False)
         bar.setMinimumDuration(0)
@@ -86,7 +88,7 @@ class Export(QWidget):
 
         def progress(n, table):
             if cancelled.is_set():
-                raise InterruptedError("Выгрузка отменена")
+                raise InterruptedError(tr('Export cancelled'))
             pending.put((n, table))
 
         def refresh():

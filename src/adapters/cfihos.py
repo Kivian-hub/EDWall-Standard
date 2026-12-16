@@ -1,4 +1,5 @@
 """Read-only preflight for the pinned CFIHOS Extended distribution."""
+from src.i18n import tr
 
 import hashlib
 import io
@@ -15,7 +16,7 @@ RID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 
 def check(label, expected, actual):
     if expected != actual:
-        raise ValueError(f"{label}: ожидалось {expected!r}, получено {actual!r}")
+        raise ValueError(tr('{0}: expected {1!r}, received {2!r}').format(label, expected, actual))
 
 
 def relationships(book, part):
@@ -27,12 +28,12 @@ def relationships(book, part):
 
 def cell_text(cell, strings):
     if cell.find("{*}f") is not None:
-        raise ValueError(f"Формула в {cell.get('r')}")
+        raise ValueError(tr('Formula in {0}').format(cell.get('r')))
     value = cell.findtext("{*}v")
     if cell.get("t") == "s":
         index = int(value)
         if index < 0:
-            raise ValueError(f"Неверный индекс строки в {cell.get('r')}")
+            raise ValueError(tr('Invalid row index in {0}').format(cell.get('r')))
         return strings[index]
     if cell.get("t") == "inlineStr":
         return "".join(t.text or "" for t in cell.iterfind(".//{*}t"))
@@ -51,26 +52,26 @@ def table_info(book, path, sheet, spec, strings, output=None):
     raw = book.read(path)
     tree = ET.fromstring(raw)
     parts = tree.findall("{*}tableParts/{*}tablePart")
-    check(f"{sheet}: число таблиц", 1, len(parts))
+    check(tr('{0}: table count').format(sheet), 1, len(parts))
     target = relationships(book, path)[parts[0].attrib[RID]]
     table = ET.fromstring(book.read(target))
-    check(f"{sheet}: имя таблицы", spec["table"], table.get("displayName"))
-    check(f"{sheet}: диапазон", spec["range"], table.get("ref"))
+    check(tr('{0}: table name').format(sheet), spec["table"], table.get("displayName"))
+    check(tr('{0}: range').format(sheet), spec["range"], table.get("ref"))
     start, end = spec["range"].split(":")
     first = ord(start[0]) - 64  # In Extended 2.0.0 every table starts at A1 or B1.
     headers = [field[0] for field in spec["fields"]]
     cols = [column(first + i) for i in range(len(headers))]
     last = int(re.search(r"\d+$", end).group())
-    check(f"{sheet}: конец диапазона", end, cols[-1] + str(last))
+    check(tr('{0}: end of range').format(sheet), end, cols[-1] + str(last))
     declared = [c.get("name") for c in table.findall("{*}tableColumns/{*}tableColumn")]
-    check(f"{sheet}: число полей", len(headers), len(declared))
+    check(tr('{0}: field count').format(sheet), len(headers), len(declared))
     rows = tree.findall("{*}sheetData/{*}row")
     cells = {c.get("r"): c for c in rows[0].findall("{*}c")}
     for col, expected, name in zip(cols, headers, declared):
         address = col + "1"
         actual = cell_text(cells[address], strings) if address in cells else None
-        check(f"{sheet}!{address}: заголовок", expected, actual)
-        check(f"{sheet}!{address}: поле таблицы", expected, name)
+        check(tr('{0}!{1}: heading').format(sheet, address), expected, actual)
+        check(tr('{0}!{1}: table field').format(sheet, address), expected, name)
     status = cols[headers.index("status")]
     columns = set(cols)
     if output is not None:
@@ -86,13 +87,13 @@ def table_info(book, path, sheet, spec, strings, output=None):
             continue
         state = values.get(status)
         if state not in ("STANDARD", "TERMINATED"):
-            raise ValueError(f"{sheet}!{status}{number}: неизвестный статус {state!r}")
+            raise ValueError(tr('{0}!{1}{2}: unknown status {3!r}').format(sheet, status, number, state))
         if output is not None:
             output[sheet].append((number, tuple(values.get(c) for c in cols)))
         count += 1
         terminated += state == "TERMINATED"
-    check(f"{sheet}: строки", spec["rows"], count)
-    check(f"{sheet}: выведенные записи", spec["terminated"], terminated)
+    check(tr('{0}: rows').format(sheet), spec["rows"], count)
+    check(tr('{0}: retired records').format(sheet), spec["terminated"], terminated)
     return {"rows": count, "terminated": terminated, "fields": len(headers),
             "sheet_xml_sha256": hashlib.sha256(raw).hexdigest()}
 
@@ -100,16 +101,15 @@ def table_info(book, path, sheet, spec, strings, output=None):
 def inspect_workbook(data, profile, output=None):
     with ZipFile(io.BytesIO(data)) as book:
         if sum(p.file_size for p in book.infolist()) > 64 * 1024 * 1024:
-            raise ValueError("Размер содержимого превышает предел профиля 64 МиБ")
-        check("Число отдельных частей XLSX", len(book.namelist()), len(set(book.namelist())))
+            raise ValueError(tr('Content exceeds profile limit 64 MiB'))
+        check(tr('Number of parts XLSX'), len(book.namelist()), len(set(book.namelist())))
         part = "xl/workbook.xml"
         targets = relationships(book, part)
         sheets = ET.fromstring(book.read(part)).findall("{*}sheets/{*}sheet")
         names = [s.attrib["name"] for s in sheets]
         expected = ["Cover and Index", "Guidance", *profile["tables"]]
         if sorted(names) != sorted(expected):
-            raise ValueError(f"Состав листов: отсутствуют {sorted(set(expected)-set(names))}, "
-                             f"лишние {sorted(set(names)-set(expected))}, повторные {len(names)-len(set(names))}")
+            raise ValueError(tr('Missing sheets {0}, extra {1}, duplicate {2}').format(sorted(set(expected) - set(names)), sorted(set(names) - set(expected)), len(names) - len(set(names))))
         paths = {s.attrib["name"]: targets[s.attrib[RID]] for s in sheets}
         strings = ["".join(t.text or "" for t in item.iterfind(".//{*}t"))
                    for item in ET.fromstring(book.read("xl/sharedStrings.xml"))]

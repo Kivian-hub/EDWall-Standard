@@ -17,7 +17,7 @@ ROLES = dict(alex="editor", bob="editor", guest="reader", ira="reviewer")
 
 
 def browser(root, port, keys, key, revision, script="team"):
-    run = root / "Браузер"
+    run = root / ("browser-" + keys["locale"] if script == "languages" else "Браузер")
     run.mkdir()
     env = {k: v for k, v in os.environ.items() if not k.startswith("NODE_")}
     for name in ("TEMP", "TMP", "TMPDIR", "APPDATA", "LOCALAPPDATA", "HOME", "USERPROFILE"):

@@ -1,4 +1,5 @@
 """Qt drawing and typography for the local workspace."""
+from src.i18n import tr
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QSize
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF
@@ -111,7 +112,7 @@ class ProjectRow(QStyledItemDelegate):
         area = rect.adjusted(41, 7, -8, -8)
         for i, (line, size, color) in enumerate([
             (project.name, 15, BLUE if selected else INK),
-            (f"{project.code or 'Без кода'}  ·  {project.id[:8]}", 13, MUTED),
+            (f"{project.code or tr('No code')}  ·  {project.id[:8]}", 13, MUTED),
         ]):
             font = option.font
             font.setPixelSize(size)

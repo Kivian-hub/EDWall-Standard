@@ -8,6 +8,7 @@ const browser=await chromium.launch({executablePath:process.env.SOMA_BROWSER,hea
     '--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     '--disable-component-update','--disable-sync','--disable-breakpad','--disable-crash-reporter']});
 const p=await browser.newPage({viewport:{width:1440,height:900},serviceWorkers:'block'});
+await p.context().addCookies([{url,name:'soma_ui',value:'ru'}]);
 p.setDefaultTimeout(8000);
 const errors=[];
 p.on('pageerror',e=>errors.push(e.message));

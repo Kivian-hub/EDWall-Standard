@@ -1,4 +1,5 @@
 """Soma Desktop project list and editor."""
+from src.i18n import tr, LANGUAGES, preference, save_language
 
 import sqlite3
 from datetime import datetime
@@ -62,9 +63,18 @@ class Workspace(QMainWindow):
         layout = QHBoxLayout(surface)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        files = self.menuBar().addMenu("Проект")
-        files.addAction("Создать резервную копию…", lambda: self.copy_project(False))
-        files.addAction("Восстановить из копии…", lambda: self.copy_project(True))
+        files = self.menuBar().addMenu(tr('Project'))
+        settings = self.menuBar().addMenu(tr("Settings")).addMenu(tr("Language"))
+        from PySide6.QtGui import QActionGroup
+        choices = QActionGroup(settings)
+        for code, title in LANGUAGES.items():
+            choice = settings.addAction(title)
+            choice.setCheckable(True)
+            choice.setChecked(code == preference(store.folder.parent))
+            choices.addAction(choice)
+            choice.triggered.connect(lambda checked, value=code: self.set_language(value))
+        files.addAction(tr('Back up…'), lambda: self.copy_project(False))
+        files.addAction(tr('Restore backup…'), lambda: self.copy_project(True))
         layout.addWidget(self.sidebar())
         layout.addWidget(self.editor(), 1)
         for shortcut, action in (("Ctrl+N", self.new_project), ("Ctrl+S", self.save),
@@ -73,6 +83,14 @@ class Workspace(QMainWindow):
         self.reload_list()
         first = self.listing.item(0)
         self.display(first.data(Qt.UserRole) if first else None)
+
+    def set_language(self, code):
+        try:
+            save_language(self.store.folder.parent, code)
+        except OSError as exc:
+            QMessageBox.warning(self, "Soma", str(exc))
+            return
+        QMessageBox.information(self, "Soma", tr("Reopen Soma to apply the language change."))
 
     def copy_project(self, restore):
         from src.adapters.backup import ExistingProject, transfer
@@ -84,14 +102,14 @@ class Workspace(QMainWindow):
         try:
             if restore:
                 source, _ = QFileDialog.getOpenFileName(
-                    self, "Открыть доверенную копию", str(backups), "Soma (*.soma.sqlite)",
+                    self, tr('Open trusted backup'), str(backups), "Soma (*.soma.sqlite)",
                     options=QFileDialog.DontUseNativeDialog)
                 if not source:
                     return
                 target = self.store
             else:
                 if not self.project:
-                    raise ProjectError("Сначала выберите проект.")
+                    raise ProjectError(tr('Select a project first.'))
                 source = self.store.path(self.project.id)
                 target = ProjectStore(backups / datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
             try:
@@ -105,9 +123,9 @@ class Workspace(QMainWindow):
                 self.reload_list()
                 self.display(project)
                 self.select_current()
-            QMessageBox.information(self, "Копия проверена", str(target.path(project.id)))
+            QMessageBox.information(self, tr('Backup verified'), str(target.path(project.id)))
         except (*ERRORS, ValueError, TypeError, KeyError) as exc:
-            QMessageBox.warning(self, "Копирование не выполнено", str(exc))
+            QMessageBox.warning(self, tr('Backup failed'), str(exc))
 
     def sidebar(self):
         rail = QFrame()
@@ -124,42 +142,42 @@ class Workspace(QMainWindow):
         brand.addStretch()
         box.addLayout(brand)
         box.addSpacing(8)
-        self.create = button(" Новый проект", self.new_project, "primary")
+        self.create = button(tr(' New project'), self.new_project, "primary")
         self.create.setIcon(icon("new", "white"))
         self.create.setIconSize(QSize(18, 18))
-        self.create.setToolTip("Новый проект  ·  Ctrl+N")
+        self.create.setToolTip(tr('New project  ·  Ctrl+N'))
         box.addWidget(self.create)
-        self.browse = button(" Библиотека классов", self.open_browser)
+        self.browse = button(tr(' Class library'), self.open_browser)
         self.browse.setIcon(icon("library"))
         self.browse.setIconSize(QSize(19, 19))
         box.addWidget(self.browse)
-        self.classes = button(" Классы проекта", lambda: self.open_classes())
+        self.classes = button(tr(' Project classes'), lambda: self.open_classes())
         self.classes.setIcon(icon("folder"))
-        self.classes.setToolTip("Доступно после сохранения карточки проекта")
+        self.classes.setToolTip(tr('Available after saving the project card'))
         box.addWidget(self.classes)
-        self.standard = button(" Стандарт проекта", lambda: self.open_classes(Editor))
+        self.standard = button(tr(' Project standard'), lambda: self.open_classes(Editor))
         self.standard.setIcon(icon("library"))
         box.addWidget(self.standard)
         box.addSpacing(5)
         head = QHBoxLayout()
-        self.count = label("Проекты", "caption")
+        self.count = label(tr('Projects'), "caption")
         head.addWidget(self.count)
         head.addStretch()
         refresh = button("", self.refresh, "refresh")
         refresh.setFixedSize(28, 28)
         refresh.setIcon(icon("refresh", MUTED))
-        refresh.setToolTip("Обновить список  ·  F5")
-        refresh.setAccessibleName("Обновить список")
+        refresh.setToolTip(tr('Refresh list  ·  F5'))
+        refresh.setAccessibleName(tr('Refresh list'))
         head.addWidget(refresh)
         box.addLayout(head)
-        self.search = QLineEdit(placeholderText="Поиск по названию или коду")
-        self.search.setAccessibleName("Поиск проектов")
+        self.search = QLineEdit(placeholderText=tr('Search by name or code'))
+        self.search.setAccessibleName(tr('Search projects'))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.filter_list)
         self.search.returnPressed.connect(self.first_match)
         box.addWidget(self.search)
         self.listing = QListWidget()
-        self.listing.setAccessibleName("Проекты")
+        self.listing.setAccessibleName(tr('Projects'))
         self.listing.setItemDelegate(ProjectRow(self.listing))
         self.listing.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.listing.setMouseTracking(True)
@@ -177,7 +195,7 @@ class Workspace(QMainWindow):
         disk = QLabel()
         disk.setPixmap(icon("storage", MUTED).pixmap(18, 18))
         local.addWidget(disk)
-        text = label("На этом компьютере", "storage")
+        text = label(tr('On this computer'), "storage")
         text.setToolTip(str(self.store.folder))
         local.addWidget(text)
         local.addStretch()
@@ -192,7 +210,7 @@ class Workspace(QMainWindow):
             self.reload_list()
             self.display(self.store.open(self.project.id))
         except ERRORS as exc:
-            self.message(f"Не удалось открыть редактор проекта. {exc}")
+            self.message(tr('Cannot open project editor. {0}').format(exc))
 
     def include_class(self):
         c = self.browser.current
@@ -203,16 +221,16 @@ class Workspace(QMainWindow):
                 writer.add(c.role, c.code, c.title, Origin("CFIHOS", "2.0.0", c.uid))
             self.reload_list()
             self.display(self.store.open(self.project.id))
-            self.status.setText(f"Добавлен класс {c.code}")
+            self.status.setText(tr('Class added {0}').format(c.code))
             self.browser.close()
         except (*ERRORS, ValueError) as exc:
-            QMessageBox.warning(self.browser, "Классы проекта", str(exc))
+            QMessageBox.warning(self.browser, tr('Project classes'), str(exc))
 
     def update_browser(self):
         if self.browser:
             self.browser.include.setVisible(self.standard.isEnabled())
             if self.project:
-                self.browser.include.setText("В проект · " + self.project.name[:18])
+                self.browser.include.setText(tr('To project · ') + self.project.name[:18])
                 self.browser.include.setToolTip(f"{self.project.name} · {self.project.id}")
 
     def open_browser(self):
@@ -226,9 +244,8 @@ class Workspace(QMainWindow):
             self.browser.include.clicked.connect(self.include_class)
             self.update_browser()
         except (OSError, sqlite3.Error, ValueError, KeyError, TypeError) as exc:
-            QMessageBox.warning(self, "Библиотека классов",
-                                f"Не удалось открыть библиотеку CFIHOS. Проверьте файл и импорт.\n"
-                                f"{self.library_path}\n{exc}")
+            QMessageBox.warning(self, tr('Class library'),
+                                tr('Cannot open library CFIHOS. Check file and import.\n{0}\n{1}').format(self.library_path, exc))
             return
         if self.testAttribute(Qt.WA_DontShowOnScreen):
             self.browser.setAttribute(Qt.WA_DontShowOnScreen)
@@ -256,14 +273,14 @@ class Workspace(QMainWindow):
         box.addLayout(header)
         box.addSpacing(14)
         box.addWidget(divider())
-        self.name = QLineEdit(placeholderText="Например, Насосная станция")
-        self.code = QLineEdit(placeholderText="Например, 001")
+        self.name = QLineEdit(placeholderText=tr('For example, Pump station'))
+        self.code = QLineEdit(placeholderText=tr('For example, 001'))
         self.notes = QPlainTextEdit()
-        self.notes.setPlaceholderText("Назначение проекта, площадка или другие сведения")
+        self.notes.setPlaceholderText(tr('Project purpose, site or other details'))
         self.notes.setTabChangesFocus(True)
         self.notes.setMinimumHeight(76)
-        for title, entry in (("Название проекта", self.name), ("Код проекта", self.code),
-                             ("Описание", self.notes)):
+        for title, entry in ((tr('Project name'), self.name), (tr('Project code'), self.code),
+                             (tr('Description'), self.notes)):
             box.addSpacing(18)
             line = QHBoxLayout()
             caption = label(title, "caption")
@@ -272,7 +289,7 @@ class Workspace(QMainWindow):
             line.addWidget(caption)
             line.addStretch()
             if entry is not self.name:
-                line.addWidget(label("Необязательно", "hint"))
+                line.addWidget(label(tr('Optional'), "hint"))
             box.addLayout(line)
             box.addSpacing(7)
             box.addWidget(entry, int(entry is self.notes))
@@ -288,10 +305,10 @@ class Workspace(QMainWindow):
         self.status = label("", "saved")
         self.status.setWordWrap(True)
         footer.addWidget(self.status, 1)
-        self.revert = button("Сбросить", self.reset)
+        self.revert = button(tr('Reset'), self.reset)
         footer.addWidget(self.revert)
         self.commit = button("", self.save, "primary")
-        self.commit.setToolTip("Сохранить  ·  Ctrl+S")
+        self.commit.setToolTip(tr('Save  ·  Ctrl+S'))
         footer.addWidget(self.commit)
         box.addLayout(footer)
         return body
@@ -307,11 +324,11 @@ class Workspace(QMainWindow):
         self.update_browser()
         self.commit.setEnabled(dirty or not self.project)
         self.revert.setVisible(dirty)
-        self.status.setText("Есть несохранённые изменения" if dirty else
-                            "Сохранено" if self.project else "")
+        self.status.setText(tr('Unsaved changes') if dirty else
+                            tr('Saved') if self.project else "")
         self.status.setStyleSheet("color: #906008" if dirty else "color: #13705f")
         self.setWindowTitle(("* " if dirty else "") +
-                            (self.project.name if self.project else "Новый проект") + " — Soma")
+                            (self.project.name if self.project else tr('New project')) + " — Soma")
 
     def display(self, project):
         self.project = project
@@ -319,13 +336,13 @@ class Workspace(QMainWindow):
         self.name.setText(self.original[0])
         self.code.setText(self.original[1])
         self.notes.setPlainText(self.original[2])
-        self.heading.setText("Карточка проекта" if project else "Новый проект")
+        self.heading.setText(tr('Project card') if project else tr('New project'))
         if project:
             local_time = datetime.fromisoformat(project.modified).astimezone()
-            self.subtitle.setText(f"Изменён {local_time:%d.%m.%Y в %H:%M}  ·  {project.id[:8]}")
+            self.subtitle.setText(tr('Modified {0:%d.%m.%Y %H:%M}  ·  {1}').format(local_time, project.id[:8]))
         else:
-            self.subtitle.setText("Укажите название, чтобы создать проект.")
-        self.commit.setText("Сохранить" if project else "Создать проект")
+            self.subtitle.setText(tr('Enter a name to create a project.'))
+        self.commit.setText(tr('Save') if project else tr('Create project'))
         self.create.setEnabled(bool(project))
         self.edited()
         self.select_current()
@@ -345,7 +362,7 @@ class Workspace(QMainWindow):
             if not self.name.text().strip():
                 self.name.setFocus()
             self.message(str(exc) if isinstance(exc, ProjectError)
-                         else "Не удалось сохранить проект. Проверьте доступ к папке и повторите попытку.")
+                         else tr('Cannot save project. Check folder access and try again.'))
             return False
         self.search.clear()
         self.reload_list()
@@ -355,10 +372,10 @@ class Workspace(QMainWindow):
     def can_leave(self):
         if self.original == self.values():
             return True
-        dialog = QMessageBox(QMessageBox.Question, "Soma", "Сохранить изменения проекта?", parent=self)
-        save = dialog.addButton("Сохранить", QMessageBox.AcceptRole)
-        discard = dialog.addButton("Не сохранять", QMessageBox.DestructiveRole)
-        cancel = dialog.addButton("Отмена", QMessageBox.RejectRole)
+        dialog = QMessageBox(QMessageBox.Question, "Soma", tr('Save project changes?'), parent=self)
+        save = dialog.addButton(tr('Save'), QMessageBox.AcceptRole)
+        discard = dialog.addButton(tr('Discard'), QMessageBox.DestructiveRole)
+        cancel = dialog.addButton(tr('Cancel'), QMessageBox.RejectRole)
         dialog.setDefaultButton(save)
         dialog.setEscapeButton(cancel)
         dialog.exec()
@@ -371,9 +388,9 @@ class Workspace(QMainWindow):
             event.accept()
 
     def reset(self):
-        dialog = QMessageBox(QMessageBox.Question, "Soma", "Сбросить несохранённые изменения?", parent=self)
-        discard = dialog.addButton("Сбросить", QMessageBox.DestructiveRole)
-        dialog.setDefaultButton(dialog.addButton("Отмена", QMessageBox.RejectRole))
+        dialog = QMessageBox(QMessageBox.Question, "Soma", tr('Discard unsaved changes?'), parent=self)
+        discard = dialog.addButton(tr('Reset'), QMessageBox.DestructiveRole)
+        dialog.setDefaultButton(dialog.addButton(tr('Cancel'), QMessageBox.RejectRole))
         dialog.exec()
         if dialog.clickedButton() == discard:
             self.display(self.project)
@@ -409,7 +426,7 @@ class Workspace(QMainWindow):
             self.display(self.store.open(target.id))
         except ERRORS as exc:
             self.select_current()
-            self.message(f"Не удалось открыть проект. {exc}")
+            self.message(tr('Cannot open project. {0}').format(exc))
 
     def find_project(self):
         self.search.setFocus()
@@ -425,7 +442,7 @@ class Workspace(QMainWindow):
                 match = query in f"{p.name} {p.code} {p.id}".casefold()
                 item.setHidden(not match)
                 visible += match
-        self.empty.setText("Ничего не найдено" if query else "Пока нет проектов")
+        self.empty.setText(tr('Nothing found') if query else tr('No projects yet'))
         self.empty.setVisible(not visible)
 
     def first_match(self):
@@ -443,9 +460,9 @@ class Workspace(QMainWindow):
                 item.setData(Qt.UserRole, p)
                 item.setToolTip(f"{p.name}\n{p.code}  ·  {p.id[:8]}")
                 self.listing.addItem(item)
-        self.count.setText(f"Проекты  ·  {len(projects)}")
+        self.count.setText(tr('Projects  ·  {0}').format(len(projects)))
         self.warning.setVisible(bool(issues))
-        self.warning.setText(f"Не удалось открыть файлов: {len(issues)}")
+        self.warning.setText(tr('Files that could not be opened: {0}').format(len(issues)))
         self.warning.setToolTip("\n".join(issues))
         self.filter_list()
 

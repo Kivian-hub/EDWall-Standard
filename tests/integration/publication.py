@@ -5,6 +5,9 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
+from src.i18n import select_language
+select_language("ru")
+
 from src.adapters.projects import ProjectStore
 from src.ui.standard import Editor
 from tests.fixtures.publication import station

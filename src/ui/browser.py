@@ -1,4 +1,5 @@
 """Read-only CFIHOS browser with persistent search and related-class history."""
+from src.i18n import tr
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, QSignalBlocker
 from PySide6.QtGui import QColor, QIcon, QKeySequence, QShortcut
@@ -53,10 +54,10 @@ QPlainTextEdit#excerpt {font-size:14px;color:#384d6a;background:white;border:non
 QLineEdit#filter {min-height:20px;font-size:14px;padding:5px 10px;}
 """
 
-HEADERS = (("Свойство", "Тип", "Единица СИ", "Код CFIHOS"),
-           ("Название", "Связь", "Код"),
-           ("Запись стандарта", "Стандарт", "Номер", "Тип документа"))
-TAB_NAMES = ("Свойства", "Связи", "Документы")
+HEADERS = ((tr('Property'), tr('Type'), tr('SI unit'), tr('Code CFIHOS')),
+           (tr('Name'), tr('Relationship'), tr('Code')),
+           (tr('Standard record'), tr('Standard'), tr('Record number'), tr('Document type')))
+TAB_NAMES = (tr('Properties'), tr('Relationships'), tr('Documents'))
 
 
 def text(value="", style="muted"):
@@ -103,7 +104,7 @@ class Rows(QAbstractTableModel):
         item = self.rows[index.row()]
         value = item.cells[index.column()]
         if role == Qt.DisplayRole:
-            return ("[Выведено] " if item.archived and not index.column() else "") + value
+            return (tr('[Retired] ') if item.archived and not index.column() else "") + value
         if role == Qt.ToolTipRole:
             return "\n".join((*item.cells, item.source, item.detail))
         if role == Qt.ForegroundRole:
@@ -121,7 +122,7 @@ class Browser(QWidget):
             self.index = read_index(db)
         self.current = None
         self.history = []
-        self.setWindowTitle("Библиотека классов — Soma")
+        self.setWindowTitle(tr('Class library — Soma'))
         self.setWindowIcon(QIcon(mark(128)))
         self.setObjectName("browser")
         self.setAttribute(Qt.WA_StyledBackground)
@@ -154,35 +155,35 @@ class Browser(QWidget):
         logo = QLabel()
         logo.setPixmap(QIcon(mark(120)).pixmap(32, 32))
         head.addWidget(logo)
-        head.addWidget(text("Библиотека классов", "section"), 1)
+        head.addWidget(text(tr('Class library'), "section"), 1)
         box.addLayout(head)
         box.addWidget(text("CFIHOS Extended   /   2.0.0", "version"))
-        self.search = QLineEdit(placeholderText="Код или название RU / EN")
-        self.search.setAccessibleName("Найти класс")
+        self.search = QLineEdit(placeholderText=tr('Code or name RU / EN'))
+        self.search.setAccessibleName(tr('Look up class'))
         self.search.setClearButtonEnabled(True)
         box.addWidget(self.search)
         controls = QHBoxLayout()
         self.role = QComboBox()
-        self.role.setAccessibleName("Роль класса")
-        self.role.addItem("Все роли", "")
+        self.role.setAccessibleName(tr('Class role'))
+        self.role.addItem(tr('All roles'), "")
         for role, name in ROLES.items():
             self.role.addItem(name, role)
         controls.addWidget(self.role, 1)
-        self.archive = QCheckBox("Выведенные")
-        self.archive.setToolTip("Включить выведенные классы и строки карточки")
+        self.archive = QCheckBox(tr('Retired items'))
+        self.archive.setToolTip(tr('Include retired classes and card rows'))
         controls.addWidget(self.archive)
         box.addLayout(controls)
         self.count = text("", "caption")
         box.addWidget(self.count)
         self.tree = QTreeWidget()
-        self.tree.setAccessibleName("Классы")
+        self.tree.setAccessibleName(tr('Classes'))
         self.tree.setHeaderHidden(True)
         self.tree.setIndentation(15)
         self.tree.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.tree.setTextElideMode(Qt.ElideRight)
         self.tree.setUniformRowHeights(False)
         box.addWidget(self.tree, 1)
-        box.addWidget(text("Только чтение    ·    Ctrl+F для поиска", "hint"))
+        box.addWidget(text(tr('Read only    ·    Ctrl+F to search'), "hint"))
         self.tree.currentItemChanged.connect(self.select_node)
         self.tree.itemClicked.connect(self.reselect)
         self.search.textChanged.connect(self.rebuild)
@@ -196,7 +197,7 @@ class Browser(QWidget):
         body.setObjectName("card")
         layout = QVBoxLayout(body)
         layout.setContentsMargins(24, 19, 24, 16)
-        self.empty = text("Классы не найдены. Измените запрос или фильтры.")
+        self.empty = text(tr('No classes found. Change the query or filters.'))
         self.empty.setAlignment(Qt.AlignCenter)
         layout.addWidget(self.empty)
         self.content = QWidget()
@@ -205,14 +206,14 @@ class Browser(QWidget):
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(8)
         top = QHBoxLayout()
-        self.back = QPushButton("←  Назад")
-        self.back.setToolTip("Вернуться к предыдущей карточке  ·  Alt+←")
+        self.back = QPushButton(tr('←  Back'))
+        self.back.setToolTip(tr('Return to previous card  ·  Alt+←'))
         self.back.clicked.connect(self.go_back)
         top.addWidget(self.back)
-        self.up = QPushButton("К родителю")
+        self.up = QPushButton(tr('Go to parent'))
         self.up.clicked.connect(lambda: self.navigate(self.current.parent))
         top.addWidget(self.up)
-        self.include = QPushButton("В проект")
+        self.include = QPushButton(tr('To project'))
         self.include.setVisible(self.parent() is not None)
         top.addWidget(self.include)
         top.addStretch()
@@ -229,7 +230,7 @@ class Browser(QWidget):
             line.setWordWrap(True)
             box.addWidget(line)
         self.definition = excerpt(3)
-        self.definition.setAccessibleName("Определение класса")
+        self.definition.setAccessibleName(tr('Class definition'))
         box.addWidget(self.definition)
         self.tabs = QTabBar()
         self.tabs.setExpanding(False)
@@ -241,20 +242,20 @@ class Browser(QWidget):
         self.note.setWordWrap(True)
         box.addWidget(self.note)
         bar = QHBoxLayout()
-        self.filter = QLineEdit(placeholderText="Поиск в разделе")
+        self.filter = QLineEdit(placeholderText=tr('Search section'))
         self.filter.setObjectName("filter")
-        self.filter.setAccessibleName("Поиск в разделе")
+        self.filter.setAccessibleName(tr('Search section'))
         self.filter.setClearButtonEnabled(True)
         bar.addWidget(self.filter, 1)
         self.total = text("", "hint")
         bar.addWidget(self.total)
-        self.follow = QPushButton("Открыть класс  →")
+        self.follow = QPushButton(tr('Open class  →'))
         self.follow.setObjectName("primary")
         self.follow.clicked.connect(self.open_link)
         bar.addWidget(self.follow)
         box.addLayout(bar)
         self.table = QTableView()
-        self.table.setAccessibleName("Записи карточки")
+        self.table.setAccessibleName(tr('Card records'))
         self.model = Rows(self.table)
         self.table.setModel(self.model)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -272,8 +273,8 @@ class Browser(QWidget):
         self.lineage.setWordWrap(True)
         box.addWidget(self.lineage)
         self.detail = excerpt(3)
-        self.detail.setAccessibleName("Сведения о выбранной записи")
-        self.detail.setToolTip("Прокрутите для просмотра полной записи и условий")
+        self.detail.setAccessibleName(tr('Selected record details'))
+        self.detail.setToolTip(tr('Scroll for the full record and conditions'))
         box.addWidget(self.detail)
         self.table.selectionModel().currentRowChanged.connect(self.describe)
         self.table.activated.connect(self.open_link)
@@ -288,7 +289,7 @@ class Browser(QWidget):
     def rebuild(self):
         query = self.search.text().strip()
         entries = self.index.find(query, self.role.currentData(), self.archive.isChecked())
-        self.count.setText(("Результаты" if query else "Дерево классов") + f"   ·   {len(entries)}")
+        self.count.setText((tr('Results') if query else tr('Class tree')) + f"   ·   {len(entries)}")
         self.history.clear()
         self.nodes = {}
         with QSignalBlocker(self.tree):
@@ -306,7 +307,7 @@ class Browser(QWidget):
                         group.setExpanded(True)
                         groups[r] = group
             for item in entries:
-                caption = item.title + ("  ·  Выведен" if item.archived else "")
+                caption = item.title + (tr('  ·  Retired') if item.archived else "")
                 if query:
                     caption += f"\n{ROLES[item.role]}   ·   {item.code}"
                 node = QTreeWidgetItem([caption])
@@ -367,20 +368,20 @@ class Browser(QWidget):
         self.back.setEnabled(bool(self.history))
         self.up.setVisible(bool(c.parent))
         self.include.setEnabled(not c.archived)
-        self.badge.setText(ROLES[c.role] + ("  ·  Выведен" if c.archived else ""))
+        self.badge.setText(ROLES[c.role] + (tr('  ·  Retired') if c.archived else ""))
         self.code.setText(c.code)
         path = "  /  ".join(p.title for p in self.index.ancestors(uid))
-        self.trail.setText(path or ("Тип документа" if c.role == "document" else "Корень иерархии"))
+        self.trail.setText(path or (tr('Document type') if c.role == "document" else tr('Hierarchy root')))
         self.title.setText(c.title)
-        self.setWindowTitle(f"{c.title} · {ROLES[c.role]} — Библиотека Soma")
-        self.translation.setText(f"EN   {c.name}   ·   RU   Рабочий перевод Soma" if c.ru else
-                                 "EN   Исходное название   ·   RU   Нет перевода")
+        self.setWindowTitle(tr('{0} · {1} — Library Soma').format(c.title, ROLES[c.role]))
+        self.translation.setText(tr('EN   {0}   ·   RU   Draft translation by Soma').format(c.name) if c.ru else
+                                 tr('EN   Original name   ·   RU   No translation'))
         self.source.setText(f"CFIHOS 2.0.0   /   {c.sheet} · {c.row}" +
                             (f"   /   tag or equipment class · {c.common_row}" if c.common_row else "") +
-                            (f"   /   Краткий код {c.short_code}" if c.short_code else ""))
-        definition = "Определение в источнике отсутствует."
+                            (tr('   /   Short code {0}').format(c.short_code) if c.short_code else ""))
+        definition = tr('No source definition.')
         if c.definition:
-            translated = DEFINITIONS.get(c.code, "Нет перевода определения")
+            translated = DEFINITIONS.get(c.code, tr('No definition translation'))
             definition = f"RU   {translated}\nEN   {c.definition}"
         self.definition.setPlainText(definition)
         self.definition.setToolTip(definition)
@@ -392,9 +393,9 @@ class Browser(QWidget):
         self.change_tab(self.tabs.currentIndex(), state)
 
     def change_tab(self, tab, state=None):
-        notes = ("Свойства, назначенные непосредственно этому классу.",
-                 "Связи и стандарты исходной библиотеки.",
-                 "Все записи связанных стандартов. Применимость к проекту не проверена.")
+        notes = (tr('Properties assigned directly to this class.'),
+                 tr('Source library relationships and standards.'),
+                 tr('All related standard records. Project applicability has not been checked.'))
         self.note.setText(notes[tab])
         with QSignalBlocker(self.filter):
             self.filter.setText(state[1] if state else "")
@@ -418,7 +419,7 @@ class Browser(QWidget):
             else:
                 header.setMinimumSectionSize(72)
                 header.setSectionResizeMode(col, QHeaderView.Stretch)
-        self.total.setText(f"{len(rows)} из {len(source)}" if needle else "")
+        self.total.setText(tr('{0} of {1}').format(len(rows), len(source)) if needle else "")
         if rows:
             self.table.selectRow(0)
         self.describe()
@@ -428,10 +429,10 @@ class Browser(QWidget):
         row = self.model.rows[idx] if idx >= 0 else None
         self.follow.setVisible(bool(row and row.target))
         if row:
-            self.lineage.setText("Источник   /   " + row.source)
+            self.lineage.setText(tr('Source   /   ') + row.source)
             self.detail.setPlainText("  ·  ".join(row.cells) + ("\n" + row.detail if row.detail else ""))
         else:
-            self.lineage.setText("Совпадений нет" if self.filter.text() else "В источнике нет записей для этого раздела.")
+            self.lineage.setText(tr('No matches found') if self.filter.text() else tr('No source records for this section.'))
             self.detail.clear()
 
     def open_link(self):

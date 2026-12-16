@@ -25,6 +25,8 @@ def check(exe):
         env[k] = str(home)
     key = None
     for index in range(2):
+        if index:
+            (home / "language.txt").write_text("ru", encoding="ascii")
         address, page = home / "address.txt", home / "page.html"
         address.unlink(missing_ok=True)
         page.unlink(missing_ok=True)
@@ -38,10 +40,14 @@ def check(exe):
                 raise AssertionError((home / "error.txt").read_text("utf-8"))
             assert page.exists() and page.stat().st_size, proc.poll()
             dom = page.read_text("utf-8")
-            assert "CFIHOS Extended / 2.0.0 · Эталон" in dom and "Только чтение · 2009 классов" in dom
+            if not index:
+                assert 'lang="en"' in dom and "Read only · 2009 classes" in dom
+                assert "New model" in dom and "Matrix" in dom and "Use entire standard" in dom
+            else:
+                assert 'lang="ru"' in dom and "Только чтение · 2009 классов" in dom
+                assert "Новая модель" in dom and "Матрица" in dom and "Использовать весь стандарт" in dom
             assert "Условная станция · R1" in dom and "CFIHOS-30000521" in dom
-            assert "Новая модель" in dom and "Центробежный насос" in dom and "Матрица" in dom
-            assert "Схема" in dom and "Использовать весь стандарт" in dom
+            assert "Центробежный насос" in dom
             assert 'id="rail"' in dom and 'id="viewFile"' in dom and 'data-do="tab"' in dom
             port = int(address.read_text().split(":")[-1])
             request(port, "wrong", "list", 403)

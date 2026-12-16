@@ -1,4 +1,5 @@
 """Atomic import of a verified CFIHOS release into a separate read-only SQLite file."""
+from src.i18n import tr
 
 from contextlib import closing, contextmanager
 from hashlib import sha256
@@ -66,8 +67,8 @@ def load_records(db, specs, rules, rows):
                    (sheet, spec["entity"], encode(spec["fields"]), encode(rule),
                     spec["rows"], spec["terminated"]))
         batch = list(records(sheet, spec, rule, rows[sheet]))
-        check(f"{sheet}: строки", spec["rows"], len(batch))
-        check(f"{sheet}: выведенные", spec["terminated"], sum(r[4] == "TERMINATED" for r in batch))
+        check(tr('{0}: rows').format(sheet), spec["rows"], len(batch))
+        check(tr('{0}: retired').format(sheet), spec["terminated"], sum(r[4] == "TERMINATED" for r in batch))
         db.executemany("INSERT INTO record VALUES(?,?,?,?,?,?,?)", batch)
         data[sheet] = [(rec[0], raw) for rec, (_, raw) in zip(batch, rows[sheet])]
         required = [(i, f[0], f[2]) for i, f in enumerate(spec["fields"])
@@ -99,8 +100,8 @@ def seal(db):
         for action in ("INSERT", "UPDATE", "DELETE"):
             db.execute(f"""CREATE TRIGGER lock_{table}_{action} BEFORE {action} ON {table}
                            BEGIN SELECT RAISE(ABORT, 'read-only CFIHOS library'); END""")
-    check("Внешние ключи", [], db.execute("PRAGMA foreign_key_check").fetchall())
-    check("Целостность", [("ok",)], db.execute("PRAGMA integrity_check").fetchall())
+    check(tr('Foreign keys'), [], db.execute("PRAGMA foreign_key_check").fetchall())
+    check(tr('Integrity'), [("ok",)], db.execute("PRAGMA integrity_check").fetchall())
 
 
 def fingerprint(path):
@@ -113,8 +114,8 @@ def fingerprint(path):
 
 def publish(path, profile, rules, rows):
     """Build privately; publish only a complete snapshot and never replace an existing one."""
-    check("План ключей", set(profile["tables"]), set(rules))
-    check("Исходные таблицы", set(rules), set(rows))
+    check(tr('Key plan'), set(profile["tables"]), set(rules))
+    check(tr('Source tables'), set(rules), set(rows))
     path = Path(path)
     path.parent.mkdir(exist_ok=True, parents=True)
     fd, name = mkstemp(dir=path.parent, suffix=".pending")
@@ -136,7 +137,7 @@ def publish(path, profile, rules, rows):
             os.link(temp, path)
         except FileExistsError:
             if path.is_symlink() or fingerprint(path) != fingerprint(temp):
-                raise ValueError(f"Файл {path.name} отличается от проверенной сборки. Замена запрещена.")
+                raise ValueError(tr('File {0} differs from verified build. Replacement blocked.').format(path.name))
             return False
         return True
     finally:

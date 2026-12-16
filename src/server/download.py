@@ -1,4 +1,5 @@
 """Produce files only from a checked publication, never from a client path."""
+from src.i18n import tr
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -12,8 +13,8 @@ def download(office, key, data):
     destination, rev = data["destination"], data["revision"]
     rows = package(office.store, key, rev, destination)
     if data["op"] == "inventory":
-        lines = [rev + " · " + destination, DESTINATIONS[destination],
-                 "Профиль " + rows["Manifest"][0]["profile_version"]]
+        lines = [rev + " · " + destination, tr(DESTINATIONS[destination]),
+                 tr('Profile ') + rows["Manifest"][0]["profile_version"]]
         lines.extend(f"{item['name']} · {item['version']}" for item in rows["Sources"])
         lines.extend(f"{table} · {len(items)}" for table, items in rows.items())
         return dict(description="\n".join(lines))

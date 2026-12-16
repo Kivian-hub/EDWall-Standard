@@ -5,6 +5,9 @@ import tempfile
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QLineEdit
 
+from src.i18n import select_language
+select_language("ru")
+
 from src.adapters.projects import ProjectStore
 from src.ui.workspace import Workspace
 from tests.fixtures.publication import station

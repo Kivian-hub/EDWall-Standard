@@ -1,4 +1,5 @@
 """Run the server in the launcher process. Auto sign-in is exclusive to the isolated demo."""
+from src.i18n import tr
 from contextlib import contextmanager
 from pathlib import Path
 import secrets
@@ -12,7 +13,7 @@ from src.server.access import Denied, exclusive
 from src.server.http import listen
 from src.server.snapshot import check
 
-ROLES = {"editor": "Редактор", "reviewer": "Согласующий", "reader": "Читатель"}
+ROLES = {"editor": 'Editor', "reviewer": 'Reviewer', "reader": 'Reader'}
 
 
 def prepare_demo(root, seed):
@@ -55,11 +56,11 @@ class DemoLogin:
 
 
 @contextmanager
-def running(root, seed=None):
+def running(root, seed=None, default_language=lambda: "en"):
     if seed is not None:
         prepare_demo(root, seed)
     if not (root / "access.sqlite").is_file() or not (root / "projects").is_dir():
-        raise ValueError("Выберите папку установки Soma Server с базой access.sqlite.")
+        raise ValueError(tr('Select the installation folder for Soma Server containing access.sqlite.'))
     try:
         with exclusive(root) as office:
             keys = check(office)
@@ -68,9 +69,9 @@ def running(root, seed=None):
                         (root / "demo.id").read_text(encoding="ascii") not in keys or
                         set(office.db.execute("SELECT project,name,role FROM grants")) !=
                         {(key, r, r) for key in keys for r in ROLES}):
-                    raise ValueError("Состав учебного проекта изменился. Автовход отключён.")
+                    raise ValueError(tr('Training project changed. Automatic login disabled.'))
                 office.teaching = True
-            with listen(office) as server:
+            with listen(office, default_language) as server:
                 address = f"http://127.0.0.1:{server.server_port}"
                 if seed is not None:
                     server.service = DemoLogin(server.service, office)
@@ -89,5 +90,5 @@ def running(root, seed=None):
                     worker.join()
     except sqlite3.OperationalError as exc:
         if exc.sqlite_errorcode == sqlite3.SQLITE_BUSY:
-            raise ValueError("Сервер уже запущен. Откройте интерфейс из его окна.") from exc
+            raise ValueError(tr('Server already running. Open the editor from its window.')) from exc
         raise

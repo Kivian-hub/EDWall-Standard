@@ -1,4 +1,5 @@
 """Windows Desktop entry point for the local development build."""
+from src.i18n import tr
 
 import os
 import sys
@@ -18,6 +19,8 @@ def main():
     temp.mkdir(exist_ok=True, parents=True)
     for key in ("TEMP", "TMP", "TMPDIR"):
         os.environ[key] = str(temp)
+    from src.i18n import preference, select_language
+    select_language(preference(root))
     from PySide6.QtWidgets import QApplication, QMessageBox
     from src.adapters.projects import ProjectStore
     import sqlite3
@@ -45,7 +48,7 @@ def main():
         else:
             window = Workspace(ProjectStore(root / "projects"))
     except (OSError, sqlite3.Error, ValueError, KeyError, TypeError) as exc:
-        QMessageBox.critical(None, "Soma", f"Не удалось открыть локальные данные Soma.\n{exc}")
+        QMessageBox.critical(None, "Soma", tr('Cannot open local data for Soma.\n{0}').format(exc))
         return 1
     window.show()
     return app.exec()

@@ -1,4 +1,5 @@
 """Destination settings are independent of engineering definitions."""
+from src.i18n import tr
 import hashlib
 import re
 import json
@@ -7,8 +8,8 @@ from src.model.classes import require_text
 from src.model.expressions import parse
 
 DESTINATIONS = {
-    "SQL": "PostgreSQL хранит выражение. Полное совпадение проверяет клиент.",
-    "Synapse": "Импорт стандарта Synapse 1 требует ECMAScript, до 2048 знаков. Soma-1 сохраняет прежний формат.",
+    "SQL": 'PostgreSQL stores the expression. The client checks full matches.',
+    "Synapse": 'Standard import Synapse 1 requires ECMAScript, to 2048 chars. Soma-1 keeps the previous format.',
 }
 DIALECTS = ("Soma-1", "Soma-1 без альтернатив", "ECMAScript")
 
@@ -24,11 +25,11 @@ def value_id(attr, code):
 def targets(model, catalog):
     rows = {"Classes/" + c.id: f"{c.role} · {c.code} · {c.name}" for c in catalog.classes}
     for key, a in model.attributes.items():
-        rows["Attributes/" + key] = f"Атрибут · {a.code} · {a.ru}"
+        rows["Attributes/" + key] = tr('Attribute · {0} · {1}').format(a.code, a.ru)
         if a.unit:
-            rows["Units/" + a.unit] = f"Единица · {a.unit}"
+            rows["Units/" + a.unit] = tr('Unit · {0}').format(a.unit)
         if a.values:
-            rows["Lists/" + key] = "Справочник · " + a.code
+            rows["Lists/" + key] = tr('Dictionary · ') + a.code
             for code, title in a.values.items():
                 rows["ListValues/" + value_id(key, code)] = f"{a.code} · {code} · {title}"
     return rows
@@ -36,9 +37,9 @@ def targets(model, catalog):
 
 def settings(mappings, dialect=DIALECTS[0], limit=32767):
     if dialect not in DIALECTS or type(limit) is not int or not 1 <= limit <= 32767:
-        raise ValueError("Проверьте диалект и длину выражения.")
+        raise ValueError(tr('Check dialect and expression length.'))
     for name in mappings.values():
-        require_text(имя=name)
+        require_text(field_name=name)
     return dict(mappings=dict(mappings), dialect=dialect, limit=limit)
 
 
@@ -48,14 +49,13 @@ def check_profile(model, catalog, destination):
     pending.extend(model.attributes[k].code for k, source in model.basis.get("copies",{}).items()
                    if k in model.attributes and source.get("unresolved") and model.attributes[k].kind != "list")
     if pending:
-        raise ValueError(f"Уточните справочники CFIHOS без точной ссылки ({len(pending)}). "
-                         "Откройте «Атрибуты» → «Уточнить справочники». " + ", ".join(sorted(pending)[:3]))
+        raise ValueError(tr('Check dictionaries CFIHOS without exact reference ({0}). Open «Attributes» → «Resolve lists». ').format(len(pending)) + ", ".join(sorted(pending)[:3]))
     if destination not in DESTINATIONS or destination not in model.profiles:
-        raise ValueError(f"Настройте профиль {destination}.")
+        raise ValueError(tr('Configure profile {0}.').format(destination))
     config = checked_settings(model, destination)
     missing = config["mappings"].keys() - targets(model, catalog).keys()
     if missing:
-        raise ValueError(f"{destination} · удалите устаревшее сопоставление {min(missing)}.")
+        raise ValueError(tr('{0} · remove obsolete mapping {1}.').format(destination, min(missing)))
     masks = model.resolved(catalog)
     for _, _, _, message in mask_errors(model, catalog, destination, config, masks):
         raise ValueError(message)
@@ -66,7 +66,7 @@ def checked_settings(model, destination):
     config = settings(**model.profiles[destination])
     if config["dialect"] == "ECMAScript":
         if destination != "Synapse" or config["limit"] > 2048:
-            raise ValueError("ECMAScript доступен для Synapse с пределом до 2048 знаков.")
+            raise ValueError(tr('ECMAScript available for Synapse with limit up to 2048 chars.'))
     return config
 
 
@@ -75,14 +75,14 @@ def mask_errors(model, catalog, destination, config, masks):
     for key, (rule, owner, mask) in masks.items():
         length = 2
         for i, fragment in enumerate(mask.fragments, 1):
-            context = f"{destination} · {names[key]} · {model.rules[rule]['name']} · блок {i}"
+            context = tr('{0} · {1} · {2} · block {3}').format(destination, names[key], model.rules[rule]['name'], i)
             if config["dialect"] == "ECMAScript":
                 # Only the shared subset. Unicode shorthands and dot differ across engines.
                 if re.search(r"\\[a-zA-Z0-9]|(?<!\\)\.|[\U00010000-\U0010ffff]", fragment.source):
-                    yield key, rule, i, context + " · используйте явные диапазоны для ECMAScript."
+                    yield key, rule, i, context + tr(' · use explicit ranges for ECMAScript.')
             length += len(fragment.expression)
             if config["dialect"] == DIALECTS[1] and len(parse(fragment.source)) > 1:
-                yield key, rule, i, context + " · профиль не поддерживает альтернативы."
+                yield key, rule, i, context + tr(' · profile does not support alternatives.')
             if length > config["limit"]:
-                yield key, rule, i, context + f" · превышен предел {config['limit']} знаков."
+                yield key, rule, i, context + tr(' · limit exceeded {0} chars.').format(config['limit'])
                 break

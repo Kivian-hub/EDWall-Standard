@@ -1,4 +1,5 @@
 """Read the class browser from the sealed release. Only exact links are followed."""
+from src.i18n import tr
 
 import json
 from dataclasses import dataclass
@@ -10,7 +11,7 @@ COMMON = "tag or equipment class"
 ASSIGN = "tag or equip class src standard"
 REQUIREMENT = "src standard doc and data req"
 PAIR = "tag equipment class relationshi"
-ROLES = {"tag": "Тег", "equipment": "Оборудование", "document": "Документ"}
+ROLES = {"tag": tr('Tag'), "equipment": tr('Equipment'), "document": tr('Document')}
 
 
 @dataclass(frozen=True)
@@ -33,7 +34,7 @@ def read_index(db):
     version = db.execute("SELECT json_extract(body,'$.files.\"C-ST-001\".version') FROM manifest "
                          "WHERE name='profile'").fetchone()
     if version != ("2.0.0",):
-        raise ValueError("Ожидалась библиотека CFIHOS Extended 2.0.0.")
+        raise ValueError(tr('Expected library CFIHOS Extended 2.0.0.'))
     records = db.execute("""
         SELECT c.uid,c.role,c.code,c.name,c.status,c.sheet,c.source_row,r.raw,
                base.uid,base.raw,base.source_row,parent.dst
@@ -51,7 +52,7 @@ def read_index(db):
                                     by_role[role, parent] if parent else None, NAMES.get(code, ""),
                                     values[3] or "", common, line, values[1] if doc else ""))
     if not entries:
-        raise ValueError("В библиотеке нет классов.")
+        raise ValueError(tr('Library contains no classes.'))
     return ClassIndex(entries)
 
 
@@ -76,8 +77,8 @@ def properties(db, item, archive):
     for _, src, values, _, prop, line, old in incoming(db, item.uid, "AB", sheet, "C", archive):
         si, imperial = values[3:5] if item.role == "tag" else values[5:7]
         code, _, definition, datatype, _, _, picklist = prop[:7]
-        extra = [definition, "Британская система · " + imperial if imperial else "",
-                 "Список · " + picklist if picklist else ""]
+        extra = [definition, tr('Imperial · ') + imperial if imperial else "",
+                 tr('List · ') + picklist if picklist else ""]
         yield Row((values[2], datatype or "—", si or "—", code),
                   f"{src}   /   property · {line}", "    ".join(x for x in extra if x), archived=old)
 
@@ -89,25 +90,25 @@ def relations(db, index, item, archive):
 
     if item.role == "document":
         for _, src, v, _, _, _, old in incoming(db, item.uid, "DE", "discipline document type", "", archive):
-            yield Row((v[5] or v[2], "Дисциплина", v[2]), src, v[9] or v[7] or "", archived=old)
+            yield Row((v[5] or v[2], tr('Discipline'), v[2]), src, v[9] or v[7] or "", archived=old)
         return
     if item.parent:
-        yield related(index.items[item.parent], "Родитель", f"{COMMON} · {item.common_row}")
+        yield related(index.items[item.parent], tr('Parent'), f"{COMMON} · {item.common_row}")
     for child in index.items.values():
         if child.parent == item.uid and (archive or not child.archived):
-            yield related(child, "Дочерний класс", f"{COMMON} · {child.common_row}")
+            yield related(child, tr('Child class'), f"{COMMON} · {child.common_row}")
     here, there = ("A", "B") if item.role == "tag" else ("B", "A")
     for _, src, v, other, _, _, old in incoming(db, item.uid, here, PAIR, there, archive):
         target = index.items[other]
         yield related(target, ROLES[target.role], src, v[2], old)
     for _, src, v, _, standard, _, old in incoming(db, item.common, "B", ASSIGN, "A", archive):
-        yield Row((v[0], "Стандарт", standard[0]), src, standard[2] or "", archived=old)
+        yield Row((v[0], tr('Standard'), standard[0]), src, standard[2] or "", archived=old)
 
 
 def document_row(db, rid, src, values, standard, target, doc, group, old, archive):
     details = [values[5] or values[4] or ""]
     if group:
-        details.append("Группа условий · " + group)
+        details.append(tr('Condition group · ') + group)
     conditions = incoming(db, rid, "BC", "src stnd doc and data req cond", "D", archive)
     for _, where, cond, _, _, _, _ in conditions:
         details.append(f"{cond[3]} {cond[4] or ''} · {cond[5]} ({where})")

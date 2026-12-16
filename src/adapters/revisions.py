@@ -1,4 +1,5 @@
 """Append-only workflow. A published copy never consults current project tables."""
+from src.i18n import tr
 from dataclasses import asdict, dataclass
 import json
 
@@ -12,8 +13,8 @@ from src.model.standard import Standard
 ACTIONS = {"draft": ("review",), "review": ("returned", "approved"),
            "returned": ("review",), "approved": ("returned", "published"),
            "published": ()}
-TITLES = dict(draft="Черновик", review="На согласовании", returned="Возвращено",
-              approved="Согласовано", published="Опубликовано")
+TITLES = dict(draft='Draft', review='Under review', returned='Returned',
+              approved='Approved', published='Published')
 
 
 @dataclass(frozen=True)
@@ -48,19 +49,19 @@ def events_for(store, project):
 
 
 def transition(store, project, action, author, reason):
-    require_text(автор=author, основание=reason)
+    require_text(author=author, reason=reason)
     with connection(store.path(project.id)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         if read_project(db, project.id) != project:
-            raise ProjectError("Проект изменён. Откройте актуальную версию.")
+            raise ProjectError(tr('Project changed. Open the current version.'))
         state, revision = status(history(db), project.generation)
         if action not in ACTIONS[state]:
-            raise ProjectError("Переход недоступен для текущей редакции.")
+            raise ProjectError(tr('Transition unavailable for current revision.'))
         model, catalog = ProjectStore._standard(db), classes.catalog(db)
         if action != "returned":
             model.validate_classes(catalog)
             if not catalog.classes or not model.profiles:
-                raise ValueError("Добавьте классы проекта и настройте профиль назначения.")
+                raise ValueError(tr('Add project classes and configure destination profile.'))
             for profile in model.profiles:
                 check_profile(model, catalog, profile)
         time = timestamp()
@@ -98,13 +99,13 @@ def publication(store, key, revision):
     with connection(store.path(key)) as db:
         read_project(db, key)
         if not any(e.revision == revision and e.state == "published" for e in history(db)):
-            raise ProjectError("Выберите опубликованную редакцию.")
+            raise ProjectError(tr('Select a published revision.'))
         raw, checksum = db.execute(
             "SELECT snapshot,checksum FROM workflow WHERE revision=? AND state='published'",
             (revision,)).fetchone()
     data = json.loads(raw)
     if digest(data) != checksum or data["project"] != key or data["revision"] != revision:
-        raise ProjectError("Снимок редакции повреждён.")
+        raise ProjectError(tr('Corrupt revision snapshot.'))
     c = data["catalog"]
     for row in c["classes"] + c["installations"]:
         row["origin"] = Origin(**row["origin"])

@@ -1,11 +1,12 @@
 """Compare the effective tag rules of two drafts without mutating either one."""
+from src.i18n import tr
 from src.model.standard import STATES
 
 
 def evaluate(model, catalog, obj):
     key, owner = model.effective(catalog, obj)
     if not key:
-        return None, "", None, "Нет назначения", set()
+        return None, "", None, tr('No assignment'), set()
     rule = model.rules[key]
     attrs = {model.blocks[b].attribute for b in rule["order"]} - {""}
     try:
@@ -17,13 +18,13 @@ def evaluate(model, catalog, obj):
 
 def verdict(mask, example):
     if not mask:
-        return "нет проверки"
+        return tr('no check')
     try:
         result = mask.inspect(example)
     except ValueError as exc:
         return str(exc)
-    if result.startswith("Блок"):
-        return "отказ"
+    if result.startswith(tr('Block')):
+        return tr('rejected')
     return result.lower()
 
 
@@ -37,9 +38,9 @@ def impact(project, catalog, old, new):
         if not a[0] or (a == b and not changed.intersection(a[4])):
             continue
         old_name = old.rules[a[0]]["name"]
-        new_name = new.rules[b[0]]["name"] if b[0] else "Без маски"
+        new_name = new.rules[b[0]]["name"] if b[0] else tr('No mask')
         lines.extend(["", f"{c.name} · {c.code} · {c.role} · {old_name} → {new_name}",
-                      "Было    " + a[3], "Будет  " + b[3]])
+                      tr('Before    ') + a[3], tr('New value  ') + b[3]])
         for sample in dict.fromkeys(s[2].example for s in (a, b) if s[2]):
             lines.append(f"{sample}    {verdict(a[2], sample)} → {verdict(b[2], sample)}")
         attrs = a[4] | b[4]
@@ -52,9 +53,9 @@ def impact(project, catalog, old, new):
                 obj, field, stage = key.split("/")
                 if obj == c.id and field == attr:
                     lines.append(f"{new.attributes[attr].code} · {new.stages[stage]} · "
-                                 f"{STATES[decision['state']]} · {decision['reason']}")
+                                 f"{tr(STATES[decision['state']])} · {decision['reason']}")
         for profile, settings in new.profiles.items():
             for target, name in settings["mappings"].items():
                 if target in targets:
                     lines.append(f"{profile} · {target} → {name}")
-    return "\n".join([f"Проект · {project.name} · {project.id}", *lines]) if lines else ""
+    return "\n".join([tr('Project · {0} · {1}').format(project.name, project.id), *lines]) if lines else ""

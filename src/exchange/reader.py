@@ -1,4 +1,5 @@
 """Strict external input. Decode cells only after checking table and header identity."""
+from src.i18n import tr
 import csv
 from pathlib import Path
 
@@ -8,11 +9,11 @@ from src.exchange.contract import TABLES, PackageError, check_names, columns, de
 def decode_table(name, rows):
     fields = columns(name)
     if list(next(rows, ())) != list(fields):
-        raise PackageError(f"{name}: неверные заголовки или порядок полей")
+        raise PackageError(tr('{0}: incorrect headings or field order').format(name))
     decoded = []
     for pos, row in enumerate(rows, 1):
         if len(row) != len(fields):
-            raise PackageError(f"{name}[{pos}]: неверное число полей")
+            raise PackageError(tr('{0}[{1}]: incorrect field count').format(name, pos))
         record = {}
         for (field, kind), value in zip(fields.items(), row):
             try:
@@ -46,7 +47,7 @@ def read_book(path):
         sheet.reset_dimensions()
         for pos, row in enumerate(sheet.rows, 1):
             if any(cell.data_type != "s" for cell in row):
-                raise PackageError(f"{sheet.title}[{pos}]: требуется текст без формул")
+                raise PackageError(tr('{0}[{1}]: plain text without formulas required').format(sheet.title, pos))
             yield [cell.value for cell in row]
 
     try:
@@ -55,7 +56,7 @@ def read_book(path):
             try:
                 check_names(book.sheetnames, TABLES, "XLSX")
                 if len(book.sheetnames) != len(TABLES):
-                    raise PackageError("XLSX: повтор листов")
+                    raise PackageError(tr('XLSX: duplicate sheets'))
                 return {name: decode_table(name, text_rows(book[name])) for name in TABLES}
             finally:
                 book.close()

@@ -1,4 +1,5 @@
 """Soma Server for a local Windows installation under D:/Soma."""
+from src.i18n import tr, select_language, LANGUAGES
 import argparse
 import os
 from pathlib import Path
@@ -17,15 +18,18 @@ from src.server.snapshot import backup, check, restore
 def local(value):
     path = Path(value)
     if path.drive and path.drive.lower() != "d:":
-        raise ValueError("Используйте локальный путь внутри D:/Soma.")
+        raise ValueError(tr('Use a local path under D:/Soma.'))
     path = path.resolve()
     if Path("D:/Soma") not in path.parents:
-        raise ValueError("Используйте каталог внутри D:/Soma.")
+        raise ValueError(tr('Use a directory under D:/Soma.'))
     return path
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Soma Server · локальная установка")
+    options = argparse.ArgumentParser(add_help=False)
+    options.add_argument("--language", choices=LANGUAGES, default="en")
+    select_language(options.parse_known_args()[0].language)
+    parser = argparse.ArgumentParser(parents=[options], description=tr('Soma Server · local installation'))
     parser.add_argument("root")
     commands = parser.add_subparsers(dest="command", required=True)
     for cmd, args in {"init": [], "check": [], "issue": ["name"], "rotate": ["name"],
@@ -49,7 +53,7 @@ def main():
     if cmd == "init":
         root.mkdir()
     elif not (root / "access.sqlite").is_file() or not (root / "projects").is_dir():
-        raise ValueError("Не найдена установка сервера.")
+        raise ValueError(tr('Server installation not found.'))
     with exclusive(root) as office:
         if cmd in ("issue", "rotate"):
             print(office.issue(args.name, rotate=cmd == "rotate"))
@@ -62,7 +66,7 @@ def main():
         elif cmd == "export":
             folder = local(args.folder)
             if folder == root or root in folder.parents:
-                raise ValueError("Укажите отдельную папку Desktop.")
+                raise ValueError(tr('Specify a separate folder for Desktop.'))
             print(transfer(office.store.path(args.project), ProjectStore(folder)).id)
         elif cmd == "backup":
             print(backup(office, local(args.file)))
@@ -73,7 +77,7 @@ def main():
                 print(*grant)
         elif cmd == "serve":
             check(office)
-            with listen(office) as server:
+            with listen(office, lambda: args.language) as server:
                 print("http://127.0.0.1:" + str(server.server_port), flush=True)
                 if args.stdin:
                     def wait_for_stop():
@@ -90,4 +94,4 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, sqlite3.Error, ProjectError, ValueError, zipfile.BadZipFile) as exc:
-        sys.exit(f"Ошибка Soma Server · {exc}")
+        sys.exit(tr('Error Soma Server · {0}').format(exc))

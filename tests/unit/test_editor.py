@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest.mock import patch
 import tempfile
 import unittest
+from src.i18n import using_language
 
 from src.server.access import exclusive, Denied
 from src.server.service import Service, Conflict
@@ -78,6 +79,7 @@ class EditorTest(unittest.TestCase):
                                  selection=selection,reason="Проверка")
         self.assertEqual(before,self.request("open"))
 
+    @using_language("ru")
     def test_private_model_from_edition(self):
         original = self.p
         for op in ("create","plan","apply"):
@@ -100,6 +102,7 @@ class EditorTest(unittest.TestCase):
         self.mutate("restore", key=k, layer="project")
         self.assertEqual(self.request("open")["attributes"][k], a)
 
+    @using_language("ru")
     def test_blank_project(self):
         self.p = self.store.open(self.request("create", name="Цех", code="003")["id"])
         tag = self.mutate("class", role="tag", name="Позиция", code="P")

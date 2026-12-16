@@ -1,10 +1,14 @@
-# Soma Server 1.0.0-preview.8 · локальная проверка на Windows x64
+# Soma Server 1.0.0-preview.9 · локальная проверка на Windows x64
+
+## Interface language
+
+The server and CLI default to English. Use `SomaServer.exe --language ru ROOT serve` for Russian as the default or put `--language ru` before the installation path for another command. In the browser choose **Settings → Interface language → Save**. The local browser preference takes precedence over the server default. API clients can request English or Russian with `X-Soma-Language` set to `en` or `ru`. Codes, uploaded data and exchange contracts remain unchanged.
 
 Отдельная поставка для испытаний в D:\Soma на NTFS. Схема обмена 1.0.0. Сервер слушает только 127.0.0.1 на случайном порту. Для разных пользователей откройте отдельные окна браузера с разными ключами. Сборка не предназначена для сети организации. Нет TLS, SSO и защиты от администратора ПК. Только доверенные файлы и условные данные. Запускать из обычной PowerShell. Не передавайте ключи в аргументах команд, не записывайте их в журнал. Доступ к папкам установки, данных и копий должен быть только у администратора испытания. Архивы не зашифрованы.
 
 В preview.7 личное избранное хранится в access.sqlite и попадает в общую резервную копию. Для читателя и редактора доступен временный просмотр пакета Soma 1.0.0 через «Открыть файл». Редактор может создать отдельный проект с действующими значениями. Входные XLSX и CSV до 47 МиБ разбираются во временном каталоге установки. Для испытаний используйте доверенные выгрузки.
 
-## Каталог и доступ в preview.8
+## Каталог и доступ в preview.9
 
 При остановленном сервере после создания пользователя команда `& $exe $root role alex Author` назначает единственную роль. Поддерживаются Reader, Author, Creator и Administrator. Для первого администратора также назначьте доступ к нужным проектам через grant. Старые установки без явных ролей сохраняют прежний порядок работы редактора и согласующего. Назначайте явные роли для обязательной блокировки перед правкой.
 

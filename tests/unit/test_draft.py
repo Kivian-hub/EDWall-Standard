@@ -3,6 +3,7 @@
 import sqlite3
 import tempfile
 import unittest
+from src.i18n import using_language
 from contextlib import closing
 from pathlib import Path
 
@@ -31,6 +32,7 @@ class DraftTests(unittest.TestCase):
             self.link = edit.connect(self.tag.id, self.unit.id)
         self.p = self.store.open(self.p.id)
 
+    @using_language("ru")
     def test_links_and_dependency_details(self):
         self.populate()
         for operation, message in (

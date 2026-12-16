@@ -24,7 +24,8 @@ hr{border:0;border-top:1px solid var(--border);margin:16px 0}
 small{font-size:12px;color:var(--sub);display:block}
 code{font:13px/1.45 Consolas,monospace;color:#22466e}
 header,header strong,nav,.line,.pair,.tabs,#bar,#actions,footer,.treeBottom{display:flex;align-items:center;gap:8px;min-width:0}
-header{background:var(--ink);color:#fff;min-height:56px;padding:8px 20px;gap:12px}
+#preferences{width:min(380px,94vw);padding:24px}#preferences .line{justify-content:flex-end}#settings{white-space:nowrap}
+header{flex-wrap:wrap;background:var(--ink);color:#fff;min-height:56px;padding:8px 20px;gap:12px}
 header strong{font-size:21px;letter-spacing:-.6px;margin-right:18px}
 header select,header button{background:#203e66;border-color:#466185;color:white}
 header select{width:min(360px,34vw);font-weight:600}
@@ -172,8 +173,8 @@ article[data-page="matrix"] .byClass thead tr:nth-child(2) th:first-child{positi
     #delta td{min-width:0;border:0}
     #delta td:nth-child(-n+2){grid-column:1/-1;padding-bottom:2px}
     #delta td:nth-child(3)::before,#delta td:nth-child(4)::before{font-weight:600;display:block;font-size:12px;color:var(--sub)}
-    #delta td:nth-child(3)::before{content:'Было'}
-    #delta td:nth-child(4)::before{content:'Стало'}
+    #delta td:nth-child(3)::before{content:'[[t:Before]]'}
+    #delta td:nth-child(4)::before{content:'[[t:After]]'}
     article[data-page="matrix"] .byClass tr>:first-child{min-width:135px}
 }
 .network{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:38px;min-height:340px;padding:24px;border:1px solid var(--border);border-radius:8px;background:radial-gradient(#dfe7f1 1px,transparent 1px) 0 0/16px 16px #f7f9fc}
@@ -282,7 +283,7 @@ th[aria-sort=descending]::after{content:" ↓"}
 #viewer td:has(button.link){min-width:170px}
 
 [data-ancestor=yes]{border-inline-start:4px solid #e6b22d;background:#e4f2ff}
-[data-ancestor=yes]::after{content:' · Изменён предок';font-size:11px}
+[data-ancestor=yes]::after{content:' · [[t:Ancestor changed]]';font-size:11px}
 [data-star=yes]::before{content:'★ ';color:#946300}
 [data-note]::after{content:' · ' attr(data-note);font-size:11px}
 

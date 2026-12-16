@@ -1,11 +1,12 @@
 'use strict';
 const el = id => document.getElementById(id);
 const article = document.querySelector('article');
-const labels = {editor:'Редактор', reader:'Читатель', reviewer:'Согласующий',
-    review:'На согласование', returned:'Вернуть', approved:'Согласовать',
-    published:'Опубликовать', edit:'Проверить изменения'};
-const states = {review:'Передано', approved:'Согласовано', returned:'Возвращено',
-    published:'Опубликовано', edit:'Правка'};
+const labels = {editor:'[[t:Editor]]', reader:'[[t:Reader]]', reviewer:'[[t:Reviewer]]',
+    review:'[[t:Submit for review]]', returned:'[[t:Return]]', approved:'[[t:Approve]]',
+    published:'[[t:Publish]]', edit:'[[t:Check changes]]'};
+const capacityNames = {Reader:'[[t:Reader]]',Author:'[[t:Author]]',Creator:'[[t:Creator]]',Administrator:'[[t:Administrator]]'};
+const states = {review:'[[t:Submitted]]', approved:'[[t:Approved]]', returned:'[[t:Returned]]',
+    published:'[[t:Published]]', edit:'[[t:Modification]]'};
 let token, current, prepared;
 let availableProjects=[], canCreate=false;
 function warn(msg) {
@@ -18,16 +19,16 @@ function cancel() {
 }
 function conflict() {
     if (el('dialog').open) {
-        el('problem').textContent = 'Конфликт версий. Скопируйте изменения и обновите модель.';
+        el('problem').textContent = '[[t:Version conflict. Copy your changes and refresh the model]].';
         el('submit').disabled = true;
     }
     cancel();
     for (const b of el('actions').children) b.disabled = true;
-    warn('Конфликт. Проект изменён. Скопируйте свои правки и нажмите «Обновить».');
+    warn('[[t:Conflict. The project has changed. Copy your edits and click «Refresh]]».');
 }
 async function api(data, path='/api') {
     const res = await fetch(path, {method:'POST', headers:{
-        'Content-Type':'application/json', Authorization:'Bearer ' + token
+        'X-Soma-Language':document.documentElement.lang, 'Content-Type':'application/json', Authorization:'Bearer ' + token
     }, body:JSON.stringify(data)});
     const value = await res.json();
     if (res.status === 409) conflict();
@@ -45,7 +46,7 @@ function showAttribute() {
     for (const k of ['definition','length','example']) el(k).value = a?.[k] || '';
     el('fields').disabled = !a || !current.actions.includes('edit');
     el('length').disabled = !['text','asciiDigits'].includes(a?.kind);
-    el('format').textContent = a ? [current.kinds[a.kind],a.unit,a.low,a.high].filter(Boolean).join(' · ') : 'Нет атрибутов';
+    el('format').textContent = a ? [current.kinds[a.kind],a.unit,a.low,a.high].filter(Boolean).join(' · ') : '[[t:No attributes]]';
     el('more').hidden = !a;
     const edit=el('actions').querySelector('[data-op=edit]');
     if(edit)edit.hidden=!a;
@@ -85,13 +86,13 @@ async function refresh(preferred) {
     el('workspace').hidden = el('exit').hidden = false;
     el('identity').textContent = user;
     const items=projects.map(p => new Option(p.name + ' · ' + p.revision, p.id));
-    if(reference)items.unshift(new Option('CFIHOS Extended 2.0.0 · Эталон',reference));
+    if(reference)items.unshift(new Option('CFIHOS Extended 2.0.0 · [[t:Reference]]',reference));
     el('projects').replaceChildren(...items);
-    if (!projects.length) return warn('Сейчас нет доступных проектов или редакций.');
+    if (!projects.length) return warn('[[t:No projects or revisions available]].');
     if (items.some(p => p.value === previous)) el('projects').value = previous;
     let project = el('projects').value, p;
     try {
-        if(project===reference)el('title').textContent='Открываем CFIHOS Extended…';
+        if(project===reference)el('title').textContent='[[t:Opening]] CFIHOS Extended…';
         p = await api({op:'open', project});
     } catch(error) {
         if(project!==reference || project!==el('projects').value)throw error;
@@ -112,9 +113,9 @@ async function refresh(preferred) {
     initComparison(editions);
     el('downloads').hidden = true;
     el('title').textContent = p.name + ' / ' + p.revision + ' · ' + p.state;
-    el('context').textContent = labels[p.role] + (p.role==='reviewer'?'':' · '+capacity) + ' · версия ' + p.generation + (teaching ? ' · Учебная установка' : '');
-    if(p.reference)el('context').textContent='Только чтение · '+p.catalog.classes.length+' классов · '+Object.keys(p.attributes).length+' атрибутов';
-    el('assignment').textContent = 'Согласующий · ' + (p.reviewer || 'не назначен');
+    el('context').textContent = labels[p.role] + (p.role==='reviewer'?'':' · '+(capacityNames[capacity]||capacity)) + ' · [[t:version]] ' + p.generation + (teaching ? ' · [[t:Training installation]]' : '');
+    if(p.reference)el('context').textContent='[[t:Read only]] · '+p.catalog.classes.length+' [[t:classes]] · '+Object.keys(p.attributes).length+' [[t:attributes]]';
+    el('assignment').textContent = '[[t:Reviewer]] · ' + (p.reviewer || '[[t:unassigned]]');
     el('attribute').replaceChildren(...Object.entries(p.attributes).map(([id,a]) => new Option(a.code + ' · ' + a.ru,id)));
     if (p.attributes[attr]) el('attribute').value = attr;
     showAttribute();
@@ -123,7 +124,7 @@ async function refresh(preferred) {
     el('events').replaceChildren(...p.events.reverse().map(e => {
         const li = document.createElement('li');
         li.textContent = [e.revision, states[e.state], e.author].join(' · ') + '\n' + e.time + '\n' + e.reason;
-        if (e.changes) li.append(details('Было и стало', e.changes));
+        if (e.changes) li.append(details('[[t:Before and after]]', e.changes));
         return li;
     }));
     el('actions').replaceChildren(...p.actions.map(op => {
@@ -139,7 +140,7 @@ async function refresh(preferred) {
             if (current !== p || Object.keys(data).some(k => el(k) && el(k).value !== data[k])) return;
             warn('');
             prepared = data;
-            el('impact').textContent = result.impact || 'Изменений в масках нет.';
+            el('impact').textContent = result.impact || '[[t:No mask changes]].';
             el('impact').hidden = el('commit').hidden = false;
         });
         return b;
@@ -154,7 +155,16 @@ async function save(data) {
 }
 el('login').onsubmit = run(async () => { token = el('token').value.trim(); await refresh(); });
 document.addEventListener('DOMContentLoaded', () => {
-if (location.hash.startsWith('#open=')) {
+const resume = sessionStorage.getItem('soma.resume');
+sessionStorage.removeItem('soma.resume');
+if (resume && !location.hash) {
+    run(async () => {
+        const {ticket, project} = JSON.parse(resume);
+        token = ticket;
+        token = (await api({op:'resume'})).token;
+        await refresh(project);
+    })();
+} else if (location.hash.startsWith('#open=')) {
     token = location.hash.slice(6);
     history.replaceState(null, '', '/');
     run(async () => {
@@ -162,6 +172,23 @@ if (location.hash.startsWith('#open=')) {
         await refresh();
     })();
 }
+});
+el('settings').onclick = () => {
+    el('language').value = document.documentElement.lang;
+    el('preferences').showModal();
+};
+el('cancelLanguage').onclick = () => el('preferences').close();
+el('saveLanguage').onclick = run(async () => {
+    const code = el('language').value;
+    el('preferences').close();
+    if (code === document.documentElement.lang) return;
+    if (!el('login').hidden) token = null;
+    if (token) {
+        const {ticket} = await api({op:'switchLanguage'});
+        sessionStorage.setItem('soma.resume',JSON.stringify({ticket, project:current?.id}));
+    }
+    document.cookie = 'soma_ui='+code+'; Path=/; Max-Age=31536000; SameSite=Strict';
+    location.reload();
 });
 el('exit').onclick = () => location.reload();
 el('refresh').onclick = run(() => refresh());
@@ -184,7 +211,7 @@ el('inventory').onclick = run(async () => {
 for (const fmt of ['csv','xlsx']) el(fmt).onclick = run(async () => {
     const data = selection();
     const res = await fetch('/api',{method:'POST',headers:{
-        'Content-Type':'application/json', Authorization:'Bearer ' + token
+        'X-Soma-Language':document.documentElement.lang, 'Content-Type':'application/json', Authorization:'Bearer ' + token
     },body:JSON.stringify({...data,op:'export',format:fmt.toUpperCase()})});
     if (!res.ok) throw Error((await res.json()).error);
     const link = document.createElement('a');

@@ -1,4 +1,5 @@
 """Measure on a separate local diagnostic dataset only."""
+from src.i18n import tr
 from dataclasses import replace
 import json
 import sys
@@ -123,7 +124,7 @@ def measure(app, root):
     QTimer.singleShot(30, cancel)
     export.save.click()
     result["cancel"] = 1000 * (perf_counter() - starts[0])
-    assert "отменена" in export.result.text(), export.result.text()
+    assert tr('cancelled') in export.result.text(), export.result.text()
     assert set((data / "exports").iterdir()) == before
     editor.close()
     (data / "metrics.json").write_text(json.dumps(result), "utf8")

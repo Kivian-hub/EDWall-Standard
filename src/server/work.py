@@ -1,4 +1,5 @@
 """Private checkouts. The committed project is replaced only on acceptance."""
+from src.i18n import tr
 from contextlib import contextmanager
 import os
 from tempfile import TemporaryDirectory
@@ -35,7 +36,7 @@ def checkout(office, key, user, op, data, lock, administrator):
     generation = data["generation"]
     if op == "take":
         if lock or generation != project.generation:
-            raise ValueError("Стандарт занят или изменён. Обновите каталог.")
+            raise ValueError(tr('Standard busy or changed. Refresh catalogue.'))
         now = timestamp()
         with db:
             db.execute("INSERT INTO work VALUES(?,?,?,?,?,NULL,?,?)",
@@ -45,7 +46,7 @@ def checkout(office, key, user, op, data, lock, administrator):
     if not lock or (lock["owner"] != user and not (administrator and op=="recover")):
         raise Denied
     if generation != lock["generation"]:
-        raise ValueError("Набор правок изменился. Обновите данные.")
+        raise ValueError(tr('Change set changed. Refresh.'))
     note = data.get("reason","").strip()
     body, previous = db.execute("SELECT body,previous FROM work WHERE project=?", (key,)).fetchone()
     with db:
@@ -53,7 +54,7 @@ def checkout(office, key, user, op, data, lock, administrator):
             db.execute("UPDATE work SET saved=? WHERE project=?", (timestamp(),key))
         elif op == "undo":
             if not previous:
-                raise ValueError("Нет действия для отмены.")
+                raise ValueError(tr('Nothing to undo.'))
             with copy(office,key,previous) as stage:
                 with connection(stage.path(key)) as conn, conn:
                     # Avoid reusing the cancelled command's concurrency token.
@@ -62,14 +63,14 @@ def checkout(office, key, user, op, data, lock, administrator):
                            (generation+1,stage.path(key).read_bytes(),timestamp(),key))
         elif op in ("discard","recover","accept"):
             if op=="recover" and (not administrator or not note):
-                raise ValueError("Для снятия блокировки укажите название сохранённого набора.")
+                raise ValueError(tr('Name the saved change set to unlock.'))
             if project.generation!=lock["base"] and office.store.path(key).read_bytes()==body:
                 # Recovery after interruption between the file replacement and the DB commit.
                 op = "accept"
             if op=="accept" and generation!=lock["base"]:
                 path = office.store.path(key)
                 if project.generation!=lock["base"] and path.read_bytes()!=body:
-                    raise ValueError("Основа изменилась. Сохраните набор отдельно для сравнения.")
+                    raise ValueError(tr('Base changed. Save separately for comparison.'))
                 with copy(office,key,body) as stage:
                     stage.open(key)
                     stage.read_standard(key).validate_classes(stage.read_classes(key))

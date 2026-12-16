@@ -1,4 +1,5 @@
 """Local project metadata. One SQLite database per project, no global index."""
+from src.i18n import tr
 
 import os
 import sqlite3
@@ -29,11 +30,11 @@ class Project:
 def fields(name, code, description):
     name, code = name.strip(), code.strip()
     if not name:
-        raise ProjectError("Введите название проекта.")
+        raise ProjectError(tr('Enter a project name.'))
     if len(name) > 160 or len(code) > 64 or len(description) > 20000:
-        raise ProjectError("Допустимо 160 знаков в названии, 64 в коде и 20 000 в описании.")
+        raise ProjectError(tr('Limits 160 characters for name, 64 for code and 20 000 for description.'))
     if any("\0" in text for text in (name, code, description)):
-        raise ProjectError("В тексте обнаружен недопустимый символ.")
+        raise ProjectError(tr('Invalid character in text.'))
     return name, code, description
 
 
@@ -47,25 +48,25 @@ def connection(path, create=False):
     with closing(sqlite3.connect(uri, uri=True, isolation_level=None, timeout=1)) as db:
         db.execute("PRAGMA foreign_keys=ON")
         if db.execute("PRAGMA foreign_keys").fetchone() != (1,):
-            raise ProjectError("Проверка связей SQLite недоступна.")
+            raise ProjectError(tr('Reference check SQLite unavailable.'))
         db.execute("PRAGMA trusted_schema=OFF")
         db.execute("PRAGMA synchronous=FULL")
         db.execute("PRAGMA temp_store=MEMORY")
         if not create and db.execute("PRAGMA user_version").fetchone()[0] not in (1, 2, 3, 4, 5, 6, 7, 8):
-            raise ProjectError("Неизвестная версия файла проекта.")
+            raise ProjectError(tr('Unknown project file version.'))
         yield db
 
 
 def read_project(db, key):
     rows = db.execute("SELECT id,name,code,description,generation,modified FROM project").fetchall()
     if len(rows) != 1 or rows[0][0] != key:
-        raise ProjectError("Идентификатор проекта не совпадает с файлом.")
+        raise ProjectError(tr('Project ID does not match file.'))
     project = Project(*rows[0])
     fields(project.name, project.code, project.description)
     try:
         datetime.fromisoformat(project.modified)
     except ValueError as exc:
-        raise ProjectError("Не удалось прочитать дату сохранения.") from exc
+        raise ProjectError(tr('Cannot read save date.')) from exc
     return project
 
 
@@ -73,7 +74,7 @@ def editable(db):
     from src.adapters.revisions import history
     events = history(db)
     if events and events[-1].state in ("review", "approved"):
-        raise ProjectError("Для изменения верните редакцию с согласования.")
+        raise ProjectError(tr('Return revision from review before editing.'))
 
 
 class ProjectStore:
@@ -83,10 +84,10 @@ class ProjectStore:
 
     def path(self, key):
         if UUID(key).hex != key:
-            raise ProjectError("Некорректный идентификатор проекта.")
+            raise ProjectError(tr('Invalid project ID.'))
         path = self.folder / f"{key}.soma.sqlite"
         if path.resolve() != path:
-            raise ProjectError("Вместо файла проекта обнаружена ссылка.")
+            raise ProjectError(tr('Found a link instead of a project file.'))
         return path
 
     def create(self, name, code="", description=""):
@@ -145,7 +146,7 @@ class ProjectStore:
         with connection(self.path(current.id)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             if read_project(db, current.id).generation != current.generation:
-                raise ProjectError("Проект изменён. Откройте актуальную версию перед правкой классов.")
+                raise ProjectError(tr('Project changed. Open the current version before editing classes.'))
             editable(db)
             classes.initialize(db)
             yield classes.ClassWriter(db)
@@ -168,7 +169,7 @@ class ProjectStore:
             raw, = db.execute("SELECT body FROM standard WHERE id=1").fetchone()
             return Standard.decode(raw)
         except (TypeError, ValueError, KeyError, AttributeError) as exc:
-            raise ProjectError(f"Ошибка чтения стандарта проекта. {exc}") from exc
+            raise ProjectError(tr('Error reading project standard. {0}').format(exc)) from exc
 
     def read_standard(self, key):
         with connection(self.path(key)) as db, db:
@@ -218,5 +219,5 @@ class ProjectStore:
                 WHERE id=? AND generation=?
             """, (name, code, description, timestamp(), current.id, current.generation))
             if changed.rowcount != 1:
-                raise ProjectError("Проект изменён в другом окне. Скопируйте свои правки и обновите список (F5).")
+                raise ProjectError(tr('Project changed in another window. Copy edits and refresh list (F5).'))
             return read_project(db, current.id)

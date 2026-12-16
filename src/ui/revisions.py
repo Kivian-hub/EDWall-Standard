@@ -1,3 +1,4 @@
+from src.i18n import tr, labels
 import sqlite3
 
 from PySide6.QtWidgets import (QFormLayout, QHBoxLayout, QLineEdit, QPlainTextEdit,
@@ -5,6 +6,7 @@ from PySide6.QtWidgets import (QFormLayout, QHBoxLayout, QLineEdit, QPlainTextEd
 
 from src.adapters.projects import ProjectError
 from src.adapters.revisions import ACTIONS, TITLES, events_for, status, transition
+TITLES = labels(TITLES)
 from src.ui.draft import action, caption
 
 
@@ -15,18 +17,17 @@ class Revisions(QWidget):
         layout = QVBoxLayout(self)
         self.state = caption("", "brand")
         layout.addWidget(self.state)
-        layout.addWidget(caption("После публикации первая правка создаёт новый черновик. "
-                                 "Для исправления согласуемой редакции верните её автору."))
+        layout.addWidget(caption(tr('The first edit after publication creates a draft. Return a revision under review to its author before editing.')))
         form = QFormLayout()
         self.author, self.reason = QLineEdit(), QLineEdit()
-        form.addRow("Исполнитель", self.author)
-        form.addRow("Основание", self.reason)
+        form.addRow(tr('Assignee'), self.author)
+        form.addRow(tr('Reason'), self.reason)
         layout.addLayout(form)
         bar = QHBoxLayout()
         layout.addLayout(bar)
         self.buttons = {}
-        for key, title in (("review", "На согласование"), ("returned", "Вернуть"),
-                           ("approved", "Согласовать"), ("published", "Опубликовать")):
+        for key, title in (("review", tr('Submit for review')), ("returned", tr('Return')),
+                           ("approved", tr('Approve')), ("published", tr('Publish'))):
             self.buttons[key] = action(title, lambda checked=False, k=key: self.apply(k),
                                        key == "published")
             bar.addWidget(self.buttons[key])

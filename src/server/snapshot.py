@@ -1,4 +1,5 @@
 """Offline, whole-installation recovery. Never overlay live files."""
+from src.i18n import tr
 import hashlib
 import os
 from pathlib import Path
@@ -15,7 +16,7 @@ def check(office):
     db = office.db
     if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)] or db.execute(
             "PRAGMA foreign_key_check").fetchone():
-        raise ValueError("Ошибка базы прав.")
+        raise ValueError(tr('Permissions database error.'))
     projects, issues = office.store.catalog()
     if issues:
         raise ValueError(str(issues))
@@ -23,7 +24,7 @@ def check(office):
     for key in keys:
         verify(office.store, key)
     if any(key not in keys for key, in db.execute("SELECT project FROM grants")):
-        raise ValueError("Нет проекта для выданных прав.")
+        raise ValueError(tr('Project missing for granted permissions.'))
     return sorted(keys)
 
 
@@ -49,24 +50,24 @@ def backup(office, target):
 
 def restore(root, source, digest):
     if root.exists():
-        raise FileExistsError("Укажите новый каталог.")
+        raise FileExistsError(tr('Specify a new directory.'))
     with tempfile.TemporaryDirectory(dir=root.parent) as directory:
         stage = Path(directory) / "restore"
         (stage / "projects").mkdir(parents=True)
         with source.open("rb") as stream:
             if checksum(stream) != digest.lower():
-                raise ValueError("Не совпадает SHA-256 архива.")
+                raise ValueError(tr('Mismatch SHA-256 archive.'))
             stream.seek(0)
             with zipfile.ZipFile(stream) as archive:
                 for entry in archive.infolist():
                     name = entry.filename
                     if name != "access.sqlite" and not re.fullmatch(
                             r"projects/[0-9a-f]{32}\.soma\.sqlite", name):
-                        raise ValueError("Неизвестный файл архива.")
+                        raise ValueError(tr('Unknown archive file.'))
                     with archive.open(entry) as src, (stage / name).open("xb") as dst:
                         shutil.copyfileobj(src, dst)
         if not (stage / "access.sqlite").is_file():
-            raise ValueError("Нет базы прав.")
+            raise ValueError(tr('Missing permissions database.'))
         with exclusive(stage) as office:
             check(office)
         stage.rename(root)

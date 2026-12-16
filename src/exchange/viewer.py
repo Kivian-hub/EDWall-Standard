@@ -1,4 +1,5 @@
 """Session-only inspection and explicit creation from a validated Soma 1.0.0 package."""
+from src.i18n import tr
 import base64
 from collections import defaultdict
 import io
@@ -18,7 +19,7 @@ from src.adapters.classes import catalog
 def read_upload(raw, root):
     items = json.loads(raw)
     if not isinstance(items, list) or not items or len(items) > len(TABLES):
-        raise ValueError("Выберите одну книгу XLSX или полный комплект CSV.")
+        raise ValueError(tr('Select one workbook XLSX or a full package CSV.'))
     with TemporaryDirectory(dir=root) as directory:
         target = Path(directory)
         for item in items:
@@ -28,14 +29,14 @@ def read_upload(raw, root):
                 try:
                     with zipfile.ZipFile(io.BytesIO(content)) as book:
                         if len(book.infolist()) > 1000 or sum(x.file_size for x in book.infolist()) > 192*1024**2:
-                            raise ValueError("Слишком большая книга.")
+                            raise ValueError(tr('Workbook too large.'))
                 except zipfile.BadZipFile as exc:
-                    raise ValueError("Повреждённая книга Excel.") from exc
+                    raise ValueError(tr('Corrupt workbook Excel.')) from exc
                 target = target / "input.xlsx"
                 target.write_bytes(content)
             else:
                 if name not in {k+".csv" for k in TABLES} or (target / name).exists():
-                    raise ValueError("Выберите таблицы одного комплекта Soma без повторов.")
+                    raise ValueError(tr('Select tables from one package Soma without duplicates.'))
                 (target / name).write_bytes(content)
         return read_package(target)
 
@@ -54,7 +55,7 @@ def build_copy(model, writer, rows):
     for name in ("Classes","Attributes","Stages","Rules","Blocks","Disciplines"):
         for row in rows[name]:
             if "/" in row["id"] or row["id"] in ("__proto__","constructor","prototype"):
-                raise ValueError(f"{name} · недопустимый идентификатор записи.")
+                raise ValueError(tr('{0} · invalid record ID.').format(name))
     model.basis.update(id=head["project_id"], name="Импорт Soma", version=head["revision"],
                        checksum=digest(rows), propagate=False)
     for row in rows["Classes"]:
@@ -119,4 +120,4 @@ def build_copy(model, writer, rows):
     actual = check_profile(model,cat,dest)
     expected = {r["class_id"]:(r["rule_id"],r["assigned_at_id"],r["expression"]) for r in rows["ClassRules"]}
     if expected != {obj:(rule,owner,mask.expression) for obj,(rule,owner,mask) in actual.items()}:
-        raise ValueError("Назначения или выражения пакета не воспроизводятся.")
+        raise ValueError(tr('Package assignments or expressions cannot be reproduced.'))

@@ -5,6 +5,7 @@ from dataclasses import replace
 import sqlite3
 import tempfile
 import unittest
+from src.i18n import using_language
 from contextlib import closing
 from pathlib import Path
 
@@ -78,6 +79,7 @@ class Calculation(unittest.TestCase):
     def mask(self, obj="p"):
         return self.m.calculate(self.catalog, obj, self.rule)
 
+    @using_language("ru")
     def test_48(self):
         doc = (Path(__file__).resolve().parents[2] / "docs/TAGGING.md").read_text(encoding="utf8")
         before, after = doc.split("## 3.", 1)

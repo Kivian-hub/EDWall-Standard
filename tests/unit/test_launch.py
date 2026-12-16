@@ -1,6 +1,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+from src.i18n import using_language
 
 from src.adapters.projects import ProjectStore
 from src.server.access import exclusive
@@ -11,6 +12,7 @@ from tests.unit.test_server import edit, request
 
 
 class Launcher(unittest.TestCase):
+    @using_language("ru")
     def test_demo_and_existing_installation(self):
         folder = Path(__file__).resolve().parents[2] / ".local/tmp"
         folder.mkdir(parents=True, exist_ok=True)
@@ -19,7 +21,7 @@ class Launcher(unittest.TestCase):
         key = publish(store, station(store)).id
         root = home / "demo"
         seed = store.path(key)
-        with running(root, seed) as (address, link):
+        with running(root, seed, lambda: "ru") as (address, link):
             port = int(address.split(":")[-1])
             with self.assertRaisesRegex(ValueError, "уже запущен"), running(root, seed):
                 self.fail("duplicate listener")
@@ -37,7 +39,7 @@ class Launcher(unittest.TestCase):
             request(port, editor, "review", generation=info["generation"] + 1,
                     project=key, reason="Проверка")
             self.assertEqual(request(port, reviewer, "open", project=key)["revision"], "R2")
-        with running(root, seed) as (address, link):
+        with running(root, seed, lambda: "ru") as (address, link):
             port = int(address.split(":")[-1])
             request(port, editor, "list", 403)
             token = request(port, link("editor").split("=")[1], "redeem")["token"]

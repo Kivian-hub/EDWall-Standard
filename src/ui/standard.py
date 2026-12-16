@@ -1,4 +1,5 @@
 """Desktop editor for the local draft standard."""
+from src.i18n import tr, labels
 import sqlite3
 from copy import deepcopy
 from dataclasses import fields
@@ -14,6 +15,8 @@ from PySide6.QtWidgets import (
 from src.adapters.projects import ProjectError
 from src.adapters.catalog import ROLES
 from src.model.standard import Attribute, KINDS, STATES, UNITS
+STATES = labels(STATES)
+KINDS = labels(KINDS)
 from src.ui.appearance import STYLE
 from src.ui.draft import action, caption
 
@@ -38,7 +41,7 @@ class Editor(QDialog):
     def __init__(self, store, project, parent=None):
         super().__init__(parent)
         self.store, self.project = store, project
-        self.setWindowTitle("Стандарт проекта — " + project.name)
+        self.setWindowTitle(tr('Project standard — ') + project.name)
         self.resize(1000, 720)
         self.setStyleSheet(STYLE + """
             QDialog, QTabWidget::pane { background:white; border:0; }
@@ -52,36 +55,36 @@ class Editor(QDialog):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 15, 20, 15)
         layout.addWidget(caption(project.name, "brand"))
-        self.author = QLineEdit(placeholderText="Автор отклонений и решений матрицы")
+        self.author = QLineEdit(placeholderText=tr('Author of deviations and matrix decisions'))
         layout.addWidget(self.author)
         self.tabs = QTabWidget()
         layout.addWidget(self.tabs)
         self.notice = caption("", "saved")
         layout.addWidget(self.notice)
         self.attributes = Attributes(self)
-        self.tabs.addTab(self.attributes, "Атрибуты и справочники")
+        self.tabs.addTab(self.attributes, tr('Attributes and dictionaries'))
         self.inheritance = Inheritance(self)
-        self.tabs.addTab(self.inheritance, "Наследование")
+        self.tabs.addTab(self.inheritance, tr('Inheritance'))
         self.schedule = Schedule(self)
-        self.tabs.addTab(self.schedule, "Стадии")
+        self.tabs.addTab(self.schedule, tr('Stages'))
         self.matrix = Matrix(self)
-        self.tabs.addTab(self.matrix, "Матрица")
+        self.tabs.addTab(self.matrix, tr('Matrix'))
         self.documents = Documents(self)
-        self.tabs.addTab(self.documents, "Документы")
+        self.tabs.addTab(self.documents, tr('Documents'))
         from src.ui.tagging import References, Tags
         self.tags = Tags(self)
-        self.tabs.addTab(self.tags, "Тегирование")
+        self.tabs.addTab(self.tags, tr('Tagging'))
         self.references = References(self)
-        self.tabs.addTab(self.references, "Связи масок")
+        self.tabs.addTab(self.references, tr('Mask relationships'))
         from src.ui.profiles import Profiles
         self.profiles = Profiles(self)
-        self.tabs.addTab(self.profiles, "Профили")
+        self.tabs.addTab(self.profiles, tr('Profiles'))
         from src.ui.revisions import Revisions
         self.revisions = Revisions(self)
-        self.tabs.addTab(self.revisions, "Редакции")
+        self.tabs.addTab(self.revisions, tr('Revisions'))
         from src.ui.export import Export
         self.export = Export(self)
-        self.tabs.addTab(self.export, "Выгрузка")
+        self.tabs.addTab(self.export, tr('Export version'))
         self.reload()
 
     def reload(self):
@@ -92,16 +95,16 @@ class Editor(QDialog):
 
     def review_impact(self, text):
         dialog = QDialog(self)
-        dialog.setWindowTitle("Последствия изменения")
+        dialog.setWindowTitle(tr('Change impact'))
         dialog.resize(840, 520)
         layout = QVBoxLayout(dialog)
-        layout.addWidget(caption("Затронутые правила и требования"))
+        layout.addWidget(caption(tr('Affected rules and requirements')))
         dialog.report = QPlainTextEdit(readOnly=True)
         dialog.report.setPlainText(text)
         layout.addWidget(dialog.report)
-        dialog.confirm = action("Сохранить в черновике", dialog.accept, True)
+        dialog.confirm = action(tr('Save in draft'), dialog.accept, True)
         layout.addWidget(dialog.confirm)
-        layout.addWidget(action("Отмена", dialog.reject))
+        layout.addWidget(action(tr('Cancel'), dialog.reject))
         result = dialog.exec()
         dialog.deleteLater()
         return result
@@ -112,11 +115,11 @@ class Editor(QDialog):
             result = operation(candidate)
             report = impact(self.project, self.catalog, self.model, candidate)
             if report and not self.review_impact(report):
-                self.notice.setText("Изменение отменено")
+                self.notice.setText(tr('Change cancelled'))
                 return None
             with self.store.edit_standard(self.project) as model:
                 if model != self.model:
-                    raise ValueError("Стандарт изменился. Откройте актуальную версию.")
+                    raise ValueError(tr('Standard changed. Open the current version.'))
                 for f in fields(candidate):
                     setattr(model, f.name, getattr(candidate, f.name))
             self.project = self.store.open(self.project.id)
@@ -126,7 +129,7 @@ class Editor(QDialog):
             self.notice.setText(str(exc))
             return None
         self.notice.setStyleSheet("color:#13705f")
-        self.notice.setText("Сохранено в проекте")
+        self.notice.setText(tr('Saved in project'))
         return result
 
 
@@ -139,9 +142,9 @@ class Attributes(QWidget):
         box.addLayout(left, 1)
         self.items = QListWidget()
         left.addWidget(self.items)
-        self.new = action("Новый атрибут", self.begin)
+        self.new = action(tr('New attribute'), self.begin)
         left.addWidget(self.new)
-        self.where = action("Маски атрибута", lambda: editor.tags.references("attr", self.key))
+        self.where = action(tr('Attribute masks'), lambda: editor.tags.references("attr", self.key))
         left.addWidget(self.where)
         form = self.form = QFormLayout()
         form.setVerticalSpacing(7)
@@ -149,25 +152,25 @@ class Attributes(QWidget):
         form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
         box.addLayout(form, 2)
         self.fields = {}
-        for key, title in (("code", "Код"), ("ru", "Название RU"), ("definition", "Определение RU"),
-                           ("en", "Название EN"), ("english", "Определение EN"),
-                           ("example", "Пример значения"), ("low", "Минимум"), ("high", "Максимум"),
-                           ("length", "Точная длина")):
+        for key, title in (("code", tr('Code')), ("ru", tr('Name RU')), ("definition", tr('Definition RU')),
+                           ("en", tr('Name EN')), ("english", tr('Definition EN')),
+                           ("example", tr('Example value')), ("low", tr('Minimum')), ("high", tr('Maximum')),
+                           ("length", tr('Exact length'))):
             self.fields[key] = QLineEdit()
             form.addRow(title, self.fields[key])
         self.kind = combo(KINDS)
-        form.insertRow(5, "Тип", self.kind)
+        form.insertRow(5, tr('Type'), self.kind)
         self.quantity = combo({q: q for q in UNITS})
         self.unit = combo({u: u for group in UNITS.values() for u in group})
-        form.addRow("Величина", self.quantity)
-        form.addRow("Единица", self.unit)
-        self.values = QPlainTextEdit(placeholderText="001 = Основное исполнение\n002 = Резервное исполнение")
-        form.addRow("Код = название", self.values)
-        self.level = combo({"customer": "Заказчик", "project": "Проект"})
-        self.reason = QLineEdit(placeholderText="Основание отклонения")
-        form.addRow("Изменить на уровне", self.level)
-        form.addRow("Основание", self.reason)
-        self.save = action("Сохранить атрибут", self.apply, True)
+        form.addRow(tr('Quantity'), self.quantity)
+        form.addRow(tr('Unit'), self.unit)
+        self.values = QPlainTextEdit(placeholderText=tr('001 = Primary configuration\n002 = Backup configuration'))
+        form.addRow(tr('Code = name'), self.values)
+        self.level = combo({"customer": tr('Customer'), "project": tr('Project')})
+        self.reason = QLineEdit(placeholderText=tr('Reason for deviation'))
+        form.addRow(tr('Edit at layer'), self.level)
+        form.addRow(tr('Reason'), self.reason)
+        self.save = action(tr('Save attribute'), self.apply, True)
         form.addRow("", self.save)
         self.items.currentRowChanged.connect(self.select)
         self.kind.currentIndexChanged.connect(self.visibility)
@@ -207,7 +210,7 @@ class Attributes(QWidget):
         self.reason.clear()
         for widget in (self.level, self.reason):
             self.form.setRowVisible(widget, self.key in self.editor.model.layers)
-        self.save.setText("Сохранить изменения" if attr else "Создать атрибут")
+        self.save.setText(tr('Save changes') if attr else tr('Create attribute'))
 
     def apply(self):
         def save(model):
@@ -220,7 +223,7 @@ class Attributes(QWidget):
                 for line in self.values.toPlainText().splitlines():
                     code, _, name = line.partition("=")
                     if code.strip() in values:
-                        raise ValueError("Повтор кода в справочнике.")
+                        raise ValueError(tr('Duplicate dictionary code.'))
                     values[code.strip()] = name.strip()
                 fields["values"] = values
             value = Attribute(kind=kind, **fields)
@@ -239,8 +242,8 @@ class Inheritance(QWidget):
         self.editor = editor
         box = QVBoxLayout(self)
         self.source = combo({})
-        self.attach = action("Принять основу", self.adopt, True)
-        box.addWidget(caption("Общая основа  ·  Снимок атрибутов другого проекта"))
+        self.attach = action(tr('Accept base'), self.adopt, True)
+        box.addWidget(caption(tr('Shared base · Attribute snapshot from another project')))
         box.addWidget(self.source)
         box.addWidget(self.attach)
         self.info = caption("", "muted")
@@ -250,8 +253,8 @@ class Inheritance(QWidget):
         self.chain = QPlainTextEdit()
         self.chain.setReadOnly(True)
         box.addWidget(self.chain)
-        self.layer = combo({"customer": "Заказчик", "project": "Проект"})
-        self.reset = action("Снять отклонение выбранного уровня", self.remove)
+        self.layer = combo({"customer": tr('Customer'), "project": tr('Project')})
+        self.reset = action(tr('Remove deviation at selected layer'), self.remove)
         box.addWidget(self.layer)
         box.addWidget(self.reset)
         from src.ui.upgrade import controls
@@ -268,15 +271,15 @@ class Inheritance(QWidget):
         refresh(self)
         self.source.setEnabled(self.attach.isEnabled())
         b = model.basis
-        self.info.setText(f"Основа · {b['name']} · {b['id']} · №{b['version']}" if b else
-                          "Подключение доступно до создания первого атрибута.")
+        self.info.setText(tr('Base · {0} · {1} · №{2}').format(b['name'], b['id'], b['version']) if b else
+                          tr('Connect before creating the first attribute.'))
         fill(self.attr, {k: model.attributes[k].code for k in model.layers})
         self.show_chain()
 
     def show_chain(self):
         chain = self.editor.model.layers.get(self.attr.currentData(), {})
         lines = []
-        for level, title in (("base", "Основа"), ("customer", "Заказчик"), ("project", "Проект")):
+        for level, title in (("base", tr('Base')), ("customer", tr('Customer')), ("project", tr('Project'))):
             if level in chain:
                 row = chain[level]
                 a = Attribute(**row["value"])
@@ -284,7 +287,7 @@ class Inheritance(QWidget):
                              f"{a.en}  {a.english}  {KINDS[a.kind]}  {a.low}…{a.high} {a.unit}  "
                              f"{a.length}  {a.values or ''}  {a.example}")
             else:
-                lines.append(title + "  ·  нет решения")
+                lines.append(title + tr('  ·  no decision'))
         self.chain.setPlainText("\n\n".join(lines))
         self.reset.setEnabled(self.layer.currentData() in chain)
 
@@ -297,7 +300,7 @@ class Inheritance(QWidget):
         def apply(model):
             base = self.editor.store.read_standard(source.id)
             if self.editor.store.open(source.id) != source:
-                raise ValueError("Основа изменилась. Откройте редактор заново.")
+                raise ValueError(tr('Base changed. Reopen the editor.'))
             model.inherit(source, base)
         self.editor.commit(apply)
 
@@ -310,24 +313,24 @@ class Schedule(QWidget):
         self.inputs = {}
         self.options = {}
         self.add = {}
-        box.addWidget(caption("Справочники проекта", "brand"))
-        for group, title in (("stages", "Стадия"), ("disciplines", "Дисциплина"), ("sources", "Источник")):
+        box.addWidget(caption(tr('Project dictionaries'), "brand"))
+        for group, title in (("stages", tr('Stage')), ("disciplines", tr('Discipline')), ("sources", tr('Source'))):
             row = QHBoxLayout()
             box.addLayout(row)
             row.addWidget(caption(title), 1)
             self.options[group] = combo({})
             row.addWidget(self.options[group], 2)
-            self.inputs[group] = QLineEdit(placeholderText="Новое название")
+            self.inputs[group] = QLineEdit(placeholderText=tr('New name'))
             row.addWidget(self.inputs[group], 2)
-            self.add[group] = action("Добавить", lambda checked=False, g=group: self.create(g))
+            self.add[group] = action(tr('Add'), lambda checked=False, g=group: self.create(g))
             row.addWidget(self.add[group])
-        self.remove = action("Удалить выбранную стадию", lambda: editor.commit(
+        self.remove = action(tr('Delete selected stage'), lambda: editor.commit(
             lambda m: m.remove_stage(self.options["stages"].currentData())))
         box.addWidget(self.remove)
-        box.addWidget(caption("Назначения по стадиям", "brand"))
+        box.addWidget(caption(tr('Stage assignments'), "brand"))
         self.attr = combo({})
         box.addWidget(self.attr)
-        self.save = action("Назначить выбранные дисциплину и источник на стадию", self.apply, True)
+        self.save = action(tr('Assign selected discipline and source to stage'), self.apply, True)
         box.addWidget(self.save)
         self.rows = QListWidget()
         box.addWidget(self.rows)
@@ -364,7 +367,7 @@ class Matrix(QWidget):
         box.addLayout(filters)
         self.stage = combo({})
         self.discipline = combo({})
-        for title, widget in (("Стадия", self.stage), ("Дисциплина", self.discipline)):
+        for title, widget in ((tr('Stage'), self.stage), (tr('Discipline'), self.discipline)):
             filters.addWidget(caption(title))
             filters.addWidget(widget, 1)
             widget.currentIndexChanged.connect(self.populate)
@@ -377,13 +380,13 @@ class Matrix(QWidget):
         self.info = caption("", "muted")
         box.addWidget(self.info)
         self.state = combo(STATES)
-        self.reason = QLineEdit(placeholderText="Основание решения проекта")
-        self.save = action("Применить к ячейке", self.apply, True)
+        self.reason = QLineEdit(placeholderText=tr('Project decision rationale'))
+        self.save = action(tr('Apply to cell'), self.apply, True)
         box.addWidget(self.state)
         box.addWidget(self.reason)
         box.addWidget(self.save)
-        self.replace = QCheckBox("Включить индивидуальные решения проекта")
-        self.preview = action("Предпросмотр групповой правки", self.review)
+        self.replace = QCheckBox(tr('Include individual project decisions'))
+        self.preview = action(tr('Preview bulk edit'), self.review)
         box.addWidget(self.replace)
         box.addWidget(self.preview)
         self.table.itemSelectionChanged.connect(self.selection)
@@ -402,10 +405,10 @@ class Matrix(QWidget):
             self.editor.notice.setText(str(exc))
             return
         dialog = QDialog(self)
-        dialog.setWindowTitle("Проверка групповой правки")
+        dialog.setWindowTitle(tr('Review bulk edit'))
         dialog.resize(790, 430)
         layout = QVBoxLayout(dialog)
-        layout.addWidget(caption(f"Изменится {len(changed)}   ·   Исключений {len(protected)}"))
+        layout.addWidget(caption(tr('To change {0}   ·   Exceptions {1}').format(len(changed), len(protected))))
         layout.addWidget(caption(reason, "muted"))
         report = QPlainTextEdit()
         report.setReadOnly(True)
@@ -415,14 +418,14 @@ class Matrix(QWidget):
             old = model.requirements.get(key)
             before = STATES[old["state"]] if old else "—"
             if old and old["local"]:
-                before += " (индивидуально)"
-            after = "без изменений" if key in protected else STATES[state]
+                before += tr(' (individual)')
+            after = tr('unchanged') if key in protected else STATES[state]
             report.appendPlainText(f"{self.rows[obj]} / {self.columns[attr]} / {model.stages[stage]}"
                                    f"   ·   {before} → {after}")
-        confirm = action("Подтвердить", dialog.accept, True)
+        confirm = action(tr('Confirm'), dialog.accept, True)
         confirm.setEnabled(bool(changed))
         layout.addWidget(confirm)
-        layout.addWidget(action("Отмена", dialog.reject))
+        layout.addWidget(action(tr('Cancel'), dialog.reject))
 
         def apply(model):
             for key in changed:
@@ -436,7 +439,7 @@ class Matrix(QWidget):
     def refresh(self):
         model = self.editor.model
         fill(self.stage, model.stages)
-        fill(self.discipline, {"": "Все", **model.disciplines})
+        fill(self.discipline, {"": tr('All'), **model.disciplines})
         self.populate()
 
     def populate(self):
@@ -462,7 +465,7 @@ class Matrix(QWidget):
                 decision = model.requirements.get(key)
                 item = QTableWidgetItem(STATES[decision["state"]] if decision else "—")
                 item.setData(Qt.UserRole, key)
-                item.setToolTip(decision["reason"] if decision else "Решение отсутствует")
+                item.setToolTip(decision["reason"] if decision else tr('Missing decision'))
                 t.setItem(r, c, item)
                 if key == old:
                     selected = (r, c)
@@ -478,18 +481,18 @@ class Matrix(QWidget):
         self.selection()
         self.reason.clear()
         if not item:
-            self.info.setText("Добавьте классы, атрибуты и стадии или проверьте фильтр.")
+            self.info.setText(tr('Add classes, attributes and stages or check filters.'))
             return
         model = self.editor.model
         key = item.data(Qt.UserRole)
         obj, attr, stage = key.split("/")
         assignment = model.assignments.get(attr + "/" + stage)
         detail = (model.disciplines[assignment["discipline"]] + " · " + model.sources[assignment["source"]]
-                  if assignment else "Без назначения")
+                  if assignment else tr('No assignment set'))
         decision = model.requirements.get(key)
-        origin = "Нет решения"
+        origin = tr('No decision')
         if decision:
-            origin = ("Проект · " if decision["local"] else "Групповое решение · ") + decision["reason"]
+            origin = (tr('Project · ') if decision["local"] else tr('Bulk decision · ')) + decision["reason"]
             self.state.setCurrentIndex(self.state.findData(decision["state"]))
             self.reason.setText(decision["reason"])
         self.info.setText(f"{self.rows[obj]} / {self.columns[attr]} / {model.stages[stage]}\n{origin} · {detail}")
@@ -508,12 +511,12 @@ class Documents(QWidget):
         box.addLayout(form)
         self.obj, self.doc, self.stage, self.discipline = (combo({}) for _ in range(4))
         self.reason = QLineEdit()
-        for name, widget in (("Объект", self.obj), ("Документ", self.doc), ("Стадия", self.stage),
-                             ("Ответственный", self.discipline), ("Основание", self.reason)):
+        for name, widget in ((tr('Object'), self.obj), (tr('Document'), self.doc), (tr('Stage'), self.stage),
+                             (tr('Owner'), self.discipline), (tr('Reason'), self.reason)):
             form.addRow(name, widget)
-        self.save = action("Требовать документ", self.apply, True)
+        self.save = action(tr('Require document'), self.apply, True)
         box.addWidget(self.save)
-        box.addWidget(caption("Требования по классу объекта или документа"))
+        box.addWidget(caption(tr('Requirements by object or document class')))
         self.focus = combo({})
         self.focus.currentIndexChanged.connect(self.filter)
         box.addWidget(self.focus)
@@ -528,7 +531,7 @@ class Documents(QWidget):
         fill(self.doc, {c.id: self.labels[c.id] for c in classes if c.role == "document"})
         fill(self.stage, model.stages)
         fill(self.discipline, model.disciplines)
-        fill(self.focus, {"": "Все классы", **self.labels})
+        fill(self.focus, {"": tr('All classes'), **self.labels})
         self.filter()
 
     def filter(self):
@@ -538,9 +541,7 @@ class Documents(QWidget):
         for ids, row in model.documents.items():
             obj, doc, stage = ids.split("/")
             if not key or key in (obj, doc):
-                self.rows.addItem(f"{self.labels[obj]} → {self.labels[doc]}\n"
-                                  f"{model.stages[stage]} · {model.disciplines[row['discipline']]} · "
-                                  f"Обязательно · Проект · {row['reason']}")
+                self.rows.addItem(tr('{0} → {1}\n{2} · {3} · Required · Project · {4}').format(self.labels[obj], self.labels[doc], model.stages[stage], model.disciplines[row['discipline']], row['reason']))
 
     def apply(self):
         self.editor.commit(lambda m: m.require_document(self.obj.currentData(), self.doc.currentData(),

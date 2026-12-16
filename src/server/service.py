@@ -1,4 +1,5 @@
 """Project scoped operations. All callers pass through dispatch under one lock."""
+from src.i18n import tr, labels
 from dataclasses import asdict, replace
 import json
 from threading import RLock
@@ -41,7 +42,7 @@ def describe(store, key, role):
     if role == "reviewer" and state not in ("review", "approved"):
         raise Denied
     return project, events, dict(id=key, role=role, name=project.name, generation=project.generation,
-                                state=TITLES[state], revision=rev, actions=allowed(role, state))
+                                state=tr(TITLES[state]), revision=rev, actions=allowed(role, state))
 
 
 def change(model, data, author):
@@ -50,7 +51,7 @@ def change(model, data, author):
     new = replace(old, ru=data["name"].strip(), definition=data["definition"],
                   length=data["length"], example=data["example"])
     if old == new:
-        raise ValueError("Нет изменений.")
+        raise ValueError(tr('No changes.'))
     if key in model.layers:
         model.override(key, "project", new, data["reason"], author)
     else:
@@ -92,7 +93,7 @@ class Service:
     def mutate(self, user, project, info, data, store):
         def audit(db, generation):
             rev = info["revision"]
-            if info["state"] == TITLES["published"]:
+            if info["state"] == tr(TITLES["published"]):
                 rev = "R" + str(int(rev[1:]) + 1)
             record(db, generation, rev, user, data, details)
         try:
@@ -107,10 +108,10 @@ class Service:
                 available = targets(model, catalog)
                 for profile in model.profiles.values():
                     if profile["mappings"].keys() - available.keys():
-                        raise ValueError("Сначала снимите сопоставление в профиле выгрузки.")
+                        raise ValueError(tr('Remove the export profile mapping first.'))
                 diff = editor.differences(before, editor.snapshot(model, db))
                 if not diff:
-                    raise ValueError("Нет изменений.")
+                    raise ValueError(tr('No changes.'))
                 details = dict(action=data["action"], diff=diff)
                 if data["op"] == "plan":
                     labels = {c.id: c.code + " · " + c.name for c in catalog.classes}
@@ -118,8 +119,8 @@ class Service:
                                   impact=impact(project, catalog, original, model))
                     if data["action"] == "requirement":
                         result["cells"] = [
-                            labels[obj] + " · " + ("изменится" if "/".join((obj,data["attr"],data["stage"]))
-                                                    in diff.get("requirements", {}) else "без изменения")
+                            labels[obj] + " · " + (tr('will change') if "/".join((obj,data["attr"],data["stage"]))
+                                                    in diff.get("requirements", {}) else tr('no change'))
                             for obj in data["obj"].split(",")]
                     raise Preview
         except Preview:
@@ -179,7 +180,7 @@ class Service:
                 save = mode=="active" and op=="ismApply"
                 with work.session(self.office,key,user,active,"apply" if save else op) as stage:
                     if mode!="new" and stage.open(key).generation!=data["generation"]:
-                        raise Conflict("Версия изменилась. Повторите предпросмотр.")
+                        raise Conflict(tr('Version changed. Preview again.'))
                     base = {} if mode=="new" else stage.read_standard(key).definitions.get("ism",{})
                     tables, report = merge(data["files"],base)
                     from src.model.profiles import digest
@@ -190,7 +191,7 @@ class Service:
                     if report["errors"]:
                         raise ValueError(report["errors"][0])
                     if report["fingerprint"]!=data["fingerprint"]:
-                        raise Conflict("Изменился состав очереди или база. Повторите предпросмотр.")
+                        raise Conflict(tr('Queue or base changed. Preview again.'))
                     if not save:
                         source = (stage,key) if mode=="copy" else None
                         return editor.create(self.office,user,dict(name=data["name"],code=""),definitions=tables,
@@ -199,10 +200,10 @@ class Service:
                     if "edit" not in info["actions"]:
                         raise Denied
                     if base==tables:
-                        raise ValueError("Нет изменений.")
+                        raise ValueError(tr('No changes.'))
                     def audit(db, generation):
                         rev = info["revision"]
-                        if info["state"]==TITLES["published"]:
+                        if info["state"]==tr(TITLES["published"]):
                             rev = "R"+str(int(rev[1:])+1)
                         record(db,generation,rev,user,{"reason":"Импорт Excel / CSV"},
                                dict(action="ism",counts=report["counts"],fingerprint=report["fingerprint"]))
@@ -218,7 +219,7 @@ class Service:
                 if op == "viewFile":
                     return inspect_package(rows)
                 if data["fingerprint"] != digest(rows):
-                    raise Conflict("Содержимое изменилось. Откройте файлы повторно.")
+                    raise Conflict(tr('Contents changed. Reopen the files.'))
                 return editor.create(self.office, user, data, package=rows)
             if op in ("create", "library", "card"):
                 if not readable or (op == "create" and not create):
@@ -240,15 +241,15 @@ class Service:
                 if not readable or op not in ("version","open"):
                     raise Denied
                 if not rdl.LIBRARY.is_file():
-                    raise ValueError("Проверьте установку локальной библиотеки CFIHOS.")
+                    raise ValueError(tr('Check local library installation for CFIHOS.'))
                 stamp = rdl.LIBRARY.stat().st_mtime_ns
                 if op == "version":
                     return dict(generation=stamp//1000)
                 data_model, data_catalog = rdl.reference(stamp)
                 return dict(id=key, reference=True, role="reader", actions=[], events=[],
-                            name="CFIHOS Extended", revision=rdl.VERSION, state="Эталон",
+                            name="CFIHOS Extended", revision=rdl.VERSION, state=tr('Reference'),
                             generation=stamp//1000, model=data_model, attributes=data_model["attributes"],
-                            catalog=data_catalog, kinds=KINDS, states=STATES, units=UNITS)
+                            catalog=data_catalog, kinds=labels(KINDS), states=labels(STATES), units=UNITS)
             if key not in grants:
                 raise Denied
             lock = work.status(self.office,key)
@@ -261,7 +262,7 @@ class Service:
                     raise Denied
                 return work.checkout(self.office,key,user,op,data,lock,admin)
             if lock and store.open(key).generation!=lock["base"] and op in ("apply","plan","preview","edit"):
-                raise Conflict("Изменена основа набора. Завершите принятие или сохраните набор отдельно.")
+                raise Conflict(tr('Change set base changed. Complete check-in or save separately.'))
             if op in ("apply","plan","preview","edit"):
                 if (lock and not active) or (not lock and catalogue.capacity(db,user)):
                     raise Denied
@@ -285,7 +286,7 @@ class Service:
                         lock=lock, role=grants[key], profile=profile)
         if op == "editions":
             if data["generation"] != project.generation:
-                raise Conflict("Проект изменён. Обновите данные перед сравнением.")
+                raise Conflict(tr('Project changed. Refresh before comparing.'))
             return editor.compare_editions(store, key, data["edition"], data.get("against", ""))
         if op in ("export", "inventory"):
             if grants[key] == "reviewer":
@@ -295,14 +296,14 @@ class Service:
             return dict(items=rdl.proposals(store.read_standard(key)))
         if op == "diagnose":
             if data["generation"] != project.generation:
-                raise Conflict("Модель изменилась. Повторите проверку.")
+                raise Conflict(tr('Model changed. Validate again.'))
             return dict(issues=diagnose(store.read_standard(key), store.read_classes(key)))
         if op in ("open", "inspect", "validate", "compare"):
             model = store.read_standard(key)
             catalog = store.read_classes(key)
             if op == "validate":
                 if not model.profiles or not catalog.classes:
-                    raise ValueError("Добавьте классы и профиль выгрузки.")
+                    raise ValueError(tr('Add classes and an export profile.'))
                 for destination in model.profiles:
                     check_profile(model, catalog, destination)
                 return dict(ok=True)
@@ -312,7 +313,7 @@ class Service:
             if op == "inspect":
                 rule = data.get("rule") or model.effective(catalog, data["obj"])[0]
                 if data.get("order"):
-                    rule = model.save_rule("Предпросмотр", data["order"].split(","))
+                    rule = model.save_rule(tr('Preview'), data["order"].split(","))
                 mask = model.calculate(catalog, data["obj"], rule)
                 return dict(expression=mask.expression, example=mask.example,
                             verdict=mask.inspect(data.get("sample", mask.example)))
@@ -322,7 +323,7 @@ class Service:
             info["operations"] = list(db.execute("""SELECT name,operation,changed,note FROM operations
                 WHERE project=? ORDER BY seq DESC LIMIT 200""", (key,)))
             return dict(**info, reviewer=reviewer, code=project.code, description=project.description,
-                units=UNITS, kinds=KINDS, states=STATES, targets=targets(model, catalog), attributes={
+                units=UNITS, kinds=labels(KINDS), states=labels(STATES), targets=targets(model, catalog), attributes={
                 k: asdict(a) for k, a in model.attributes.items()},
                 classes=[c.name + " · " + c.role for c in catalog.classes],
                 model=json.loads(model.encode()), catalog=asdict(catalog),
@@ -331,9 +332,9 @@ class Service:
         if action not in info["actions"]:
             raise Denied
         if data["generation"] != project.generation:
-            raise Conflict("Конфликт. Проект изменён. Скопируйте свои правки и обновите данные.")
+            raise Conflict(tr('Conflict. Project changed. Copy your edits and refresh.'))
         if not data["reason"].strip():
-            raise ValueError("Укажите основание.")
+            raise ValueError(tr('Enter a reason.'))
         if op in ("plan", "apply"):
             return self.mutate(user, project, info, data, store)
         if op == "preview":
@@ -345,13 +346,13 @@ class Service:
         if op == "edit":
             def audit(db, generation):
                 revision = info["revision"]
-                if info["state"] == TITLES["published"]:
+                if info["state"] == tr(TITLES["published"]):
                     revision = "R" + str(int(revision[1:]) + 1)
                 record(db, generation, revision, user, data, changes)
             with store.edit_standard(project, audit=audit) as model:
                 changes = change(model, data, user)
         else:
             if op == "review" and not reviewer:
-                raise ValueError("Администратор должен назначить согласующего.")
+                raise ValueError(tr('An administrator must assign a reviewer.'))
             transition(store, project, op, user, data["reason"])
         return dict(saved=True)

@@ -1,5 +1,9 @@
 # Soma Desktop · Проекты и библиотека классов
 
+## Interface language
+
+In the source build use **Settings → Language → Русский** or **English**. The choice is stored in the local installation folder and applies on the next launch. Existing Desktop release archives are unchanged.
+
 ## Кандидат 1.0.0-rc.1
 
 [Инструкция кандидата](CANDIDATE.md) и [контрольная сумма](acceptance/41.md). В отличие от 32, корень данных кандидата — собственная .local рядом с исполняемым файлом. Для штатного импорта стандарта Synapse 1 используйте новый профиль ECMAScript. Старый профиль воспроизводит исторические комплекты.

@@ -1,4 +1,5 @@
 """Project-specific classes. Each explicit action commits one draft transaction."""
+from src.i18n import tr
 
 import sqlite3
 
@@ -40,7 +41,7 @@ class Draft(QDialog):
     def __init__(self, store, project, parent=None):
         super().__init__(parent)
         self.store, self.project = store, project
-        self.setWindowTitle(f"Классы проекта — {project.name}")
+        self.setWindowTitle(tr('Project classes — {0}').format(project.name))
         self.resize(1040, 690)
         self.setObjectName("surface")
         self.setStyleSheet(STYLE + """
@@ -61,17 +62,17 @@ class Draft(QDialog):
         left = QVBoxLayout(rail)
         left.setContentsMargins(20, 22, 20, 20)
         left.setSpacing(12)
-        left.addWidget(caption("Классы проекта", "brand"))
+        left.addWidget(caption(tr('Project classes'), "brand"))
         left.addWidget(caption(project.name, "muted"))
-        self.new = action("+  Создать класс", self.begin, True)
+        self.new = action(tr('+  Create class'), self.begin, True)
         left.addWidget(self.new)
         self.query = QLineEdit()
-        self.query.setPlaceholderText("Код или название")
+        self.query.setPlaceholderText(tr('Code or name'))
         self.query.setClearButtonEnabled(True)
         left.addWidget(self.query)
         self.listing = QListWidget()
         left.addWidget(self.listing, 1)
-        left.addWidget(caption("Изменения сохраняются в черновике проекта. Библиотека CFIHOS остаётся исходной.", "muted"))
+        left.addWidget(caption(tr('Changes are saved in the project draft. Library CFIHOS remains unchanged.'), "muted"))
         right = QVBoxLayout()
         layout.addLayout(right, 1)
         right.setContentsMargins(24, 22, 24, 20)
@@ -85,43 +86,43 @@ class Draft(QDialog):
         for key, title in ROLES.items():
             self.role.addItem(title, key)
         self.code = QLineEdit()
-        self.code.setPlaceholderText("Код класса")
+        self.code.setPlaceholderText(tr('Class code'))
         line.addWidget(self.role)
         line.addWidget(self.code, 1)
         right.addLayout(line)
         self.name = QLineEdit()
-        self.name.setPlaceholderText("Название класса")
+        self.name.setPlaceholderText(tr('Class name'))
         right.addWidget(self.name)
-        right.addWidget(caption("Родительский класс"))
+        right.addWidget(caption(tr('Parent class')))
         self.parent_box = QComboBox()
         right.addWidget(self.parent_box)
         buttons = QHBoxLayout()
-        self.remove = action("Вывести из проекта", self.retire)
+        self.remove = action(tr('Retire from project'), self.retire)
         buttons.addWidget(self.remove)
         buttons.addStretch()
-        self.save = action("Добавить в проект", self.apply, True)
+        self.save = action(tr('Add to project'), self.apply, True)
         buttons.addWidget(self.save)
         right.addLayout(buttons)
         self.subtitle = caption("", "section")
         right.addWidget(self.subtitle)
         line = QHBoxLayout()
         self.target = QComboBox()
-        self.connect_btn = action("Связать", self.connect_pair)
+        self.connect_btn = action(tr('Link'), self.connect_pair)
         line.addWidget(self.target, 1)
         line.addWidget(self.connect_btn)
         right.addLayout(line)
         self.links = QListWidget()
         right.addWidget(self.links, 1)
-        self.unlink = action("Отменить связь", self.disconnect_pair)
+        self.unlink = action(tr('Unlink'), self.disconnect_pair)
         right.addWidget(self.unlink, 0, Qt.AlignRight)
         footer = QHBoxLayout()
         self.notice = caption("", "saved")
         footer.addWidget(self.notice, 1)
-        self.docs = action("Документы класса", self.show_documents)
-        self.tags = action("Тегирование", self.show_tags)
+        self.docs = action(tr('Class documents'), self.show_documents)
+        self.tags = action(tr('Tagging'), self.show_tags)
         footer.addWidget(self.tags)
         footer.addWidget(self.docs)
-        footer.addWidget(action("Закрыть", self.accept))
+        footer.addWidget(action(tr('Close'), self.accept))
         right.addLayout(footer)
         self.listing.currentItemChanged.connect(self.select)
         self.query.textChanged.connect(self.filter_items)
@@ -170,9 +171,9 @@ class Draft(QDialog):
         c = self.records[row.data(Qt.UserRole)] if row else None
         self.key = c.id if c else None
         own = bool(c and (c.origin.source, c.origin.version) == ("PROJECT", "DRAFT"))
-        self.heading.setText("Карточка класса" if c else "Новый класс")
+        self.heading.setText(tr('Class card') if c else tr('New class'))
         self.info.setText(f"{c.origin.source}   /   {c.origin.version}   ·   {c.origin.record_id}" if c else
-                          "Выберите роль и укажите уникальный код в пределах этой роли.")
+                          tr('Select a role and enter a code unique within that role.'))
         self.code.setText(c.code if c else "")
         self.name.setText(c.name if c else "")
         self.role.setEnabled(not c)
@@ -182,7 +183,7 @@ class Draft(QDialog):
         self.tags.setEnabled(bool(c))
         self.remove.setVisible(own)
         self.save.setVisible(not c or own)
-        self.save.setText("Сохранить родителя" if c else "Добавить в проект")
+        self.save.setText(tr('Save parent') if c else tr('Add to project'))
         self.parent_box.setEnabled(not c or own)
         if c:
             self.role.setCurrentIndex(self.role.findData(c.role))
@@ -216,7 +217,7 @@ class Draft(QDialog):
     def options(self):
         role = self.role.currentData()
         self.parent_box.clear()
-        self.parent_box.addItem("Без родителя", None)
+        self.parent_box.addItem(tr('Without parent'), None)
         self.target.clear()
         self.links.clear()
         linked = {}
@@ -234,18 +235,18 @@ class Draft(QDialog):
                     if (pair.origin.source, pair.origin.version) == ("PROJECT", "DRAFT"):
                         row.setData(Qt.UserRole, pair.id)
                     else:
-                        row.setText(row.text() + "  ·  Исходная связь")
+                        row.setText(row.text() + tr('  ·  Source relationship'))
                     self.links.addItem(row)
                 else:
                     self.target.addItem(describe(c), c.id)
         if self.key in self.parents:
             self.parent_box.setCurrentIndex(self.parent_box.findData(self.parents[self.key]))
         active = bool(self.key and role != "document")
-        self.subtitle.setText("Допустимое оборудование" if role == "tag" else "Допустимые позиции")
+        self.subtitle.setText(tr('Allowed equipment') if role == "tag" else tr('Allowed positions'))
         for widget in (self.subtitle, self.target, self.links, self.connect_btn, self.unlink):
             widget.setVisible(active)
         if not self.target.count():
-            self.target.addItem("Нет свободных классов другой роли", None)
+            self.target.addItem(tr('No free classes of another role'), None)
         self.connect_btn.setEnabled(bool(self.target.currentData()))
         self.links.setCurrentRow(0)
         self.select_link(self.links.currentItem())
@@ -272,26 +273,26 @@ class Draft(QDialog):
                 return edit.create(self.role.currentData(), self.code.text(), self.name.text(), parent).id
             edit.set_parent(self.key, parent)
             return self.key
-        self.commit(update, "Сохранено в черновике")
+        self.commit(update, tr('Saved in draft'))
 
     def connect_pair(self):
         def update(edit):
             a, b = self.key, self.target.currentData()
             edit.connect(a, b) if self.role.currentData() == "tag" else edit.connect(b, a)
             return self.key
-        self.commit(update, "Связь добавлена")
+        self.commit(update, tr('Relationship added'))
 
     def disconnect_pair(self):
         def update(edit):
             edit.disconnect(self.links.currentItem().data(Qt.UserRole))
             return self.key
-        self.commit(update, "Связь отменена")
+        self.commit(update, tr('Relationship removed'))
 
     def retire(self):
-        dialog = QMessageBox(QMessageBox.Question, "Классы проекта",
-                             f"Вывести класс {self.code.text()} из черновика? Код останется в истории.", parent=self)
-        confirm = dialog.addButton("Вывести", QMessageBox.DestructiveRole)
-        dialog.setDefaultButton(dialog.addButton("Отмена", QMessageBox.RejectRole))
+        dialog = QMessageBox(QMessageBox.Question, tr('Project classes'),
+                             tr('Retire class {0} from draft? The code stays in history.').format(self.code.text()), parent=self)
+        confirm = dialog.addButton(tr('Retire'), QMessageBox.DestructiveRole)
+        dialog.setDefaultButton(dialog.addButton(tr('Cancel'), QMessageBox.RejectRole))
         dialog.exec()
         if dialog.clickedButton() == confirm:
-            self.commit(lambda edit: edit.retire(self.key), "Класс выведен из проекта")
+            self.commit(lambda edit: edit.retire(self.key), tr('Class retired from project'))

@@ -1,4 +1,5 @@
 """Only offline administrator commands can change identities and grants."""
+from src.i18n import tr
 import hashlib
 import re
 import secrets
@@ -45,13 +46,13 @@ class Office:
 
     def issue(self, name, rotate=False):
         if not re.fullmatch(r"[a-z][a-z0-9_-]{1,39}", name):
-            raise ValueError("Используйте 2–40 символов a–z, 0–9, _ и -, начните с буквы.")
+            raise ValueError(tr('Use 2–40 characters a–z, 0–9, _ and -, starting with a letter.'))
         token = secrets.token_urlsafe(32)
         with self.db as db:
             if rotate:
                 if not db.execute("UPDATE users SET digest=? WHERE name=?",
                                   (fingerprint(token), name)).rowcount:
-                    raise ValueError("Неизвестный пользователь.")
+                    raise ValueError(tr('Unknown user.'))
             else:
                 db.execute("INSERT INTO users VALUES(?,?)", (name, fingerprint(token)))
         return token
@@ -66,7 +67,7 @@ class Office:
     def set_role(self, name, role):
         from src.server.catalogue import ROLES
         if role not in ROLES:
-            raise ValueError("Выберите роль из " + ", ".join(ROLES))
+            raise ValueError(tr('Select a role from ') + ", ".join(ROLES))
         with self.db as db:
             db.execute("INSERT OR REPLACE INTO capacities VALUES(?,?)", (name, role))
 

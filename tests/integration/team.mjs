@@ -14,6 +14,7 @@ const external = [];
 let checkedLinks=false;
 async function login(name) {
     const p = await browser.newPage({serviceWorkers:'block'});
+    await p.context().addCookies([{url,name:'soma_ui',value:'ru'}]);
     p.setDefaultTimeout(6500);
     await p.route('**/*', r => {
         if (new URL(r.request().url()).origin === url) return r.continue();

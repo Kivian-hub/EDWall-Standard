@@ -1,4 +1,5 @@
 """Class data inside a project transaction. No separate database or commits."""
+from src.i18n import tr
 
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -87,12 +88,12 @@ class ClassWriter:
         ).fetchone()
         if existing:
             source, version, record_id = existing
-            raise ClassError(f"Повтор класса {role} с кодом {code}: уже есть {source} {version}, {record_id}.")
+            raise ClassError(tr('Duplicate class {0} with code {1}: already exists {2} {3}, {4}.').format(role, code, source, version, record_id))
         if self._db.execute(
             "SELECT 1 FROM class_record WHERE source=? AND version=? AND role=? AND record_id=?",
             (origin.source, origin.version, role, origin.record_id),
         ).fetchone():
-            raise ClassError(f"Повтор записи {origin.source} {origin.version}, {role}, {origin.record_id}.")
+            raise ClassError(tr('Duplicate record {0} {1}, {2}, {3}.').format(origin.source, origin.version, role, origin.record_id))
         self._db.execute("INSERT INTO class_record(id,role,code,original_name,source,version,record_id) VALUES(?,?,?,?,?,?,?)",
                          (record.id, role, code, name, origin.source, origin.version, origin.record_id))
         return record
@@ -100,26 +101,26 @@ class ClassWriter:
     def _role(self, key):
         if self._db.execute("PRAGMA user_version").fetchone()[0] >= 3:
             if self._db.execute("SELECT 1 FROM class_record WHERE id=? AND retired=1", (key,)).fetchone():
-                raise ClassError("Класс уже выведен из проекта.")
+                raise ClassError(tr('Class already retired from project.'))
         row = self._db.execute("SELECT role FROM class_record WHERE id=?", (key,)).fetchone()
         if not row:
-            raise ClassError(f"Класс {key} отсутствует в проекте.")
+            raise ClassError(tr('Class {0} missing from project.').format(key))
         return row[0]
 
     def install(self, tag_id, equipment_id, origin):
         for key, expected in ((tag_id, "tag"), (equipment_id, "equipment")):
             role = self._role(key)
             if role != expected:
-                raise ClassError(f"Класс {key}: нужна роль {expected}, получена {role}.")
+                raise ClassError(tr('Class {0}: requires role {1}, received {2}.').format(key, expected, role))
         if self._db.execute(
             "SELECT 1 FROM installation WHERE tag_id=? AND equipment_id=?", (tag_id, equipment_id)
         ).fetchone():
-            raise ClassError(f"Связь {tag_id} → {equipment_id} уже существует.")
+            raise ClassError(tr('Relationship {0} → {1} already exists.').format(tag_id, equipment_id))
         if self._db.execute(
             "SELECT 1 FROM installation WHERE source=? AND version=? AND record_id=?",
             (origin.source, origin.version, origin.record_id),
         ).fetchone():
-            raise ClassError(f"Повтор исходной связи {origin.source} {origin.version}, {origin.record_id}.")
+            raise ClassError(tr('Duplicate source relationship {0} {1}, {2}.').format(origin.source, origin.version, origin.record_id))
         key = uuid4().hex
         self._db.execute("""
             INSERT INTO installation(id,tag_id,equipment_id,source,version,record_id)
@@ -164,7 +165,7 @@ class ClassWriter:
         if not self._db.execute(
             "SELECT 1 FROM class_record WHERE id=? AND source='PROJECT' AND version='DRAFT'", (key,)
         ).fetchone():
-            raise ClassError("Нельзя изменить исходный класс. Создайте проектный класс.")
+            raise ClassError(tr('Source class is immutable. Create a project class.'))
         return role
 
     def create(self, role, code, name, parent=None):
@@ -179,7 +180,7 @@ class ClassWriter:
         self._draft()
         role = self._own(key)
         if parent is not None and self._role(parent) != role:
-            raise ClassError("У родителя должна быть та же роль, что у дочернего класса.")
+            raise ClassError(tr('Parent and child must have the same role.'))
         parents = dict(self._db.execute("SELECT child,parent FROM class_parent"))
         before = parents.get(key)
         if before == parent:
@@ -190,7 +191,7 @@ class ClassWriter:
             if node in path:
                 codes = [self._db.execute("SELECT code FROM class_record WHERE id=?", (i,)).fetchone()[0]
                          for i in path + [node]]
-                raise ClassError("Цикл иерархии: " + " → ".join(codes))
+                raise ClassError(tr('Hierarchy cycle: ') + " → ".join(codes))
             path.append(node)
             node = parents.get(node)
         self._db.execute("DELETE FROM class_parent WHERE child=?", (key,))
@@ -210,7 +211,7 @@ class ClassWriter:
             SELECT tag_id,equipment_id FROM installation WHERE id=? AND source='PROJECT' AND version='DRAFT'
         """, (key,)).fetchone()
         if pair is None:
-            raise ClassError("Связь черновика отсутствует. Исходные связи менять нельзя.")
+            raise ClassError(tr('No draft relationship. Source relationships are immutable.'))
         self._event("disconnect", key, *pair)
         self._db.execute("DELETE FROM installation WHERE id=?", (key,))
 
@@ -219,13 +220,13 @@ class ClassWriter:
         self._own(key)
         data = catalog(self._db)
         labels = {c.id: f"{c.code} · {c.name}" for c in data.classes}
-        used = ["дочерний класс " + labels[c] for c, p in data.parents if p == key]
+        used = [tr('child class ') + labels[c] for c, p in data.parents if p == key]
         for link in data.installations:
             if key in (link.tag_id, link.equipment_id):
                 other = link.tag_id if key == link.equipment_id else link.equipment_id
-                used.append("связь с " + labels[other])
+                used.append(tr('relationship with ') + labels[other])
         if used:
-            raise ClassError("Класс используется: " + ", ".join(used))
+            raise ClassError(tr('Class in use: ') + ", ".join(used))
         self.set_parent(key, None)
         self._db.execute("UPDATE class_record SET retired=1 WHERE id=?", (key,))
         self._event("retire", key)

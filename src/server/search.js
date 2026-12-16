@@ -10,5 +10,5 @@ self.onmessage=({data:{needle,regex,sensitive,rows}})=>{
             if(expr?expr.test(text):norm(text).includes(q))result.push(key);
         });
         postMessage({result});
-    } catch {postMessage({error:'Проверьте синтаксис регулярного выражения.'});}
+    } catch {postMessage({error:'[[t:Check regular expression syntax]].'});}
 };

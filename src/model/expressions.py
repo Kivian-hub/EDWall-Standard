@@ -1,4 +1,5 @@
 """Bounded tag fragments. Parse once, never backtrack over the full user pattern."""
+from src.i18n import tr
 import re
 from dataclasses import dataclass
 from functools import lru_cache
@@ -20,7 +21,7 @@ LIMIT = 512
 @lru_cache(maxsize=512)
 def parse(text):
     if not text or len(text) > 2048:
-        raise ValueError("Нужен фрагмент длиной от 1 до 2048 знаков.")
+        raise ValueError(tr('Fragment length must be from 1 to 2048 chars.'))
     branches = [[]]
     pos = 0
     while pos < len(text):
@@ -30,28 +31,28 @@ def parse(text):
             continue
         token = TOKEN.match(text, pos)
         if not token:
-            raise ValueError(f"Проверьте фрагмент с позиции {pos+1}. Группы и якоря недоступны.")
+            raise ValueError(tr('Check fragment at position {0}. Groups and anchors are unavailable.').format(pos + 1))
         raw, count = token.groups()
         if raw.startswith("\\") and raw[1].isalnum() and raw[1] not in "dDsSwW":
-            raise ValueError(f"Не поддерживается {raw}.")
+            raise ValueError(tr('Unsupported {0}.').format(raw))
         try:
             pattern = re.compile(raw)
         except (re.error, ValueError) as exc:
-            raise ValueError(f"Ошибка фрагмента {raw} · {exc}") from exc
+            raise ValueError(tr('Fragment error {0} · {1}').format(raw, exc)) from exc
         if count and count.startswith("{"):
             start, comma, end = count[1:-1].partition(",")
             lo, hi = int(start), int(end or LIMIT) if comma else int(start)
         else:
             lo, hi = {None: (1, 1), "?": (0, 1), "*": (0, LIMIT), "+": (1, LIMIT)}[count]
         if not lo <= hi <= LIMIT:
-            raise ValueError("Проверьте границы повторения (0…512).")
+            raise ValueError(tr('Check repetition bounds (0…512).'))
         sample = next((c for c in "A01a- " + raw + "Я9Z_" if pattern.fullmatch(c)), None)
         if sample is None:
-            raise ValueError(f"Для {raw} не удалось построить образец.")
+            raise ValueError(tr('For {0} cannot generate sample.').format(raw))
         branches[-1].append(Atom(pattern, lo, hi, sample * (lo or min(1, hi))))
         pos = token.end()
     if not branches[-1]:
-        raise ValueError("Пустая альтернатива.")
+        raise ValueError(tr('Empty alternative.'))
     return tuple(tuple(branch) for branch in branches)
 
 
@@ -86,7 +87,7 @@ class Mask:
     def inspect(self, text):
         """Count distinct block boundaries, saturating at two parses."""
         if len(text) > LIMIT:
-            raise ValueError("Для испытания введите не более 512 знаков.")
+            raise ValueError(tr('Maximum test length 512 chars.'))
         budget = 50000
         ways = {0: 1}
         farthest = 0
@@ -107,7 +108,7 @@ class Mask:
                                 pos += 1
                                 budget -= 1
                             if budget < 0:
-                                raise ValueError("Слишком много вариантов разбора. Уточните повторы.")
+                                raise ValueError(tr('Too many possible matches. Refine repetitions.'))
                             steps.update(range(offset + atom.low, pos + 1))
                             if pos >= farthest and pos-offset < atom.high:
                                 farthest, failed, expected = pos, i, atom.pattern.pattern
@@ -121,19 +122,19 @@ class Mask:
             if not ways:
                 break
         if len(text) in ways:
-            return "Неоднозначный разбор по блокам" if ways[len(text)] > 1 else "Соответствует"
+            return tr('Ambiguous block boundaries') if ways[len(text)] > 1 else tr('Matches')
         pos = max(ways, default=-1)
         if pos >= farthest:
             farthest = pos
             failed = len(self.fragments)
-        prefix = f"Блок {failed} · позиция {farthest+1} · "
+        prefix = tr('Block {0} · position {1} · ').format(failed, farthest + 1)
         if farthest == len(text):
-            return prefix + f"не хватает знаков, ожидается {expected}"
+            return prefix + tr('missing characters, expected {0}').format(expected)
         char = text[farthest]
         if "А" <= char <= "я" or char in "Ёё":
-            return prefix + f"кириллица «{char}» (U+{ord(char):04X})"
+            return prefix + tr('Cyrillic «{0}» (U+{1:04X})').format(char, ord(char))
         if char.swapcase() != char and re.fullmatch(expected, char.swapcase()):
-            return prefix + f"неверный регистр «{char}»"
+            return prefix + tr('incorrect case «{0}»').format(char)
         if pos >= farthest:
-            return prefix + f"лишний символ {char!r}"
-        return prefix + f"лишний или неверный символ {char!r}, ожидается {expected}"
+            return prefix + tr('extra character {0!r}').format(char)
+        return prefix + tr('extra or incorrect character {0!r}, expected {1}').format(char, expected)

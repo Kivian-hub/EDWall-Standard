@@ -1,4 +1,5 @@
 """Whole, published standards only. All file formats share these rows."""
+from src.i18n import tr
 import json
 
 from src.adapters.revisions import publication
@@ -16,7 +17,7 @@ def bound(value):
         return None
     num = number(value)
     if abs(num.adjusted()) > 32765:
-        raise ValueError("Порядок числа выходит за пределы обмена.")
+        raise ValueError(tr('Number exponent outside exchange limits.'))
     return format(num, "f")
 
 
@@ -25,7 +26,7 @@ class Package:
         self.snapshot = snapshot
         self.model = snapshot.model
         if self.model.definitions:
-            raise ValueError("Схема 1.0.0 не поддерживает дополнительные определения: " +
+            raise ValueError(tr('Schema 1.0.0 does not support additional definitions: ') +
                              ", ".join(sorted(self.model.definitions)))
         self.destination = destination
         self.masks = check_profile(self.model, snapshot.catalog, destination)

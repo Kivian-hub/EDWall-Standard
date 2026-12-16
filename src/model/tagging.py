@@ -1,4 +1,5 @@
 """Project-local reusable blocks and ordered occurrences."""
+from src.i18n import tr
 import re
 from dataclasses import asdict, dataclass, field
 from uuid import uuid4
@@ -14,16 +15,16 @@ class Block:
     regex: str = ""
 
     def __post_init__(self):
-        require_text(блок=self.name)
+        require_text(block=self.name)
         if not isinstance(self.attribute, str) or not isinstance(self.regex, str) or (
                 bool(self.attribute) == bool(self.regex)):
-            raise ValueError(f"{self.name} · нужен ровно один источник блока.")
+            raise ValueError(tr('{0} · exactly one block source required.').format(self.name))
         if self.attribute:
-            require_text(атрибут=self.attribute)
+            require_text(attribute=self.attribute)
         if self.regex:
             parse(self.regex)
         if "\0" in self.regex:
-            raise ValueError("Недопустимый символ в выражении.")
+            raise ValueError(tr('Invalid expression character.'))
 
 
 @dataclass
@@ -33,21 +34,21 @@ class Tagging:
 
     def save_block(self, block, key=None):
         if key is not None and key not in self.blocks:
-            raise ValueError("Блок отсутствует.")
+            raise ValueError(tr('Missing block.'))
         if block.attribute and block.attribute not in self.attributes:
-            raise ValueError(f"{block.name} · атрибут отсутствует.")
+            raise ValueError(tr('{0} · missing attribute.').format(block.name))
         key = key or uuid4().hex
         self.blocks[key] = block
         return key
 
     def save_rule(self, name, order, key=None):
-        require_text(маска=name)
+        require_text(mask=name)
         if key is not None and key not in self.rules:
-            raise ValueError("Маска отсутствует.")
+            raise ValueError(tr('Missing mask.'))
         if not order or any(b not in self.blocks for b in order):
-            raise ValueError(f"{name} · нужны ссылки на существующие блоки.")
+            raise ValueError(tr('{0} · references to existing blocks required.').format(name))
         if any(r["name"] == name and k != key for k, r in self.rules.items()):
-            raise ValueError("Название маски уже используется.")
+            raise ValueError(tr('Mask name already in use.'))
         key = key or uuid4().hex
         self.rules[key] = dict(name=name, order=list(order))
         return key
@@ -56,11 +57,11 @@ class Tagging:
 
     def bind(self, obj, attr, codes=(), enabled=True):
         if not obj or attr not in self.attributes:
-            raise ValueError("Выберите класс и атрибут.")
+            raise ValueError(tr('Select class and attribute.'))
         for code in codes:
             self.attributes[attr].check(code)
         if len(set(codes)) != len(codes):
-            raise ValueError("Повтор кода.")
+            raise ValueError(tr('Duplicate code.'))
         self.bindings[obj + "/" + attr] = dict(enabled=enabled, codes=list(codes))
 
     def fragment(self, block, lineage):
@@ -72,17 +73,17 @@ class Tagging:
             link = self.bindings.get(key)
             if link is not None:
                 if not link["enabled"]:
-                    raise ValueError(f"{attr.code} недоступен классу.")
+                    raise ValueError(tr('{0} unavailable for class.').format(attr.code))
                 codes = link["codes"]
                 break
             decisions = [d["state"] for k, d in self.requirements.items() if k.startswith(key + "/")]
             if decisions:
                 if not set(decisions).intersection(("required", "optional")):
-                    raise ValueError(f"{attr.code} недоступен по матрице.")
+                    raise ValueError(tr('{0} unavailable in matrix.').format(attr.code))
                 codes = []
                 break
         else:
-            raise ValueError(f"{attr.code} недоступен классу.")
+            raise ValueError(tr('{0} unavailable for class.').format(attr.code))
         if codes or attr.values:
             values = codes or sorted(attr.values)
             for code in values:
@@ -92,12 +93,12 @@ class Tagging:
             return Fragment("[0-9]{" + attr.length + "}", attr.example)
         if attr.kind == "text" and attr.length:
             return Fragment(r"[\s\S]{" + attr.length + "}", attr.example)
-        raise ValueError(f"Для {attr.code} не задан формат или код класса.")
+        raise ValueError(tr('For {0} no class format or code.').format(attr.code))
 
     def calculate(self, catalog, obj, rule):
         classes = {c.id: c for c in catalog.classes}
         if obj not in classes or rule not in self.rules:
-            raise ValueError("Выберите класс и маску.")
+            raise ValueError(tr('Select class and mask.'))
         item = self.rules[rule]
         lineage = ancestors(catalog, obj)
         parts = []
@@ -108,11 +109,10 @@ class Tagging:
                 parse(part.source)
                 parts.append(part)
             except ValueError as exc:
-                raise ValueError(f"{classes[obj].code} · {item['name']} · блок {position} "
-                                 f"«{block.name}» · {exc}") from exc
+                raise ValueError(tr('{0} · {1} · block {2} «{3}» · {4}').format(classes[obj].code, item['name'], position, block.name, exc)) from exc
         mask = Mask(tuple(parts))
         if len(mask.example) > 512:
-            raise ValueError("Образец превышает 512 знаков.")
+            raise ValueError(tr('Sample exceeds 512 chars.'))
         return mask
 
     nominations: dict = field(default_factory=dict)
@@ -125,11 +125,11 @@ class Tagging:
 
     def nominate(self, catalog, obj, rule, reason):
         if not obj:
-            raise ValueError("Выберите класс.")
+            raise ValueError(tr('Select a class.'))
         if rule is None:
             self.nominations.pop(obj, None)
             return
-        require_text(основание=reason)
+        require_text(reason=reason)
         self.calculate(catalog, obj, rule)
         old = self.nominations.get(obj)
         if old and old["rule"] != rule:
@@ -139,8 +139,7 @@ class Tagging:
             a, b = first["order"], second["order"]
             pos = next((i for i, pair in enumerate(zip(a, b), 1) if pair[0] != pair[1]),
                        min(len(a), len(b))+1 if len(a) != len(b) else 1)
-            raise ValueError(f"{code} · конфликт назначений «{first['name']}» и "
-                             f"«{second['name']}» · блок {pos}. Снимите прежнее назначение.")
+            raise ValueError(tr('{0} · assignment conflict «{1}» and «{2}» · block {3}. Remove previous assignment.').format(code, first['name'], second['name'], pos))
         self.nominations[obj] = dict(rule=rule, reason=reason)
 
     def resolved(self, catalog):
@@ -173,12 +172,12 @@ class Tagging:
         ids = {c.id for c in catalog.classes}
         for obj, entry in self.nominations.items():
             if obj not in ids or entry["rule"] not in self.rules:
-                raise ValueError("Класс или маска используется в назначении.")
-            require_text(основание=entry["reason"])
+                raise ValueError(tr('Class or mask used in assignment.'))
+            require_text(reason=entry["reason"])
         for key, link in self.bindings.items():
             obj, attr = key.split("/")
             if obj not in ids or attr not in self.attributes:
-                raise ValueError("Класс или атрибут используется в тегировании.")
+                raise ValueError(tr('Class or attribute used for tagging.'))
             self.bind(obj, attr, **link)
         for key, block in list(self.blocks.items()):
             self.save_block(block, key)
@@ -192,7 +191,7 @@ def ancestors(catalog, obj):
     while obj in parents:
         obj = parents[obj]
         if obj in path:
-            raise ValueError("Цикл наследования маски.")
+            raise ValueError(tr('Mask inheritance cycle.'))
         path.append(obj)
     return path
 
@@ -222,9 +221,9 @@ def compare(left, right):
         j = pairs[i]
         new = b[j]
         if i != j:
-            changes.append(f"Перестановка {i+1} → {j+1} · {old['name']}")
-        for field, label in (("attribute", "Атрибут"), ("regex", "Regex"), ("name", "Название"),
-                             ("id", "Ссылка на блок")):
+            changes.append(tr('Reorder {0} → {1} · {2}').format(i + 1, j + 1, old['name']))
+        for field, label in (("attribute", tr('Attribute')), ("regex", "Regex"), ("name", tr('Name')),
+                             ("id", tr('Block reference'))):
             if old[field] != new[field]:
                 changes.append(f"{j+1} · {label} · {old[field]} → {new[field]}")
     for j, new in enumerate(b):

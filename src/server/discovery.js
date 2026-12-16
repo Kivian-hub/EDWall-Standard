@@ -1,11 +1,11 @@
 'use strict';
 const discovery=(()=>{
     const panel=el('discovery'), strip=el('opened'), catalogue=el('catalogue');
-    const names={standard:'Стандарт',classes:'Классы',attributes:'Атрибуты',rules:'Маски',blocks:'Блоки',
-        profiles:'Профили',...groups};
-    const status={derived:'Унаследовано',modified:'Изменено',added:'Добавлено',deleted:'Удалено'};
-    const severity={error:'Ошибка',warning:'Предупреждение',suggestion:'Предложение',hint:'Подсказка'};
-    const tools={catalogue:'Каталог',browse:'Обзор',find:'Поиск',issues:'Проверка',stars:'Избранное',help:'Справка'};
+    const names={standard:'[[t:Standard]]',classes:'[[t:Classes]]',attributes:'[[t:Attributes]]',rules:'[[t:Masks]]',blocks:'[[t:Blocks]]',
+        profiles:'[[t:Profiles]]',...groups};
+    const status={derived:'[[t:Inherited]]',modified:'[[t:Modified]]',added:'[[t:Added]]',deleted:'[[t:Deleted]]'};
+    const severity={error:'[[t:Error]]',warning:'[[t:Warning]]',suggestion:'[[t:Suggestion]]',hint:'[[t:Hint]]'};
+    const tools={catalogue:'[[t:Catalogue]]',browse:'[[t:Explorer]]',find:'[[t:Search]]',issues:'[[t:Validation]]',stars:'[[t:Favourites]]',help:'[[t:Help]]'};
     const icons={catalogue:'M3 6h7l2 2h9v12H3Z M3 10h18',browse:'M3 4h7v5H3Z M14 15h7v5h-7Z M6 9v8h8',
         find:'M16 16l5 5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0',
         issues:'M4 4h16v16H4Z M8 12l3 3 5-6',stars:'M12 3l3 6 6 1-4.5 4.5 1 6-5.5-3-5.5 3 1-6L3 10l6-1Z',
@@ -64,15 +64,15 @@ const discovery=(()=>{
         el('tree').hidden=!!mode||!['classes','matrix','tags','documents','relations'].includes(page);
         if(page==='classes'&&selected){
             const row=el('canvas').querySelector('.line');
-            if(row&&!row.querySelector('[data-do=uses]'))row.insertAdjacentHTML('beforeend',action('Связи и применения','uses',active,'link'));
+            if(row&&!row.querySelector('[data-do=uses]'))row.insertAdjacentHTML('beforeend',action('[[t:Relationships and usage]]','uses',active,'link'));
         }
     }
     function drawTabs(){
         strip.hidden=!tabs.size;
         strip.innerHTML=Array.from(tabs.keys(),k=>{
             const n=graph.nodes.get(k);
-            return '<div class="docTab '+(k===active?'picked':'')+'">'+action((({tag:'Позиция',equipment:'Оборудование',document:'Документ'})[n.role]||'Атрибут')+' · '+n.title,'tab',k)+
-                '<button data-do="close" data-id="'+esc(k)+'" aria-label="Закрыть '+esc(n.title)+'">×</button></div>';
+            return '<div class="docTab '+(k===active?'picked':'')+'">'+action((({tag:'[[t:Position]]',equipment:'[[t:Equipment]]',document:'[[t:Document]]'})[n.role]||'[[t:Attribute]]')+' · '+n.title,'tab',k)+
+                '<button data-do="close" data-id="'+esc(k)+'" aria-label="[[t:Close]] '+esc(n.title)+'">×</button></div>';
         }).join('')+(active?star(active):'');
         const picked=strip.querySelector('.picked');
         if(picked&&picked.offsetLeft+picked.offsetWidth>strip.scrollLeft+strip.clientWidth)
@@ -95,7 +95,7 @@ const discovery=(()=>{
         const rows=n?[...n.issues,...n.below]:[];
         element.classList.toggle('noted',!!rows.length);
         if(rows.length){
-            element.dataset.note=(n.issues.length?'Прямые · '+n.issues.length+' ':'')+(n.below.length?'Дочерние · '+n.below.length:'');
+            element.dataset.note=(n.issues.length?'[[t:Direct]] · '+n.issues.length+' ':'')+(n.below.length?'[[t:Children]] · '+n.below.length:'');
             element.title=element.dataset.note+'\n'+rows.slice(0,3).map(r=>severity[r.severity]+' · '+r.message).join('\n');
             element.dataset.severity=rows.some(r=>r.severity==='error')?'error':rows[0].severity;
         }else if(element.dataset.severity){
@@ -108,7 +108,7 @@ const discovery=(()=>{
             if(!th.closest('.byClass')&&th.closest('thead').rows.length===1){
                 th.draggable=true;
                 th.tabIndex=0;
-                th.title='Сортировка · перетащите для перестановки · правой кнопкой выберите столбцы';
+                th.title='[[t:Sort · drag to reorder · right-click to select columns]]';
             }
         }
         for(const b of document.querySelectorAll('#nodes [data-act=pickClass],#canvas [data-act=focus],#opened [data-do=tab]')){
@@ -127,13 +127,13 @@ const discovery=(()=>{
         return '<div class="result" data-state="'+esc(n.status)+'"><div class="line">'+
             action(n.title,'jump',n.uid,'link')+star(n.uid)+'</div><small>'+
             esc([n.code,roleNames[n.role]||names[n.group],status[n.status],extra].filter(Boolean).join(' · '))+
-            '</small>'+(n.ancestor?action('Изменён предок · '+graph.nodes.get(n.ancestor).title,'jump',n.ancestor,'link'):'')+action('Где используется · '+n.links.length,'uses',n.uid,'link')+'</div>';
+            '</small>'+(n.ancestor?action('[[t:Ancestor changed]] · '+graph.nodes.get(n.ancestor).title,'jump',n.ancestor,'link'):'')+action('[[t:Where used]] · '+n.links.length,'uses',n.uid,'link')+'</div>';
     }
     function sliced(items,row){
         const start=panelPage*40;
-        return items.length?'<div class="line"><strong>Найдено · '+items.length+'</strong>'+
+        return items.length?'<div class="line"><strong>[[t:Found]] · '+items.length+'</strong>'+
             (start?action('←','prev'):'')+(start+40<items.length?action('→','next'):'')+'</div>'+
-            items.slice(start,start+40).map(row).join(''):empty('Нет записей');
+            items.slice(start,start+40).map(row).join(''):empty('[[t:No records]]');
     }
     function resultsView(){
         const box=el('hits');
@@ -161,10 +161,10 @@ const discovery=(()=>{
             rows.push([uid,(parts[query.field]||Object.values(parts).flat()).join(' ')]);
         }
         const keys=new Set(rows.map(r=>r[0]));
-        el('hits').textContent='Поиск…';
+        el('hits').textContent='[[t:Search]]…';
         worker=new Worker('/search.js');
         const failure=msg=>{stop();if(el('hits'))el('hits').textContent=msg;};
-        worker.onerror=()=>failure('Не удалось выполнить поиск.');
+        worker.onerror=()=>failure('[[t:Search failed]].');
         worker.onmessage=({data})=>{
             if(data.error)return failure(data.error);
             stop();
@@ -172,36 +172,36 @@ const discovery=(()=>{
             results=Array.from(graph.nodes.keys()).filter(k=>keys.has(k)&&(query.invert?!matches.has(k):matches.has(k)));
             resultsView();
         };
-        deadline=setTimeout(()=>failure('Превышено время поиска. Упростите выражение.'),1200);
+        deadline=setTimeout(()=>failure('[[t:Search timed out. Simplify the expression]].'),1200);
         worker.postMessage({rows,needle:query.q,regex:query.regex,sensitive:query.sensitive});
     }
     function form(){
         const check=(k,label)=>'<label><input type="checkbox" name="'+k+'" '+(query[k]?'checked':'')+'>'+label+'</label>';
         const select=(k,all,items)=>'<select aria-label="'+all+'" name="'+k+'">'+options({'':all,...items},query[k])+'</select>';
-        return '<form id="searchAll"><div class="line"><input type="search" name="q" maxlength="256" placeholder="Название, код или текст" aria-label="Искать в модели" value="'+esc(query.q)+'"><button class="primary">Найти</button></div>'+
-            select('kind','Все типы',{...names,...roleNames})+'<details '+(query.field||query.regex||query.severity?'open':'')+
-            '><summary>Условия поиска</summary>'+select('field','Все поля',{id:'Код и ID',title:'Название',detail:'Определение и перевод',source:'Источник',links:'Связи'})+
-            select('change','Любое изменение',{...status,ancestor:'Изменён предок',descendant:'Изменён потомок'})+
-            (issueRows?select('severity','Все замечания',severity)+check('children','Включить дочерние')+check('direct','Есть прямые замечания')+check('below','Есть дочерние замечания'):hint('Фильтр замечаний доступен после проверки.'))+
-            check('star','В активном избранном')+check('sensitive','Учитывать регистр')+check('regex','Регулярное выражение')+check('invert','Инвертировать выборку')+'</details></form><div id="hits"></div>';
+        return '<form id="searchAll"><div class="line"><input type="search" name="q" maxlength="256" placeholder="[[t:Name, code or text]]" aria-label="[[t:Search model]]" value="'+esc(query.q)+'"><button class="primary">[[t:Find]]</button></div>'+
+            select('kind','[[t:All types]]',{...names,...roleNames})+'<details '+(query.field||query.regex||query.severity?'open':'')+
+            '><summary>[[t:Search criteria]]</summary>'+select('field','[[t:All fields]]',{id:'[[t:Code and]] ID',title:'[[t:Name]]',detail:'[[t:Definition and translation]]',source:'[[t:Source]]',links:'[[t:Relationships]]'})+
+            select('change','[[t:Any change]]',{...status,ancestor:'[[t:Ancestor changed]]',descendant:'[[t:Descendant changed]]'})+
+            (issueRows?select('severity','[[t:All issues]]',severity)+check('children','[[t:Include children]]')+check('direct','[[t:Has direct issues]]')+check('below','[[t:Has child issues]]'):hint('[[t:Validate first to filter by issues]].'))+
+            check('star','[[t:In active favourites]]')+check('sensitive','[[t:Match case]]')+check('regex','[[t:Regular expression]]')+check('invert','[[t:Invert selection]]')+'</details></form><div id="hits"></div>';
     }
     function uses(){
         const n=graph.nodes.get(origin);
         if(!n)return '';
-        return action('← Назад','return')+heading(n.title)+hint([n.code,n.source,current.revision].filter(Boolean).join(' · '))+
-            sliced(n.links,l=>token(graph.nodes.get(l.target),[l.reason,M.stages[l.stage],l.owner&&'Источник · '+titleOf(l.owner)].filter(Boolean).join(' · ')));
+        return action('← [[t:Back]]','return')+heading(n.title)+hint([n.code,n.source,current.revision].filter(Boolean).join(' · '))+
+            sliced(n.links,l=>token(graph.nodes.get(l.target),[l.reason,M.stages[l.stage],l.owner&&'[[t:Source]] · '+titleOf(l.owner)].filter(Boolean).join(' · ')));
     }
     function issues(){
         const rows=issueRows||[];
-        return (current.reference?hint('Эталон доступен только для чтения. Проверяйте требования в проекте.'):
-            action(issueRows?'Проверить снова':'Запустить проверку','check','','primary'))+
-            (issueRows?action('Сбросить','clear')+pick('level','Уровень замечания',{'':'Все уровни',...severity},issueLevel)+
+        return (current.reference?hint('[[t:The reference is read-only. Check requirements in a project]].'):
+            action(issueRows?'[[t:Check again]]':'[[t:Run validation]]','check','','primary'))+
+            (issueRows?action('[[t:Reset]]','clear')+pick('level','[[t:Severity]]',{'':'[[t:All levels]]',...severity},issueLevel)+
             sliced(rows.filter(i=>!issueLevel||i.severity===issueLevel),i=>{
                 const n=graph.nodes.get(i.group+'/'+i.key);
                 return '<div class="result" data-severity="'+i.severity+'"><strong>'+severity[i.severity]+'</strong><p>'+esc(i.message)+'</p>'+
                     (i.obj?action(titleOf(i.obj),'jump','classes/'+i.obj,'link'):'')+
-                    (n?action('Открыть · '+n.title,'jump',n.uid,'link'):'')+
-                    (i.field==='values'&&editable()?action('Сверить с CFIHOS','resolve','','link'):'')+'</div>';
+                    (n?action('[[t:Open]] · '+n.title,'jump',n.uid,'link'):'')+
+                    (i.field==='values'&&editable()?action('[[t:Check against]] CFIHOS','resolve','','link'):'')+'</div>';
             }):'');
     }
     async function check(){
@@ -211,18 +211,18 @@ const discovery=(()=>{
         issueRows=data.issues;issueLevel='';panelPage=0;
         graph.annotate(issueRows);mark();attribute();
         const errors=issueRows.filter(i=>i.severity==='error');
-        warn(errors.length?'Ошибок · '+errors.length+' — '+errors[0].message:'');
-        if(!errors.length)notify('Ссылки, маски и профили проверены');
+        warn(errors.length?'[[t:Errors]] · '+errors.length+' — '+errors[0].message:'');
+        if(!errors.length)notify('[[t:References, masks and profiles checked]]');
         show('issues');
     }
     function stars(){
-        if(!favs)return hint('Загрузка…');
-        return pick('favList','Текущий список',Object.fromEntries(Object.keys(favs.lists).map(k=>[k,k])),list)+
-            '<div class="line">'+['Создать','Копия','Имя','Очистить','Удалить'].map((v,i)=>action(v,'list',String(i))).join('')+'</div>'+
-            (selected?action('Добавить ветвь','branch')+action('Исключить ветвь','unbranch'):'')+
-            action(starsOnly?'Показать всё дерево':'Только избранное в дереве','starsTree')+
-            [...new Set(currentSet().map(k=>k.split('/')[0]))].map(g=>action('Убрать группу · '+(names[g]||g),'ungroup',g)).join('')+
-            sliced(currentSet(),k=>token(graph.nodes.get(k))||action('Убрать недоступную запись','star',k));
+        if(!favs)return hint('[[t:Loading]]…');
+        return pick('favList','[[t:Current list]]',Object.fromEntries(Object.keys(favs.lists).map(k=>[k,k])),list)+
+            '<div class="line">'+['[[t:Create]]','[[t:Copy]]','[[t:Rename]]','[[t:Clear]]','[[t:Delete]]'].map((v,i)=>action(v,'list',String(i))).join('')+'</div>'+
+            (selected?action('[[t:Add branch]]','branch')+action('[[t:Exclude branch]]','unbranch'):'')+
+            action(starsOnly?'[[t:Show full tree]]':'[[t:Only favourites in tree]]','starsTree')+
+            [...new Set(currentSet().map(k=>k.split('/')[0]))].map(g=>action('[[t:Remove group]] · '+(names[g]||g),'ungroup',g)).join('')+
+            sliced(currentSet(),k=>token(graph.nodes.get(k))||action('[[t:Remove unavailable entry]]','star',k));
     }
     async function modify(op,key){
         if(!favs)return;
@@ -230,14 +230,14 @@ const discovery=(()=>{
         let next=list;
         if(op==='list'){
             if(+key<3){
-                next=prompt('Название списка',key==='2'?list:'')?.trim();
+                next=prompt('[[t:List name]]',key==='2'?list:'')?.trim();
                 if(!next||next===list)return;
                 if(Object.hasOwn(lists,next)||['__proto__','constructor','prototype'].includes(next))
-                    throw Error('Выберите другое название.');
+                    throw Error('[[t:Choose a different name]].');
                 lists[next]=key==='0'?[]:lists[list];
                 if(key==='2')delete lists[list];
             }else{
-                if(!confirm(key==='3'?'Очистить текущий список?':'Удалить текущий список?'))return;
+                if(!confirm(key==='3'?'[[t:Clear current list]]?':'[[t:Delete current list]]?'))return;
                 if(key==='3')lists[list]=[];
                 else{delete lists[list];next=Object.keys(lists)[0];}
             }
@@ -266,13 +266,13 @@ const discovery=(()=>{
         for(const b of el('rail').children)b.setAttribute('aria-pressed',String(b.dataset.id===(mode||'browse')));
         panel.hidden=!mode;
         if(!mode)return;
-        const title=tools[mode]||'Где используется';
+        const title=tools[mode]||'[[t:Where used]]';
         const scroll=keep?panel.scrollTop:0;
         panel.innerHTML='<div class="line"><h2>'+title+'</h2>'+action('×','hide')+'</div>'+
-            ({find:form,issues,stars,uses,help:()=>heading('Soma')+hint('Выберите класс в дереве. Звезда сохраняет ссылку в личном списке. «Связи и применения» показывает источник, стадию и соседние объекты.')+
+            ({find:form,issues,stars,uses,help:()=>heading('Soma')+hint('[[t:Select a class in the tree. The star saves a personal shortcut. Relationships and usage shows the source, stage and related objects]].')+
                 entries(status).map(([k,v])=>'<p class="result" data-state="'+k+'">'+v+'</p>').join('')+
-                hint('Пунктир — только чтение. Волнистая линия — замечание к объекту или его связям. Нажмите «Проверка», чтобы увидеть причины.')+
-                hint('Щелчок по заголовку таблицы меняет сортировку. Правой кнопкой выберите колонки.')})[mode]();
+                hint('[[t:A dashed line means read-only. A wavy line indicates an issue with an object or its relationships. Open Validation for details]].')+
+                hint('[[t:Click a table heading to sort. Right-click to select columns]].')})[mode]();
         if(mode==='find'){el('searchAll').onsubmit=e=>{e.preventDefault();searchNow();};resultsView();if(!keep)el('searchAll').elements.q.focus();}
         if(el('favList'))el('favList').onchange=e=>{list=e.target.value;updateCount();if(el('nodes')){drawTree();mark();}show(mode);};
         if(el('level'))el('level').onchange=e=>{issueLevel=e.target.value;show(mode);};
@@ -281,7 +281,7 @@ const discovery=(()=>{
     function catalogueView(){
         catalogue.hidden=!catalogue.hidden;
         if(catalogue.hidden)return;
-        catalogue.innerHTML='<div class="line"><h2>Каталог</h2>'+action('×','tool','catalogue')+'</div>'+action(pinned?'Открепить':'Закрепить','pin');
+        catalogue.innerHTML='<div class="line"><h2>[[t:Catalogue]]</h2>'+action('×','tool','catalogue')+'</div>'+action(pinned?'[[t:Unpin]]':'[[t:Pin]]','pin');
         run(()=>management.catalogue(catalogue))();
     }
     async function jump(k,restore=false){
@@ -340,7 +340,7 @@ const discovery=(()=>{
         if(op==='check')await check();
         if(op==='clear'){issueRows=null;graph.annotate([]);mark();attribute();warn('');show('issues');}
         if(op==='resolve')await openForm('resolve');
-        if(op==='pin'){pinned=!pinned;b.textContent=pinned?'Открепить':'Закрепить';}
+        if(op==='pin'){pinned=!pinned;b.textContent=pinned?'[[t:Unpin]]':'[[t:Pin]]';}
         if(op==='starsTree'){starsOnly=!starsOnly;page='classes';show('');render();}
         if(['list','ungroup','branch','unbranch','star'].includes(op))await modify(op,k);
     }
@@ -410,27 +410,27 @@ document.addEventListener('contextmenu',e=>{
     e.preventDefault();
     const table=th.closest('table');
     const box=document.createElement('dialog');
-    box.innerHTML='<h2>Столбцы</h2>';
+    box.innerHTML='<h2>[[t:Columns]]</h2>';
     document.body.append(box);
     for(const h of [...th.parentNode.cells]){
         const label=document.createElement('label'),input=document.createElement('input');
         input.type='checkbox';input.checked=!h.hidden;
-        label.append(input,h.textContent||'Действия');box.append(label);
+        label.append(input,h.textContent||'[[t:Actions]]');box.append(label);
         input.onchange=()=>{
             if(!box.querySelector('input:checked')){input.checked=true;return;}
             for(const row of table.rows)row.cells[h.cellIndex].hidden=!input.checked;
         };
     }
-    const ok=document.createElement('button');ok.textContent='Готово';ok.onclick=()=>box.close();
+    const ok=document.createElement('button');ok.textContent='[[t:Done]]';ok.onclick=()=>box.close();
     box.append(ok);box.onclose=()=>box.remove();box.showModal();
 });
 
 // View a local exchange package without creating a server-side project.
 el('viewFile').onclick=()=>{
     const dialog=el('viewer');
-    dialog.innerHTML='<div class="line"><h1 id="viewerTitle">Просмотр стандарта</h1><button id="closeViewer">Закрыть</button></div>'+
-        '<button id="ismWizard">Очередь ISM · Excel и CSV</button>'+
-        hint('Одна книга Excel (.xlsx) или все 22 файла CSV комплекта Soma 1.0.0. До сохранения копии данные не попадают в каталог.')+
+    dialog.innerHTML='<div class="line"><h1 id="viewerTitle">[[t:View standard]]</h1><button id="closeViewer">[[t:Close]]</button></div>'+
+        '<button id="ismWizard">[[t:Queue]] ISM · Excel [[t:and]] CSV</button>'+
+        hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 [[t:CSV files]] [[t:in package]] Soma 1.0.0. [[t:Data stays outside the catalogue until you save a copy]].')+
         '<input type="file" id="fileInput" multiple accept=".xlsx,.csv"><p id="fileError" role="alert"></p><section id="filePreview"></section>';
     dialog.showModal();
     el('ismWizard').onclick=()=>ismWizard(dialog);
@@ -439,7 +439,7 @@ el('viewFile').onclick=()=>{
     const encode=file=>new Promise((resolve,reject)=>{
         const reader=new FileReader();
         reader.onload=()=>resolve({name:file.name,data:reader.result.split(',')[1]});
-        reader.onerror=()=>reject(Error('Не удалось прочитать файл.'));
+        reader.onerror=()=>reject(Error('[[t:Cannot read file]].'));
         reader.readAsDataURL(file);
     });
     dialog.onclose=()=>{input.onchange=null;dialog.replaceChildren();};
@@ -449,20 +449,20 @@ el('viewFile').onclick=()=>{
         if(!selection.length)return;
         input.disabled=true;
         try{
-            if(selection.reduce((n,f)=>n+f.size,0)>47*1024*1024)throw Error('Выберите комплект до 47 МиБ.');
-            error.textContent='Проверка описи и связей…';
+            if(selection.reduce((n,f)=>n+f.size,0)>47*1024*1024)throw Error('[[t:Select a package up to]] 47 [[t:MiB]].');
+            error.textContent='[[t:Checking inventory and references]]…';
             const files=JSON.stringify(await Promise.all(selection.map(encode)));
             const {tables,refs,fingerprint}=await api({op:'viewFile',files},'/files');
             if(!dialog.open||!input.isConnected)return;
             error.textContent='';
             const head=tables.Manifest[0],history=[];
             area.innerHTML=heading(head.profile+' · '+head.revision)+
-                '<div class="line"><button id="prevTable">← Назад</button>'+
-                pick('fileTable','Таблица пакета',Object.fromEntries(entries(tables).map(([k,v])=>[k,(groupNames[k.toLowerCase()]||k)+' · '+v.length])),'Classes')+
-                '<input type="search" id="fileQuery" placeholder="Код, имя или значение"></div>'+
-                '<div id="fileRows"></div>'+(canCreate?'<details id="saveCopy"><summary>Создать проект из действующих требований</summary>'+
-                    hint('Новый черновик получит действующие значения, связи, маски и выбранный профиль. История согласований, уровни основы и права исходного проекта останутся в исходной системе. Унаследованные ячейки станут явными.')+
-                    '<div class="line"><input id="copyTitle" placeholder="Название нового проекта"><button class="primary" id="copyFile">Сохранить копию</button></div></details>':'');
+                '<div class="line"><button id="prevTable">← [[t:Back]]</button>'+
+                pick('fileTable','[[t:Package table]]',Object.fromEntries(entries(tables).map(([k,v])=>[k,(groupNames[k.toLowerCase()]||k)+' · '+v.length])),'Classes')+
+                '<input type="search" id="fileQuery" placeholder="[[t:Code, name or value]]"></div>'+
+                '<div id="fileRows"></div>'+(canCreate?'<details id="saveCopy"><summary>[[t:Create project from effective requirements]]</summary>'+
+                    hint('[[t:The new draft includes effective values, relationships, masks and the selected profile. Approval history, base layers and permissions stay in the source system. Inherited cells become explicit]].')+
+                    '<div class="line"><input id="copyTitle" placeholder="[[t:New project name]]"><button class="primary" id="copyFile">[[t:Save copy]]</button></div></details>':'');
             const table=el('fileTable'),q=el('fileQuery'),box=el('fileRows');
             let offset=0,target=null;
             function draw(){
@@ -483,7 +483,7 @@ el('viewFile').onclick=()=>{
                     return val===null?'—':esc(val);
                 }));
                 box.innerHTML='<div class="line"><button id="filePrev">←</button><span>'+
-                    (rows.length?offset+1:0)+'–'+Math.min(offset+40,rows.length)+' из '+rows.length+
+                    (rows.length?offset+1:0)+'–'+Math.min(offset+40,rows.length)+' [[t:of]] '+rows.length+
                     '</span><button id="fileNext">→</button></div>'+tableView(fields,body);
                 el('filePrev').disabled=!offset;el('fileNext').disabled=offset+40>=rows.length;
                 el('filePrev').onclick=()=>{offset-=40;draw();};el('fileNext').onclick=()=>{offset+=40;draw();};
@@ -503,7 +503,7 @@ el('viewFile').onclick=()=>{
                 button.disabled=true;input.disabled=true;
                 try{
                     const name=el('copyTitle').value.trim();
-                    if(!name)throw Error('Введите название проекта.');
+                    if(!name)throw Error('[[t:Enter a project name]].');
                     const result=await api({op:'copyFile',files,fingerprint,name,code:''},'/files');
                     dialog.close();resetStudio();await refresh(result.id);
                 }catch(e){error.textContent=e.message;}
@@ -516,17 +516,17 @@ el('viewFile').onclick=()=>{
 
 function ismWizard(dialog){
     const p=current, queue=[];
-    const modes={new:'Новый стандарт'};
+    const modes={new:'[[t:New standard]]'};
     if(p&&!p.reference&&p.role!=='reviewer'){
-        if(canCreate)modes.copy='В копию текущего проекта';
-        if(p.lock&&editable())modes.active='В мой набор правок';
+        if(canCreate)modes.copy='[[t:Into a copy of this project]]';
+        if(p.lock&&editable())modes.active='[[t:Into my change set]]';
     }
-    dialog.innerHTML='<div class="line"><h1>Импорт определений ISM</h1><button id="dismiss">Закрыть</button></div>'+
-        hint('Добавляйте источники по порядку. Поздние значения заменяют ранние. Для изменения текущего стандарта сначала возьмите его в работу.')+
-        hint('Предварительная поддержка. Данные сохраняются в разделе «Определения ISM». Они пока не заменяют требования карточек Soma. Выгрузка 1.0.0 не поддерживает этот раздел.')+
+    dialog.innerHTML='<div class="line"><h1>[[t:Import definitions]] ISM</h1><button id="dismiss">[[t:Close]]</button></div>'+
+        hint('[[t:Add sources in order. Later values replace earlier ones. Check out the current standard before changing it]].')+
+        hint('[[t:Preview. Records are saved under «Definitions]] ISM». [[t:They do not yet replace requirements on the cards in]] Soma. [[t:Export version]] 1.0.0 [[t:does not support this section]].')+
         '<input id="queueInput" type="file" multiple accept=".csv,.xlsx"><div id="queue"></div>'+
-        pair(pick('applyTo','Назначение',modes,'new'),'<label id="importName">Название проекта<input id="newTitle" value="Импорт ISM"></label>')+
-        '<div class="line"><button id="previewQueue" class="primary">Проверить очередь</button><button id="applyQueue" hidden>Применить всю очередь</button></div>'+
+        pair(pick('applyTo','[[t:Assignment]]',modes,'new'),'<label id="importName">[[t:Project name]]<input id="newTitle" value="[[t:Import]] ISM"></label>')+
+        '<div class="line"><button id="previewQueue" class="primary">[[t:Validate queue]]</button><button id="applyQueue" hidden>[[t:Apply entire queue]]</button></div>'+
         '<p id="queueError" role="alert"></p><div id="queueReport"></div>';
     el('dismiss').onclick=()=>dialog.close();
     let request,version=0;
@@ -537,7 +537,7 @@ function ismWizard(dialog){
         el('importName').hidden=target.value==='active'||!canCreate;
         preview.disabled=!queue.length;
         el('queue').innerHTML=queue.map((f,i)=>'<div class="line"><strong>'+esc((i+1)+' · '+f.name)+'</strong>'+
-            (i?'<button data-up="'+i+'">↑ Выше</button>':'')+'<button data-remove="'+i+'">Убрать</button></div>').join('');
+            (i?'<button data-up="'+i+'">↑ [[t:Move up]]</button>':'')+'<button data-remove="'+i+'">[[t:Remove]]</button></div>').join('');
     }
     renderQueue();
     input.onchange=()=>{queue.push(...input.files);input.value='';renderQueue();};
@@ -551,24 +551,24 @@ function ismWizard(dialog){
     const encode=file=>new Promise((resolve,reject)=>{
         const reader=new FileReader();
         reader.onload=()=>resolve({name:file.name,data:reader.result.split(',')[1]});
-        reader.onerror=()=>reject(Error('Не удалось прочитать '+file.name));
+        reader.onerror=()=>reject(Error('[[t:Cannot read]] '+file.name));
         reader.readAsDataURL(file);
     });
     preview.onclick=async()=>{
         renderQueue();
         const v=version;
         try{
-            if(queue.reduce((n,f)=>n+f.size,0)>47*1024*1024)throw Error('Выберите до 47 МиБ.');
-            error.textContent='Проверка…';
+            if(queue.reduce((n,f)=>n+f.size,0)>47*1024*1024)throw Error('[[t:Select up to]] 47 [[t:MiB]].');
+            error.textContent='[[t:Validation]]…';
             const data={mode:target.value,files:JSON.stringify(await Promise.all(queue.map(encode))),
                         project:p?.id,generation:p?.generation,started:p?.lock?.started};
             const result=await api({...data,op:'ismPreview'},'/files');
             if(v!==version||!report.isConnected)return;
             error.textContent=result.errors.join(' · ');
-            const kinds={add:'Добавить',update:'Изменить',delete:'Удалить',skip:'Пропустить',clear:'Очистить'};
-            report.innerHTML=heading('Записей · '+result.total)+hint(entries(result.counts).map(([k,n])=>kinds[k]+' · '+n).join(' / '))+
-                result.warnings.map(hint).join('')+(result.total>result.rows.length?hint('Показаны первые 2000 обработанных записей.'):'')+
-                tableView(['Источник · лист · запись','Ключ','Действие','Поле','Было','Будет'],
+            const kinds={add:'[[t:Add]]',update:'[[t:Edit]]',delete:'[[t:Delete]]',skip:'[[t:Skip]]',clear:'[[t:Clear]]'};
+            report.innerHTML=heading('[[t:Records]] · '+result.total)+hint(entries(result.counts).map(([k,n])=>kinds[k]+' · '+n).join(' / '))+
+                result.warnings.map(hint).join('')+(result.total>result.rows.length?hint('[[t:Showing first]] 2000 [[t:processed records]].'):'')+
+                tableView(['[[t:Source · sheet · record]]','[[t:Key]]','[[t:Action]]','[[t:Field]]','[[t:Before]]','[[t:New value]]'],
                 result.rows.flatMap(r=>Object.keys(r.kind==='delete'?r.before:r.columns).map(k=>
                     [r.source+' · '+r.sheet+' · '+r.row,r.key.join(' / '),kinds[r.kind],k,r.before[k],r.after[k]].map(esc))));
             request={...data,fingerprint:result.fingerprint};

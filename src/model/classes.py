@@ -1,4 +1,5 @@
 """Project class identities. Source identifiers are independent of Soma keys."""
+from src.i18n import tr
 
 from dataclasses import dataclass
 
@@ -10,7 +11,7 @@ class ClassError(ValueError):
 def require_text(**fields):
     for field, value in fields.items():
         if not isinstance(value, str) or not value.strip() or "\0" in value:
-            raise ClassError(f"Поле «{field}» должно содержать непустой текст.")
+            raise ClassError(tr('Field «{0}» must contain non-empty text.').format(tr(field)))
 
 
 @dataclass(frozen=True)
@@ -20,7 +21,7 @@ class Origin:
     record_id: str
 
     def __post_init__(self):
-        require_text(источник=self.source, редакция=self.version, идентификатор=self.record_id)
+        require_text(source=self.source, revision=self.version, identifier=self.record_id)
 
 
 @dataclass(frozen=True)
@@ -31,7 +32,7 @@ class NameChange:
     changed_at: str
 
     def __post_init__(self):
-        require_text(название=self.name, автор=self.author, основание=self.reason)
+        require_text(name=self.name, author=self.author, reason=self.reason)
 
 
 @dataclass(frozen=True)
@@ -49,8 +50,8 @@ class ClassRecord:
 
     def __post_init__(self):
         if self.role not in ("tag", "equipment", "document"):
-            raise ClassError(f"Неизвестная роль класса: {self.role!r}.")
-        require_text(код=self.code, название=self.original_name)
+            raise ClassError(tr('Unknown class role: {0!r}.').format(self.role))
+        require_text(code=self.code, name=self.original_name)
 
 
 @dataclass(frozen=True)
@@ -121,7 +122,7 @@ class ClassIndex:
         parent = self.items[uid].parent
         while parent:
             if parent in seen or parent not in self.items:
-                raise ClassError("Нарушена иерархия классов.")
+                raise ClassError(tr('Invalid class hierarchy.'))
             seen.add(parent)
             result.append(self.items[parent])
             parent = result[-1].parent

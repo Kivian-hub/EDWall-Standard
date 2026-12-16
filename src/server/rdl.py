@@ -1,4 +1,5 @@
 """Select active CFIHOS classes by exact record identity. The release stays read-only."""
+from src.i18n import tr
 from collections import defaultdict
 from contextlib import closing
 from dataclasses import asdict, replace
@@ -26,7 +27,7 @@ REFERENCE = "cfihos-2.0.0"
 
 def database():
     if not LIBRARY.is_file():
-        raise ValueError("Установите локальную библиотеку CFIHOS Extended 2.0.0.")
+        raise ValueError(tr('Install the local library for CFIHOS Extended 2.0.0.'))
     return closing(sqlite3.connect(LIBRARY.as_uri() + "?mode=ro&immutable=1", uri=True))
 
 
@@ -34,7 +35,7 @@ def database():
 def load(stamp):
     with LIBRARY.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != HASH:
-            raise ValueError("Библиотека CFIHOS отличается от проверенной редакции.")
+            raise ValueError(tr('Library CFIHOS differs from the verified revision.'))
     with database() as db:
         index = read_index(db)
         choices = defaultdict(dict)
@@ -81,7 +82,7 @@ def load(stamp):
 
 def library():
     if not LIBRARY.is_file():
-        raise ValueError("Нет локальной библиотеки CFIHOS Extended 2.0.0.")
+        raise ValueError(tr('Missing local library for CFIHOS Extended 2.0.0.'))
     return load(LIBRARY.stat().st_mtime_ns)
 
 
@@ -109,7 +110,7 @@ def resolve(model, selection, reason, user):
     chosen = selection.split(",")
     lookup = {k + ":" + row["code"]: k for k, row in available.items()}
     if len(set(chosen)) != len(chosen) or set(chosen) - lookup.keys():
-        raise ValueError("Выберите доступные пары атрибутов и списков без повторов.")
+        raise ValueError(tr('Select available attribute and list pairs without duplicates.'))
     for pair in chosen:
         key = lookup[pair]
         row = available[key]
@@ -138,22 +139,22 @@ def browse(data):
 def inherit(writer, model, selected, attributes="", method="inherit", author=""):
     index, props, links, pairs, _ = library()
     if method not in ("inherit", "copy"):
-        raise ValueError("Выберите перенос или наследование.")
+        raise ValueError(tr('Select transfer or inheritance.'))
     copy = method == "copy"
     all_classes = selected == "*"
     wanted = {c.uid for c in index.find("")} if all_classes else set(filter(None, selected.split(",")))
     extra = set(filter(None, attributes.split(",")))
     if extra - props.keys() or not (wanted or extra):
-        raise ValueError("Выберите действующие классы или атрибуты CFIHOS.")
+        raise ValueError(tr('Select active classes or attributes from CFIHOS.'))
     for uid in list(wanted):
         if uid not in index.items or index.items[uid].archived:
-            raise ValueError("Выберите действующий класс CFIHOS.")
+            raise ValueError(tr('Select an active class from CFIHOS.'))
         wanted.update(c.uid for c in index.ancestors(uid))
     if not copy:
         if model.basis.get("id") not in (None, "LOCAL", "CFIHOS"):
-            raise ValueError("У проекта уже есть другая основа. Доступен независимый перенос.")
+            raise ValueError(tr('Project already has a different base. Use independent transfer.'))
         if model.basis.get("id")=="CFIHOS" and model.basis.get("checksum") != HASH:
-            raise ValueError("Другая редакция CFIHOS. Сначала сравните основы.")
+            raise ValueError(tr('Different revision of CFIHOS. Compare bases first.'))
         model.basis.update(id="CFIHOS", version=VERSION, name="CFIHOS Extended", checksum=HASH)
     db = writer._db
     writer._draft()
@@ -193,7 +194,7 @@ def inherit(writer, model, selected, attributes="", method="inherit", author="")
     mapped = ({r["uid"]: k for k,r in copies.items() if k in model.attributes and r["group"]=="attributes"}
               if copy else {k:k for k in model.layers})
     if not added and fields <= mapped.keys():
-        raise ValueError("Выбранные элементы уже есть в модели.")
+        raise ValueError(tr('Selected items already exist in this model.'))
     units = defaultdict(set)
     for uid in links:
         for attr, si, *_ in links[uid]:
@@ -205,7 +206,7 @@ def inherit(writer, model, selected, attributes="", method="inherit", author="")
         code = v[0] + ("-LOCAL" if copy else "")
         target = uuid4().hex if copy else key
         if code in codes or target in model.attributes:
-            raise ValueError("Конфликт с проектным атрибутом " + code)
+            raise ValueError(tr('Project attribute conflict ') + code)
         codes.add(code)
         kind = "list" if values else "decimal" if v[3] == "Number" else "text"
         quantity = "CFIHOS · " + (v[5] or "Number") if kind == "decimal" else ""

@@ -10,6 +10,9 @@ from pathlib import Path
 from PySide6.QtCore import QTimer, Qt
 from PySide6.QtWidgets import QApplication, QMessageBox
 
+from src.i18n import select_language
+select_language("ru")
+
 from src.adapters.library import LIBRARY
 from src.adapters.projects import ProjectStore
 from src.ui.appearance import configure_app

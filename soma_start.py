@@ -1,4 +1,5 @@
 """Double-click entry point, with a private browser profile and no console."""
+from src.i18n import tr, LANGUAGES, preference, save_language, select_language, language
 import ctypes
 import json
 import os
@@ -20,7 +21,7 @@ def launch_browser(url, home, capture=False):
     browser = next((exe for name in candidates for folder in ("ProgramFiles", "ProgramFiles(x86)")
                     if (exe := Path(os.environ.get(folder, "C:/Program Files")) / name).is_file()), None)
     if not browser:
-        raise OSError("Для интерфейса нужен установленный Google Chrome или Microsoft Edge.")
+        raise OSError(tr('The editor requires Google Chrome or Microsoft Edge.'))
     profile = home / "browser"
     downloads = home / "exports"
     downloads.mkdir(exist_ok=True)
@@ -68,14 +69,15 @@ def main():
         if capture:
             home = local(sys.argv[2])
             if home.parent != temp or not home.name.startswith("launch-"):
-                raise ValueError("Для проверки нужна отдельная временная папка.")
+                raise ValueError(tr('Use a separate temporary folder for testing.'))
         else:
             home = BASE / "SomaStart"
         home.mkdir(exist_ok=True)
+        select_language(preference(home))
         demo = capture or len(sys.argv) == 1
         root = home / "demo" if demo else local(sys.argv[1])
         seed = next((ASSETS / "seed").glob("*.soma.sqlite")) if demo else None
-        with running(root, seed) as (address, link):
+        with running(root, seed, lambda: preference(home)) as (address, link):
             panel = tk.Frame(window, bg="white", padx=26, pady=22)
             panel.pack(fill="both")
             def label(text, size=10, color="#435571", weight="normal"):
@@ -89,7 +91,7 @@ def main():
                 except OSError as exc:
                     if capture:
                         raise
-                    messagebox.showerror("Soma · браузер", str(exc), parent=window)
+                    messagebox.showerror(tr('Soma · browser'), str(exc), parent=window)
 
             def button(title, action, primary=False):
                 tk.Button(panel, text=title, command=action, width=32, cursor="hand2",
@@ -97,19 +99,35 @@ def main():
                           fg="white" if primary else "#183a7a",
                           bg="#2454d6" if primary else "#edf3ff").pack(fill="x", pady=4)
 
-            label("Soma Server", 18, "#172844", "bold")
-            label("●  Сервер работает", 11, "#087755", "bold")
-            label(address)
-            if demo:
-                label("CFIHOS · Локальные проекты", 11, "#172844", "bold")
-                for role, name in ROLES.items():
-                    button("Открыть · " + name, lambda r=role: show(r), role == "editor")
-            else:
-                label(root.name, 11, "#172844", "bold")
-                button("Открыть интерфейс", show, True)
-            button("Открыть папку выгрузок", lambda: os.startfile(home / "exports"))
-            label("Закрытие этого окна остановит сервер.")
-            button("Остановить сервер", window.destroy)
+            def change_language(code):
+                save_language(home, code)
+                select_language(code)
+                render()
+
+            def render():
+                for child in panel.winfo_children():
+                    child.destroy()
+                menu = tk.Menu(window)
+                settings = tk.Menu(menu, tearoff=False)
+                menu.add_cascade(label=tr("Settings"), menu=settings)
+                for code, title in LANGUAGES.items():
+                    settings.add_command(label=("✓ " if language() == code else "    ") + title,
+                                         command=lambda value=code: change_language(value))
+                window.configure(menu=menu)
+                label("Soma Server", 18, "#172844", "bold")
+                label(tr('●  Server running'), 11, "#087755", "bold")
+                label(address)
+                if demo:
+                    label(tr('CFIHOS · Local projects'), 11, "#172844", "bold")
+                    for role, name in ROLES.items():
+                        button(tr('Open · ') + tr(name), lambda r=role: show(r), role == "editor")
+                else:
+                    label(root.name, 11, "#172844", "bold")
+                    button(tr('Open editor'), show, True)
+                button(tr('Open export folder'), lambda: os.startfile(home / "exports"))
+                label(tr('Closing this window stops the server.'))
+                button(tr('Stop server'), window.destroy)
+            render()
             if capture:
                 (home / "address.txt").write_text(address, "ascii")
                 show()
@@ -123,7 +141,7 @@ def main():
             if 'home' in locals() and home.parent == temp and home.name.startswith("launch-"):
                 (home / "error.txt").write_text(str(exc), "utf-8")
             sys.exit(1)
-        messagebox.showerror("Soma · ошибка запуска", str(exc), parent=window)
+        messagebox.showerror(tr('Soma · startup error'), str(exc), parent=window)
 
 
 if __name__ == "__main__":

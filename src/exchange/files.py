@@ -1,4 +1,5 @@
 """Publish a new path only after the last table has been closed."""
+from src.i18n import tr
 import csv
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -38,7 +39,7 @@ def write_xlsx(data, path, progress):
             for n, name in enumerate(TABLES):
                 progress(n, name)
                 if len(data[name]) > 1048575:
-                    raise ValueError(f"{name} · превышен предел XLSX в 1 048 575 строк данных.")
+                    raise ValueError(tr('{0} · limit exceeded XLSX in 1 048 575 data rows.').format(name))
                 sheet = book.add_worksheet(name)
                 sheet.freeze_panes(1, 1)
                 sheet.set_column(0, len(columns(name)) - 1, 25)
@@ -47,15 +48,15 @@ def write_xlsx(data, path, progress):
                     if i and i % 256 == 0:
                         progress(n, name)
                     for j, value in enumerate(row):
-                        where = f"{name} · строка {i+1}, столбец {j+1}"
+                        where = tr('{0} · row {1}, column {2}').format(name, i + 1, j + 1)
                         if len(value.encode("utf-16-le")) > 65534:
-                            raise ValueError(where + " · превышен предел XLSX в 32 767 знаков.")
+                            raise ValueError(where + tr(' · limit exceeded XLSX in 32 767 chars.'))
                         if re.search(r"[\0-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]", value):
-                            raise ValueError(where + " · недопустимый символ XLSX.")
+                            raise ValueError(where + tr(' · invalid character XLSX.'))
                         if sheet.write_string(i, j, value, style if not i else None):
-                            raise ValueError(where + " · ошибка записи текста.")
+                            raise ValueError(where + tr(' · text write error.'))
     except xlsxwriter.exceptions.XlsxWriterException as exc:
-        raise ValueError(f"Ошибка XLSX · {exc}") from exc
+        raise ValueError(tr('Error XLSX · {0}').format(exc)) from exc
 
     # Preserve CR independently of LF, including in readers that do not unescape
     # Excel's _x000D_. Skip escaped literal sequences, e.g. _x005F_x000D_.
@@ -74,10 +75,10 @@ def save(data, path, fmt, progress=lambda n, name: None):
     writer = {"CSV": write_csv, "XLSX": write_xlsx}[fmt]
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
-        raise FileExistsError(f"Уже существует {path}")
+        raise FileExistsError(tr('Already exists {0}').format(path))
     with TemporaryDirectory(dir=path.parent, prefix=".pending-") as folder:
         pending = Path(folder) / "payload"
         writer(data, pending, progress)
-        progress(len(TABLES), "Завершение")
+        progress(len(TABLES), tr('Finishing'))
         pending.rename(path)
     return path

@@ -1,4 +1,5 @@
 """Draft standard kept in one project. Identifiers survive renames."""
+from src.i18n import tr
 import json
 import re
 from dataclasses import asdict, dataclass, field
@@ -10,19 +11,19 @@ from src.model.tagging import Block, Tagging
 
 UNITS = {"Расход": ("м³/ч", "л/с"), "Давление": ("Па", "кПа", "МПа"),
          "Длина": ("мм", "м"), "Масса": ("кг", "т"), "Температура": ("°C", "K")}
-STATES = {"optional": "Необязательно", "required": "Обязательно",
-          "notApplicable": "Не применяется", "undetermined": "Не определено"}
-KINDS = {"decimal": "Число", "text": "Текст", "asciiDigits": "Цифры 0–9",
-         "fixedByClass": "Код класса", "list": "Закрытый список"}
+STATES = {"optional": 'Optional', "required": 'Required',
+          "notApplicable": 'Not applicable', "undetermined": 'Undefined'}
+KINDS = {"decimal": 'Number', "text": 'Text', "asciiDigits": 'Digits 0–9',
+         "fixedByClass": 'Class code', "list": 'Closed list'}
 
 
 def number(value):
     try:
         result = Decimal(value.replace(",", "."))
     except InvalidOperation:
-        raise ValueError("Введите число.") from None
+        raise ValueError(tr('Enter a number.')) from None
     if not result.is_finite() or "_" in value:
-        raise ValueError("Введите конечное число.")
+        raise ValueError(tr('Enter a finite number.'))
     return result
 
 
@@ -43,41 +44,41 @@ class Attribute:
     example: str = ""
 
     def __post_init__(self):
-        require_text(код=self.code, название=self.ru, определение=self.definition)
+        require_text(code=self.code, name=self.ru, definition=self.definition)
         if self.kind not in KINDS:
-            raise ValueError("Неизвестный тип атрибута.")
+            raise ValueError(tr('Unknown attribute type.'))
         if self.kind == "decimal":
             external = self.quantity.startswith("CFIHOS · ") and self.code.startswith("CFIHOS-")
-            custom = self.quantity.startswith("Проект · ") and self.unit.strip()
+            custom = self.quantity.startswith(("Проект · ", "Project · ")) and self.unit.strip()
             if not external and not custom and self.unit not in UNITS.get(self.quantity, ()):
-                raise ValueError("Единица несовместима с физической величиной.")
+                raise ValueError(tr('Unit incompatible with physical quantity.'))
             bounds = [number(v) for v in (self.low, self.high) if v]
             if len(bounds) == 2 and bounds[0] > bounds[1]:
-                raise ValueError("Минимум превышает максимум.")
+                raise ValueError(tr('Minimum exceeds maximum.'))
         elif any((self.low, self.high, self.unit, self.quantity)):
-            raise ValueError("Диапазон и единица допустимы только для числа.")
+            raise ValueError(tr('Range and unit require a number.'))
         if self.length and (self.kind not in ("text", "asciiDigits")
                             or not re.fullmatch("[1-9][0-9]{0,3}", self.length)):
-            raise ValueError("Длина текста должна быть от 1 до 9999.")
+            raise ValueError(tr('Text length must be from 1 to 9999.'))
         if bool(self.values) != (self.kind == "list"):
-            raise ValueError("Задайте коды и названия только для закрытого списка.")
+            raise ValueError(tr('Supply codes and names only for a closed list.'))
         for code, title in self.values.items():
-            require_text(код=code, значение=title)
+            require_text(code=code, value=title)
         if self.example:
             self.check(self.example)
 
     def check(self, value):
-        require_text(значение=value)
+        require_text(value=value)
         if self.kind == "decimal":
             v = number(value)
             if (self.low and v < number(self.low)) or (self.high and v > number(self.high)):
-                raise ValueError("Значение вне диапазона.")
+                raise ValueError(tr('Value outside range.'))
         if self.kind == "asciiDigits" and not re.fullmatch("[0-9]+", value):
-            raise ValueError("Нужны цифры 0–9.")
+            raise ValueError(tr('Digits required 0–9.'))
         if self.length and len(value) != int(self.length):
-            raise ValueError("Неверная длина значения.")
+            raise ValueError(tr('Incorrect value length.'))
         if self.values and value not in self.values:
-            raise ValueError("Код отсутствует в справочнике.")
+            raise ValueError(tr('Code missing from dictionary.'))
 
 
 @dataclass
@@ -90,9 +91,9 @@ class Standard(Tagging):
 
     def inherit(self, source, model):
         if self.basis or self.attributes:
-            raise ValueError("Выберите основу до добавления атрибутов.")
+            raise ValueError(tr('Select base before adding attributes.'))
         if not model.attributes:
-            raise ValueError("В основе нет атрибутов.")
+            raise ValueError(tr('Base contains no attributes.'))
         self.basis = dict(id=source.id, version=source.generation, name=source.name)
         self.attributes = model.attributes.copy()
         self.layers = {k: {"base": dict(value=asdict(a), reason=source.name)}
@@ -100,14 +101,14 @@ class Standard(Tagging):
 
     def override(self, key, layer, value, reason, author=''):
         if key not in self.layers or layer not in ("customer", "project"):
-            raise ValueError("Выберите атрибут основы и уровень.")
+            raise ValueError(tr('Select base attribute and layer.'))
         chain = self.layers[key]
         if value is None:
             chain.pop(layer, None)
         else:
-            require_text(основание=reason)
+            require_text(reason=reason)
             if value.code != self.attributes[key].code:
-                raise ValueError("Код унаследованного атрибута закреплён.")
+                raise ValueError(tr('Inherited attribute code is fixed.'))
             chain[layer] = dict(value=asdict(value), reason=reason)
             if author.strip():
                 chain[layer]['author'] = author.strip()
@@ -122,34 +123,34 @@ class Standard(Tagging):
     assignments: dict = field(default_factory=dict)
 
     def add_term(self, group, name):
-        require_text(название=name)
+        require_text(name=name)
         terms = {"stages": self.stages, "disciplines": self.disciplines, "sources": self.sources}[group]
         if name in terms.values():
-            raise ValueError("Такое название уже используется.")
+            raise ValueError(tr('Name already in use.'))
         key = uuid4().hex
         terms[key] = name
         return key
 
     def assign(self, attr, stage, discipline, source):
         if attr not in self.attributes or stage not in self.stages:
-            raise ValueError("Выберите атрибут и стадию.")
+            raise ValueError(tr('Select attribute and stage.'))
         if discipline not in self.disciplines or source not in self.sources:
-            raise ValueError("Выберите дисциплину и источник.")
+            raise ValueError(tr('Select discipline and source.'))
         self.assignments[attr + "/" + stage] = dict(discipline=discipline, source=source)
 
     def stage_usage(self, stage):
-        cells = ["ячейка " + self.attributes[k.split("/")[1]].code + " · " + k[:8]
+        cells = [tr('cell ') + self.attributes[k.split("/")[1]].code + " · " + k[:8]
                  for k in self.requirements if k.endswith("/" + stage)]
-        cells.extend("документ " + k.split("/")[1][:8] for k in self.documents if k.endswith("/" + stage))
+        cells.extend(tr('document ') + k.split("/")[1][:8] for k in self.documents if k.endswith("/" + stage))
         return cells + [self.attributes[key.split("/")[0]].code for key in self.assignments
                 if key.endswith("/" + stage)]
 
     def remove_stage(self, stage):
         if stage not in self.stages:
-            raise ValueError("Выберите стадию.")
+            raise ValueError(tr('Select stage.'))
         used = self.stage_usage(stage)
         if used:
-            raise ValueError(f"{self.stages[stage]} используется в правилах: " + ", ".join(used))
+            raise ValueError(tr('{0} used in rules: ').format(self.stages[stage]) + ", ".join(used))
         del self.stages[stage]
 
 
@@ -158,10 +159,10 @@ class Standard(Tagging):
     def decide(self, key, state, reason, local=True, author=''):
         obj, attr, stage = key.split("/")
         if not obj or attr not in self.attributes or stage not in self.stages or state not in STATES:
-            raise ValueError("Проверьте ячейку и состояние.")
-        require_text(основание=reason)
+            raise ValueError(tr('Check cell and state.'))
+        require_text(reason=reason)
         if state in ("optional", "required") and attr + "/" + stage not in self.assignments:
-            raise ValueError("Сначала назначьте дисциплину и источник на вкладке «Стадии».")
+            raise ValueError(tr('Assign discipline and source first on «Stages».'))
         self.requirements[key] = dict(state=state, reason=reason, local=local)
         if author.strip():
             self.requirements[key]['author'] = author.strip()
@@ -172,13 +173,13 @@ class Standard(Tagging):
         for key in self.documents:
             obj, doc, stage = key.split("/")
             if roles.get(obj) not in ("tag", "equipment") or roles.get(doc) != "document":
-                raise ValueError("Для требования нужны класс объекта и класс документа.")
+                raise ValueError(tr('An object class and a document class are required.'))
             if stage not in self.stages:
-                raise ValueError("Для документа нужна стадия.")
+                raise ValueError(tr('Document requires a stage.'))
         for key in self.requirements:
             obj, attr, stage = key.split("/")
             if obj not in roles or attr not in self.attributes or stage not in self.stages:
-                raise ValueError("Класс или свойство используется в матрице требований.")
+                raise ValueError(tr('Class or property used in requirements matrix.'))
 
 
     def preview(self, keys, state, reason, replace_local=False):
@@ -201,18 +202,18 @@ class Standard(Tagging):
 
     def require_document(self, obj, document, stage, discipline, reason):
         if not obj or not document or stage not in self.stages or discipline not in self.disciplines:
-            raise ValueError("Выберите объект, документ, стадию и дисциплину.")
-        require_text(основание=reason)
+            raise ValueError(tr('Select object, document, stage and discipline.'))
+        require_text(reason=reason)
         self.documents["/".join((obj, document, stage))] = dict(
             state="required", discipline=discipline, reason=reason)
 
     def save_attribute(self, attribute, key=None):
         if key in self.layers:
-            raise ValueError("Для правки основы укажите уровень и основание.")
+            raise ValueError(tr('Specify layer and reason to edit base.'))
         if key and key not in self.attributes:
-            raise ValueError("Атрибут отсутствует.")
+            raise ValueError(tr('Missing attribute.'))
         if any(a.code == attribute.code and k != key for k, a in self.attributes.items()):
-            raise ValueError("Код атрибута уже используется.")
+            raise ValueError(tr('Attribute code already in use.'))
         key = key or uuid4().hex
         self.attributes[key] = attribute
         return key

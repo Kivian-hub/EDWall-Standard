@@ -1,4 +1,5 @@
 """Qt editor of reusable blocks and their occurrences in the draft."""
+from src.i18n import tr
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QApplication, QDialog, QHBoxLayout, QLineEdit,
@@ -68,68 +69,68 @@ class Tags(QWidget):
         for column, width in ((left, 3), (center, 4), (right, 4)):
             column.setSpacing(7)
             layout.addLayout(column, width)
-        left.addWidget(caption("Библиотека блоков"))
+        left.addWidget(caption(tr('Block library')))
         self.library = QListWidget()
         left.addWidget(self.library, 1)
-        self.insert = action("Вставить в маску", self.append_block, True)
+        self.insert = action(tr('Insert into mask'), self.append_block, True)
         left.addWidget(self.insert)
-        self.edit = action("Изменить", self.edit_block)
-        self.where = action("Связи", lambda: self.references("block", self.selected))
+        self.edit = action(tr('Edit'), self.edit_block)
+        self.where = action(tr('Relationships'), lambda: self.references("block", self.selected))
         row(left, self.edit, self.where)
-        self.title = QLineEdit(placeholderText="Название блока")
+        self.title = QLineEdit(placeholderText=tr('Block name'))
         self.source = combo({})
-        self.regex = QLineEdit(placeholderText="Фрагмент Regex")
+        self.regex = QLineEdit(placeholderText=tr('Fragment Regex'))
         self.source.currentIndexChanged.connect(self.toggle)
-        self.save_block = action("Создать блок", self.create_block)
+        self.save_block = action(tr('Create block'), self.create_block)
         for w in (self.title, self.source, self.regex, self.save_block):
             left.addWidget(w)
-        self.dash = action("Дефис", lambda: self.preset("Дефис", "-"))
-        self.dot = action("Точка", lambda: self.preset("Точка", r"\."))
+        self.dash = action(tr('Hyphen'), lambda: self.preset(tr('Hyphen'), "-"))
+        self.dot = action(tr('Dot'), lambda: self.preset(tr('Dot'), r"\."))
         row(left, self.dash, self.dot)
-        center.addWidget(caption("Маска  ·  черновик"))
+        center.addWidget(caption(tr('Mask · draft')))
         self.rule = combo({})
         center.addWidget(self.rule)
-        self.name = QLineEdit(placeholderText="Название новой маски")
+        self.name = QLineEdit(placeholderText=tr('New mask name'))
         center.addWidget(self.name)
-        self.create = action("Создать", self.create_rule)
-        self.copy = action("Копия", self.clone)
+        self.create = action(tr('Create'), self.create_rule)
+        self.copy = action(tr('Copy'), self.clone)
         row(center, self.create, self.copy)
         self.order = Order()
-        self.order.setToolTip("Перетащите блок на нужную позицию. Правки сохраняются сразу.")
+        self.order.setToolTip(tr('Drag blocks to reorder. Changes are saved immediately.'))
         center.addWidget(self.order, 1)
         self.up = action("↑", lambda: self.shift(-1))
         self.down = action("↓", lambda: self.shift(1))
-        self.repeat = action("Дубль", self.duplicate)
-        self.delete = action("Убрать", self.remove)
+        self.repeat = action(tr('Clone'), self.duplicate)
+        self.delete = action(tr('Remove'), self.remove)
         row(center, self.up, self.down, self.repeat, self.delete)
-        self.tip = caption("Новая маска начинается с выбранного блока. Изменения порядка сохраняются сразу.", "muted")
+        self.tip = caption(tr('The new mask starts with the selected block. Order changes are saved immediately.'), "muted")
         center.addWidget(self.tip)
-        self.compare = action("Связи и сравнение", lambda: self.references())
+        self.compare = action(tr('Relationships and comparison'), lambda: self.references())
         center.addWidget(self.compare)
-        right.addWidget(caption("Класс и назначение"))
+        right.addWidget(caption(tr('Class and assignment')))
         self.obj = combo({})
         right.addWidget(self.obj)
         self.origin = caption("", "muted")
         right.addWidget(self.origin)
-        self.reason = QLineEdit(placeholderText="Основание назначения")
+        self.reason = QLineEdit(placeholderText=tr('Assignment rationale'))
         right.addWidget(self.reason)
-        self.assign = action("Назначить", self.nominate, True)
-        self.reset = action("Снять", self.unassign)
-        self.follow = action("Открыть", self.follow_rule)
+        self.assign = action(tr('Assign'), self.nominate, True)
+        self.reset = action(tr('Revert'), self.unassign)
+        self.follow = action(tr('Open'), self.follow_rule)
         row(right, self.assign, self.reset, self.follow)
-        right.addWidget(caption("Атрибут для тегирования"))
+        right.addWidget(caption(tr('Tagging attribute')))
         self.attr = combo({})
         right.addWidget(self.attr)
-        self.codes = QLineEdit(placeholderText="Коды через | или формат атрибута")
+        self.codes = QLineEdit(placeholderText=tr('Separate codes with | or use attribute format'))
         right.addWidget(self.codes)
-        self.enable = action("Разрешить", lambda: self.bind(True))
-        self.disable = action("Исключить", lambda: self.bind(False))
+        self.enable = action(tr('Allow'), lambda: self.bind(True))
+        self.disable = action(tr('Exclude'), lambda: self.bind(False))
         row(right, self.enable, self.disable)
-        self.sample = QLineEdit(readOnly=True, placeholderText="Образец")
-        self.expression = QLineEdit(readOnly=True, placeholderText="Итоговое выражение")
-        self.trial = QLineEdit(placeholderText="Введите тег для проверки")
+        self.sample = QLineEdit(readOnly=True, placeholderText=tr('Sample'))
+        self.expression = QLineEdit(readOnly=True, placeholderText=tr('Resulting expression'))
+        self.trial = QLineEdit(placeholderText=tr('Enter a tag to test'))
         self.result = caption("", "muted")
-        right.addWidget(caption("Испытание выбранной маски"))
+        right.addWidget(caption(tr('Test selected mask')))
         for widget in (self.sample, self.expression, self.trial, self.result):
             right.addWidget(widget)
         right.addStretch()
@@ -163,7 +164,7 @@ class Tags(QWidget):
         return f"{b.name}   ·   {detail}"
 
     def refresh(self):
-        fill(self.source, {"": "Регулярное выражение",
+        fill(self.source, {"": tr('Regular expression'),
                            **{k: a.code + " · " + a.ru for k, a in self.model.attributes.items()}})
         self.labels = self.editor.matrix.rows
         fill(self.obj, self.labels)
@@ -210,10 +211,10 @@ class Tags(QWidget):
         self.reason.clear()
         if key:
             reason = self.model.nominations[owner]["reason"]
-            source = "Проект" if obj == owner else "От " + self.labels[owner]
+            source = tr('Project') if obj == owner else tr('From ') + self.labels[owner]
             self.origin.setText(f"{self.model.rules[key]['name']} · {source} · {reason}")
         else:
-            self.origin.setText("Маска не назначена")
+            self.origin.setText(tr('No mask assigned'))
         self.load_binding()
         self.preview()
 
@@ -222,7 +223,7 @@ class Tags(QWidget):
             self.preview()
             return
         try:
-            Block("Черновик", regex=self.regex.text())
+            Block(tr('Draft'), regex=self.regex.text())
         except ValueError as exc:
             self.result.setText(str(exc))
             return
@@ -238,7 +239,7 @@ class Tags(QWidget):
             for widget in (self.sample, self.expression):
                 widget.setCursorPosition(0)
                 widget.setToolTip(widget.text())
-            detail = mask.inspect(self.trial.text()) if self.trial.text() else "Строка целиком · с учётом регистра"
+            detail = mask.inspect(self.trial.text()) if self.trial.text() else tr('Full string · case sensitive')
             self.result.setText(detail)
         except ValueError as exc:
             self.result.setText(str(exc))
@@ -254,8 +255,8 @@ class Tags(QWidget):
         self.codes.setText("|".join(link["codes"]) if link else "")
         self.enable.setEnabled(bool(obj and attr))
         self.disable.setEnabled(bool(obj and attr))
-        self.enable.setText("Разрешить" if not link or not link["enabled"] else "Сохранить")
-        self.disable.setText("Исключить" if not link or link["enabled"] else "Исключён")
+        self.enable.setText(tr('Allow') if not link or not link["enabled"] else tr('Save'))
+        self.disable.setText(tr('Exclude') if not link or link["enabled"] else tr('Excluded'))
 
     def bind(self, enabled):
         text = self.codes.text()
@@ -367,16 +368,16 @@ class Tags(QWidget):
         key = self.selected
         block = self.model.blocks[key]
         dialog = QDialog(self)
-        dialog.setWindowTitle("Общий блок · " + block.name)
+        dialog.setWindowTitle(tr('Shared block · ') + block.name)
         dialog.resize(610, 410)
         box = QVBoxLayout(dialog)
-        box.addWidget(caption("Изменятся все вхождения блока"))
+        box.addWidget(caption(tr('All uses of this block will change')))
         refs = QPlainTextEdit(readOnly=True)
-        refs.setPlainText("\n".join(f"{self.model.rules[k]['name']} · позиция {i}"
-                                    for k, i in self.model.uses(block=key)) or "Пока нет вхождений")
+        refs.setPlainText("\n".join(tr('{0} · position {1}').format(self.model.rules[k]['name'], i)
+                                    for k, i in self.model.uses(block=key)) or tr('No uses yet'))
         box.addWidget(refs)
         dialog.title = QLineEdit(block.name)
-        dialog.source = combo({"": "Регулярное выражение",
+        dialog.source = combo({"": tr('Regular expression'),
                                **{k: a.code + " · " + a.ru for k, a in self.model.attributes.items()}})
         choose(dialog.source, block.attribute)
         dialog.text = QLineEdit(block.regex)
@@ -396,8 +397,8 @@ class Tags(QWidget):
             else:
                 message.setText(self.editor.notice.text())
 
-        dialog.save = action("Изменить общий блок", apply, True)
-        row(box, action("Отмена", dialog.reject), dialog.save)
+        dialog.save = action(tr('Edit shared block'), apply, True)
+        row(box, action(tr('Cancel'), dialog.reject), dialog.save)
         dialog.exec()
         dialog.deleteLater()
 
@@ -407,14 +408,14 @@ class References(QWidget):
         super().__init__()
         self.editor = editor
         box = QVBoxLayout(self)
-        box.addWidget(caption("Где используется"))
+        box.addWidget(caption(tr('Where used')))
         self.focus = combo({})
         box.addWidget(self.focus)
         self.links = QListWidget()
         box.addWidget(self.links)
-        self.open = action("Перейти к выбранной записи", self.visit)
+        self.open = action(tr('Go to selected record'), self.visit)
         box.addWidget(self.open)
-        box.addWidget(caption("Сравнить маски  ·  поколения черновика"))
+        box.addWidget(caption(tr('Compare masks · draft generations')))
         self.left, self.right = combo({}), combo({})
         row(box, self.left, self.right)
         self.diff = QPlainTextEdit(readOnly=True)
@@ -426,15 +427,15 @@ class References(QWidget):
 
     def refresh(self):
         model = self.editor.model
-        entries = {"rule/"+k: "Маска · " + v["name"] for k, v in model.rules.items()}
-        entries.update({"attr/"+k: "Атрибут · " + a.code + " · " + a.ru for k, a in model.attributes.items()})
-        entries.update({"block/"+k: "Блок · " + self.editor.tags.describe(k) + " · " + k[:8]
+        entries = {"rule/"+k: tr('Mask · ') + v["name"] for k, v in model.rules.items()}
+        entries.update({"attr/"+k: tr('Attribute · ') + a.code + " · " + a.ru for k, a in model.attributes.items()})
+        entries.update({"block/"+k: tr('Block · ') + self.editor.tags.describe(k) + " · " + k[:8]
                         for k in model.blocks})
         fill(self.focus, entries)
         versions = {}
         self.values = {}
         for key, rule in model.rules.items():
-            versions[key+"/now"] = rule["name"] + " · сейчас"
+            versions[key+"/now"] = rule["name"] + tr(' · now')
             self.values[key+"/now"] = model.snapshot(key)
             for i, version in enumerate(model.rule_history.get(key, [])):
                 uid = key + "/" + str(i)
@@ -449,7 +450,7 @@ class References(QWidget):
         from src.model.tagging import compare
         if self.values:
             a, b = (self.values[w.currentData()] for w in (self.left, self.right))
-            self.diff.setPlainText("\n".join(compare(a, b)) or "Блоки совпадают")
+            self.diff.setPlainText("\n".join(compare(a, b)) or tr('Blocks match'))
         else:
             self.diff.clear()
 
@@ -470,16 +471,16 @@ class References(QWidget):
                     b = m.blocks[block]
                     if b.attribute:
                         a = m.attributes[b.attribute]
-                        add(f"{i} · Атрибут · {a.code} · {a.ru}", "attr", b.attribute)
+                        add(tr('{0} · Attribute · {1} · {2}').format(i, a.code, a.ru), "attr", b.attribute)
                     else:
-                        add(f"{i} · Блок · {b.name} · {b.regex}", "block", block)
+                        add(tr('{0} · Block · {1} · {2}').format(i, b.name, b.regex), "block", block)
                 for obj, label in self.editor.tags.labels.items():
                     rule, owner = m.effective(self.editor.catalog, obj)
                     if rule == key:
-                        add(label + (" · унаследовано" if obj != owner else " · назначено"), "obj", obj)
+                        add(label + (tr(' · inherited') if obj != owner else tr(' · assigned')), "obj", obj)
             else:
                 for rule, pos in m.uses(**{"attribute" if kind == "attr" else "block": key}):
-                    add(f"{m.rules[rule]['name']} · позиция {pos}", "position", rule, pos)
+                    add(tr('{0} · position {1}').format(m.rules[rule]['name'], pos), "position", rule, pos)
         self.open.setEnabled(bool(self.targets))
         self.links.setCurrentRow(0)
 

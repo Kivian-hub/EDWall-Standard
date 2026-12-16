@@ -6,6 +6,9 @@ import tempfile
 from pathlib import Path
 from time import perf_counter
 
+from src.i18n import select_language
+select_language("ru")
+
 from src.adapters.library import LIBRARY
 from src.adapters.projects import ProjectStore
 

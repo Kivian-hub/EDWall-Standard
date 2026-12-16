@@ -2,7 +2,7 @@
 
 16 декабря 2026 года · [План и критерии](ROADMAP.md) · [Конституция 1.1](CONCEPT.md)
 
-**Current priority** · English is the default product and development language. Users can select Russian in Settings once localization is implemented. This is a requirement from Ilya dated 16 December 2026. Both existing previews still start in Russian. Localize the launcher, web editor, server feedback and Desktop before extending the UI for I13–I16.
+**English-first source build** · English is the product and development default. The [launcher](START.md), [Server](SERVER.md) and [Desktop source](DESKTOP.md) support Russian in Settings. Browser preferences survive local port changes. Verification of preview.9 binaries is pending. The next scope is I13–I16.
 
 **Local preview.8** · [Build verification](acceptance/preview-8.md) · [Catalogue, groups and checkouts](acceptance/I10-I12.md) · [Excel and CSV queue](acceptance/I33.md). Four roles, one-step undo, recovery, search and favourites tested. ISM definitions are stored separately from effective Soma requirements. I01–I12 and I33 remain partially accepted. The root launcher is still preview.7.
 

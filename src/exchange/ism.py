@@ -1,4 +1,5 @@
 """Ordered Excel/CSV input for the ISM worksheet profile, X8–63."""
+from src.i18n import tr
 import base64
 from collections import Counter
 from copy import deepcopy
@@ -57,11 +58,11 @@ def cells(sheet):
     sheet.reset_dimensions()
     for number, row in enumerate(sheet.rows,1):
         if number>300000 or len(row)>1024:
-            raise ValueError("Превышен размер листа.")
+            raise ValueError(tr('Sheet size exceeded.'))
         values = []
         for c in row:
             if c.data_type in ("f","e"):
-                raise ValueError(f"{sheet.title} · {c.coordinate} · формула или ошибка вместо значения.")
+                raise ValueError(tr('{0} · {1} · formula or error instead of value.').format(sheet.title, c.coordinate))
             v = c.value
             values.append("" if v is None else v.strftime("%Y.%m.%d") if isinstance(v,date)
                           else str(v).lower() if isinstance(v,bool) else str(v))
@@ -73,7 +74,7 @@ def sources(raw):
     from openpyxl.utils.exceptions import InvalidFileException
     queue = json.loads(raw)
     if not isinstance(queue,list) or not 1<=len(queue)<=128:
-        raise ValueError("Выберите от одного до 128 источников.")
+        raise ValueError(tr('Select one to 128 sources.'))
     size = 0
     for index, item in enumerate(queue,1):
         name = item["name"]
@@ -88,7 +89,7 @@ def sources(raw):
                 with ZipFile(stream) as z:
                     size += sum(f.file_size for f in z.infolist())
                     if size>192*1024**2 or len(z.infolist())>1500:
-                        raise ValueError("Превышен объём книг.")
+                        raise ValueError(tr('Workbook size limit exceeded.'))
                 book = load_workbook(stream,read_only=True,data_only=False,keep_links=False)
                 try:
                     for sheet in book.worksheets:
@@ -96,9 +97,9 @@ def sources(raw):
                 finally:
                     book.close()
             else:
-                raise ValueError("Допустимы только Excel (.xlsx) и CSV.")
+                raise ValueError(tr('Only supported formats Excel (.xlsx) and CSV.'))
         except (BadZipFile,InvalidFileException,ParseError,KeyError,IndexError,ValueError,csv.Error) as exc:
-            raise ValueError(f"{label} · ошибка чтения · {exc}") from exc
+            raise ValueError(tr('{0} · read error · {1}').format(label, exc)) from exc
 
 
 def column(title, allowed):
@@ -136,7 +137,7 @@ def merge(raw, base):
             name = "ISM Extensions"
         place = f"{source} · {sheet}"
         if not name:
-            warnings.append(place+" · неизвестный лист пропущен")
+            warnings.append(place+tr(' · unknown sheet skipped'))
             continue
         key, required, fields = SCHEMA[name]
         if name=="ISM Extensions":
@@ -149,11 +150,11 @@ def merge(raw, base):
         headers = [column(t,allowed) for t in titles]
         for title,h in zip(titles,headers):
             if title and not h:
-                warnings.append(f"{place} · {title} · колонка пропущена")
+                warnings.append(tr('{0} · {1} · column skipped').format(place, title))
         missing = [h for h in required if h not in headers]
         repeats = [h for h,n in Counter(headers).items() if n>1 and h]
         if missing or repeats:
-            errors.append(f"{place} · строка 1 · отсутствуют {missing}, повторяются {repeats}")
+            errors.append(tr('{0} · row 1 · missing {1}, duplicate {2}').format(place, missing, repeats))
             continue
         records = tables.get(name,[])
         def identity(row):
@@ -163,9 +164,9 @@ def merge(raw, base):
         repeated = name=="ISM N&N Template Elements" or name.startswith("ISM Extensions ")
         previous = {}
         for pos, row in enumerate(checked_rows(rows,place),2):
-            where = f"{place} · запись {pos}"
+            where = tr('{0} · record {1}').format(place, pos)
             if len(row)>len(headers) and any(row[len(headers):]):
-                errors.append(where+" · данные за границей заголовков")
+                errors.append(where+tr(' · data beyond headings'))
                 continue
             fields = {h:v for h,v in zip(headers,row) if h and v!=""}
             action = fields.pop("_ACTION","").casefold()
@@ -177,7 +178,7 @@ def merge(raw, base):
                 continue
             absent = [k for k in (key if action else required) if not fields.get(k)]
             if absent:
-                errors.append(where+" · заполните "+", ".join(absent))
+                errors.append(where+tr(' · fill in ')+", ".join(absent))
                 continue
             if name.startswith("ISM Extensions "):
                 for k in ("TargetNode","DefaultNamespacePrefix"):
@@ -185,11 +186,11 @@ def merge(raw, base):
                         previous[k]=fields[k]
                 fields = {**previous,**fields}
                 if "TargetNode" not in fields:
-                    errors.append(where+" · укажите TargetNode")
+                    errors.append(where+tr(' · specify TargetNode'))
                     continue
             ident = identity(fields)
             if "{null}" in ident and name!="ISM Maturity Levels":
-                errors.append(where+" · нельзя очистить ключ")
+                errors.append(where+tr(' · cannot clear key'))
                 continue
             old = lookup.get(ident)
             if repeated:
@@ -202,7 +203,7 @@ def merge(raw, base):
             for h,v in fields.items():
                 if v=="{null}" and h not in key:
                     if h in required:
-                        errors.append(where+" · нельзя очистить "+h)
+                        errors.append(where+tr(' · cannot clear ')+h)
                     if h in new:
                         totals["clear"]+=1
                     new.pop(h,None)
@@ -230,7 +231,7 @@ def merge(raw, base):
                 old.update(new)
             positions[name,ident]=where
     if not totals and not errors:
-        errors.append("Нет распознанных записей ISM.")
+        errors.append(tr('No recognised records ISM.'))
     errors.extend(validate(tables,positions))
     return tables, dict(counts=dict(totals),rows=changes,warnings=warnings[:200],errors=errors[:200],
                         fingerprint=digest([raw,base]), total=sum(totals.values())-totals["clear"])
@@ -245,7 +246,7 @@ def validate(tables, positions):
             place = positions.get((name,key),name+" · "+"/".join(key))
             def missing(field, target):
                 if row.get(field) and row[field] not in ids.get("ISM "+target,set()):
-                    return f"{place} · {field} · {row[field]} · нет записи в ISM {target}"
+                    return tr('{0} · {1} · {2} · missing record in ISM {3}').format(place, field, row[field], target)
             refs = {"UomClassId":"UoM Classes","NamingTemplate_Id":"N&N Templates",
                     "LifeCycleType":"Life Cycle Types"}
             if "Class_Id" in fields:
@@ -262,11 +263,11 @@ def validate(tables, positions):
                     yield error
             for k in ("Abstract","Obsolete","UomRequired","Mandatory","HideOnEmptyValue"):
                 if k in row and row[k].lower() not in ("true","false"):
-                    yield f"{place} · {k} · {row[k]} · ожидается true или false"
+                    yield tr('{0} · {1} · {2} · expected true or false').format(place, k, row[k])
             for k in ("SortOrder","MinOccurs","MaxOccurs"):
                 if k in row and not (k=="MaxOccurs" and row[k]=="unbounded") and not re.fullmatch(
                         r"-?\d+" if k=="SortOrder" else r"\d+",row[k]):
-                    yield f"{place} · {k} · {row[k]} · ожидается целое число"
+                    yield tr('{0} · {1} · {2} · expected integer').format(place, k, row[k])
             if name=="ISM Class Library Header":
                 if not re.fullmatch(r"\d+(?:\.\d+){0,3}",row["Version"]):
                     yield place+" · Version · "+row["Version"]

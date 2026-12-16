@@ -1,4 +1,5 @@
 """User-owned lists, scoped to a single authorised standard."""
+from src.i18n import tr
 import json
 
 
@@ -9,17 +10,17 @@ def favourites(db, user, project, data):
             version INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(user, project)) STRICT""")
         row = db.execute("SELECT version,body FROM favourites WHERE user=? AND project=?",
                          (user, project)).fetchone()
-        version, body = row if row else (0, '{"Основной": []}')
+        version, body = row if row else (0, json.dumps({tr("Main"): []}))
         if "lists" in data:
             if str(version) != data.get("version"):
-                raise ValueError("Избранное изменено в другом окне. Обновите модель.")
+                raise ValueError(tr('Favourites changed in another window. Refresh the model.'))
             lists = json.loads(data["lists"])
             if not isinstance(lists, dict) or not 1 <= len(lists) <= 100:
-                raise ValueError("Оставьте от 1 до 100 списков.")
+                raise ValueError(tr('Keep between 1 to 100 lists.'))
             for name, items in lists.items():
                 if not name.strip() or len(name) > 80 or not isinstance(items, list) or any(
                         not isinstance(i, str) or len(i) > 256 for i in items) or len(set(items)) != len(items):
-                    raise ValueError("Проверьте название и состав избранного.")
+                    raise ValueError(tr('Check favourites name and contents.'))
             body = json.dumps(lists, ensure_ascii=False)
             version += 1
             db.execute("INSERT OR REPLACE INTO favourites VALUES(?,?,?,?)",

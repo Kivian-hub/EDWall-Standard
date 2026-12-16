@@ -19,16 +19,16 @@ function dependencies(snapshot) {
             c.origin.source+' '+c.origin.version,c.role,c.change?'modified':c.origin.source==='CFIHOS'?'derived':'');
     }
     for(const [child,parent] of parents) {
-        connect(id('classes',child),id('classes',parent),'Родитель','Подкласс');
+        connect(id('classes',child),id('classes',parent),'[[t:Parent]]','[[t:Subclass]]');
         if(!children.has(parent))children.set(parent,[]);
         children.get(parent).push(child);
     }
     for(const pair of catalog.installations)
-        connect(id('classes',pair.tag_id),id('classes',pair.equipment_id),'Оборудование','Позиция');
+        connect(id('classes',pair.tag_id),id('classes',pair.equipment_id),'[[t:Equipment]]','[[t:Position]]');
     for(const [k,a] of Object.entries(model.attributes)){
         const levels=model.layers[k];
         node('attributes',k,a.ru,a.code,[a.en,a.definition,a.english,a.unit,...Object.values(a.values||{})].join(' '),
-            levels?.project?'Проект':levels?.customer?'Заказчик':levels?model.basis.name:'Проект','',
+            levels?.project?'[[t:Project]]':levels?.customer?'[[t:Customer]]':levels?model.basis.name:'[[t:Project]]','',
             levels?.project||levels?.customer?'modified':levels?'derived':'');
     }
     for(const group of ['stages','disciplines','sources','blocks','rules','profiles'])
@@ -49,14 +49,14 @@ function dependencies(snapshot) {
             for(const [cell,{group,owner,item,stage,value}] of byOwner.get(k)||[]){
                 if(done.has(cell)||k!==c.id&&!model.basis.propagate&&['requirements','documents'].includes(group))continue;
                 done.add(cell);
-                const via=owner===c.id?'':' · унаследовано';
-                if(group==='nominations')connect(source,id('rules',value.rule),'Маска'+via,'Назначение'+via,owner);
-                if(group==='bindings')connect(source,id('attributes',item),value.enabled?'Тег'+via:'Исключён из тега','Привязка'+via,owner);
-                if(group==='documents')connect(source,id('classes',item),'Документ'+via,'Требуется для'+via,owner,stage);
+                const via=owner===c.id?'':' · [[t:inherited]]';
+                if(group==='nominations')connect(source,id('rules',value.rule),'[[t:Mask]]'+via,'[[t:Assignment]]'+via,owner);
+                if(group==='bindings')connect(source,id('attributes',item),value.enabled?'[[t:Tag]]'+via:'[[t:Excluded from tag]]','[[t:Binding]]'+via,owner);
+                if(group==='documents')connect(source,id('classes',item),'[[t:Document]]'+via,'[[t:Required for]]'+via,owner,stage);
                 if(group==='requirements'){
                     const label=snapshot.states[value.state]||value.state;
                     connect(source,id('attributes',item),label+via,label+via,owner,stage);
-                    connect(source,id('stages',stage),'Стадия',nodes.get(id('attributes',item))?.title,owner,stage);
+                    connect(source,id('stages',stage),'[[t:Stage]]',nodes.get(id('attributes',item))?.title,owner,stage);
                 }
             }
         }
@@ -64,13 +64,13 @@ function dependencies(snapshot) {
     for(const [k,value] of Object.entries(model.assignments)){
         const [a,s]=k.split('/');
         for(const field of ['discipline','source'])connect(id('attributes',a),id(field+'s',value[field]),
-            field==='discipline'?'Ответственный':'Источник','Атрибут','',s);
+            field==='discipline'?'[[t:Owner]]':'[[t:Source]]','[[t:Attribute]]','',s);
     }
     for(const [k,b] of Object.entries(model.blocks||{}))
-        if(b.attribute)connect(id('blocks',k),id('attributes',b.attribute),'Атрибут блока','Блок');
+        if(b.attribute)connect(id('blocks',k),id('attributes',b.attribute),'[[t:Block attribute]]','[[t:Block]]');
     for(const [k,r] of Object.entries(model.rules||{})){
         r.order.forEach((b,i)=>{
-            const label='Блок '+(i+1);
+            const label='[[t:Block]] '+(i+1);
             connect(id('rules',k),id('blocks',b),label,label);
             const a=model.blocks[b]?.attribute;
             if(a)connect(id('rules',k),id('attributes',a),label,label);
@@ -80,7 +80,7 @@ function dependencies(snapshot) {
         for(const [path,name] of Object.entries(p.mappings)){
             const [group,key]=path.split('/');
             const g=({Classes:'classes',Attributes:'attributes',Lists:'attributes',ListValues:'attributes'})[group];
-            if(g)connect(id('profiles',k),id(g,key.split(':')[0]),name,'Сопоставление · '+name);
+            if(g)connect(id('profiles',k),id(g,key.split(':')[0]),name,'[[t:Mapping]] · '+name);
         }
     for(const event of snapshot.events||[]){
         if(event.revision!==snapshot.revision)continue;
