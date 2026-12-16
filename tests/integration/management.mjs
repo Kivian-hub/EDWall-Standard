@@ -55,6 +55,10 @@ try{
     await p.locator('#nodes').getByText('Насос P101').waitFor({state:'detached'});
     await p.locator('#nodes').getByText('Насос P100').waitFor();
     assert.doesNotMatch(await p.innerText('#nodes'),/P101/);
+    await p.click(cmd('redo'));
+    await p.locator('#nodes').getByText('Насос P101').waitFor();
+    await p.click(cmd('undo'));
+    await p.locator('#nodes').getByText('Насос P101').waitFor({state:'detached'});
     await Promise.all([p.waitForResponse(r=>r.request().postData()?.includes('saveWork')),p.click(cmd('saveWork'))]);
     await p.locator('article').waitFor();
     await p.screenshot({path:'work.png'});
@@ -71,6 +75,13 @@ try{
     await p.screenshot({path:'catalogue.png'});
     await p.click('[data-folder=public] '+cmd('unlink'));
     await p.locator('[data-folder=loose] .shortcut').waitFor();
+    p.once('dialog',d=>d.accept('Instruments'));
+    await p.click('[data-folder=public] '+cmd('folder'));
+    const branch=p.locator('[data-folder=public] [data-folder]').filter({hasText:'Instruments'});
+    await branch.locator(cmd('link')).click();
+    await branch.locator(cmd('destination')).click();
+    await branch.locator('[name=target]').selectOption('public');
+    await p.locator('[data-folder=public] > .shortcut').waitFor();
     await open('administrator');
     await p.click('#manageAccess');
     await p.fill('#accessDialog [name=title]','Технологи');
@@ -79,6 +90,15 @@ try{
     await p.selectOption('#accessDialog [name=name]','author');
     await p.click(cmd('join'));
     await p.getByText('Технологи · author').waitFor();
+    const access=p.locator('#accessDialog');
+    await access.locator('[name=project]').uncheck();
+    await p.click(cmd('descendants'));
+    assert.ok(await access.locator('[name=project]').isChecked());
+    await access.locator('[name=subject]').selectOption('reader');
+    await access.locator('[name=shortcut]').selectOption(keys.id);
+    await access.locator('[name=decision]').selectOption('deny');
+    await p.click(cmd('placePermission'));
+    await access.locator('td').filter({hasText:'reader'}).first().waitFor();
     await p.screenshot({path:'access.png'});
     await p.click(cmd('close'));
     p.once('dialog',d=>d.accept('Сохранённая проверка'));
@@ -94,6 +114,9 @@ try{
         await open('reader');
         await p.click('#bar [data-page=revision]');
         assert.equal(await p.locator('[data-archive]').count(),0);
+        await p.click('[data-id=catalogue]');
+        await p.locator('[data-folder=loose] .shortcut').waitFor();
+        assert.equal(await p.locator('[data-folder=public] .shortcut').count(),0);
     }
     assert.deepEqual(errors,[]);
     console.log('4 capacities, repeat, undo, private work, folders, teams and recovery OK');

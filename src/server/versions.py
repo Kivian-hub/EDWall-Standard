@@ -24,14 +24,31 @@ def number(latest, generation):
     return f"{prefix}.{generation - base}"
 
 
-def operations(db, key, admin):
-    rows = db.execute("""SELECT name,operation,changed,note FROM operations WHERE project=?
-                        ORDER BY seq DESC LIMIT 200""", (key,))
-    return [(author, op, changed, note if admin or op != "recover" else "")
-            for author, op, changed, note in rows]
+def page(db, project, admin, events, before=9223372036854775807, remaining=None):
+    if remaining is None:
+        remaining = len(events)
+    if (type(before) is not int or not 0 < before <= 9223372036854775807 or
+            type(remaining) is not int or not 0 <= remaining <= len(events)):
+        raise ValueError(tr("Project changed. Refresh before comparing."))
+    rows = db.execute("""SELECT seq,name,operation,changed,note FROM operations
+                         WHERE project=? AND seq<? ORDER BY seq DESC LIMIT 201""",
+                      (project.id, before)).fetchall()
+    actions = [(a, op, t, note if admin or op != "recover" else "") for _, a, op, t, note in rows]
+    merged = [(dict(author=a, state=op, time=t, reason=note, revision=""), row[0])
+              for row, (a, op, t, note) in zip(rows, actions)]
+    merged.extend(({k: v for k, v in event.items() if k != "changes"}, None)
+                  for event in reversed(events[max(0, remaining-201):remaining]))
+    merged.sort(key=lambda pair: pair[0]["time"], reverse=True)
+    for _, seq in merged[:200]:
+        if seq is None:
+            remaining -= 1
+        else:
+            before = seq
+    cursor = dict(before=str(before), remaining=str(remaining)) if len(merged) > 200 else None
+    return dict(history=[item for item, _ in merged[:200]], cursor=cursor), actions[:200]
 
 
-def details(office, project, user, role, admin, lock, events, actions):
+def details(office, project, user, role, admin, lock, events, page_data):
     db, key = office.db, project.id
     releases = tags(db, key)
     latest = releases[0] if releases else None
@@ -39,14 +56,10 @@ def details(office, project, user, role, admin, lock, events, actions):
     archive = [dict(id=k, owner=a, time=t, label=l) for k, a, t, l in db.execute("""
         SELECT id,owner,saved,label FROM archives WHERE project=? AND (owner=? OR ?)
         ORDER BY saved DESC""", (key, user, admin))]
-    history = [dict(author=a, state=op, time=t, reason=note, revision="")
-               for a, op, t, note in actions]
-    history.extend({k: v for k, v in event.items() if k != "changes"} for event in events[-200:])
-    history.sort(key=lambda item: item["time"], reverse=True)
     published = bool(events and events[-1]["state"] == "published"
                      and events[-1]["generation"] == project.generation)
     return dict(version=number(latest, project.generation), modified=project.modified,
-                tags=releases, archives=archive, history=history[:200], retired=stopped,
+                tags=releases, archives=archive, **page_data, retired=stopped,
                 canTag=role=="editor" and published and not stopped and not lock and
                        (not latest or latest["generation"] < project.generation),
                 canRetire=admin and role=="editor" and not stopped and not lock)
@@ -89,7 +102,8 @@ def change(office, key, user, data, admin):
                              for item in projects if item.id != key):
                 raise ValueError(tr("Cannot retire a referenced or unchecked base."))
             for other, body in db.execute("""SELECT project,body FROM work UNION ALL
-                                            SELECT project,previous FROM work WHERE previous IS NOT NULL"""):
+                                            SELECT project,previous FROM work WHERE previous IS NOT NULL
+                                            UNION ALL SELECT project,body FROM work_steps"""):
                 with work.copy(office, other, body) as draft:
                     if key in references(draft.read_standard(other)):
                         raise ValueError(tr("Cannot retire a referenced or unchecked base."))

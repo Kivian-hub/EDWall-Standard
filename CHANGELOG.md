@@ -2,6 +2,11 @@
 
 ## Ещё не выпущено
 
+### Catalogue and private editing
+
+- Added location permissions, branch selection, folder renaming and keyboard movement of shortcuts.
+- Added older history pages and durable undo and redo. Interrupted check-in can finish without replacing the project twice.
+
 ### [Local SomaStart and Server 1.0.0-preview.17](docs/acceptance/preview-17.md)
 
 - Added a separate favourites report, drag and keyboard ordering of template elements and validation history with private working-copy results.

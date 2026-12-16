@@ -17,7 +17,9 @@ def status(office, key):
     if not row:
         return None
     owner, base, generation, started, saved, undo = row
-    return dict(owner=owner, base=base, generation=generation, started=started,
+    redo = db.execute("SELECT 1 FROM work_steps WHERE project=? AND direction='redo' LIMIT 1",
+                      (key,)).fetchone()
+    return dict(redo=bool(redo), owner=owner, base=base, generation=generation, started=started,
                 saved=saved, undo=bool(undo))
 
 
@@ -28,6 +30,19 @@ def copy(office, key, body):
         path = store.path(key)
         path.write_bytes(body)
         yield store
+
+
+def push(db, key, direction, body):
+    if body is not None:
+        db.execute("INSERT INTO work_steps VALUES(NULL,?,?,?)", (key, direction, body))
+
+
+def pop(db, key, direction):
+    step = db.execute("""SELECT seq,body FROM work_steps WHERE project=? AND direction=?
+                         ORDER BY seq DESC LIMIT 1""", (key, direction)).fetchone()
+    if step:
+        db.execute("DELETE FROM work_steps WHERE seq=?", (step[0],))
+        return step[1]
 
 
 def checkout(office, key, user, op, data, lock, administrator):
@@ -49,27 +64,39 @@ def checkout(office, key, user, op, data, lock, administrator):
         raise ValueError(tr('Change set changed. Refresh.'))
     note = data.get("reason","").strip()
     body, previous = db.execute("SELECT body,previous FROM work WHERE project=?", (key,)).fetchone()
+    changed = project.generation != lock["base"]
+    if changed and op not in ("accept", "discard", "recover"):
+        raise ValueError(tr("Change set base changed. Complete check-in or save separately."))
     with db:
         if op == "saveWork":
             db.execute("UPDATE work SET saved=? WHERE project=?", (timestamp(),key))
-        elif op == "undo":
-            if not previous:
-                raise ValueError(tr('Nothing to undo.'))
-            with copy(office,key,previous) as stage:
+        elif op in ("undo", "redo"):
+            if op == "undo":
+                if not previous:
+                    raise ValueError(tr('Nothing to undo.'))
+                push(db, key, "redo", body)
+                target, previous = previous, pop(db, key, "undo")
+            else:
+                target = pop(db, key, "redo")
+                if not target:
+                    raise ValueError(tr("Nothing to redo."))
+                push(db, key, "undo", previous)
+                previous = body
+            with copy(office,key,target) as stage:
                 with connection(stage.path(key)) as conn, conn:
                     # Avoid reusing the cancelled command's concurrency token.
                     conn.execute("UPDATE project SET generation=?, modified=?", (generation+1,timestamp()))
-                db.execute("UPDATE work SET generation=?,body=?,previous=NULL,saved=? WHERE project=?",
-                           (generation+1,stage.path(key).read_bytes(),timestamp(),key))
+                db.execute("UPDATE work SET generation=?,body=?,previous=?,saved=? WHERE project=?",
+                           (generation+1,stage.path(key).read_bytes(),previous,timestamp(),key))
         elif op in ("discard","recover","accept"):
             if op=="recover" and (not administrator or not note):
                 raise ValueError(tr('Name the saved change set to unlock.'))
-            if project.generation!=lock["base"] and office.store.path(key).read_bytes()==body:
+            if changed and office.store.path(key).read_bytes()==body:
                 # Recovery after interruption between the file replacement and the DB commit.
                 op = "accept"
-            if op=="accept" and generation!=lock["base"]:
+            elif op=="accept" and generation!=lock["base"]:
                 path = office.store.path(key)
-                if project.generation!=lock["base"] and path.read_bytes()!=body:
+                if changed:
                     raise ValueError(tr('Base changed. Save separately for comparison.'))
                 with copy(office,key,body) as stage:
                     from src.server.composition import guard
@@ -81,7 +108,7 @@ def checkout(office, key, user, op, data, lock, administrator):
                     os.replace(stage.path(key),path)
             if op!="discard" and (generation!=lock["base"] or op=="recover"):
                 db.execute("INSERT INTO archives VALUES(?,?,?,?,?,?)",
-                           (uuid4().hex,key,lock["owner"],timestamp(),note or "Принято",body))
+                           (uuid4().hex,key,lock["owner"],timestamp(),note or "Accepted",body))
             db.execute("DELETE FROM work WHERE project=?", (key,))
         else:
             raise Denied
@@ -100,6 +127,10 @@ def session(office, key, user, active, op):
         yield stage
         if op in ("apply","edit","composeSave"):
             with db:
+                db.execute("DELETE FROM work_steps WHERE project=? AND direction='redo'", (key,))
+                db.execute("""INSERT INTO work_steps(project,direction,body)
+                              SELECT project,'undo',previous FROM work
+                              WHERE project=? AND previous IS NOT NULL""", (key,))
                 db.execute("UPDATE work SET previous=body,body=?,generation=?,saved=? WHERE project=?",
                            (stage.path(key).read_bytes(),stage.open(key).generation,timestamp(),key))
                 log(db,key,user,op)

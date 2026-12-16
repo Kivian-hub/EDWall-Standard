@@ -1,6 +1,23 @@
 """Russian translations of Soma interface messages."""
 
 MESSAGES = {
+    "A folder with this name already exists.": "Папка с таким именем уже существует.",
+    "This shortcut already exists.": "Этот ярлык уже существует.",
+    "Remove shortcut permissions before moving to a personal folder.": "Перед переносом в личную папку снимите права на ярлык.",
+    "Move shortcut": "Переместить ярлык",
+    "Restricted shortcut": "Ярлык с ограниченным доступом",
+    "Rename folder": "Переименовать папку",
+    "See location": "Видеть папку или ярлык",
+    "Organise location": "Управлять папкой или ярлыком",
+    "Shared folder": "Общая папка",
+    "Select current standards in this branch": "Выбрать текущие стандарты этой ветви",
+    "Folder and shortcut permissions": "Права на папки и ярлыки",
+    "Allow limits visibility or organisation to selected recipients. Deny takes priority. Standard access is separate.": "При выдаче разрешения право получают только выбранные адресаты. Запрет имеет приоритет. Доступ к стандарту назначается отдельно.",
+    "Location": "Размещение",
+    "Apply to location": "Применить к папке или ярлыку",
+    "Nothing to redo.": "Нет правок для повтора.",
+    "Redo edit": "Повторить правку",
+    "Older changes": "Более ранние изменения",
     "Validation history": "История проверок",
     "Last 50 checks. Approval is recorded separately.": "Последние 50 проверок. Согласование фиксируется отдельно.",
     "Private check": "Личная проверка",

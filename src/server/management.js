@@ -3,7 +3,7 @@ let capacity;
 const management=(()=>{
     const cmd=(op,text)=>'<button type="button" data-command="'+op+'">'+esc(text)+'</button>';
     const operations={tagRelease:'[[t:Tag release]]',retireStandard:'[[t:Retire standard]]',take:'[[t:Check out]]',saveWork:'[[t:Save now]]',accept:'[[t:Check in]]',
-        discard:'[[t:Discard changes]]',recover:'[[t:Save and unlock]]',undo:'[[t:Undo last edit]]',
+        discard:'[[t:Discard changes]]',recover:'[[t:Save and unlock]]',undo:'[[t:Undo last edit]]',redo:'[[t:Redo edit]]',
         edit:'[[t:Attribute change]]',apply:'[[t:Model edit]]',link:'[[t:Shortcut added]]',unlink:'[[t:Shortcut removed]]',move:'[[t:Shortcut moved]]',permission:'[[t:Access]]'};
     function work(p){
         const l=p.lock, mine=l?.owner===el('identity').textContent;
@@ -11,7 +11,7 @@ const management=(()=>{
         host.hidden=p.reference||!p.take&&!l;
         host.innerHTML=l?'<strong>'+esc('[[t:Checked out]] · '+l.owner)+'</strong>'+
             (mine&&p.take?'<small>[[t:Autosave]] · '+esc(l.saved.slice(11,19))+' UTC</small>'+
-            cmd('saveWork',operations.saveWork)+(l.undo?cmd('undo',operations.undo):'')+
+            cmd('saveWork',operations.saveWork)+(l.undo?cmd('undo',operations.undo):'')+(l.redo?cmd('redo',operations.redo):'')+
             (l.base===l.generation?cmd('discard','[[t:Unlock]]'):cmd('accept',operations.accept)+cmd('discard',operations.discard)):
             capacity==='Administrator'?cmd('recover',operations.recover):''):p.take?cmd('take',operations.take):'';
     }
@@ -32,25 +32,51 @@ const management=(()=>{
         if(p!==current||host.hidden)return;
         const edit=canCreate&&!p.reference;
         const projects=new Map(availableProjects.map(v=>[v.id,v.name+' · '+v.revision]));
-        const places={personal:tree.system.personal,public:tree.system.public};
-        for(const [k,f] of entries(tree.folders))places[k]=f.title;
+        const places={};
+        for(const k of tree.writable){
+            if(k)places[k]=tree.folders[k]?.title||tree.system[k];
+        }
         function folder(k,title,child=false){
             const ids=k==='frequent'?tree.frequent:tree.links.filter(([id])=>id===k).map(([,v])=>v);
-            const rows=ids.map(id=>'<div class="shortcut" draggable="'+edit+'" data-project="'+esc(id)+'">'+
-                '<button class="'+(p.id===id?'chosen':'')+'" data-do="project" data-id="'+esc(id)+'">'+esc(projects.get(id))+'</button>'+
-                (edit&&places[k]?cmd('unlink','×'):'')+'</div>').join('');
-            return '<details open data-folder="'+esc(k)+'"><summary>'+esc(title)+' · '+ids.length+'</summary>'+rows+
+            const locked=tree.locked[k]||0;
+            const rows=ids.map(id=>{
+                const move=edit&&tree.movable.some(([f,v])=>f===k&&v===id);
+                return '<div class="shortcut" draggable="'+(move||edit&&['loose','frequent'].includes(k))+'" data-project="'+esc(id)+'">'+
+                    '<button class="'+(p.id===id?'chosen':'')+'" data-do="project" data-id="'+esc(id)+'">'+esc(projects.get(id))+'</button>'+
+                    (move?cmd('destination','[[t:Move shortcut]]')+cmd('unlink','×'):'')+'</div>';
+            }).join('');
+            return '<details open data-folder="'+esc(k)+'"><summary>'+esc(title)+' · '+(ids.length+locked)+'</summary>'+rows+
+                (locked?'<p>[[t:Restricted shortcut]] · '+locked+'</p>':'')+
                 entries(tree.folders).filter(([,f])=>f.parent===k).map(([id,f])=>folder(id,f.title,true)).join('')+
                 (edit&&places[k]?'<div class="line">'+cmd('link','＋ [[t:Shortcut]]')+(!child?cmd('folder','＋ [[t:Folder]]'):'')+
-                    (tree.folders[k]?cmd('removeFolder','[[t:Delete folder]]'):'')+'</div>':'')+'</details>';
+                    (tree.folders[k]?cmd('renameFolder','[[t:Rename folder]]')+cmd('removeFolder','[[t:Delete folder]]'):'')+'</div>':'')+'</details>';
         }
         host.insertAdjacentHTML('beforeend',(p.reference?'<p>CFIHOS Extended · [[t:reference]]</p>':'')+
             entries(tree.system).map(([k,t])=>folder(k,t)).join('')+
             entries(tree.folders).filter(([,f])=>!f.parent).map(([k,f])=>folder(k,f.title)).join('')+
             (edit?cmd('folder','＋ [[t:Root folder]]'):'')+
-            '<h2>[[t:Change log]]</h2>'+(p.versions?.history||[]).map(e=>'<p>'+
+            '<h2>[[t:Change log]]</h2><div data-log></div>');
+        function logs(page){
+            const log=host.querySelector('[data-log]');
+            log.querySelector('[data-more]')?.remove();
+            log.insertAdjacentHTML('beforeend',page.history.map(e=>'<p>'+
                 esc([e.revision,states[e.state]||operations[e.state]||e.state,e.author].filter(Boolean).join(' · '))+
                 '<small>'+esc(utc(e.time))+'</small>'+esc(e.reason)+'</p>').join(''));
+            if(page.cursor){
+                const more=document.createElement('button');
+                more.dataset.more='';
+                more.textContent='[[t:Older changes]]';
+                more.onclick=run(async()=>{
+                    more.disabled=true;
+                    try{
+                        const next=await api({op:'historyPage',project:p.id,generation:p.generation,...page.cursor});
+                        if(current===p&&more.isConnected)logs(next);
+                    }finally{more.disabled=false;}
+                });
+                log.append(more);
+            }
+        }
+        if(p.versions)logs(p.versions);
         const update=async data=>{
             await api(data);
             if(current===p){const top=host.scrollTop;host.querySelectorAll(':scope > :nth-child(n+3)').forEach(n=>n.remove());
@@ -61,16 +87,28 @@ const management=(()=>{
             if(!op)return;
             const folder=e.target.closest('[data-folder]')?.dataset.folder||'';
             const project=e.target.closest('[data-project]')?.dataset.project||p.id;
-            const title=op==='folder'?prompt('[[t:Folder name]]')?.trim():'';
-            if(op==='folder'&&!title)return;
+            if(op==='destination'){
+                const item=e.target.closest('[data-project]');
+                if(item.querySelector('select'))return;
+                const destinations=Object.fromEntries(entries(places).filter(([id])=>id!==folder));
+                item.insertAdjacentHTML('beforeend',select('target','[[t:Move shortcut]]',{'':'—',...destinations}));
+                const picker=item.querySelector('select');
+                picker.focus();
+                picker.onchange=()=>{if(picker.value)run(()=>update({op:'move',project,source:folder,folder:picker.value}))();};
+                return;
+            }
+            const naming=op==='folder'||op==='renameFolder';
+            const title=naming?prompt('[[t:Folder name]]',op==='renameFolder'?places[folder]:'')?.trim():'';
+            if(naming&&!title)return;
             if(op==='removeFolder'&&!confirm('[[t:Delete empty folder]]?'))return;
             run(()=>update({op,project,folder,title}))();
         };
         let drag;
         host.ondragstart=e=>{
             const item=e.target.closest('[data-project]');
-            if(item)drag={project:item.dataset.project,source:item.closest('details').dataset.folder};
+            if(item?.draggable)drag={project:item.dataset.project,source:item.closest('details').dataset.folder};
         };
+        host.ondragend=()=>{drag=null;};
         host.ondragover=e=>{if(drag&&places[e.target.closest('details')?.dataset.folder])e.preventDefault();};
         host.ondrop=e=>{
             e.preventDefault();
@@ -85,17 +123,36 @@ const management=(()=>{
         const subjects={Everyone:'Everyone',...users,...Object.fromEntries(entries(a.teams).map(([id,t])=>['@'+id,'[[t:Group]] · '+t]))};
         const captions={read:'[[t:Read]]',write:'[[t:Write]]',profile:'[[t:Destination settings]]'};
         const decisions={allow:'[[t:Allow]]',deny:'[[t:Deny]]',reset:'[[t:Remove rule]]'};
+        const places=Object.fromEntries(entries(a.places).map(([id,f])=>[id,
+            (f.parent?a.places[f.parent].title+' / ':'')+f.title]));
+        const placeRights={browse:'[[t:See location]]',organise:'[[t:Organise location]]'};
         d.innerHTML='<div class="line"><h2>[[t:Access control]]</h2>'+cmd('close','[[t:Close]]')+'</div>'+
             '<form>'+pair(input('title','[[t:New group]]'),cmd('team','[[t:Create group]]'))+
             pair(select('team','[[t:Group]]',a.teams),select('name','[[t:User]]',users))+
             '<div class="line">'+cmd('join','[[t:Add member]]')+cmd('leave','[[t:Exclude]]')+cmd('removeTeam','[[t:Delete group]]')+'</div>'+
             entries(a.teams).map(([id,title])=>hint(title+' · '+a.members.filter(([k])=>id===k).map(([,n])=>n).join(', '))).join('')+
-            '<h3>[[t:Standards]]</h3>'+entries(a.projects).map(([key,title])=>'<label><input type="checkbox" name="project" value="'+esc(key)+'" '+(current?.id===key?'checked':'')+'>'+esc(title)+'</label>').join('')+
+            '<h3>[[t:Standards]]</h3>'+select('folder','[[t:Shared folder]]',places)+
+            cmd('descendants','[[t:Select current standards in this branch]]')+entries(a.projects).map(([key,title])=>'<label><input type="checkbox" name="project" value="'+esc(key)+'" '+(current?.id===key?'checked':'')+'>'+esc(title)+'</label>').join('')+
             select('subject','[[t:User or group]]',{'':'[[t:Choose a recipient]]',...subjects},'',true)+pair(select('right','[[t:Permission]]',captions),select('decision','[[t:Action]]',decisions))+
-            cmd('permission','[[t:Apply to selected]]')+'<output></output></form>'+
+            cmd('permission','[[t:Apply to selected]]')+
+            '<h3>[[t:Folder and shortcut permissions]]</h3>'+
+            hint('[[t:Allow limits visibility or organisation to selected recipients. Deny takes priority. Standard access is separate.]]')+
+            pair(select('shortcut','[[t:Location]]',{}),select('placeRight','[[t:Permission]]',placeRights))+
+            cmd('placePermission','[[t:Apply to location]]')+'<output></output></form>'+
+            tableView(['[[t:Location]]','[[t:Recipient]]','[[t:Permission]]','[[t:Decision]]','[[t:Author]] · UTC'],
+                a.placeRights.map(([f,k,s,r,v,u,t])=>[places[f]+(k?' / '+a.projects[k]:''),subjects[s],
+                    placeRights[r],decisions[v],u+' · '+t.slice(0,16)].map(esc)))+
             tableView(['[[t:Standard]]','[[t:Recipient]]','[[t:Permission]]','[[t:Decision]]','[[t:Author]] · UTC'],a.rights.map(([k,s,r,v,u,t])=>
                 [a.projects[k],subjects[s],captions[r],decisions[v],u+' · '+t.slice(0,16)].map(esc)));
         if(!d.open)d.showModal();
+        const controls=d.querySelector('form').elements;
+        const setLocation=()=>{
+            const key=controls.folder.value;
+            controls.shortcut.innerHTML=options({'':places[key],...Object.fromEntries(
+                a.links.filter(([f])=>f===key).map(([,k])=>[k,places[key]+' / '+a.projects[k]]))},'');
+        };
+        controls.folder.onchange=setLocation;
+        setLocation();
         d.querySelector('form').onsubmit=e=>e.preventDefault();
         d.onclick=async e=>{
             const op=e.target.dataset.command;
@@ -103,6 +160,12 @@ const management=(()=>{
             if(op==='close'){d.close();return run(()=>refresh())();}
             if(op==='removeTeam'&&!confirm('[[t:Delete this group and its access rules]]?'))return;
             const form=new FormData(d.querySelector('form'));
+            if(op==='descendants'){
+                const root=form.get('folder');
+                const ids=new Set(a.links.filter(([f])=>f===root||a.places[f].parent===root).map(([,k])=>k));
+                for(const box of d.querySelectorAll('input[name=project]'))box.checked=ids.has(box.value);
+                return;
+            }
             if(op==='permission'&&(!form.get('subject')||!form.get('project'))){
                 d.querySelector('output').textContent='[[t:Select a recipient and at least one standard]].';return;
             }

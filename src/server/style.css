@@ -291,7 +291,9 @@ th[aria-sort=descending]::after{content:" ↓"}
 #work small{color:#37536f}
 #catalogue details{padding:6px 0 4px 6px}
 #catalogue summary{cursor:pointer;font-size:14px}
-#catalogue .shortcut{display:flex;align-items:center}
+#catalogue .shortcut{display:flex;align-items:center;flex-wrap:wrap}
+#catalogue .shortcut [data-command]{width:auto;font-size:12px}
+#catalogue .shortcut label,#catalogue .shortcut select{width:100%;min-width:0}
 #catalogue .shortcut button{overflow-wrap:anywhere}
 #catalogue .shortcut button:last-child:not(:first-child),#catalogue details .line button{width:auto;font-size:12px;color:#bddafa;padding:4px}
 #accessDialog output{display:block;color:#9f182e}

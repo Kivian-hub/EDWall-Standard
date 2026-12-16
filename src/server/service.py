@@ -154,9 +154,9 @@ class Service:
             grants, profiles = catalogue.resolve(db, user, grants)
             admin = role_name == "Administrator"
             create = role_name in ("Creator","Administrator")
-            if op in ("access","permission","team","removeTeam","join","leave"):
+            if op in ("access","permission","placePermission","team","removeTeam","join","leave"):
                 return catalogue.admin(db,user,data,self.office)
-            if op in ("catalogue","link","move","unlink","folder","removeFolder"):
+            if op in ("catalogue","link","move","unlink","folder","renameFolder","removeFolder"):
                 visible = {k for k,r in grants.items() if r!="reviewer"}
                 return catalogue.catalogue(self.office,user,visible,role_name,data)
             readable = create or bool({"editor","reader"}.intersection(grants.values()))
@@ -339,10 +339,10 @@ class Service:
                             raise ValueError(tr("No changes."))
                     return dict(id=key)
             if versions.retired(db, key) and op not in (
-                    "open", "version", "compareFiles", "archive", "editions", "validate", "compare",
+                    "open", "historyPage", "version", "compareFiles", "archive", "editions", "validate", "compare",
                     "inspect", "nameTest", "preflight", "export", "inventory"):
                 raise Denied
-            if op in ("take","undo","discard","recover","accept","saveWork"):
+            if op in ("take","undo","redo","discard","recover","accept","saveWork"):
                 if op=="recover":
                     if not admin:
                         raise Denied
@@ -371,6 +371,11 @@ class Service:
         stopped = versions.retired(db, key)
         if stopped:
             info.update(actions=[], take=False)
+        if op == "historyPage":
+            if project.generation != data["generation"]:
+                raise Conflict(tr("Project changed. Refresh before comparing."))
+            return versions.page(db, project, catalogue.capacity(db, user) == "Administrator",
+                                 trail(store, key, events), int(data["before"]), int(data["remaining"]))[0]
         if op == "archive":
             if grants[key] == "reviewer":
                 raise Denied
@@ -447,10 +452,10 @@ class Service:
                 db.execute("""INSERT INTO visits VALUES(?,?,1,?) ON CONFLICT(name,project)
                               DO UPDATE SET visits=visits+1,last=excluded.last""", (user,key,timestamp()))
             admin = catalogue.capacity(db, user) == "Administrator"
-            info["operations"] = versions.operations(db, key, admin)
             history = trail(store, key, events)
+            page_data, info["operations"] = versions.page(db, project, admin, history)
             info["versions"] = versions.details(self.office, project, user, grants[key], admin,
-                                                lock, history, info["operations"])
+                                                lock, history, page_data)
             if grants[key] == "reviewer":
                 info["versions"]["archives"] = []
             return dict(**info, reviewer=reviewer, code=project.code, description=project.description,
