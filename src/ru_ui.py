@@ -1,6 +1,17 @@
 """Russian translations of Soma interface messages."""
 
 MESSAGES = {
+    "Validation history": "История проверок",
+    "Last 50 checks. Approval is recorded separately.": "Последние 50 проверок. Согласование фиксируется отдельно.",
+    "Private check": "Личная проверка",
+    "Move down": "Ниже",
+    "Reorder elements": "Изменить порядок элементов",
+    "Changes affect every class using this template.": "Изменения затронут все классы, использующие этот шаблон.",
+    "Include each occurrence of this template exactly once.": "Укажите каждое вхождение шаблона ровно один раз.",
+    "Choose a non-empty favourites list.": "Выберите непустой список избранного.",
+    "Selection exceeds Excel limits. Choose CSV.": "Выборка превышает ограничения Excel. Выберите CSV.",
+    "Selection report": "Отчёт по выборке",
+    "Lists published records in saved order. Missing entries are marked. Use Full standard for Synapse.": "Записи редакции в порядке списка. Отсутствующие записи отмечены. Для Synapse используйте полный стандарт.",
     "Validation unavailable": "Проверка недоступна",
     "Exchange schema": "Схема обмена",
     "Installed · 1.0.0": "Установленная версия · 1.0.0",

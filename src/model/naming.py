@@ -121,6 +121,20 @@ def occurrences(records):
     return groups
 
 
+def reorder(model, template, keys):
+    """Move occurrences as a set, preserving reuse, local settings and sequence references."""
+    records = model.definitions
+    expected = {key for key,row in records.items()
+                if kind(key) == "occurrence" and row.get("Template") == template}
+    if (kind(template) != "template" or template not in records or not expected or
+            not isinstance(keys, list) or any(not isinstance(k, str) for k in keys) or
+            len(keys) != len(expected) or set(keys) != expected):
+        fail(template, "Include each occurrence of this template exactly once.")
+    for i, key in enumerate(keys, 1):
+        records[key]["SortOrder"] = i
+    return template
+
+
 def assignments(model, catalog):
     records = model.definitions
     if not any(kind(k) in ("element", "occurrence", "template", "naming") for k in records):

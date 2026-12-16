@@ -102,6 +102,13 @@ try {
     await p.locator('#favTop').filter({hasText:'Временный (1)'}).waitFor();
     await p.click('[data-do=branch]');
     await p.locator('[data-do=ungroup][data-id=classes]').waitFor();
+    await p.click('#selectionReport summary');
+    await p.selectOption('#reportEdition','R1');
+    for(const fmt of ['CSV','XLSX']){
+        const [download]=await Promise.all([p.waitForEvent('download'),p.click('[data-do=report][data-id='+fmt+']')]);
+        assert.equal(download.suggestedFilename(),'Favourites-R1.'+fmt.toLowerCase());
+        await download.saveAs(download.suggestedFilename());
+    }
     await p.screenshot({path:'favourites.png',animations:'disabled'});
     await p.click('[data-do=starsTree]');
     assert.ok(await p.locator('#nodes button').count()>0);

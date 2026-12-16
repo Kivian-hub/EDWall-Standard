@@ -191,13 +191,27 @@ const discovery=(()=>{
         return action('← [[t:Back]]','return')+heading(n.title)+hint([n.code,n.source,current.revision].filter(Boolean).join(' · '))+
             sliced(n.links,l=>token(graph.nodes.get(l.target),[l.reason,M.stages[l.stage],l.owner&&'[[t:Source]] · '+titleOf(l.owner)].filter(Boolean).join(' · ')));
     }
+    function validationHistory(){
+        const history=current.validationHistory||[];
+        if(!history.length)return '';
+        const modules={translation:'[[t:Translation]]',pending:'[[t:Unresolved requirements]]',units:'[[t:Units]]',
+            numbering:'[[t:Naming templates]]',configuration:'[[t:Configurations]]'};
+        const levels={...severity,off:'[[t:Disabled]]'};
+        return '<details id="validationHistory"><summary>[[t:Validation history]] · '+history.length+'</summary>'+
+            hint('[[t:Last 50 checks. Approval is recorded separately.]]')+
+            history.map(row=>'<details class="result"><summary>'+esc(row.time)+' · '+esc(row.author)+
+                ' · [[t:version]] '+row.generation+(row.private?' · [[t:Private check]]':'')+'</summary>'+
+                hint(entries(severity).map(([k,v])=>v+' '+(row.counts[k]||0)).join(' · '))+
+                tableView(['[[t:Validation policy]]','[[t:Severity]]'],entries(row.policy).map(([k,v])=>
+                    [esc(modules[k]||k),esc(levels[v]||v)]))+'</details>').join('')+'</details>';
+    }
     function issues(){
         const rows=issueRows||[];
         const stamp=current.validation;
         const validation=stamp?hint('[[t:Validation passed]] · '+stamp.generation+' · '+stamp.author+' · '+stamp.time):'';
         return (current.reference?hint('[[t:The reference is read-only. Check requirements in a project]].'):
             action(issueRows?'[[t:Check again]]':'[[t:Run validation]]','check','','primary'))+
-            (editable()?action('[[t:Validation policy]]','policy'):'')+validation+
+            (editable()?action('[[t:Validation policy]]','policy'):'')+validation+validationHistory()+
             (issueRows?action('[[t:Reset]]','clear')+pick('level','[[t:Severity]]',{'':'[[t:All levels]]',...severity},issueLevel)+
             sliced(rows.filter(i=>!issueLevel||i.severity===issueLevel),i=>{
                 const n=graph.nodes.get(i.group+'/'+i.key);
@@ -212,6 +226,7 @@ const discovery=(()=>{
         const data=await api({op:'diagnose',project:snapshot.id,generation:snapshot.generation});
         if(snapshot!==current)return;
         current.validation=data.stamp;
+        current.validationHistory=data.validationHistory;
         issueRows=data.issues;issueLevel='';panelPage=0;
         graph.annotate(issueRows);mark();attribute();
         const errors=issueRows.filter(i=>i.severity==='error');
@@ -221,12 +236,18 @@ const discovery=(()=>{
     }
     function stars(){
         if(!favs)return hint('[[t:Loading]]…');
+        const editions=Array.from(el('edition').options,o=>o.value);
+        const report=currentSet().length&&editions.length&&current.role!=='reviewer'&&!current.versions?.retired?
+            '<details id="selectionReport"><summary>[[t:Selection report]] · '+currentSet().length+'</summary>'+
+            hint('[[t:Lists published records in saved order. Missing entries are marked. Use Full standard for Synapse.]]')+
+            '<div class="line">'+pick('reportEdition','[[t:Publication]]',Object.fromEntries(editions.map(r=>[r,r])),editions[0])+
+            action('Excel','report','XLSX')+action('CSV','report','CSV')+'</div></details>':'';
         return pick('favList','[[t:Current list]]',Object.fromEntries(Object.keys(favs.lists).map(k=>[k,k])),list)+
             '<div class="line">'+['[[t:Create]]','[[t:Copy]]','[[t:Rename]]','[[t:Clear]]','[[t:Delete]]'].map((v,i)=>action(v,'list',String(i))).join('')+'</div>'+
             (selected?action('[[t:Add branch]]','branch')+action('[[t:Exclude branch]]','unbranch'):'')+
             action(starsOnly?'[[t:Show full tree]]':'[[t:Only favourites in tree]]','starsTree')+
             [...new Set(currentSet().map(k=>k.split('/')[0]))].map(g=>action('[[t:Remove group]] · '+(names[g]||g),'ungroup',g)).join('')+
-            sliced(currentSet(),k=>token(graph.nodes.get(k))||action('[[t:Remove unavailable entry]]','star',k));
+            report+sliced(currentSet(),k=>token(graph.nodes.get(k))||action('[[t:Remove unavailable entry]]','star',k));
     }
     async function modify(op,key){
         if(!favs)return;
@@ -348,6 +369,11 @@ const discovery=(()=>{
         if(op==='clear'){issueRows=null;graph.annotate([]);mark();attribute();warn('');show('issues');}
         if(op==='resolve')await openForm('resolve');
         if(op==='pin'){pinned=!pinned;b.textContent=pinned?'[[t:Unpin]]':'[[t:Pin]]';}
+        if(op==='report'){
+            const revision=el('reportEdition').value;
+            await downloadFile('/api',{op:'selectionReport',project:current.id,list,version:favs.version,
+                revision,format:k},'Favourites-'+revision.replace(/[^a-zA-Z0-9_.-]/g,'_'));
+        }
         if(op==='starsTree'){starsOnly=!starsOnly;page='classes';show('');render();}
         if(['list','ungroup','branch','unbranch','star'].includes(op))await modify(op,k);
     }

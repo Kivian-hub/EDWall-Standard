@@ -40,6 +40,9 @@ try {
     await p.click('[data-act=tab][data-key="instance/Equipment"]');
     if(keys.role==='author'){
         await p.click('#validate');
+        await p.locator('#validationHistory summary').first().click();
+        await p.locator('#validationHistory .result summary').first().click();
+        assert.match(await p.innerText('#validationHistory'),/Private check/);
         await p.click('[data-do=policy]');
         await p.selectOption(input('configuration'),'off');
         await save();
@@ -66,7 +69,12 @@ try {
         await p.screenshot({path:'schema.png'});
         await p.click('[data-command=accept]');
         await p.locator('[data-command=take]').waitFor();
+        await p.click('#validate');
+        await p.locator('#validationHistory').filter({hasText:'author'}).waitFor();
+        await p.waitForFunction(()=>current.validationHistory.length===2);
     }else{
+        assert.equal(await p.evaluate(()=>current.validationHistory.length),1);
+        assert.equal(await p.evaluate(()=>current.validationHistory[0].private),false);
         assert.match(await p.innerText('#sub'),/B02/);
         assert.match(await p.innerText('#sub'),/1,10/);
         assert.equal(await p.locator('[data-act=configuration]').count(),0);

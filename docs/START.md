@@ -1,4 +1,10 @@
-# SomaStart · Windows x64 · 1.0.0-preview.16
+# SomaStart · Windows x64 · 1.0.0-preview.17
+
+## Reviewing a standard
+
+- In Favourites, open Selection report and choose the published revision. Download the visible list as an Excel sheet or a single CSV file. Missing records keep their position with available set to no. The report cannot be loaded as a Synapse standard.
+- To reorder a shared template, open it under Reference data or on the class tagging tab. Move occurrences with the arrows or drag a row. Review the impact before saving. All classes that use this template see its order.
+- Validation history shows up to 50 recorded runs, their effective policies and counts. Checks on a private working copy remain personal. Run validation on the shared copy after check-in for a shared result.
 
 ## Export a published standard to Synapse
 

@@ -81,6 +81,12 @@ class EditorTest(unittest.TestCase):
         self.assertEqual(self.request("open")["state"],"Draft")
         self.mutate("policy",reset="yes")
         self.assertEqual(self.request("open")["policy"],DEFAULT)
+        runs = self.request("open")["validationHistory"]
+        self.assertEqual(len(runs), 3)
+        self.assertEqual(runs[0]["policy"]["translation"], "off")
+        self.assertGreater(runs[1]["counts"]["error"], 0)
+        self.assertEqual(runs[2]["generation"],stamp["generation"])
+        self.assertFalse(runs[2]["private"])
         self.assertIsNone(self.request("open")["validation"])
         self.assertEqual(package(self.store,self.p.id,"R1","Synapse"),before)
 

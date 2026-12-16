@@ -193,6 +193,14 @@ function registerView(canvas){
         (key?'<div class="line"><h2>'+esc(registerTitle(key))+'</h2>'+btn('[[t:Details]]','register',key)+'</div>'+
             hint(other.join(' · '))+'<div class="line">'+details.join(' ')+'</div>'+
             (links.length?'<h3>[[t:Referenced by]]</h3><div class="line">'+links.map(registerLink).join(' ')+'</div>':''):'');
+    if(key&&group==='template'&&!r.RegularExpression){
+        const parts=templateRows(key);
+        if(parts.length)canvas.insertAdjacentHTML('beforeend',
+            heading('[[t:Template elements]]',parts.length>1?editBtn('[[t:Reorder elements]]','orderTemplate',key):'')+
+            tableView(['#','[[t:Block]]','[[t:Naming element]]','[[t:Source]]','[[t:Scope]]'],
+                parts.map(([id,row],i)=>[String(i+1),registerLink(id),registerLink(row.Element),
+                    esc(templateSource(row)),esc(row.SequenceScope)])));
+    }
     if(key&&group==='schema')configurationPreview(canvas,key);
     if(key&&['node','taxonomy'].includes(group))taxonomyGrid(canvas,key);
     if(group==='mapping'){
@@ -291,6 +299,15 @@ function taxonomyGrid(canvas,key){
 
 const purposes={None:'[[t:None]]',Validation:'[[t:Validation]]',Allocation:'[[t:Allocation]]',
     'Validation Allocation':'[[t:Validation and allocation]]'};
+function templateRows(template){
+    return registerRows('occurrence').filter(([,r])=>r.Template===template)
+        .sort(([a,x],[b,y])=>(x.SortOrder??Infinity)-(y.SortOrder??Infinity)||(a<b?-1:a>b?1:0));
+}
+function templateSource(row){
+    const value=r=>r.Source||r.FixedValue||r.RegularExpression;
+    const base=rec(row.Element);
+    return value(row)||value(base)||base.SequenceId||'';
+}
 function namingCard(host){
     const names=current.naming?.[selected]||[];
     host.insertAdjacentHTML('beforeend',heading('[[t:Naming templates]]',
@@ -301,6 +318,7 @@ function namingCard(host){
         const inputs=[...new Set(item.parts.map(p=>p.attr).filter(Boolean))];
         part.innerHTML='<h3>'+registerLink(item.template)+' · '+esc(purposes[item.purpose])+'</h3>'+
             registerLink(item.key)+' · '+esc(cls(item.owner))+
+            (item.parts.length>1?editBtn('[[t:Reorder elements]]','orderTemplate',item.template):'')+
             (item.restricted?hint('[[t:Expressions allow validation only.]]'):'')+
             (item.regex?code(item.regex):tableView(['[[t:Block]]','[[t:Source]]','[[t:Attribute]]','[[t:Sequence ID]]','[[t:Scope]]'],
                 item.parts.map(({key,row,attr})=>[registerLink(key),code(row.Source||row.FixedValue||row.RegularExpression),

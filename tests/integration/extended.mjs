@@ -24,6 +24,10 @@ try {
     await p.locator('article').waitFor();
     await p.selectOption('#projects',keys.id);
     await p.waitForFunction(id=>current?.id===id,keys.id);
+    await p.click('[data-page=profiles]');
+    await p.selectOption('#draftSchema','2.0.0');
+    await p.click('#checkDraft');
+    await p.locator('#draftStatus').filter({hasText:'No known schema conflicts'}).waitFor();
     await p.click('[data-page=export]');
     assert.equal(await p.inputValue('#schemaVersion'),'1.0.0');
     await p.click('#inventory');

@@ -191,6 +191,9 @@ def command(m, writer, d, user):
     elif action == "configuration":
         from src.model.extensions import save
         return save(m, d)
+    elif action == "orderTemplate":
+        from src.model.naming import reorder
+        return reorder(m, key, json.loads(d["positions"]))
     elif action == "register":
         from src.model.registers import edit
         return edit(m, d)

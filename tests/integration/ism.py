@@ -31,3 +31,16 @@ if __name__ == "__main__":
         with running(home / "server", store.path(p.id)) as (address, link):
             browser(home, int(address.split(":")[-1]), {"url": link("editor"),
                     "reader": link("reader"), "id": p.id}, p.id, "R2", "ism")
+
+    import csv
+    from openpyxl import load_workbook
+    reports = home / "Браузер"
+    with (reports / "Favourites-R1.csv").open(encoding="utf-8-sig", newline="") as source:
+        rows = list(csv.reader(source))
+    book = load_workbook(reports / "Favourites-R1.xlsx", read_only=True)
+    try:
+        assert rows == [[v or "" for v in row] for row in book.active.values]
+        assert [row[8] for row in rows[1:]] == ["UNIT", "PUMP", "CHILD"]
+        assert {row[2] for row in rows[1:]} == {"R1"}
+    finally:
+        book.close()

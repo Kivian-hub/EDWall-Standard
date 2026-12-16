@@ -39,7 +39,7 @@ const { startPortal } = await import(pathToFileURL(resolve('server.mjs')));
 const { chromium } = await import(pathToFileURL(join(base, 'node_modules/playwright-core/index.mjs')));
 const code = '1140-UP-001';
 const geometry = '0000000000000000000017';
-const extra = lab ? ['ALT-007','SKIP-ALLOCATION','1140-P+-001-A','1140-P+-01','ALT-0099'] : [];
+const extra = lab ? ['ALT-007','SKIP-ALLOCATION','1140-P+-001-A','1140-P+-01','ALT-0099','1140-P+-0-1','1142-P+-001'] : [];
 const unexpected = [];
 const launch = () => startPortal({ port: 0, dbPath: resolve('tags.sqlite'), lanConfigPath: resolve('lan.json') });
 let portal;
@@ -139,7 +139,7 @@ try {
       await page.locator('button.tag-button').filter({hasText:new RegExp('^'+tag.replaceAll('+','\\+'))}).first().click();
       await page.locator('#tag-card').getByRole('heading',{name:new RegExp('^'+tag.replaceAll('+','\\+'))}).waitFor();
       const ok = tag===(rev==='R1'?code:codes[3]) ||
-        (lab && (tag===extra[2] || tag===(rev==='R1'?extra[0]:extra[4])));
+        (lab && (tag===extra[2] || tag===extra[5] || tag===(rev==='R1'?extra[0]:extra[4])));
       const result=tag===codes[1]?'Класс не определён':ok?'Соответствует':'Не соответствует';
       try {
         await card.getByText(result,{exact:ok}).first().waitFor();

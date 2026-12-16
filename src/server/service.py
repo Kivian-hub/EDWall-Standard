@@ -391,6 +391,11 @@ class Service:
             if data["generation"] != project.generation:
                 raise Conflict(tr('Project changed. Refresh before comparing.'))
             return editor.compare_editions(store, key, data["edition"], data.get("against", ""))
+        if op == "selectionReport":
+            if grants[key] == "reviewer":
+                raise Denied
+            from src.server.selection import report
+            return report(self.office, user, key, data)
         if op in ("export", "inventory"):
             if grants[key] == "reviewer":
                 raise Denied
@@ -411,7 +416,7 @@ class Service:
                 if not issues and version == EXTENDED:
                     issues = limitations(extended_rows(model, cat, model.profiles["Synapse"]["limit"]), cat)
                 return dict(issues=issues)
-            return validation.run(db, project, store.read_standard(key), store.read_classes(key), user)
+            return validation.run(db, project, store.read_standard(key), store.read_classes(key), user, active)
         if op in ("open", "inspect", "validate", "compare", "maturity", "nameTest"):
             model = store.read_standard(key)
             catalog = store.read_classes(key)
@@ -449,7 +454,8 @@ class Service:
             if grants[key] == "reviewer":
                 info["versions"]["archives"] = []
             return dict(**info, reviewer=reviewer, code=project.code, description=project.description,
-                validation=validation.previous(db,project,model,catalog), policy=policy.settings(model),
+                validation=validation.previous(db,project,model,catalog,user if active else None), policy=policy.settings(model),
+                validationHistory=validation.history(db, project, user),
                 configurations=extensions.validate(model,catalog), naming=naming.assignments(model, catalog),
                 registers=registers.index(model, {c.id:c.role for c in catalog.classes}),
                 units=UNITS, kinds=labels(KINDS), states=labels(STATES), targets=targets(model, catalog), attributes={

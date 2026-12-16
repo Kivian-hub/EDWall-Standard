@@ -256,6 +256,41 @@ function orderEditor(rule) {
     if(editable())el('append').onclick=()=>{if(el('blockPick').value){blocks.push(el('blockPick').value);update();}};
     update();
 }
+function orderTemplate(template) {
+    const steps=templateRows(template), host=el('templateSteps');
+    let dragged;
+    transaction=data=>{data.positions=JSON.stringify(steps.map(([id])=>id));};
+    function draw(){
+        const button=(delta,label,disabled)=>'<button type="button" data-shift="'+delta+'" aria-label="'+label+
+            '" '+(disabled?'disabled':'')+'>'+(delta<0?'↑':'↓')+'</button>';
+        host.innerHTML=steps.map(([key,row],i)=>'<div class="step line" draggable="true" data-index="'+i+'">'+
+            '<b>'+(i+1)+'</b><span>'+esc(registerTitle(key))+' · '+esc(registerTitle(row.Element))+
+            ' · '+code(templateSource(row))+'</span>'+button(-1,'[[t:Move up]]',!i)+
+            button(1,'[[t:Move down]]',i===steps.length-1)+'</div>').join('');
+    }
+    function move(from,to){
+        if(!Number.isInteger(from)||!Number.isInteger(to)||from===to||to<0||to>=steps.length)return;
+        steps.splice(to,0,steps.splice(from,1)[0]);
+        invalidate();draw();
+        const row=host.children[to];
+        (row.querySelector('[data-shift="'+Math.sign(to-from)+'"]:enabled')||row.querySelector('button:enabled'))?.focus();
+    }
+    host.onclick=e=>{
+        const target=e.target.closest('[data-shift]');
+        if(!target)return;
+        const i=Number(target.closest('.step').dataset.index);
+        move(i,i+Number(target.dataset.shift));
+    };
+    host.ondragstart=e=>{dragged=Number(e.target.closest('.step').dataset.index);};
+    host.ondragend=()=>{dragged=undefined;};
+    host.ondragover=e=>e.preventDefault();
+    host.ondrop=e=>{
+        e.preventDefault();
+        move(dragged,Number(e.target.closest('.step')?.dataset.index));
+        dragged=undefined;
+    };
+    draw();
+}
 function buildForm(action,key) {
     const c=C[key]||{}, sourceKey=key.split('/'), [obj,attr,s]=sourceKey;
     const objOpts=classOptions();
@@ -282,6 +317,10 @@ function buildForm(action,key) {
                 select('reset','[[t:Restore defaults]]',{no:'[[t:No]]',yes:'[[t:Yes]]'});
         }
         case 'configuration':return configurationForm(key);
+        case 'orderTemplate':
+            afterOpen=()=>orderTemplate(key);
+            return hint(registerTitle(key)+' · [[t:Changes affect every class using this template.]]')+
+                '<div id="templateSteps" aria-live="polite"></div>';
         case 'register':return registerForm(key);
         case 'metadata':return pair(input('name','[[t:Name]]',current.name,true),input('code','[[t:Code]]',current.code))+area('description','[[t:Description]]',current.description)+hint('[[t:Identifier]] · '+current.id);
         case 'class':case 'child':{
@@ -434,7 +473,7 @@ async function openForm(action,key='') {
     if(action==='create'||action==='inherit')return modelForm(action,key);
     if(action==='card')return card(key);
     if(action==='resolve')return resolveLists();
-    const titles={policy:'[[t:Validation policy]]',configuration:action==='configuration'?registerTitle(key):'',range:'[[t:Edit range]]',register:registerNames[key?sectionOf(key):registerSection],permissible:'[[t:Permissible attribute]]',constraints:'[[t:Attribute constraints]]',metadata:'[[t:Model settings]]',class:'[[t:Class]]',child:'[[t:Child class]]',attribute:'[[t:Attribute]]',term:'[[t:Dictionary]]',connect:'[[t:Relationship]]',
+    const titles={orderTemplate:'[[t:Reorder elements]]',policy:'[[t:Validation policy]]',configuration:action==='configuration'?registerTitle(key):'',range:'[[t:Edit range]]',register:registerNames[key?sectionOf(key):registerSection],permissible:'[[t:Permissible attribute]]',constraints:'[[t:Attribute constraints]]',metadata:'[[t:Model settings]]',class:'[[t:Class]]',child:'[[t:Child class]]',attribute:'[[t:Attribute]]',term:'[[t:Dictionary]]',connect:'[[t:Relationship]]',
         document:'[[t:Document requirement]]',assignment:'[[t:Responsibility]]',requirement:'[[t:Attribute requirement]]',bind:'[[t:Class format]]',
         nominate:'[[t:Assign mask]]',rule:'[[t:Mask designer]]',copyRule:'[[t:Copy mask]]',block:'[[t:Mask block]]',profile:'[[t:Profile]] '+key,
         restore:'[[t:Restore inheritance]]'};

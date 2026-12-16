@@ -61,6 +61,19 @@ class Naming(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"mandatory"):
             self.preview()
 
+    def test_reorder_occurrences(self):
+        self.rows["occurrence/4"]["FixedValue"] = "/"
+        ids = ["occurrence/" + str(i) for i in (1,2,4,3,5,6)]
+        before = self.model.encode()
+        for order in (ids[:-1], ids[:-1]+[ids[0]], ids+["element/Dash"], [None], {}):
+            with self.assertRaises(ValueError):
+                naming.reorder(self.model,"template/Pump",order)
+            self.assertEqual(self.model.encode(),before)
+        naming.reorder(self.model,"template/Pump",ids)
+        self.assertEqual(self.preview()["example"], "1140-/P+001")
+        self.assertEqual(self.rows["element/Dash"]["FixedValue"], "-")
+        self.assertEqual(self.rows["occurrence/5"]["SequenceScope"], "Area, Code")
+
     def test_external_number(self):
         del self.rows["element/No"]["Source"]
         self.values["occurrence/5"] = "8"

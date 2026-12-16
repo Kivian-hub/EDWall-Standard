@@ -65,7 +65,7 @@ def receive(out, expected, fmt):
     with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as db:
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert db.execute("SELECT * FROM tag_geometry").fetchall() == [("0000000000000000000017","1140-UP-001")]
-        assert db.execute("SELECT count(*) FROM tags").fetchone() == (9,)
+        assert db.execute("SELECT count(*) FROM tags").fetchone() == (11,)
         rows = db.execute("SELECT revision,content FROM soma_packages ORDER BY rowid").fetchall()
         assert [r[0] for r in rows] == ["R1","R2"]
         for rev, raw in rows:

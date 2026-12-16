@@ -57,10 +57,22 @@ try {
         await p.fill(input('FixedValue'),'/');
         await save();
         await p.waitForFunction(()=>M.definitions['occurrence/4'].FixedValue==='/');
+        await p.click('[data-act=registerLink][data-key="template/Pump"]');
+        await p.click('[data-act=orderTemplate]');
+        const steps=p.locator('#templateSteps .step');
+        await steps.nth(3).getByRole('button',{name:'Move up'}).press('Enter');
+        assert.match(await steps.nth(2).innerText(),/Dash.*\//);
+        await steps.nth(2).dragTo(steps.nth(3));
+        assert.match(await steps.nth(3).innerText(),/Dash.*\//);
+        await steps.nth(3).getByRole('button',{name:'Move up'}).click();
+        await p.screenshot({path:'order.png'});
+        await save();
+        await p.waitForFunction(()=>M.definitions['occurrence/4'].SortOrder===3);
         await p.click('[data-command=accept]');
         await p.locator('[data-command=take]').waitFor();
     }else{
-        await check('1140-P+/001');
+        await check('1140-/P+001');
+        assert.equal(await p.locator('[data-act=orderTemplate]').count(),0);
         await p.click('[data-page=profiles]');
         await p.click('#checkDraft');
         await p.locator('#draftStatus').filter({hasText:'Synapse 1.0.0'}).waitFor();

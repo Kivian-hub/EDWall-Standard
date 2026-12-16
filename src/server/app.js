@@ -222,7 +222,7 @@ async function downloadFile(path,request,name){
     if (!res.ok) throw Error((await res.json()).error);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(await res.blob());
-    link.download = name + (request.format === 'CSV' ? '.zip' : '.xlsx');
+    link.download = name + (request.format === 'CSV' ? (request.op==='selectionReport'?'.csv':'.zip') : '.xlsx');
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href),30000);
 }

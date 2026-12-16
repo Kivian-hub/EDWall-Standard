@@ -33,9 +33,10 @@ def plant(store):
     with store.edit_standard(store.open(project.id)) as model:
         attrs = naming(model, cat, pump)
         records = model.definitions
-        for code, values in (("AREA", "1140\n1141"), ("TRAIN", "A\nB")):
-            records["property/" + pump + "/" + attrs[code]].update(validation="Enumeration", constraint=values)
-        del records["element/No"]["Source"]
+        records["property/" + pump + "/" + attrs["TRAIN"]].update(validation="Enumeration", constraint="A\nB")
+        records["property/" + pump + "/" + attrs["AREA"]].update(
+            validation="RegularExpression", constraint="114[0-1]")
+        records["property/" + pump + "/" + attrs["NUMBER"]]["size"] = "4"
         forms(model, cat, pump)
         extensions.save(model, dict(owner=pump, key="instance/Equipment",
             cells=json.dumps({"layout/Items":[{"field/Ref":"X01","field/Sizes":"1,10"}]})))
@@ -93,6 +94,21 @@ class Extended(unittest.TestCase):
                 self.assertEqual(parts[4]["sequence_scope"], "Area, Code")
                 self.assertEqual(parts[1]["element_id"], parts[3]["element_id"])
                 self.assertNotEqual(parts[1]["occurrence_id"], parts[3]["occurrence_id"])
+
+    def test_signed_sources(self):
+        from src.exchange.extended import integer_pattern
+        from src.model.naming import render
+        from itertools import product
+        for source, pad, width in product((True, False), ("0","X","+"), (0,2,4)):
+            pattern = integer_pattern({"size":"3"} if source else None,width,4,pad)
+            element = {"MaxNumberOfCharacters":"4"}
+            if width:
+                element.update(MinNumberOfCharacters=str(width), PaddingCharacter=pad)
+            for raw in (["1", "98", "003", "+1", "-23", "+123"] if source else ["1","98","003","0111"]):
+                rendered = render("test", element, "Integer", raw)
+                self.assertTrue(re.fullmatch(pattern, rendered), (pattern, rendered))
+            for invalid in ("","A","12345","-","1-2"):
+                self.assertFalse(re.fullmatch(pattern, invalid))
 
     def test_chunks_and_dialect(self):
         from src.exchange.extended import definitions, project

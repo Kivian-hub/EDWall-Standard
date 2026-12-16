@@ -8,7 +8,7 @@ from src.exchange.contract import EXTRA, PackageError
 from src.exchange.package import compact
 from src.model import naming, registers, permissible, extensions, policy
 from src.model.classes import ClassCatalog, ClassRecord, Origin
-from src.model.expressions import Fragment
+from src.model.expressions import Fragment, parse
 from src.model.profiles import digest
 from src.model.standard import Standard
 from src.model.tagging import ancestors
@@ -26,6 +26,39 @@ def fingerprint(rows):
 
 def literal(text):
     return re.sub(r"([\\.^$|?*+(){}\[\]])", r"\\\1", text)
+
+
+def integer_pattern(prop, low, high, pad):
+    """Model rjust padding, including the position of an optional sign in a numeric source."""
+    if not prop and (not low or pad == "0"):
+        return "[0-9]{%s,%s}" % (max(1, low), high)
+    capacity = int(prop["size"]) if prop and prop["size"] else high
+    branches = []
+    for sign in (("", "[+-]") if prop else ("",)):
+        first = max(1, low - bool(sign))
+        last = min(capacity, high - bool(sign))
+        if first <= last:
+            branches.append(sign + "[0-9]{%s,%s}" % (first, last))
+        for digits in range(1, min(first, last+1)):
+            width = low - digits - bool(sign)
+            branches.append(literal(pad) + "{%s}" % width + sign + "[0-9]{%s}" % digits)
+    return "|".join(branches) or None
+
+
+def string_pattern(prop, high):
+    """Keep only bounded branches with a guaranteed non-space character."""
+    rule = prop["constraint"]
+    if prop["validation"] != "RegularExpression":
+        return None
+    limit = min(high, int(prop["size"] or high))
+    for branch in parse(rule):
+        if sum(atom.high for atom in branch) > limit:
+            return None
+        if not any(atom.low and re.fullmatch(r"[A-Za-z0-9]|\[(?:[A-Za-z0-9]-[A-Za-z0-9])+\]",
+                                             atom.pattern.pattern) and not atom.pattern.fullmatch(" ")
+                   for atom in branch):
+            return None
+    return Fragment(rule).expression
 
 
 def fragment(part, prop, roles):
@@ -49,26 +82,20 @@ def fragment(part, prop, roles):
             return None
         value = "|".join(options)
     else:
-        if prop and (prop["validation"] or int(prop["minimum"]) > 1):
+        if prop and int(prop["minimum"]) > 1:
             return None
-        if prop and prop["size"]:
-            if kind not in ("String", "Integer"):
-                return None
-            high = min(high, int(prop["size"]))
-        if low > high:
+        if kind == "String" and not low:
+            value = string_pattern(prop, high)
+        elif prop and prop["validation"]:
             return None
-        if kind == "Integer" and (not low or pad == "0") and not prop:
-            value = "[0-9]{%s,%s}" % (max(1, low), high)
-        elif kind == "Integer" and not low and prop and not prop["size"]:
-            value = "[0-9]{1,%s}" % high
-            if high > 1:
-                value += "|[+-][0-9]{1,%s}" % (high - 1)
-        elif kind == "String" and not low:
-            # Unconstrained Unicode sources require a value and a whitespace check.
-            return None
-        elif kind == "Boolean" and not low and high >= 5:
-            value = "true|false"
+        elif kind == "Integer":
+            value = integer_pattern(prop, low, high, pad)
+        elif kind == "Boolean":
+            value = "|".join(literal(naming.render(part["key"], dict(row, Prefix="", Suffix=""), kind, v))
+                             for v in ("true","false") if len(v) <= high)
         else:
+            return None
+        if not value:
             return None
         value = literal(row.get("Prefix", "")) + "(?:" + value + ")" + literal(row.get("Suffix", ""))
     if row.get("TemporaryValue") or row.get("Mandatory") != "true":
