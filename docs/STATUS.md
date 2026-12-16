@@ -2,7 +2,7 @@
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
 
-**After preview.16** · The source now includes [selection reports](acceptance/I01-I09.md), [template reordering](acceptance/I27-I28.md) and [validation history](acceptance/I32.md). The extended compiler also handles bounded string patterns and signed integer sources.
+**[Local preview.17](acceptance/preview-17.md)** · The root executable and server ZIP passed both language and recovery checks. The isolated lab received both formats with signed source values, 11 tags and intact geometry. The build includes [selection reports](acceptance/I01-I09.md), [template reordering](acceptance/I27-I28.md) and [validation history](acceptance/I32.md). The extended compiler also handles bounded string patterns and signed integer sources.
 
 **[Local preview.16](acceptance/preview-16.md)** · Both schemas passed on isolated Synapse copies after server restore. The root launcher was updated and verified.
 

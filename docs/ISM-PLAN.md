@@ -6,6 +6,8 @@
 
 **Extended exchange · 16 December 2026.** Ilya authorised development on a separate Synapse copy inside Soma. Keep the installed portal untouched. [Schema 2.0.0](../schemas/exchange/2.0.0/README.md) adds five tables for the lab. Version 1.0.0 remains the default. [Source acceptance](acceptance/synapse-2.md) covers both formats, restored server downloads and receiver restarts.
 
+[Preview.17 acceptance](acceptance/preview-17.md) records the separate lab, the two supported file formats and the remaining limits. The [three-project test](acceptance/I14-I16.md) covers the update choices in the end-to-end scenario. A favourites report is a separate extract for review. Only a complete standard is valid input to the lab.
+
 The first workflow covers navigation from an issue to a pump, its inherited requirements, their uses and the effects of edits in one window. Continue with libraries, configuration and Synapse export.
 
 **Конечный результат** — собрать стандарт из версий нескольких библиотек, настроить его карточки и правила без изменения кода, принять изменения, воспроизвести выпуск и передать его в выбранное ПО. Для каждого экрана проверяем действие и результат в модели. Для каждого внешнего формата отдельно устанавливаем, что действительно принимает получатель.

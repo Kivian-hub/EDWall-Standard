@@ -23,11 +23,16 @@ from tests.unit.test_naming import seed as naming
 from tests.unit.test_extensions import seed as forms
 
 
-def plant(store):
+def plant(store, large=False):
     project = station(store)
     with store.edit_classes(project) as w:
         w.enable_general()
         w.create("general", "ZONE", "Test area")
+        if large:
+            from src.adapters.classes import catalog
+            pump = next(c.id for c in catalog(w._db).classes if c.code=="PUMP" and c.role=="tag")
+            for n in range(2003):
+                w.create("tag", f"SYN-{n:04}", f"Synthetic position {n}", pump if n<100 else None)
     cat = store.read_classes(project.id)
     pump = next(c.id for c in cat.classes if c.code == "PUMP" and c.role == "tag")
     with store.edit_standard(store.open(project.id)) as model:
@@ -56,6 +61,10 @@ def plant(store):
             add("naming", use, Template=tpl, Target=target)
             elem = add("element", use, FixedValue="SKIP-" + use.upper())
             add("occurrence", use, Template=tpl, Element=elem)
+        if large:
+            from src.model.standard import Attribute
+            for n in range(1705-len(model.attributes)):
+                model.save_attribute(Attribute(f"ATTR-{n:04}",f"Test {n}","Synthetic specification"))
         model.validate_classes(cat)
     return publish(store, store.open(project.id))
 

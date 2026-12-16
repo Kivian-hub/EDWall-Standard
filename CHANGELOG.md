@@ -2,7 +2,7 @@
 
 ## Ещё не выпущено
 
-### Local SomaStart and Server 1.0.0-preview.17
+### [Local SomaStart and Server 1.0.0-preview.17](docs/acceptance/preview-17.md)
 
 - Added a separate favourites report, drag and keyboard ordering of template elements and validation history with private working-copy results.
 - Extended the Synapse 2 compiler to handle bounded string constraints, signed integer source values, padding and source size. The isolated 2.2.0-beta.1 lab remains required for 2.0.0.

@@ -153,3 +153,60 @@ class Composition(unittest.TestCase):
         self.assertEqual(publication(self.store,key,"R1").model.attributes[self.attr].high,"100.00")
         with self.assertRaisesRegex(ValueError,"cycle"):
             self.plan(self.base,[dict(id=key,revision="R1")])
+
+    def test_three_synapse_editions(self):
+        import re
+        from src.exchange.contract import EXTENDED
+        from src.exchange.extended import definitions
+        from src.exchange.package import package
+        from src.exchange.reader import read_package
+        from src.exchange.files import save
+        from tests.unit.test_extended import plant
+
+        base = plant(self.store).id
+        self.office.grant(base,"admin","editor")
+        origin = self.store.read_standard(base)
+        unit = next(k for k,v in origin.attributes.items() if v.code=="UNIT")
+        sites = [self.call(base,"create",name=name,code="")["id"]
+                 for name in ("Accept","Exception","Defer")]
+        original = {}
+        for site in sites:
+            self.commit(site, [dict(id=base,revision="R1")])
+            with self.store.edit_standard(self.store.open(site)) as m:
+                m.profiles["Synapse"] = origin.profiles["Synapse"]
+            publish(self.store,self.store.open(site))
+            original[site] = package(self.store,site,"R1","Synapse",EXTENDED)
+        with self.store.edit_standard(self.store.open(sites[1])) as m:
+            m.override(unit,"project",replace(m.attributes[unit], length="3", example="140"),"Test exception")
+        with self.store.edit_standard(self.store.open(base)) as m:
+            m.save_attribute(replace(m.attributes[unit],length="5",example="01140"),unit)
+        publish(self.store,self.store.open(base))
+        pins = [dict(id=base,revision="R2")]
+        self.commit(sites[0],pins)
+        _,preview = self.plan(sites[1],pins)
+        choices = {str(i):"project" for i,r in enumerate(preview["rows"]) if r["conflict"]}
+        self.assertTrue(choices)
+        self.commit(sites[1],pins,choices)
+        self.plan(sites[2],pins)
+        info = self.call(sites[2],"open")
+        self.call(sites[2],"discard",generation=info["generation"])
+        with tempfile.TemporaryDirectory(dir=self.office.root) as folder:
+            for n,site in enumerate(sites):
+                if n<2:
+                    publish(self.store,self.store.open(site))
+                rev = "R2" if n<2 else "R1"
+                data = package(self.store,site,rev,"Synapse",EXTENDED)
+                meta = definitions(data)["composition"]
+                self.assertEqual(set(meta),{"pins"})
+                self.assertEqual(meta["pins"][0]["revision"],rev)
+                codes = {r["id"]:r["code"] for r in data["Classes"]}
+                masks = {codes[r["class_id"]]:r["expression"] for r in data["ClassRules"]}
+                prefix = ("01140","140","1140")[n]
+                self.assertTrue(re.fullmatch(masks["PUMP"],prefix+"-UP-001A"))
+                self.assertTrue(re.fullmatch(masks["MOTOR"],prefix+"-EM-020B"))
+                self.assertFalse(re.fullmatch(masks["MOTOR"],prefix+"-UP-001A"))
+                self.assertFalse(re.fullmatch(masks["PUMP"],prefix+"-EM-020B"))
+                for fmt in ("CSV","XLSX"):
+                    path = save(data,Path(folder)/(site+fmt),fmt)
+                    self.assertEqual(read_package(path),data)
+                self.assertEqual(package(self.store,site,"R1","Synapse",EXTENDED), original[site])

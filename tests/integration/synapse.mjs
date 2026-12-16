@@ -74,7 +74,7 @@ async function seed(format) {
 async function openProject(path) {
   const page = await browser.newPage({viewport:{width:1500,height:960},locale:'ru-RU',serviceWorkers:'block'});
   await page.addInitScript(() => localStorage.setItem('synapse.language', 'ru'));
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(process.env.SOMA_LAB_LARGE ? 30000 : 6000);
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.origin === portal.url) return route.continue();

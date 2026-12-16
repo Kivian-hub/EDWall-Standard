@@ -20,9 +20,9 @@ from tests.unit.test_publication import publish
 from tools.synapse_lab import LAB, copy_receiver, environment
 
 
-def generate(out):
+def generate(out, large=False):
     store = ProjectStore(out / "projects")
-    p = plant(store)
+    p = plant(store, large)
     def export(rev, suffix=""):
         data = package(store, p.id, rev, "Synapse", EXTENDED)
         name = "Synapse-" + rev + suffix
@@ -30,6 +30,11 @@ def generate(out):
         save(data, out / (name + ".xlsx"), "XLSX")
         return data
     first = export("R1")
+    if large:
+        assert len(first["Classes"]) == 2009
+        assert len(first["Attributes"]) == 1705
+        assert len(first["ClassTemplates"]) == 408 and len(first["TemplateParts"]) == 816
+        print("Synthetic volume", sum(map(len,first.values())), "rows", flush=True)
     with store.edit_standard(p) as m:
         key = next(k for k, a in m.attributes.items() if a.code == "UNIT")
         m.save_attribute(replace(m.attributes[key], length="5", example="01140"), key)
@@ -60,7 +65,9 @@ def receive(out, expected, fmt):
     env["SOMA_LAB_COUNT"] = str(sum(map(len,expected["R1"].values())))
     cmd = ["node", "--permission", "--allow-fs-read=*", f"--allow-fs-write={run}",
            "--allow-worker", "--allow-child-process", str(Path(__file__).with_name("synapse.mjs")), fmt]
-    subprocess.run(cmd, cwd=run, env=env, check=True, timeout=180)
+    if len(expected["R1"]["Classes"]) > 2000:
+        env["SOMA_LAB_LARGE"] = "1"
+    subprocess.run(cmd, cwd=run, env=env, check=True, timeout=360)
     path, = (run / "projects").glob("*/tags.sqlite")
     with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as db:
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
@@ -115,7 +122,10 @@ if __name__ == "__main__":
     out = Path(tempfile.mkdtemp(dir=LAB, prefix="qa-"))
     print(out, flush=True)
     args = sys.argv[1:]
-    if args and args[0].endswith(".zip"):
+    if args and args[0] == "--large":
+        args.pop(0)
+        _, _, expected = generate(out, large=True)
+    elif args and args[0].endswith(".zip"):
         expected = restored(out, Path(args.pop(0)).resolve())
     else:
         _, _, expected = generate(out)
