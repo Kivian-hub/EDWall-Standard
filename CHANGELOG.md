@@ -2,20 +2,24 @@
 
 ## Ещё не выпущено
 
-### Desktop and diagnostics
+### [Local SomaStart, Server and Desktop 1.0.0-preview.18](docs/acceptance/preview-18.md)
+
+The builds below passed on Windows x64 with isolated Synapse 2.2.0-beta.1 fixtures. Keep the previous build and whole workspace backup for rollback. Use schema 2.0.0 only on the extended laboratory copy.
+
+#### Desktop and diagnostics
 
 - Added the full editor and read-only sessions to the Qt Project menu. Each standalone workspace has a private catalogue and working copies. Use Server for managed review.
 - Added keyboard column filtering, validation rule filters and versioned application validators. A required owner-only field no longer reports a missing value on descendants.
 
-### Source reconciliation
+#### Source reconciliation
 
 - Resolve competing cells and deletions in the Excel and CSV queue before applying it. Retain class identity across imported renames and resolve repeated naming elements.
 
-### Configuration forms
+#### Configuration forms
 
 - Design field sizes and order with a live preview. Activate configurations from the revision view, page through repeating groups and migrate an instance with a preview and undo.
 
-### Catalogue and private editing
+#### Catalogue and private editing
 
 - Added location permissions, branch selection, folder renaming and keyboard movement of shortcuts.
 - Added older history pages and durable undo and redo. Interrupted check-in can finish without replacing the project twice.
