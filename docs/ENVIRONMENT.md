@@ -55,6 +55,8 @@
 
 ## Предлагаемые пределы для этапа 40
 
+**16 December 2026.** Ilya kept the following values as provisional targets. Report observations and deviations separately. Passing these targets does not imply approval of binding release thresholds.
+
 Это цели для согласования с Ильёй. [Предварительные замеры библиотеки](acceptance/10.md) охватывают только поиск и открытие класса. Полное испытание для выпуска предстоит провести. Стенд — указанный выше ПК без сети, сборка Desktop для выпуска, локальный NVMe, полная Extended RDL CFIHOS 2.0 и проект с двумя опубликованными редакциями. Сохранить хеш входного комплекта, размеры, числа строк, ссылки на сборку и редакции, свободное место и фоновую нагрузку.
 
 | Операция и границы замера | Предлагаемый предел |

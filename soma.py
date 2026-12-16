@@ -30,7 +30,7 @@ def main():
     from src.adapters.library import LIBRARY
 
     app = QApplication(sys.argv)
-    app.setApplicationVersion("1.0.0-preview.20")
+    app.setApplicationVersion("1.0.0-rc.2")
     app.setApplicationName("Soma")
     configure_app(app)
     try:

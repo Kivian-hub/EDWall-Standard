@@ -1,91 +1,148 @@
-"""Measure a fresh unpacking without Python on the application search path."""
-import ctypes
+"""Stage a private Desktop trial. The guest needs only Windows PowerShell and the kit."""
+from datetime import datetime, timezone
 import hashlib
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import zipfile
 
 from src.adapters.library import LIBRARY
 from src.exchange.reader import read_package
-from tests.integration.exchange import ROOT, generate, indexed
+from src.server.rdl import HASH
+from tests.integration.exchange import ROOT, generate
 from tests.integration.exe_06 import launch
+from tests.integration.synapse_lab import generate as extended
 
 
-def sample(process):
-    # PROCESS_MEMORY_COUNTERS_EX: DWORD cb, DWORD faults, nine SIZE_T fields.
-    counters = (ctypes.c_size_t * 10)()
-    size = ctypes.sizeof(counters)
-    if ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.c_void_p(int(process._handle)),
-                                              ctypes.byref(counters), size):
-        return counters[9]
-    if process.poll() is None:
-        raise ctypes.WinError()
-    return 0
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def run(archive):
-    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    assert (archive.parent / "SHA256SUMS.txt").read_text().split() == [digest, archive.name]
+def inspect(archive):
+    checksum = digest(archive)
+    assert (archive.parent / "SHA256SUMS.txt").read_text().split() == [checksum, archive.name]
+    with zipfile.ZipFile(archive) as book:
+        names = book.namelist()
+        assert len(names) == len({n.casefold() for n in names})
+        for name in names:
+            assert name.startswith("Soma/") and "\\" not in name and ":" not in name
+            assert not {"..", ".local", ".git", "node_modules"}.intersection(name.lower().split("/"))
+            assert not name.lower().endswith((".sqlite", ".soma", ".csv", ".xlsx", ".pfx", ".pem", ".env"))
+        assert book.testzip() is None
+        version, revision = book.read("Soma/VERSION.txt").decode().split()
+        assert archive.name == f"Soma-{version}-win64.zip"
+        assert revision[:10] == archive.parent.name
+        assert subprocess.check_output(["git", "rev-parse", revision + "^{commit}"], cwd=ROOT).decode().strip() == revision
+        for name, source in [("README.md", "docs/CANDIDATE.md"),
+                             ("_internal/schemas/exchange/1.0.0/schema.json", "schemas/exchange/1.0.0/schema.json")]:
+            assert book.read("Soma/" + name) == subprocess.check_output(["git", "show", revision + ":" + source], cwd=ROOT)
+        from src.server.http import ASSETS
+        for file, _ in ASSETS.values():
+            assert book.read("Soma/_internal/src/server/" + file) == subprocess.check_output(
+                ["git", "show", revision + ":src/server/" + file], cwd=ROOT)
+        print(version, revision, len(names), checksum, flush=True)
+    return revision
+
+
+def prepare(archive):
+    revision = inspect(archive)
+    assert digest(LIBRARY) == HASH
     work = Path(tempfile.mkdtemp(dir=ROOT / ".local/tmp", prefix="Кандидат-"))
     print(work, flush=True)
-    with zipfile.ZipFile(archive) as book:
-        assert all(n.startswith("Soma/") and ".local/" not in n and ".." not in n.split("/") for n in book.namelist())
-        book.extractall(work)
-    folder = work / "Soma"
-    version, revision = (folder / "VERSION.txt").read_text().split()
-    assert revision[:10] == archive.parent.name and version in archive.name
-    exe = folder / "Soma.exe"
-    root = folder / ".local"
-    data = root / "diagnostics"
-    _, p, expected = generate(data)
-    shutil.copytree(data / "projects", root / "projects")
-    (root / "library").mkdir()
-    shutil.copy(LIBRARY, root / "library")
-    temp = root / "tmp"
-    temp.mkdir()
-    env = {key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR")}
-    env.update(PATH=os.environ["SYSTEMROOT"] + r"\System32", TEMP=str(temp), TMP=str(temp), TMPDIR=str(temp))
-    startup = subprocess.STARTUPINFO()
-    startup.dwFlags = subprocess.STARTF_USESHOWWINDOW
-    startup.wShowWindow = subprocess.SW_HIDE
-    reports = []
-    for i in range(5):
-        (data / "ready").unlink(missing_ok=True)
-        start = time.perf_counter()
-        opened = peak = 0
-        with subprocess.Popen([exe, "--diagnostics"], cwd=folder, env=env, startupinfo=startup) as proc:
-            while proc.poll() is None:
-                peak = max(peak, sample(proc))
-                elapsed = time.perf_counter() - start
-                if not opened and (data / "ready").exists():
-                    opened = elapsed * 1000
-                if elapsed > 160:
-                    proc.kill()
-                    raise TimeoutError(work)
-                time.sleep(.1)
-            if proc.returncode:
-                raise RuntimeError((temp / "diagnostics-error.txt").read_text("utf8"))
-        row = json.loads((data / "metrics.json").read_text())
-        row.update(open=opened, MiB=peak / 1048576)
-        assert opened and peak
-        reports.append(row)
-        print(i, {k:round(v, 1) for k,v in row.items()}, flush=True)
-        (work / "runs.json").write_text(json.dumps(reports), "ascii")
-    files = list((data / "exports").iterdir())
-    assert len(files) == 20
-    for path in files:
-        dest = "SQL" if "-SQL-" in path.name else "Synapse"
-        assert indexed(read_package(path)) == indexed(expected[dest, "R2"])
-    launch(exe, p.name + " — Soma", temp)
-    launch(exe, p.name + " — Soma", temp)
-    print("EXE accepted", revision, digest)
+    files = []
+    for label in ("classic", "extended"):
+        target = work / label
+        with zipfile.ZipFile(archive) as book:
+            book.extractall(target)
+        folder = target / "Soma"
+        root = folder / ".local"
+        data = root / "diagnostics"
+        if label == "classic":
+            generate(data, ("Synapse",))
+        else:
+            extended(data)
+        shutil.copytree(data / "projects", root / "projects")
+        (root / "library").mkdir()
+        shutil.copy(LIBRARY, root / "library")
+        (root / "tmp").mkdir()
+        for file in folder.rglob("*"):
+            if file.is_file() and (".local" not in file.parts or file.parent.name == "library"):
+                files.append(dict(path=str(file.relative_to(work)), sha256=digest(file)))
+    shutil.copyfile(ROOT / "tools/run_desktop_trial.ps1", work / "Trial.ps1")
+    spec = dict(revision=revision, prepared=datetime.now(timezone.utc).isoformat(), files=files)
+    (work / "kit.json").write_text(json.dumps(spec), "ascii")
+    return work
+
+
+def verify(work, receivers=False):
+    from tests.integration.server import compare
+    runs = json.loads((work / "runs.json").read_text("utf-8-sig"))
+    machine = json.loads((work / "system.json").read_text("utf-8-sig"))
+    assert machine["completed"] and len(runs) == 6
+    assert machine["revision"] == json.loads((work / "kit.json").read_text())["revision"]
+    print("Boot, network and environment", machine, flush=True)
+    for label, count in (("classic", 5), ("extended", 1)):
+        folder = work / label / "Soma"
+        root = folder / ".local"
+        data = root / "diagnostics"
+        records = [r for r in runs if r["schema"] == label]
+        assert [r["run"] for r in records] == list(range(1, count + 1))
+        rows = []
+        expected = {}
+        for rev in ("R1", "R2"):
+            expected[rev] = read_package(data / ("Synapse-" + rev))
+            assert expected[rev] == read_package(data / ("Synapse-" + rev + ".xlsx"))
+        delivered = work / label / "delivery"
+        if receivers:
+            delivered.mkdir()
+        assert len(list((data / "exports").iterdir())) == count * 6
+        seen = set()
+        for run in records:
+            row = run["data"]["metrics"]
+            assert row["processes"] == 1 and run["samples"] and run["peakMiB"] > 0
+            rows.append(dict(row, open=run["open"], peakMiB=run["peakMiB"]))
+            for name, suffix in zip(run["data"]["exports"],
+                                    ("R1", "R1.xlsx", "R2", "R2.xlsx", "R1-repeat", "R1-repeat.xlsx"), strict=True):
+                assert Path(name).name == name and name not in seen
+                seen.add(name)
+                file = data / "exports" / name
+                assert read_package(file) == expected[suffix[:2]]
+                if receivers and run["run"] == count:
+                    (shutil.copytree if file.is_dir() else shutil.copyfile)(file, delivered / ("Synapse-" + suffix))
+        print(label, "maxima", {k: round(max(r[k] for r in rows), 2) for k in rows[0]}, flush=True)
+        from src.adapters.projects import ProjectStore
+        (project,), errors = ProjectStore(data / "projects").catalog()
+        assert not errors
+        for _ in range(2):
+            launch(folder / "Soma.exe", project.name + " — Soma", root / "tmp")
+        compare(ProjectStore(root / "projects").path(project.id), ProjectStore(data / "projects").path(project.id))
+        if receivers:
+            if label == "extended":
+                from tests.integration.synapse_lab import receive
+            else:
+                from tests.integration.synapse import receive
+                expected = {("Synapse", key): value for key, value in expected.items()}
+            for fmt in ("csv", "xlsx"):
+                receive(delivered, expected, fmt)
+    print("36 Desktop exports matched R1, R2 and R1 replay", flush=True)
+
+
+def run(archive, receivers=False):
+    work = prepare(archive)
+    subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-File", str(work / "Trial.ps1")],
+                   cwd=work, check=True, timeout=1200)
+    verify(work, receivers)
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]).resolve())
+    target = Path(sys.argv[1]).resolve()
+    if "--prepare" in sys.argv:
+        prepare(target)
+    elif "--verify" in sys.argv:
+        verify(target, "--receivers" in sys.argv)
+    else:
+        run(target, "--receivers" in sys.argv)

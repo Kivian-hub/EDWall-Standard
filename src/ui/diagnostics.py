@@ -1,6 +1,7 @@
 """Measure on a separate local diagnostic dataset only."""
 from src.i18n import tr
 from dataclasses import replace
+from pathlib import Path
 import json
 import sys
 from time import perf_counter
@@ -17,6 +18,35 @@ from src.ui.browser import Browser
 from src.ui.standard import Editor
 
 
+class ProcessGroup:
+    """Supplement the 100 ms samples with the Windows x64 job commit peak."""
+
+    def __init__(self):
+        import ctypes as c
+        self.api = c.WinDLL("kernel32", use_last_error=True)
+        self.api.CreateJobObjectW.restype = c.c_void_p
+        self.api.GetCurrentProcess.restype = c.c_void_p
+        self.job = c.c_void_p(self.api.CreateJobObjectW(None, None))
+        current = c.c_void_p(self.api.GetCurrentProcess())
+        if not self.job or not self.api.AssignProcessToJobObject(self.job, current):
+            raise c.WinError(c.get_last_error())
+
+    def finish(self):
+        import ctypes as c
+        # JOBOBJECT_BASIC_ACCOUNTING_INFORMATION and JOBOBJECT_EXTENDED_LIMIT_INFORMATION.
+        assert c.sizeof(c.c_void_p) == 8
+        accounting = (c.c_uint32 * 12)()
+        limits = (c.c_uint64 * 18)()
+        try:
+            for kind, record in ((1, accounting), (9, limits)):
+                if not self.api.QueryInformationJobObject(self.job, kind, c.byref(record), c.sizeof(record), None):
+                    raise c.WinError(c.get_last_error())
+            assert accounting[9] >= 1 and limits[17] > 0
+            return dict(processes=accounting[9], jobMiB=limits[17] / 1048576)
+        finally:
+            self.api.CloseHandle(self.job)
+
+
 def measure(app, root):
     def offline(event, args):
         if event.startswith("socket."):
@@ -25,10 +55,17 @@ def measure(app, root):
     sys.addaudithook(offline)
     data = root / "diagnostics"
     result = {}
+    group = ProcessGroup()
     store = ProjectStore(data / "projects")
     (project,), errors = store.catalog()
     if errors:
         raise ValueError(errors)
+    from src.ui.workspace import Workspace
+    project_window = Workspace(store)
+    project_window.setAttribute(Qt.WA_DontShowOnScreen)
+    project_window.show()
+    app.processEvents()
+    assert project_window.project.id == project.id and not project_window.grab().isNull()
     window = Browser(root / "library" / LIBRARY.name)
     window.setAttribute(Qt.WA_DontShowOnScreen)
     window.show()
@@ -64,6 +101,7 @@ def measure(app, root):
 
         result[field] = sorted(times)[28]
     window.close()
+    project_window.close()
     times = []
     for i in range(31):
         with TemporaryDirectory(dir=data) as folder:
@@ -96,15 +134,24 @@ def measure(app, root):
     editor.tabs.setCurrentWidget(export)
     editor.show()
     app.processEvents()
-    for dest in ("Synapse",):
-        export.dest.setCurrentIndex(export.dest.findData(dest))
+    schema = "2.0.0" if editor.model.definitions else "1.0.0"
+    export.schema.setCurrentIndex(export.schema.findData(schema))
+    exports = []
+    for revision in ("R1", "R2", "R1"):
+        export.revision.setCurrentIndex(export.revision.findData(revision))
+        assert export.data, export.preview.toPlainText()
+        head = export.data["Manifest"][0]
+        assert (head["profile"], head["revision"], head["schema_version"]) == ("Synapse", revision, schema)
         for fmt in ("CSV", "XLSX"):
             export.format.setCurrentIndex(export.format.findData(fmt))
             start = perf_counter()
             export.save.click()
-            result[dest + fmt] = 1000 * (perf_counter() - start)
-            assert export.data["Manifest"][0]["revision"] == "R2"
-            assert str(data / "exports") in export.result.text(), export.result.text()
+            key = "Synapse" + fmt
+            result[key] = max(result.get(key, 0), 1000 * (perf_counter() - start))
+            path = Path(export.result.text())
+            assert path.parent == data / "exports" and path.exists(), export.result.text()
+            exports.append(path.name)
+    assert len(set(exports)) == 6
 
     # Exercise cancellation while the writer is still streaming a large table.
     from copy import deepcopy
@@ -113,6 +160,12 @@ def measure(app, root):
     for i in range(10000):
         rows.append(dict(rows[0], id="extra" + str(i), code="TEST" + str(i)))
     next(r for r in export.data["Manifest"] if r["table_name"] == "Classes")["row_count"] = len(rows)
+    if schema == "2.0.0":
+        from src.exchange.extended import fingerprint
+        checksum = fingerprint(export.data)
+        for records in export.data.values():
+            for record in records:
+                record["package_id"] = checksum
     starts = []
     before = set((data / "exports").iterdir())
 
@@ -127,4 +180,5 @@ def measure(app, root):
     assert tr('cancelled') in export.result.text(), export.result.text()
     assert set((data / "exports").iterdir()) == before
     editor.close()
-    (data / "metrics.json").write_text(json.dumps(result), "utf8")
+    result.update(group.finish())
+    (data / "metrics.json").write_text(json.dumps(dict(metrics=result, exports=exports)), "utf8")
