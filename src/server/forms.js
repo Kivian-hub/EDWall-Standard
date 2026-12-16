@@ -274,6 +274,7 @@ function buildForm(action,key) {
                 pair(many('objects','[[t:Classes]]',matrixSlice.rows,cls),many('columns','[[t:Attributes]]',matrixSlice.cols,attrTitle))+
                 select('state','[[t:Requirement]]',current.states,'required',true);
         }
+        case 'configuration':return configurationForm(key);
         case 'register':return registerForm(key);
         case 'metadata':return pair(input('name','[[t:Name]]',current.name,true),input('code','[[t:Code]]',current.code))+area('description','[[t:Description]]',current.description)+hint('[[t:Identifier]] · '+current.id);
         case 'class':case 'child':{
@@ -426,7 +427,7 @@ async function openForm(action,key='') {
     if(action==='create'||action==='inherit')return modelForm(action,key);
     if(action==='card')return card(key);
     if(action==='resolve')return resolveLists();
-    const titles={range:'[[t:Edit range]]',register:registerNames[key?sectionOf(key):registerSection],permissible:'[[t:Permissible attribute]]',constraints:'[[t:Attribute constraints]]',metadata:'[[t:Model settings]]',class:'[[t:Class]]',child:'[[t:Child class]]',attribute:'[[t:Attribute]]',term:'[[t:Dictionary]]',connect:'[[t:Relationship]]',
+    const titles={configuration:action==='configuration'?registerTitle(key):'',range:'[[t:Edit range]]',register:registerNames[key?sectionOf(key):registerSection],permissible:'[[t:Permissible attribute]]',constraints:'[[t:Attribute constraints]]',metadata:'[[t:Model settings]]',class:'[[t:Class]]',child:'[[t:Child class]]',attribute:'[[t:Attribute]]',term:'[[t:Dictionary]]',connect:'[[t:Relationship]]',
         document:'[[t:Document requirement]]',assignment:'[[t:Responsibility]]',requirement:'[[t:Attribute requirement]]',bind:'[[t:Class format]]',
         nominate:'[[t:Assign mask]]',rule:'[[t:Mask designer]]',copyRule:'[[t:Copy mask]]',block:'[[t:Mask block]]',profile:'[[t:Profile]] '+key,
         restore:'[[t:Restore inheritance]]'};

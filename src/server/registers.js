@@ -1,5 +1,7 @@
 'use strict';
 const registerNames={
+    namespace:'[[t:Namespaces]]',schema:'[[t:Configuration schemas]]',layout:'[[t:Form groups]]',
+    field:'[[t:Form fields]]',instance:'[[t:Configurations]]',
     element:'[[t:Naming elements]]',template:'[[t:Naming templates]]',occurrence:'[[t:Template elements]]',naming:'[[t:Template assignments]]',
     taxonomy:'[[t:Taxonomies]]',node:'[[t:Taxonomy nodes]]',membership:'[[t:Class membership]]',default:'[[t:Attribute defaults]]',
     measure:'[[t:Measure classes]]',unit:'[[t:Measure units]]',allowed:'[[t:Permissible units]]',
@@ -36,6 +38,7 @@ function registerOptions(group,filter=()=>true){
 }
 function registerLink(k){
     const [g,a]=k.split('/');
+    if(g==='formdata')return link(registerTitle(k),'association',rec(k).Target.slice(6));
     if(g==='class'||g==='property')return link(registerTitle(k),'association',a);
     if(g==='attribute')return link(registerTitle(k),'constraints',a);
     if(g==='document')return link(registerTitle(k),'association',a);
@@ -56,6 +59,25 @@ function registerForm(key){
     const text=(field,title,required=false)=>input(field,title,r[field],required);
     const flags={'':'—',true:'[[t:Yes]]',false:'[[t:No]]'};
     let body=key?hint(r.Id):input('Id',g==='culture'?'[[t:Culture code]] (en-GB)':'[[t:Identifier]]','',true);
+    const flag=(k,t)=>select(k,t,flags,r[k]||'false');
+    if(g==='namespace')body+=text('Uri','URI',true);
+    if(g==='schema')body+=ref('Namespace','[[t:Namespace]]','namespace')+text('Version','[[t:Version]]');
+    if(g==='layout')body+=ref('Schema','[[t:Configuration schema]]','schema')+
+        select('Parent','[[t:Parent]]',{'':'—',...registerOptions('layout',(k,v)=>k!==key&&!v.Parent&&v.Mode!=='table')},r.Parent)+
+        select('Mode','[[t:Layout]]',{group:'[[t:Group]]',table:'[[t:Table]]'},r.Mode)+
+        pair(text('Columns','[[t:Columns]]'),text('Rows','[[t:Maximum rows]]'));
+    if(g==='field')body+=ref('Layout','[[t:Group]]','layout')+
+        pair(select('DataType','[[t:Data type]]',{String:'[[t:String]]',Decimal:'[[t:Decimal]]',Integer:'[[t:Integer]]',Boolean:'[[t:Boolean]]'},r.DataType),
+            text('Size','[[t:Maximum size]]'))+
+        pair(text('Width','[[t:Width]]'),text('Height','[[t:Height]]'))+
+        pair(text('Low','[[t:Minimum]]'),text('High','[[t:Maximum]]'))+
+        pair(text('Pattern','[[t:Expression]]'),text('Initial','[[t:Default value]]'))+
+        pair(flag('Required','[[t:Required]]'),flag('Unique','[[t:Unique value]]'))+
+        pair(flag('Multiple','[[t:Multiple values]]'),text('Separator','[[t:Separator]]'))+
+        ref('List','[[t:Enumeration]]','enumeration',false)+area('Choices','[[t:Choices, one per line]]',r.Choices);
+    if(g==='instance')body+=ref('Schema','[[t:Configuration schema]]','schema')+
+        select('Target','[[t:Class]]',{'':'—',...Object.fromEntries(entries(classOptions()).map(([k,v])=>['class/'+k,v]))},r.Target||'class/'+selected,true)+
+        flag('Inherit','[[t:Include descendants]]');
     if(g==='occurrence')body+=pair(ref('Template','[[t:Naming template]]','template'),ref('Element','[[t:Naming element]]','element'))+
         hint('[[t:Blank fields inherit the element settings.]]')+text('SequenceScope','[[t:Scope element IDs, comma separated]]');
     if(g==='naming')body+=ref('Template','[[t:Naming template]]','template')+
@@ -158,12 +180,12 @@ function registerView(canvas){
     };
     const items=rows.map(([k,v])=>[tree(k),k,v]).sort(([a],[b])=>a.localeCompare(b));
     const links=key?(current.registers.back[key]||[]):[];
-    const fields={Template:'[[t:Naming template]]',Element:'[[t:Naming element]]',Node:'[[t:Node]]',Measure:'[[t:Measure class]]',Unit:'[[t:Unit]]',Parent:'[[t:Parent]]',Level:'[[t:Maturity level]]',
+    const fields={Namespace:'[[t:Namespace]]',Schema:'[[t:Configuration schema]]',Layout:'[[t:Group]]',Template:'[[t:Naming template]]',Element:'[[t:Naming element]]',Node:'[[t:Node]]',Measure:'[[t:Measure class]]',Unit:'[[t:Unit]]',Parent:'[[t:Parent]]',Level:'[[t:Maturity level]]',
         Convention:'[[t:Naming convention]]',Culture:'[[t:Culture code]]',Target:'[[t:Target]]'};
     const details=entries(fields).filter(([f])=>r[f]).map(([f,t])=>esc(t)+' '+registerLink(r[f]));
     if(r.Levels)details.push(...r.Levels.map(registerLink));
     const effective=group==='allowed'&&key?{...rec(r.Unit),...r}:r;
-    const other=[r.Description,r.Source,r.FixedValue,r.RegularExpression,r.SequenceId,r.SequenceScope,purposes[r.ApplicableFor],r.Standard,r.System,effective.Aspect,r.Discipline,r.Presence&&presenceNames[r.Presence],
+    const other=[r.Description,r.Uri,r.Version,r.Source,r.FixedValue,r.RegularExpression,r.SequenceId,r.SequenceScope,purposes[r.ApplicableFor],r.Standard,r.System,effective.Aspect,r.Discipline,r.Presence&&presenceNames[r.Presence],
         r.Role&&roleNames[r.Role],r.Separator].filter(Boolean);
     canvas.innerHTML=heading('[[t:Reference data]]',pick('registerGroup','[[t:Section]]',registerNames,group)+
         add(registerNames[group],'register'))+
@@ -171,6 +193,7 @@ function registerView(canvas){
         (key?'<div class="line"><h2>'+esc(registerTitle(key))+'</h2>'+btn('[[t:Details]]','register',key)+'</div>'+
             hint(other.join(' · '))+'<div class="line">'+details.join(' ')+'</div>'+
             (links.length?'<h3>[[t:Referenced by]]</h3><div class="line">'+links.map(registerLink).join(' ')+'</div>':''):'');
+    if(key&&group==='schema')configurationPreview(canvas,key);
     if(key&&['node','taxonomy'].includes(group))taxonomyGrid(canvas,key);
     if(group==='mapping'){
         canvas.insertAdjacentHTML('beforeend','<div class="line">'+pick('lookupSource','[[t:Naming convention]]',registerOptions('convention'))+
@@ -299,4 +322,71 @@ function namingCard(host){
             }catch(e){result.textContent=e.message;}
         };
     }
+}
+
+function configurationCells(inst,obj){
+    return registerRows('formdata').find(([,r])=>r.Instance===inst&&r.Target==='class/'+obj)?.[1].Cells;
+}
+function configurationBody(schema,cells,editing=false){
+    const layouts=registerRows('layout').filter(([,r])=>r.Schema===schema);
+    const group=([k,r])=>{
+        const fields=registerRows('field').filter(([,f])=>f.Layout===k);
+        const repeated=r.Mode==='table';
+        const rows=(cells?.[k]||[{}]).map(data=>{
+            const inputs=fields.map(([id,f])=>{
+                const label=(f.Name||f.Id)+(f.Required==='true'?' *':'');
+                const value=data[id]??f.Initial??'';
+                const choices=f.List?current.registers.codes[f.List]:f.Choices?.split(/\r?\n/);
+                const control=choices&&f.Multiple!=='true'?
+                    select('entry',label,{'':'—',...Object.fromEntries(choices.map(c=>[c,c]))},value):
+                    Number(f.Height)>1?area('entry',label,value,Number(f.Height)):input('entry',label,value);
+                return '<div data-field="'+esc(id)+'" class="span'+Number(f.Width||1)+'">'+
+                    (editing?control:'<small>'+esc(label)+'</small><div>'+esc(value||'—')+'</div>')+'</div>';
+            }).join('');
+            return '<div class="configRow" data-columns="'+Number(r.Columns||2)+'">'+
+                inputs+(editing&&repeated?'<button type="button" class="dropRow">[[t:Delete row]]</button>':'')+'</div>';
+        }).join('');
+        return '<fieldset><legend>'+esc(r.Name||r.Id)+'</legend><div data-layout="'+esc(k)+'">'+rows+
+            (editing&&repeated?'<button type="button" class="newRow">＋ [[t:Add row]]</button>':'')+'</div>'+
+            layouts.filter(([,v])=>v.Parent===k).map(group).join('')+'</fieldset>';
+    };
+    return layouts.filter(([,r])=>!r.Parent).map(group).join('');
+}
+function configurationForm(inst){
+    const cells=configurationCells(inst,selected);
+    draft.owner=selected;
+    afterOpen=()=>{
+        const root=el('configurationFields');
+        root.onclick=e=>{
+            const button=e.target.closest('button');
+            if(!button)return;
+            const parent=button.closest('[data-layout]');
+            if(button.classList.contains('newRow')){
+                const row=parent.querySelector('.configRow').cloneNode(true);
+                for(const box of row.querySelectorAll('[data-field]'))box.querySelector('[name=entry]').value=rec(box.dataset.field).Initial||'';
+                button.before(row);
+            }else if(parent.querySelectorAll('.configRow').length>1)button.closest('.configRow').remove();
+            invalidate();
+        };
+        transaction=data=>{
+            delete data.entry;
+            const groups={};
+            for(const group of root.querySelectorAll('[data-layout]')){
+                groups[group.dataset.layout]=Array.from(group.querySelectorAll('.configRow'),row=>
+                    Object.fromEntries(Array.from(row.querySelectorAll('[data-field]'),box=>
+                        [box.dataset.field,box.querySelector('[name=entry]').value])));
+            }
+            data.cells=JSON.stringify(groups);
+        };
+    };
+    return '<div id="configurationFields">'+configurationBody(rec(inst).Schema,cells,true)+'</div>'+
+        (cells?select('reset','[[t:Reset values]]',{no:'[[t:No]]',yes:'[[t:Yes]]'}):'');
+}
+function configurationPreview(canvas,schema){
+    const layouts=registerRows('layout').filter(([,v])=>v.Schema===schema);
+    canvas.insertAdjacentHTML('beforeend',heading('[[t:Preview]]',
+        ['layout','field','instance'].map(g=>btn(registerNames[g],'nameGroup',g)).join(' '))+
+        layouts.map(([k])=>'<div>'+registerLink(k)+' '+registerRows('field').filter(([,v])=>v.Layout===k)
+            .map(([id])=>registerLink(id)).join(' ')+'</div>').join('')+
+        configurationBody(schema,{}));
 }

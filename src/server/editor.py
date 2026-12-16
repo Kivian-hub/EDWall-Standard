@@ -185,6 +185,9 @@ def command(m, writer, d, user):
     if action == "metadata":
         values = fields(d["name"], d["code"], d["description"])
         db.execute("UPDATE project SET name=?,code=?,description=?", values)
+    elif action == "configuration":
+        from src.model.extensions import save
+        return save(m, d)
     elif action == "register":
         from src.model.registers import edit
         return edit(m, d)

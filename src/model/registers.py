@@ -26,6 +26,21 @@ FIELDS = dict(element=ELEMENT+"SequenceId", template="ApplicableFor RegularExpre
 EDGES = dict(Template="template", Element="element", Node="node", Measure="measure", Unit="unit", Convention="convention", Culture="culture",
              Level="level", Levels="level", cycle="cycle", measure="measure",
              unit="unit", enumeration="enumeration")
+EXTENSIONS = {
+    "namespace": "Uri",
+    "schema": "Namespace Version",
+    "layout": "Schema Parent Mode Rows Columns",
+    "field": ("Layout DataType Size Initial Low High Required Unique Multiple Separator "
+              "Pattern Choices List Width Height"),
+    "instance": "Schema Target Inherit",
+    "formdata": "Instance Target Cells",
+}
+EXTENSION_REFS = {"Namespace":"namespace", "Schema":"schema", "Layout":"layout", "List":"enumeration",
+         "Instance":"instance"}
+
+
+FIELDS.update(EXTENSIONS)
+EDGES.update(EXTENSION_REFS)
 SHEETS = {"UoM Classes":"measure", "UoM Units":"unit", "Enumerations":"enumeration",
           "UoM Class Units":"allowed", "Maturity Levels":"level", "Life Cycle Types":"cycle"}
 
@@ -66,7 +81,7 @@ def edit(model, data):
     group = data["section"]
     key = data.get("key")
     records = model.definitions
-    if group not in FIELDS or key and (kind(key) != group or key not in records):
+    if group == 'formdata' or group not in FIELDS or key and (kind(key) != group or key not in records):
         fail(group, "Invalid identifier.")
     if data.get("remove") == "yes":
         del records[key]
@@ -332,6 +347,10 @@ def index(model, roles):
             if field in row:
                 for ref in row[field] if field == "Levels" else [row[field]]:
                     back[ref].add(key)
+        if group == "formdata":
+            back[key].add(row["Target"])
+        if group in ("layout", "field"):
+            back[key].add(row.get("Schema",row.get("Layout")))
         if group == "membership":
             back[key].add(row["Target"])
         if group == "default":

@@ -337,3 +337,18 @@ th[aria-sort=descending]::after{content:" ↓"}
 #netView text{fill:var(--sub);text-anchor:middle;font-size:12px}
 #netView text:first-of-type{font-weight:600;font-size:14px;fill:var(--ink)}
 #netView g:hover rect,#netView g:focus rect,#netView .picked rect,#netView button.picked{stroke:var(--blue);stroke-width:2;fill:var(--pale);background:var(--pale)}
+
+.configRow{display:grid;gap:8px;margin:8px 0;overflow:auto}
+.configRow>div{min-width:0;overflow-wrap:anywhere}
+.configRow[data-columns="1"]{grid-template-columns:repeat(1,minmax(80px,1fr))}.configRow .span1{grid-column:span 1}
+.configRow[data-columns="2"]{grid-template-columns:repeat(2,minmax(80px,1fr))}.configRow .span2{grid-column:span 2}
+.configRow[data-columns="3"]{grid-template-columns:repeat(3,minmax(80px,1fr))}.configRow .span3{grid-column:span 3}
+.configRow[data-columns="4"]{grid-template-columns:repeat(4,minmax(80px,1fr))}.configRow .span4{grid-column:span 4}
+.configRow[data-columns="5"]{grid-template-columns:repeat(5,minmax(80px,1fr))}.configRow .span5{grid-column:span 5}
+.configRow[data-columns="6"]{grid-template-columns:repeat(6,minmax(80px,1fr))}.configRow .span6{grid-column:span 6}
+.configRow[data-columns="7"]{grid-template-columns:repeat(7,minmax(80px,1fr))}.configRow .span7{grid-column:span 7}
+.configRow[data-columns="8"]{grid-template-columns:repeat(8,minmax(80px,1fr))}.configRow .span8{grid-column:span 8}
+.configRow[data-columns="9"]{grid-template-columns:repeat(9,minmax(80px,1fr))}.configRow .span9{grid-column:span 9}
+.configRow[data-columns="10"]{grid-template-columns:repeat(10,minmax(80px,1fr))}.configRow .span10{grid-column:span 10}
+.configRow[data-columns="11"]{grid-template-columns:repeat(11,minmax(80px,1fr))}.configRow .span11{grid-column:span 11}
+.configRow[data-columns="12"]{grid-template-columns:repeat(12,minmax(80px,1fr))}.configRow .span12{grid-column:span 12}

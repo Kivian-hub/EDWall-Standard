@@ -2,6 +2,12 @@
 
 ## Ещё не выпущено
 
+- [Configuration forms](docs/acceptance/I29-I31.md) support scoped class tabs, typed fields, subgroups and repeating rows.
+
+### Local SomaStart and Server 1.0.0-preview.14
+
+[Verification and rollback](docs/acceptance/preview-14.md) · d77d3ef77f.
+
 - [I27–I28](docs/acceptance/I27-I28.md) add ordered naming templates with purpose, occurrence overrides, scoped sequence parameters and class previews.
 
 - Focus new profiles and standard exports on Synapse, with ECMAScript and a 2048 character limit. Preserve older publications. AVEVA compatibility removed from the [plan](docs/ISM-PLAN.md), SQL deferred.

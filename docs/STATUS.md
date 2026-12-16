@@ -6,6 +6,8 @@
 
 [Synapse acceptance](acceptance/I41-I42.md) covers both formats on 1.0.0. Extended definitions still require a lossless representation.
 
+**I29–I31 source** · [Configuration forms](acceptance/I29-I31.md) tested separately from [preview.14](acceptance/preview-14.md). Next check validation policies and release checks.
+
 **I27–I28 source** · [Naming elements and templates](acceptance/I27-I28.md). Test specific names on class cards. Synapse 1.0.0 still rejects extended definitions.
 
 **I24–I26 source** · [Taxonomies, matrix and network](acceptance/I24-I26.md) are available for synthetic checks. Next implement I27–I28 naming elements and multiple template assignments. Extended exchange and external acceptance remain open.

@@ -174,6 +174,8 @@ class Standard(Tagging):
         validate(self, roles)
         from src.model.naming import assignments
         assignments(self, catalog)
+        from src.model.extensions import validate as validate_extensions
+        validate_extensions(self, catalog)
         for key in self.documents:
             obj, doc, stage = key.split("/")
             if roles.get(obj) not in ("tag", "equipment") or roles.get(doc) != "document":

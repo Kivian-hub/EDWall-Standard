@@ -6,7 +6,7 @@ from threading import RLock
 
 from src.adapters.projects import ProjectError, connection, timestamp
 from src.adapters.revisions import ACTIONS, TITLES, events_for, status, transition
-from src.model import registers, naming
+from src.model import registers, naming, extensions
 from src.model.impact import impact
 from src.model.diagnostics import diagnose
 from src.server.favourites import favourites
@@ -431,7 +431,7 @@ class Service:
             if grants[key] == "reviewer":
                 info["versions"]["archives"] = []
             return dict(**info, reviewer=reviewer, code=project.code, description=project.description,
-                naming=naming.assignments(model, catalog),
+                configurations=extensions.validate(model,catalog), naming=naming.assignments(model, catalog),
                 registers=registers.index(model, {c.id:c.role for c in catalog.classes}),
                 units=UNITS, kinds=labels(KINDS), states=labels(STATES), targets=targets(model, catalog), attributes={
                 k: asdict(a) for k, a in model.attributes.items()},

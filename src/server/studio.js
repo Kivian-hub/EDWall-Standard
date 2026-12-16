@@ -160,6 +160,8 @@ function renderContent() {
                 '<div class="line">'+add('[[t:Create class]]','class')+editBtn('[[t:Inherit from]] CFIHOS','inherit')+'</div>';
             return;
         }
+        const configTabs=registerRows('instance').filter(([k])=>current.configurations?.[selected]?.includes(k));
+        if(tab.startsWith('instance/')&&!configTabs.some(([k])=>k===tab))tab='properties';
         const meta=M.definitions?.['class/'+selected];
         const crumbs=lineage(selected).slice(1).reverse().map(k=>link(titleOf(k),'pickClass',k));
         const copy=M.basis.copies?.[selected];
@@ -170,8 +172,13 @@ function renderContent() {
             '<div class="line">'+code(c.code)+hint(compositionSource('classes',selected)||source)+(current.reference?link('[[t:Card]] CFIHOS','card',c.origin.record_id):'')+'</div>'+
             (meta?.cycle?registerLink(meta.cycle):'')+(meta?hint([meta.abstract&&'[[t:Abstract]]',meta.obsolete&&'[[t:Obsolete]]',meta.classification,
                 meta.sortOrder!=null&&'[[t:Sort order]] '+meta.sortOrder].filter(Boolean).join(' · ')):'')+
-            '<div class="tabs">'+entries(sections).filter(([k])=>!current.reference||!['tags','documents'].includes(k)).map(([k,v])=>btn(v,'tab',k,k===tab?'active':'')).join('')+'</div><div id="sub"></div>';
+            '<div class="tabs">'+[...entries(sections),...configTabs.map(([k,v])=>[k,v.Name||v.Id])].filter(([k])=>!current.reference||!['tags','documents'].includes(k)).map(([k,v])=>btn(v,'tab',k,k===tab?'active':'')).join('')+'</div><div id="sub"></div>';
         const sub=el('sub');
+        if(tab.startsWith('instance/')){
+            const row=rec(tab);
+            sub.innerHTML=heading(row.Name||row.Id,editBtn('[[t:Edit]]','configuration',tab))+
+                registerLink(row.Schema)+' · '+registerLink(row.Target)+configurationBody(row.Schema,configurationCells(tab,selected));
+        }
         if(tab==='properties'){
             properties(sub,data);
             if(!current.reference)classReferences(sub,meta);
