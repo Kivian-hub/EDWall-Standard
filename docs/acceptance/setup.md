@@ -24,3 +24,12 @@ On a clean checkout run .local/desktop-env/Scripts/python.exe -B tools/build_set
 ## Limits
 
 The installation stays under D:/Soma. It does not register Windows services, install a runtime system-wide, enable remote access or create user profile shortcuts. No firewall or system network change, installed Synapse change, external transfer or release action. Local checks do not certify a clean independent Windows host, a Windows Server installation or release stages 40–42.
+
+## Final package · 16 December 2026
+
+Clean application and installer revision 9de3ea038298a6b2e54ac95e935a8fdfdb1b1f96. The private executable under artifacts/setup/9de3ea0382 and the root SomaSetup.exe are identical. Size 102,476,288 bytes. SHA-256 8f5e822eab9a7fffb5debdf055534e88ec7567548a4d44ea738dbc51b6c7a2f1 in Python, Get-FileHash and SHA256SUMS.txt.
+
+- Windows 11 Pro x64 local checks passed in .local/tmp/Setup-omrnts5b. Real installer button presses selected both components in a fresh folder. A separate PC-only target omitted the server. Server-only reinstall retained the account. Adding Desktop recovered the test project. Both windows switched languages. Desktop reopened the station and the two training browser sessions passed under launch-bvekj5z_.
+- Server start returned a loopback URL. The initial key authorized admin with Administrator capacity and reference access. Invalid authentication was rejected. The key was absent as plain text in access.sqlite. Stop closed the port. The previous key still worked on restart without reappearing in the panel.
+- Maintenance restored a missing guide and preserved project and unrelated data. An open application, an occupied target and an altered managed file blocked replacement. A simulated collision during component addition restored the earlier installation marker without leftover staged DLLs. Changing one byte inside a separate executable's payload in SetupIntegrity-m_drq_e6 caused rejection before installation.
+- The root executable opened with D:/Soma/Installed selected. It was closed without installing over the host. Local screenshots setup-ru.png and hub-ru.png are beside the build. Only the EXE is needed for installation. Retain SHA256SUMS.txt separately for verification.

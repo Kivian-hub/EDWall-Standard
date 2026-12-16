@@ -2,7 +2,7 @@
 
 ## Ещё не выпущено
 
-### Private Windows setup
+### [Private Windows setup](docs/acceptance/setup.md)
 
 - Choose Desktop, local Server or both in the same offline EXE. The application window starts and stops the server, creates a first administrator key and opens the editors.
 - Preserve project data, accounts and settings on removal. Restore missing files or add components with the same installer.

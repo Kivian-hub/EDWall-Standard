@@ -2,7 +2,7 @@
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
 
-**Windows setup · 16 December 2026.** [One offline installer](SETUP.md) packages Desktop rc.2, local Server and training preview.20, and the private CFIHOS reference. [Acceptance](acceptance/setup.md) uses disposable installations. The server remains interactive and loopback-only. This installation option does not change the original roadmap release decisions.
+**Windows setup · 16 December 2026 · 9de3ea0382.** Run SomaSetup.exe from the repository root. [One offline installer](SETUP.md) packages Desktop rc.2, local Server and training preview.20, and the private CFIHOS reference. [Acceptance](acceptance/setup.md) uses disposable installations. The server remains interactive and loopback-only. This installation option does not change the original roadmap release decisions.
 
 **Desktop 1.0.0-rc.2 · 16 December 2026.** Application 373f3bbfd0. [40](acceptance/40.md) met the provisional performance targets locally. A cold run after reboot and physical disconnection remain open. [41](acceptance/41.md) passed local package and rollback checks. Independent Windows acceptance remains open. [42](acceptance/42.md) stops at the local candidate by Ilya’s decision. No upload, tag or stable release. Server and SomaStart remain at preview.20.
 
