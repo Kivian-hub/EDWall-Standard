@@ -2,6 +2,12 @@
 
 ## Ещё не выпущено
 
+### Private Windows setup
+
+- Choose Desktop, local Server or both in the same offline EXE. The application window starts and stops the server, creates a first administrator key and opens the editors.
+- Preserve project data, accounts and settings on removal. Restore missing files or add components with the same installer.
+- See [installation instructions](docs/SETUP.md) for the default directory, command-line options and access limits.
+
 ### Desktop 1.0.0-rc.2 · local candidate
 
 - [Local checks and limitations](docs/acceptance/41.md) include previous-version recovery. Independent Windows and offline cold start remain open.

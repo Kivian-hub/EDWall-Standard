@@ -1,0 +1,26 @@
+# Soma Setup · local Windows installation
+
+16 December 2026 · [Instructions](../SETUP.md) · [Desktop](41.md) · [Server and training](preview-20.md)
+
+## Inputs and reproduction
+
+Windows 11 Pro x64 build 26300, .NET Framework x64 compiler, Python 3.14.7 and the local Desktop environment for packaging. The installer and its control panel use WinForms. The build pins the following inputs by SHA-256 and checks the executable or ZIP name against each adjacent manifest.
+
+| Component | Source | SHA-256 |
+|---|---|---|
+| Desktop 1.0.0-rc.2 | 373f3bbfd0 | f9602e73656f7b4b1bd7cd00ccdfe0cec5574b9bdf9169c5351fe3ba6866738b |
+| Server 1.0.0-preview.20 | b30c2a73dc | 91dfe97fb512bf2cc9d30529cb2505545542436a8d8719af064bb288a4b428a8 |
+| Training 1.0.0-preview.20 | b30c2a73dc | d1d9b1c967b16ba39f01d7e6de202b66978adf34b3533698dcf2c4286b91fa48 |
+| Local CFIHOS Extended 2.0.0 | Library database | 32bc1e20d6396429f79ca0f1ff25795d0a15bf8bda468aaae54f42c3893c8318 |
+
+On a clean checkout run .local/desktop-env/Scripts/python.exe -B tools/build_setup.py. Inspect the output under artifacts/setup and compare the SHA-256 with SHA256SUMS.txt. Run python -B -m tests.integration.setup with the absolute installer path. Only generated test stations and fresh application folders under .local/tmp are used. The installation includes the private local reference. Keep all binaries and data local.
+
+## Development checks
+
+- Interactive trial Setup-vnmf9dea installed both components through the actual buttons to a Cyrillic path containing spaces. Server first start created a local administrator. An invalid key was denied. The valid login returned the expected role and reference library. The listener stopped with the server command. A second installation reused the key without displaying it.
+- The packaged Desktop opened a synthetic two-edition station. The packaged training launcher ran both English and Russian browser tests. The same setup restored a missing guide, removed tracked binaries, retained an unrelated file and project, installed Server alone and then added Desktop. A separate PC installation omitted Server.
+- Window review at 125% scaling exposed excess whitespace and an overlapping server label. Explicit control scaling and separate label bounds fixed both. Follow-up run Setup-pok5ucu9 passed language switching, busy file rejection, changed program files and rollback after a simulated file collision.
+
+## Limits
+
+The installation stays under D:/Soma. It does not register Windows services, install a runtime system-wide, enable remote access or create user profile shortcuts. No firewall or system network change, installed Synapse change, external transfer or release action. Local checks do not certify a clean independent Windows host, a Windows Server installation or release stages 40–42.

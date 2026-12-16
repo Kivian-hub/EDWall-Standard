@@ -1,5 +1,7 @@
 # Soma
 
+**Windows installation.** Run the private [Soma Setup](docs/SETUP.md) executable to install Desktop, Server or both. Launch the installed applications through D:/Soma/Installed/Soma.exe. [Setup acceptance](docs/acceptance/setup.md) covers the local Windows build.
+
 Локальный редактор информационного стандарта промышленного проекта на основе CFIHOS. В центре работы инженера — карточка класса, требования к данным, конструктор тегов и передача полной модели в SQL и Synapse.
 
 **Статус** · Утверждена [конституция 1.1](docs/CONCEPT.md). Проверены [среда разработки](docs/ENVIRONMENT.md) и [схема обмена 1.0.0](schemas/exchange/1.0.0/README.md) на условных данных. Доступна [локальная сборка Desktop для редактирования проектных классов и просмотра CFIHOS](docs/DESKTOP.md). Приложение пока не выпущено.
