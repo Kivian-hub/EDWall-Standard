@@ -263,6 +263,7 @@ function buildForm(action,key) {
     const opt=(name,title,list,value)=>select(name,title,{'':'[[t:Select]]…',...list},value,true);
     const del=(group)=>key?editBtn('[[t:Delete record]]','delete',group+':'+key,'danger'):'';
     switch(action) {
+        case 'register':return registerForm(key);
         case 'metadata':return pair(input('name','[[t:Name]]',current.name,true),input('code','[[t:Code]]',current.code))+area('description','[[t:Description]]',current.description)+hint('[[t:Identifier]] · '+current.id);
         case 'class':case 'child':{
             const child=action==='child', existing=key&&!child, own=!existing||c.origin.source==='PROJECT';
@@ -273,7 +274,12 @@ function buildForm(action,key) {
                 control('role').disabled=!!existing || !editable();
                 control('code').readOnly=!own;
                 control('role').onchange=()=>{
-                    el('classField').textContent=control('role').value==='document'?'[[t:Document type]]':'[[t:Discipline]]';
+                    const role=control('role').value;
+                    el('classField').innerHTML=aspectField('classification',role==='document'?'[[t:Document type]]':'[[t:Discipline]]',
+                        classAspects[role],meta.classification);
+                    el('classCycle').innerHTML=select('cycle','[[t:Life cycle]]',{'':'—',
+                        ...registerOptions('cycle',(_,r)=>r.Role===role)},meta.cycle);
+                    if(!editable())for(const field of ['classification','cycle'])control(field).disabled=true;
                     const choices=classOptions(control('role').value);
                     if(existing)delete choices[key];
                     control('parent').innerHTML=options({'':'[[t:No parent]]',...choices},parent);
@@ -285,7 +291,7 @@ function buildForm(action,key) {
                 input('name','[[t:Name]]',existing?titleOf(key):'',true)+select('parent','[[t:Parent]]',{})+
                 pair(select('abstract','[[t:Abstract]]',{'no':'[[t:No]]','yes':'[[t:Yes]]'},meta.abstract?'yes':'no'),
                      select('obsolete','[[t:Obsolete]]',{'no':'[[t:No]]','yes':'[[t:Yes]]'},meta.obsolete?'yes':'no'))+
-                pair('<label><span id="classField"></span><input name="classification" value="'+esc(meta.classification)+'"></label>',
+                 '<div id="classCycle"></div>'+pair('<div id="classField"></div>',
                      input('sortOrder','[[t:Sort order]]',String(meta.sortOrder??'')))+
                 (existing&&own?editBtn('[[t:Retire class]]','retire',key,'danger'):'')+
                 (!own?hint('[[t:The project controls the name. Source codes and hierarchy are fixed]].'):'');
@@ -409,7 +415,7 @@ async function openForm(action,key='') {
     if(action==='create'||action==='inherit')return modelForm(action,key);
     if(action==='card')return card(key);
     if(action==='resolve')return resolveLists();
-    const titles={permissible:'[[t:Permissible attribute]]',constraints:'[[t:Attribute constraints]]',metadata:'[[t:Model settings]]',class:'[[t:Class]]',child:'[[t:Child class]]',attribute:'[[t:Attribute]]',term:'[[t:Dictionary]]',connect:'[[t:Relationship]]',
+    const titles={register:registerNames[key?sectionOf(key):registerSection],permissible:'[[t:Permissible attribute]]',constraints:'[[t:Attribute constraints]]',metadata:'[[t:Model settings]]',class:'[[t:Class]]',child:'[[t:Child class]]',attribute:'[[t:Attribute]]',term:'[[t:Dictionary]]',connect:'[[t:Relationship]]',
         document:'[[t:Document requirement]]',assignment:'[[t:Responsibility]]',requirement:'[[t:Attribute requirement]]',bind:'[[t:Class format]]',
         nominate:'[[t:Assign mask]]',rule:'[[t:Mask designer]]',copyRule:'[[t:Copy mask]]',block:'[[t:Mask block]]',profile:'[[t:Profile]] '+key,
         restore:'[[t:Restore inheritance]]'};
@@ -448,6 +454,7 @@ F.onsubmit=async e=>{
         el('dialog').close();
         if(data.op==='create'||current.id!==data.project)resetStudio();
         if(['class','inherit'].includes(data.action)) {selected=result.key;page=selected?'classes':'attributes';tab='properties';filter='';}
+        if(data.action==='register')registerSelection=result.key;
         if(data.attributes&&!data.selection)page='attributes';
         await refresh(result.id||data.project);
         if(data.action==='attribute'&&result.key){el('attribute').value=result.key;showAttribute();}
@@ -482,8 +489,18 @@ function constraintsForm(action,key){
         const mode=control('validation');
         mode.onchange=()=>{
             el('associationFields').hidden=mode.value!=='Association';
-            el('constraintField').hidden=!mode.value||mode.value==='Association';
+            el('enumerationField').hidden=mode.value!=='Enumeration';
+            el('constraintField').hidden=!mode.value||mode.value==='Association'||(mode.value==='Enumeration'&&control('enumeration').value);
         };
+        control('enumeration').onchange=mode.onchange;
+        const measure=control('measure');
+        measure.onchange=()=>{
+            const possible=registerRows('allowed').filter(([,r])=>r.Measure===measure.value&&
+                (r.Obsolete??rec(r.Unit).Obsolete)!=='true').map(([,r])=>r.Unit);
+            control('unit').innerHTML=options({'':'—',...registerOptions('unit',k=>possible.includes(k))},row.unit);
+            if(measure.value){control('UomRequired').value='true';control('dataType').value='Decimal';}
+        };
+        measure.onchange();
         mode.onchange();
         if(local&&key)control('attr').disabled=true;
         if(local&&!key)control('attr').onchange=()=>openForm(action,control('attr').value);
@@ -498,14 +515,19 @@ function constraintsForm(action,key){
     const attrs=Object.fromEntries(entries(attrOptions()).filter(([id])=>
         !local||!M.definitions?.['attribute/'+id]||M.definitions['attribute/'+id].roles.includes(C[selected].role)));
     return (local?select('attr','[[t:Attribute]]',{'':'[[t:Select]]…',...attrs},key,true)+
-        input('label','[[t:Local label]]',row.label):hint(attrOptions()[key])+input('folder','[[t:Group]]',row.group)+
+        input('label','[[t:Local label]]',row.label):hint(attrOptions()[key])+aspectField('folder','[[t:Group]]','AttributeGroups',row.group)+
         many('roles','[[t:Applicable roles]]',roleNames,row.roles||Object.keys(roleNames)))+
         pair(select('dataType','[[t:Data type]]',types,row.type||(M.attributes[key]?.kind==='decimal'?'Decimal':'String')),
             input('size','[[t:Maximum size]]',row.size))+
         pair(input('minimum','[[t:Min occurs]]',row.minimum??'0',true),input('maximum','[[t:Max occurs]] (unbounded)',row.maximum??'1',true))+
+        pair(referenceSelect('measure','[[t:Measure class]]','measure',row.measure),select('unit','[[t:Unit]]',{}))+
+        select('UomRequired','[[t:Unit required]]',{false:'[[t:No]]',true:'[[t:Yes]]'},row.UomRequired)+
+        pair(select('Presence','[[t:Presence]]',presenceNames,row.Presence),
+            aspectField('Discipline','[[t:Discipline]]','Disciplines',row.Discipline))+
         select('validation','[[t:Validation]]',checks,row.validation)+
+        '<div id="enumerationField">'+referenceSelect('enumeration','[[t:Enumeration]]','enumeration',row.enumeration)+'</div>'+
         '<div id="constraintField">'+area('constraint','[[t:Bounds (min,max), regex or codes (one per line)]]',row.constraint)+'</div>'+
-        '<div id="associationFields">'+input('relation','[[t:Association type]]',row.relation)+
+        '<div id="associationFields">'+aspectField('relation','[[t:Association type]]','AssociationTypes',row.relation)+
         many('targets','[[t:Target classes]]',classOptions(),row.targets||[])+'</div>'+
         area('examples','[[t:Test values (one per line, not saved)]]','',2)+
         (record?select('remove','[[t:Remove assignment]]',{no:'[[t:No]]',yes:'[[t:Yes]]'}):'');

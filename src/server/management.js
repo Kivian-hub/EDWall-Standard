@@ -122,7 +122,7 @@ const management=(()=>{
         host.innerHTML='<dl class="passport">'+row('ID',p.id)+row('[[t:Name]]',p.name)+
             row('[[t:Version]]',v.version)+row('UTC',utc(v.modified))+
             row('[[t:Checked out]]',p.lock?.owner)+row('[[t:Status]]',v.retired?'[[t:Retired]]':p.state)+
-            row('[[t:Description]]',p.description)+row('[[t:Profiles]]',Object.keys(p.model.profiles).join(', '))+'</dl>'+
+            row('[[t:Description]]',p.description)+row('[[t:Profiles]]',Object.keys(p.model.profiles||{}).join(', '))+'</dl>'+
             (v.canTag?'<form id="tagRelease" class="line">'+['[[t:Major]]','[[t:Minor]]','[[t:Revision]]'].map((title,i)=>
                 '<label>'+title+'<input required type="number" min="0" max="999999999" name="part" value="'+
                 (i===0?Number(v.version.split('.')[0])+1:0)+'"></label>').join('')+

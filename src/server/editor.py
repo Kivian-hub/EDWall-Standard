@@ -185,6 +185,9 @@ def command(m, writer, d, user):
     if action == "metadata":
         values = fields(d["name"], d["code"], d["description"])
         db.execute("UPDATE project SET name=?,code=?,description=?", values)
+    elif action == "register":
+        from src.model.registers import edit
+        return edit(m, d)
     elif action == "class":
         if not key:
             key = writer.create(d["role"], d["code"], d["name"], d.get("parent") or None).id
@@ -204,7 +207,9 @@ def command(m, writer, d, user):
                 raise ValueError(tr("Enter a non-negative sort order."))
             meta = dict(abstract=d.get("abstract") == "yes", obsolete=d.get("obsolete") == "yes",
                         sortOrder=int(order) if order else None, classification=d.get("classification", "").strip())
-            if meta["abstract"] or meta["obsolete"] or meta["classification"] or order:
+            if d.get("cycle"):
+                meta["cycle"] = d["cycle"]
+            if meta.get("cycle") or meta["abstract"] or meta["obsolete"] or meta["classification"] or order:
                 m.definitions["class/" + key] = meta
             else:
                 m.definitions.pop("class/" + key, None)

@@ -84,6 +84,19 @@ class Tagging:
                 break
         else:
             raise ValueError(tr('{0} unavailable for class.').format(attr.code))
+        if self.definitions:
+            from src.model.registers import catalogue
+            rule = next((self.definitions["property/" + obj + "/" + block.attribute] for obj in lineage
+                         if "property/" + obj + "/" + block.attribute in self.definitions),
+                        self.definitions.get("attribute/" + block.attribute, {}))
+            if rule.get("enumeration"):
+                available = catalogue(self.definitions)[0][rule["enumeration"]]
+                if not available or set(codes) - set(available):
+                    raise ValueError(tr("Code missing from dictionary."))
+                values = codes or sorted(available)
+                for value in values:
+                    attr.check(value)
+                return Fragment("|".join(re.escape(v) for v in values), values[0])
         if codes or attr.values:
             values = codes or sorted(attr.values)
             for code in values:

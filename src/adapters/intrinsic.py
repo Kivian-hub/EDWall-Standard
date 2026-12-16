@@ -1,5 +1,6 @@
 """Resolve intrinsic definitions using project IDs. Preserve the original worksheets."""
 from src.adapters import classes
+from src.model.registers import path, record, SHEETS
 from src.i18n import tr
 from src.model.standard import Attribute
 from src.model.permissible import ROLES
@@ -27,8 +28,49 @@ def resolve(model, writer, tables):
             conflict(path)
         definitions[path] = data
 
+    def related(key, row):
+        variants = {}
+        thresholds = {}
+        for field, value in row.items():
+            name, _, suffix = field.partition(" ")
+            if not suffix:
+                continue
+            if name in ("Name", "Description"):
+                variants.setdefault(suffix, {})[name] = value
+            if name in ("Discipline", "Presence"):
+                thresholds.setdefault(suffix, {})[name] = value
+        for culture, data in variants.items():
+            ref = path("culture", culture)
+            if ref not in definitions:
+                assign(ref, record("culture", culture, {}))
+            code = key + "/" + culture
+            assign(path("translation", code), record("translation", code, dict(data, Target=key, Culture=ref)))
+        for level, data in thresholds.items():
+            code = key + "/" + level
+            assign(path("gate", code), record("gate", code, dict(data, Target=key, Level=path("level", level))))
+
+    for sheet, group in SHEETS.items():
+        for row in rows(sheet):
+            code = row["Id"]
+            data = row.copy()
+            section = group
+            if group == "allowed":
+                data.update(Measure=path("measure", row["Class_Id"]), Unit=path("unit", code))
+                code = data["Measure"] + "/" + data["Unit"]
+            if group == "enumeration" and "|" in code:
+                section = "item"
+                parent, _, local = code.rpartition("|")
+                data.update(Parent=path("item" if "|" in parent else "enumeration", parent), Code=local)
+            if group == "cycle":
+                data.update(Role=CONCEPT.get(row.get("Concept", "Functional")),
+                            Levels=[path("level", k.strip()) for k in row.get("MaturityLevels", "").split(",")]
+                            if row.get("MaturityLevels") else [])
+            key = path(section, code)
+            assign(key, record(section, code, data))
+            related(key, row)
+
     for name, old in base.items():
-        if not name.endswith((" Classes", " Attributes")) or name.startswith("ISM ANWH"):
+        if name[4:] not in SHEETS and (not name.endswith((" Classes", " Attributes")) or name.startswith("ISM ANWH")):
             continue
         if any(row not in tables.get(name, ()) for row in old):
             raise ValueError(tr("Changed or deleted definitions require reconciliation: ") + name)
@@ -41,11 +83,13 @@ def resolve(model, writer, tables):
             elif row.get("Name", item.name) != item.name:
                 conflict(code)
             keys[role, code] = item.id
-            if any(k in row for k in ("Abstract", "Obsolete", "SortOrder", "DocumentType", "Discipline")):
+            related("class/" + item.id, row)
+            if any(k in row for k in ("LifeCycleType", "Abstract", "Obsolete", "SortOrder", "DocumentType", "Discipline")):
                 assign("class/" + item.id, dict(abstract=row.get("Abstract","").lower()=="true",
                        obsolete=row.get("Obsolete","").lower()=="true",
                        classification=row.get("DocumentType" if role=="document" else "Discipline", ""),
-                       sortOrder=int(row["SortOrder"]) if "SortOrder" in row else None))
+                       sortOrder=int(row["SortOrder"]) if "SortOrder" in row else None,
+                       **({"cycle":path("cycle", row["LifeCycleType"])} if "LifeCycleType" in row else {})))
     parents = dict(classes.catalog(db).parents)
     for concept, role in CONCEPT.items():
         for row in rows(concept + " Classes"):
@@ -74,7 +118,14 @@ def resolve(model, writer, tables):
             result.update(relation=row.get("Name",row["Id"]), targets=ids, constraint="")
         elif mode == "Enumeration":
             # The worksheet contains a list identifier, never a literal code.
-            raise ValueError(tr("Resolve the enumeration before assignment: ") + rule)
+            result.update(enumeration=path("enumeration", rule), constraint="")
+        if row.get("UomClassId"):
+            result["measure"] = path("measure", row["UomClassId"])
+        if row.get("UomClassId") or row.get("UomRequired", "").lower() == "true":
+            result["UomRequired"] = "true"
+        for field in ("Presence", "Discipline"):
+            if row.get(field):
+                result[field] = row[field]
         return result
 
     library = {}
@@ -86,6 +137,7 @@ def resolve(model, writer, tables):
         elif "Name" in row and model.attributes[attrs[code]].ru != name:
             conflict(code)
         library[code] = row
+        related("attribute/" + attrs[code], row)
         roles = [CONCEPT.get(c) for c in row.get("Concept","").split()] or list(ROLES)
         assign("attribute/" + attrs[code], dict(constraint(row), roles=roles, group=row.get("GroupId","")))
     for concept, role in CONCEPT.items():
@@ -93,6 +145,7 @@ def resolve(model, writer, tables):
             owner = keys[role,row["Class_Id"]]
             code = row["Id"]
             data = constraint(library[code] | row)
+            related("property/" + owner + "/" + attrs[code], row)
             assign("property/" + owner + "/" + attrs[code], dict(data,label=row.get("Name","")))
     definitions["ism"] = tables
     model.validate_classes(classes.catalog(db))

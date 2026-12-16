@@ -6,6 +6,7 @@ from threading import RLock
 
 from src.adapters.projects import ProjectError, connection, timestamp
 from src.adapters.revisions import ACTIONS, TITLES, events_for, status, transition
+from src.model import registers
 from src.model.impact import impact
 from src.model.diagnostics import diagnose
 from src.server.favourites import favourites
@@ -118,6 +119,9 @@ class Service:
                     labels = {c.id: c.code + " · " + c.name for c in catalog.classes}
                     result = dict(counts={k: len(v) for k,v in diff.items()},
                                   impact=impact(project, catalog, original, model, previous))
+                    if data["action"] == "register":
+                        result["cells"] = sorted(set(registers.consequences(original, previous, data.get("key", "")) +
+                                                     registers.consequences(model, catalog, key)) - {""})
                     if data["action"] == "class" and data.get("key") and "parents" in diff:
                         result["cells"] = editor.branch_changes(model, previous, catalog, key, labels)
                     if data["action"] == "requirement":
@@ -381,9 +385,13 @@ class Service:
             if data["generation"] != project.generation:
                 raise Conflict(tr('Model changed. Validate again.'))
             return dict(issues=diagnose(store.read_standard(key), store.read_classes(key)))
-        if op in ("open", "inspect", "validate", "compare"):
+        if op in ("open", "inspect", "validate", "compare", "maturity"):
             model = store.read_standard(key)
             catalog = store.read_classes(key)
+            if op == "maturity":
+                if data["generation"] != project.generation:
+                    raise Conflict(tr("Model changed. Validate again."))
+                return registers.evaluate(model, data["obj"], data["value"])
             if op == "validate":
                 if not model.profiles or not catalog.classes:
                     raise ValueError(tr('Add classes and an export profile.'))
@@ -411,6 +419,7 @@ class Service:
             if grants[key] == "reviewer":
                 info["versions"]["archives"] = []
             return dict(**info, reviewer=reviewer, code=project.code, description=project.description,
+                registers=registers.index(model, {c.id:c.role for c in catalog.classes}),
                 units=UNITS, kinds=labels(KINDS), states=labels(STATES), targets=targets(model, catalog), attributes={
                 k: asdict(a) for k, a in model.attributes.items()},
                 classes=[c.name + " · " + c.role for c in catalog.classes],

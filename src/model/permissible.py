@@ -2,6 +2,7 @@
 from decimal import Decimal
 import re
 
+from src.model import registers
 from src.i18n import tr
 from src.model.classes import require_text
 from src.model.expressions import Fragment, Mask, parse
@@ -81,6 +82,7 @@ def validate(model, roles):
     records = model.definitions
     if not records:
         return
+    codes = registers.validate(model, roles)
     for key, row in records.items():
         group, _, ref = key.partition("/")
         if group == "class" and ref not in roles:
@@ -100,7 +102,7 @@ def validate(model, roles):
                 raise ValueError(tr("Attribute not applicable to this role."))
             if library.get("type", row["type"]) != row["type"]:
                 raise ValueError(tr("Review local attribute types first."))
-        check(row, roles)
+        check(registers.resolved(row, codes), roles)
     for cell in (*model.requirements, *model.bindings):
         obj, attr = cell.split("/")[:2]
         if roles.get(obj) not in records.get("attribute/" + attr, {}).get("roles", ROLES):
@@ -127,7 +129,15 @@ def edit(model, catalog, data):
     roles = {c.id: c.role for c in catalog.classes}
     if not obj and not data["roles"]:
         raise ValueError(tr("Choose at least one role."))
-    check(row, roles, data["examples"].splitlines() if data.get("examples") else None)
+    for field in ("measure", "unit", "Presence", "Discipline"):
+        if data.get(field):
+            row[field] = data[field]
+    if row.get("measure") or data.get("UomRequired") == "true":
+        row["UomRequired"] = "true"
+    if mode == "Enumeration" and data.get("enumeration"):
+        row.update(enumeration=data["enumeration"], constraint="")
+    codes, _, _ = registers.catalogue(model.definitions)
+    check(registers.resolved(row, codes), roles, data["examples"].splitlines() if data.get("examples") else None)
     model.definitions[key] = row
     validate(model, roles)
     return attr

@@ -2,6 +2,10 @@
 
 ## Ещё не выпущено
 
+### Local SomaStart and Server 1.0.0-preview.12
+
+- [I20–I23](docs/acceptance/I20-I23.md) add reference data, list-backed constraints, case-sensitive mapping lookup, translations and maturity previews. The import queue resolves related Excel and CSV rows. Fixed opening a project without export profiles.
+
 ### Local SomaStart and Server 1.0.0-preview.11
 
 [Verification and rollback](docs/acceptance/preview-11.md) · 0fe7972d04.
