@@ -486,6 +486,7 @@ function tagCard(sub) {
         tableView(['[[t:Attribute]]','[[t:Allowed codes]]','[[t:Class]]',''],[...effective('bindings',selected).values()].map(({id,value,owner})=>[
             esc(attrTitle(id.split('/')[1])),esc(value.codes.join(', ') || (value.enabled?'[[t:Attribute format]]':'[[t:Unavailable]]')),
             esc(titleOf(owner)),editBtn('[[t:Edit]]','bind',id)]));
+    namingCard(sub);
     if (key) tester(el('verdict'),()=>({obj:selected,rule:key}));
 }
 function tester(host, extra) {
@@ -630,6 +631,7 @@ function runButton(e) {
         selected=obj;
         run(()=>openForm('permissible',attr))();return;
     }
+    else if(act==='nameGroup'){page='registers';registerSection=key;registerSelection='';}
     else if(act==='registerLink'){page='registers';registerSection=sectionOf(key);registerSelection=key;}
     else if(act==='association'){selected=key;page='classes';tab='properties';filter='';}
     else if(act==='pickClass'){pathBack=[];limits={};selected=key;offset=0;if(!['matrix','tags','documents','relations'].includes(page)) page='classes';}

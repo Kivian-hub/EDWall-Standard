@@ -172,6 +172,8 @@ class Standard(Tagging):
         roles = {c.id: c.role for c in catalog.classes}
         from src.model.permissible import validate
         validate(self, roles)
+        from src.model.naming import assignments
+        assignments(self, catalog)
         for key in self.documents:
             obj, doc, stage = key.split("/")
             if roles.get(obj) not in ("tag", "equipment") or roles.get(doc) != "document":

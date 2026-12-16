@@ -129,7 +129,7 @@ def edit(model, catalog, data):
     roles = {c.id: c.role for c in catalog.classes}
     if not obj and not data["roles"]:
         raise ValueError(tr("Choose at least one role."))
-    for field in ("measure", "unit", "Presence", "Discipline"):
+    for field in ("measure", "unit", "Presence", "Discipline", "Aspect"):
         if data.get(field):
             row[field] = data[field]
     if row.get("measure") or data.get("UomRequired") == "true":

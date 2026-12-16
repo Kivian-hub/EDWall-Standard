@@ -6,7 +6,7 @@ from threading import RLock
 
 from src.adapters.projects import ProjectError, connection, timestamp
 from src.adapters.revisions import ACTIONS, TITLES, events_for, status, transition
-from src.model import registers
+from src.model import registers, naming
 from src.model.impact import impact
 from src.model.diagnostics import diagnose
 from src.server.favourites import favourites
@@ -333,7 +333,7 @@ class Service:
                     return dict(id=key)
             if versions.retired(db, key) and op not in (
                     "open", "version", "compareFiles", "archive", "editions", "validate", "compare",
-                    "inspect", "export", "inventory"):
+                    "inspect", "nameTest", "export", "inventory"):
                 raise Denied
             if op in ("take","undo","discard","recover","accept","saveWork"):
                 if op=="recover":
@@ -394,12 +394,15 @@ class Service:
             if data["generation"] != project.generation:
                 raise Conflict(tr('Model changed. Validate again.'))
             return dict(issues=diagnose(store.read_standard(key), store.read_classes(key)))
-        if op in ("open", "inspect", "validate", "compare", "maturity"):
+        if op in ("open", "inspect", "validate", "compare", "maturity", "nameTest"):
             model = store.read_standard(key)
             catalog = store.read_classes(key)
-            if op == "maturity":
+            if op in ("maturity", "nameTest"):
                 if data["generation"] != project.generation:
                     raise Conflict(tr("Model changed. Validate again."))
+                if op == "nameTest":
+                    return naming.inspect(model, catalog, data["obj"], data["key"],
+                                          json.loads(data["values"]), data.get("sample"))
                 return registers.evaluate(model, data["obj"], data["value"])
             if op == "validate":
                 if not model.profiles or not catalog.classes:
@@ -428,6 +431,7 @@ class Service:
             if grants[key] == "reviewer":
                 info["versions"]["archives"] = []
             return dict(**info, reviewer=reviewer, code=project.code, description=project.description,
+                naming=naming.assignments(model, catalog),
                 registers=registers.index(model, {c.id:c.role for c in catalog.classes}),
                 units=UNITS, kinds=labels(KINDS), states=labels(STATES), targets=targets(model, catalog), attributes={
                 k: asdict(a) for k, a in model.attributes.items()},

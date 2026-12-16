@@ -155,7 +155,7 @@ def resolve(model, writer, tables):
             result["measure"] = path("measure", row["UomClassId"])
         if row.get("UomClassId") or row.get("UomRequired", "").lower() == "true":
             result["UomRequired"] = "true"
-        for field in ("Presence", "Discipline"):
+        for field in ("Presence", "Discipline", "Aspect"):
             if row.get(field):
                 result[field] = row[field]
         return result

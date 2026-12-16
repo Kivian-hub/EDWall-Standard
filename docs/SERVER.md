@@ -1,4 +1,4 @@
-# Soma Server 1.0.0-preview.13 · локальная проверка на Windows x64
+# Soma Server 1.0.0-preview.14 · локальная проверка на Windows x64
 
 ## Preview.10 · Composing standards
 

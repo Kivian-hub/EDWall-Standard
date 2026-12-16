@@ -13,13 +13,17 @@ CLASS_ASPECT = dict(tag="FunctionalTypes", equipment="PhysicalTypes", general="G
                     document="DocumentTypes")
 PRESENCE = ("Not Applicable", "Optional", "Preferred", "Required")
 COMMON = "Name Description Aspect SortOrder Obsolete "
-FIELDS = dict(measure="GroupId Parent", unit="GroupId Symbol Standard System",
+ELEMENT = ("Source FixedValue RegularExpression Mandatory HideOnEmptyValue MinNumberOfCharacters "
+           "MaxNumberOfCharacters PaddingCharacter Prefix Suffix TemporaryValue ")
+FIELDS = dict(element=ELEMENT+"SequenceId", template="ApplicableFor RegularExpression",
+              occurrence=ELEMENT+"Template Element SequenceScope", naming="Template Target ApplicableFor",
+              measure="GroupId Parent", unit="GroupId Symbol Standard System",
               allowed="Measure Unit", enumeration="", item="Parent Code",
               convention="Separator", mapping="Target Convention Code",
               culture="", translation="Target Culture", level="Presence Discipline",
               taxonomy="Role", node="Parent", membership="Node Target",
               default="Node Target Unit Value", cycle="Role Levels", gate="Target Level Presence Discipline")
-EDGES = dict(Node="node", Measure="measure", Unit="unit", Convention="convention", Culture="culture",
+EDGES = dict(Template="template", Element="element", Node="node", Measure="measure", Unit="unit", Convention="convention", Culture="culture",
              Level="level", Levels="level", cycle="cycle", measure="measure",
              unit="unit", enumeration="enumeration")
 SHEETS = {"UoM Classes":"measure", "UoM Units":"unit", "Enumerations":"enumeration",
@@ -80,6 +84,10 @@ def edit(model, data):
         if key in records:
             fail(code, "Duplicate code.")
     row = record(group, code, data)
+    if group in ("occurrence", "naming") and "SortOrder" not in row:
+        field = "Template" if group == "occurrence" else "Target"
+        row["SortOrder"] = 1 + max((v.get("SortOrder", 0) for k, v in records.items()
+                                   if kind(k) == group and v.get(field) == row.get(field)), default=0)
     if group == "cycle":
         row["Levels"] = data.get("Levels", "").split(",") if data.get("Levels") else []
     records[key] = row
@@ -189,7 +197,7 @@ def validate(model, roles):
             target = row.get("Target", "")
             if target not in valid or kind(target) not in (
                     ("property", "attribute", "document") if group == "gate"
-                    else ("class", "attribute", "property", *SHEETS.values(), "item", "taxonomy", "node")):
+                    else ("class", "attribute", "property", *SHEETS.values(), "item", "taxonomy", "node", "element", "template", "occurrence", "naming")):
                 fail(key, "Invalid target.")
         if group == "unit" and row.get("System", "") not in ("", "Metric", "US", "Imperial"):
             fail(key, "Invalid measurement system.")

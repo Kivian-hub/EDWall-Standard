@@ -528,6 +528,7 @@ function constraintsForm(action,key){
     return (local?select('attr','[[t:Attribute]]',{'':'[[t:Select]]…',...attrs},key,true)+
         input('label','[[t:Local label]]',row.label):hint(attrOptions()[key])+aspectField('folder','[[t:Group]]','AttributeGroups',row.group)+
         many('roles','[[t:Applicable roles]]',roleNames,row.roles||Object.keys(roleNames)))+
+        input('Aspect','[[t:Aspect]]',row.Aspect)+
         pair(select('dataType','[[t:Data type]]',types,row.type||(M.attributes[key]?.kind==='decimal'?'Decimal':'String')),
             input('size','[[t:Maximum size]]',row.size))+
         pair(input('minimum','[[t:Min occurs]]',row.minimum??'0',true),input('maximum','[[t:Max occurs]] (unbounded)',row.maximum??'1',true))+

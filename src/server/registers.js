@@ -1,5 +1,6 @@
 'use strict';
 const registerNames={
+    element:'[[t:Naming elements]]',template:'[[t:Naming templates]]',occurrence:'[[t:Template elements]]',naming:'[[t:Template assignments]]',
     taxonomy:'[[t:Taxonomies]]',node:'[[t:Taxonomy nodes]]',membership:'[[t:Class membership]]',default:'[[t:Attribute defaults]]',
     measure:'[[t:Measure classes]]',unit:'[[t:Measure units]]',allowed:'[[t:Permissible units]]',
     enumeration:'[[t:Enumerations]]',item:'[[t:List items]]',convention:'[[t:Naming conventions]]',
@@ -55,6 +56,24 @@ function registerForm(key){
     const text=(field,title,required=false)=>input(field,title,r[field],required);
     const flags={'':'—',true:'[[t:Yes]]',false:'[[t:No]]'};
     let body=key?hint(r.Id):input('Id',g==='culture'?'[[t:Culture code]] (en-GB)':'[[t:Identifier]]','',true);
+    if(g==='occurrence')body+=pair(ref('Template','[[t:Naming template]]','template'),ref('Element','[[t:Naming element]]','element'))+
+        hint('[[t:Blank fields inherit the element settings.]]')+text('SequenceScope','[[t:Scope element IDs, comma separated]]');
+    if(g==='naming')body+=ref('Template','[[t:Naming template]]','template')+
+        select('Target','[[t:Class]]',{'':'—',...Object.fromEntries(entries(classOptions()).map(([k,v])=>['class/'+k,v]))},r.Target||'class/'+selected,true);
+    if(g==='template'||g==='naming')body+=select('ApplicableFor','[[t:Purpose]]',
+        g==='template'?purposes:{'':'[[t:Inherit]]',...purposes},r.ApplicableFor);
+    if(g==='template')body+=text('RegularExpression','[[t:Whole-name expression]]');
+    if(g==='element'||g==='occurrence'){
+        const attrs=Object.keys(M.attributes).flatMap(k=>[M.attributes[k].code,rec('attribute/'+k).Aspect&&'{'+rec('attribute/'+k).Aspect+'}']);
+        body+=text('Source','[[t:Attribute ID or {aspect}]]').replace('<input ','<input list="nameSources" ')+
+            '<datalist id="nameSources">'+[...new Set(attrs.filter(Boolean))].map(v=>'<option>'+esc(v)+'</option>').join('')+'</datalist>'+
+            pair(text('FixedValue','[[t:Fixed value]]'),text('RegularExpression','[[t:Expression]]'))+
+            pair(select('Mandatory','[[t:Mandatory]]',flags,r.Mandatory),select('HideOnEmptyValue','[[t:Hide when empty]]',flags,r.HideOnEmptyValue))+
+            pair(text('Prefix','[[t:Prefix]]'),text('Suffix','[[t:Suffix]]'))+
+            pair(text('MinNumberOfCharacters','[[t:Minimum length]]'),text('MaxNumberOfCharacters','[[t:Maximum length]]'))+
+            pair(text('PaddingCharacter','[[t:Padding character]]'),text('TemporaryValue','[[t:Temporary value]]'));
+        if(g==='element')body+=text('SequenceId','[[t:Sequence ID]]');
+    }
     if(g==='taxonomy')body+=select('Role','[[t:Role]]',roleNames,r.Role,true);
     if(g==='node')body+=key?hint(registerTitle(r.Parent)):
         select('Parent','[[t:Parent]]',{'':'—',...registerOptions('taxonomy'),...registerOptions('node')},'',true);
@@ -93,7 +112,7 @@ function registerForm(key){
         const targets={};
         if(g!=='gate'){
             for(const k of Object.keys(C))targets['class/'+k]=cls(k);
-            for(const type of ['unit','measure','item','enumeration','cycle','level','allowed','node','taxonomy'])
+            for(const type of ['unit','measure','item','enumeration','cycle','level','allowed','node','taxonomy','element','template','occurrence','naming'])
                 Object.assign(targets,registerOptions(type));
         }else for(const k of Object.keys(M.documents)){
             targets['document/'+k]=registerTitle('document/'+k);
@@ -139,12 +158,12 @@ function registerView(canvas){
     };
     const items=rows.map(([k,v])=>[tree(k),k,v]).sort(([a],[b])=>a.localeCompare(b));
     const links=key?(current.registers.back[key]||[]):[];
-    const fields={Node:'[[t:Node]]',Measure:'[[t:Measure class]]',Unit:'[[t:Unit]]',Parent:'[[t:Parent]]',Level:'[[t:Maturity level]]',
+    const fields={Template:'[[t:Naming template]]',Element:'[[t:Naming element]]',Node:'[[t:Node]]',Measure:'[[t:Measure class]]',Unit:'[[t:Unit]]',Parent:'[[t:Parent]]',Level:'[[t:Maturity level]]',
         Convention:'[[t:Naming convention]]',Culture:'[[t:Culture code]]',Target:'[[t:Target]]'};
     const details=entries(fields).filter(([f])=>r[f]).map(([f,t])=>esc(t)+' '+registerLink(r[f]));
     if(r.Levels)details.push(...r.Levels.map(registerLink));
     const effective=group==='allowed'&&key?{...rec(r.Unit),...r}:r;
-    const other=[r.Description,r.Standard,r.System,effective.Aspect,r.Discipline,r.Presence&&presenceNames[r.Presence],
+    const other=[r.Description,r.Source,r.FixedValue,r.RegularExpression,r.SequenceId,r.SequenceScope,purposes[r.ApplicableFor],r.Standard,r.System,effective.Aspect,r.Discipline,r.Presence&&presenceNames[r.Presence],
         r.Role&&roleNames[r.Role],r.Separator].filter(Boolean);
     canvas.innerHTML=heading('[[t:Reference data]]',pick('registerGroup','[[t:Section]]',registerNames,group)+
         add(registerNames[group],'register'))+
@@ -245,4 +264,39 @@ function taxonomyGrid(canvas,key){
     };
     el('taxDiscipline').onchange=el('taxStage').onchange=draw;
     draw();
+}
+
+const purposes={None:'[[t:None]]',Validation:'[[t:Validation]]',Allocation:'[[t:Allocation]]',
+    'Validation Allocation':'[[t:Validation and allocation]]'};
+function namingCard(host){
+    const names=current.naming?.[selected]||[];
+    host.insertAdjacentHTML('beforeend',heading('[[t:Naming templates]]',
+        ['element','template','occurrence','naming'].map(g=>btn(registerNames[g],'nameGroup',g)).join(' ')));
+    for(const item of names){
+        const part=document.createElement('section');
+        host.append(part);
+        const inputs=[...new Set(item.parts.map(p=>p.attr).filter(Boolean))];
+        part.innerHTML='<h3>'+registerLink(item.template)+' · '+esc(purposes[item.purpose])+'</h3>'+
+            registerLink(item.key)+' · '+esc(cls(item.owner))+
+            (item.restricted?hint('[[t:Expressions allow validation only.]]'):'')+
+            (item.regex?code(item.regex):tableView(['[[t:Block]]','[[t:Source]]','[[t:Attribute]]','[[t:Sequence ID]]','[[t:Scope]]'],
+                item.parts.map(({key,row,attr})=>[registerLink(key),code(row.Source||row.FixedValue||row.RegularExpression),
+                    attr?registerLink('attribute/'+attr):'',esc(row.SequenceId),esc(row.SequenceScope)])));
+        if(item.purpose==='None')continue;
+        const fields=Object.fromEntries(inputs.map(k=>[k,M.attributes[k].code]));
+        for(const {key,row,attr} of item.parts)
+            if(!attr&&row.SequenceId&&!row.FixedValue&&!row.RegularExpression)fields[key]=row.SequenceId;
+        part.innerHTML+='<div class="line">'+entries(fields).map(([k,label])=>input(esc(k),label)).join('')+
+            (item.purpose.includes('Validation')?input('sample','[[t:Check tag]]'):'')+
+            '<button type="button" class="testName">[[t:Preview]]</button></div><pre aria-live="polite"></pre>';
+        const field=k=>part.querySelector('input[name="'+CSS.escape(k)+'"]')?.value;
+        const result=part.querySelector('pre');
+        part.querySelector('.testName').onclick=async()=>{
+            try{
+                const data=await api({op:'nameTest',project:current.id,generation:current.generation,obj:selected,key:item.key,
+                    values:JSON.stringify(Object.fromEntries(Object.keys(fields).map(k=>[k,field(k)]))),sample:field('sample')||undefined});
+                result.textContent=[data.example,data.expression,data.verdict].filter(Boolean).join('\n');
+            }catch(e){result.textContent=e.message;}
+        };
+    }
 }
