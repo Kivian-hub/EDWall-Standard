@@ -52,6 +52,6 @@ def receive(out, expected, fmt):
 if __name__ == "__main__":
     out = Path(tempfile.mkdtemp(dir=ROOT / ".local/tmp", prefix="Synapse-"))
     print(out, flush=True)
-    _, _, expected = generate(out)
+    _, _, expected = generate(out, ("Synapse",))
     for fmt in sys.argv[1:] or ["csv", "xlsx"]:
         receive(out, expected, fmt)

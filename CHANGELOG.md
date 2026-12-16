@@ -2,6 +2,8 @@
 
 ## Ещё не выпущено
 
+- Focus new profiles and standard exports on Synapse, with ECMAScript and a 2048 character limit. Preserve older publications. AVEVA compatibility removed from the [plan](docs/ISM-PLAN.md), SQL deferred.
+
 ### Local SomaStart and Server 1.0.0-preview.13
 
 [Verification and rollback](docs/acceptance/preview-13.md) · ae0ff76b5b.

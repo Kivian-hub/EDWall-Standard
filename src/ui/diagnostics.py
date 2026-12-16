@@ -96,7 +96,7 @@ def measure(app, root):
     editor.tabs.setCurrentWidget(export)
     editor.show()
     app.processEvents()
-    for dest in ("SQL", "Synapse"):
+    for dest in ("Synapse",):
         export.dest.setCurrentIndex(export.dest.findData(dest))
         for fmt in ("CSV", "XLSX"):
             export.format.setCurrentIndex(export.format.findData(fmt))

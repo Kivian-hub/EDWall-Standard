@@ -58,7 +58,7 @@ def create(office, user, data, package=None, definitions=None, source=None, comp
         p = stage.create(data["name"], data["code"], data.get("description", ""))
         with stage.edit_standard(p, include_classes=True) as (model, writer):
             model.basis.update(propagate=True, name="Собственная модель", id="LOCAL", version=1)
-            model.profiles.update(SQL=settings({}), Synapse=settings({}, "ECMAScript", 2048))
+            model.profiles.update(Synapse=settings({}, "ECMAScript", 2048))
             if composed is not None:
                 from src.adapters.composition import materialise
                 materialise(model, writer, composed, user, data["reason"])

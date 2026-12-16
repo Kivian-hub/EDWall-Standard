@@ -64,7 +64,7 @@ def check():
     assert any(r.origin.source=="PROJECT" for r in objects.installations)
     assert len([v for v in copied.requirements.values() if "copied" in v])>=397
     copy = publish(store,copy)
-    for dest in ("SQL","Synapse"):
+    for dest in ("Synapse",):
         bundle = package(store,copy.id,"R1",dest)
         assert sum(r["reason"]=="Независимый перенос из CFIHOS" for r in bundle["Overrides"])==325
         assert read_csv(save(bundle,home/(dest+"-copy"),"CSV"))==bundle
@@ -93,7 +93,7 @@ def check():
         assert len(codes)==23 and not proposals(model)
     for state in ("review", "approved", "published"):
         full = transition(store, full, state, "Учебный автор", "Проверка библиотеки")
-    for destination in ("SQL", "Synapse"):
+    for destination in ("Synapse",):
         rows = package(store,full.id,"R1",destination)
         assert len(rows)==22 and len(rows["Requirements"])==10369
         for fmt, read in (("CSV",read_csv),("XLSX",read_xlsx)):
@@ -111,7 +111,7 @@ def check():
     assert len(cat.installations)>0
     for state in ("review","approved","published"):
         pump = transition(store, pump, state, "Учебный автор", "Проверка")
-    for destination in ("SQL", "Synapse"):
+    for destination in ("Synapse",):
         rows = package(store, pump.id, "R1", destination)
         assert len(rows["Attributes"])==317 and len(rows["Classes"])==8
         assert len(rows["Requirements"])>=433
@@ -120,7 +120,7 @@ def check():
     assert len(m.attributes)==1 and len(m.requirements)==1 and len(m.documents)==1
     for state in ("review","approved","published"):
         manual = transition(store, manual, state, "Учебный автор", "Проверка")
-    rows = package(store,manual.id,"R1","SQL")
+    rows = package(store,manual.id,"R1","Synapse")
     assert len(rows["Requirements"])==2 and len(rows["DocumentRequirements"])==2
     assert digest(LIBRARY)==HASH
     print("Reopen, inherited requirements/documents, 22 tables, immutable CFIHOS OK")

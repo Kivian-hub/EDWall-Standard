@@ -1,5 +1,7 @@
 # Soma · План импорта и экспорта Excel и CSV
 
+**Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
+
 [Этапы I33–I42](ISM-PLAN.md) · [Мастер импорта S22 и экспорт S23](ISM-UI.md) · [Полный стандарт Soma](EXPORT.md) · 16 декабря 2026 года
 
 **Два формата в обоих направлениях** — книга Excel `.xlsx` или комплект `.csv` в UTF-8. Выбор структуры таблиц отделён от выбора формата. В режиме Soma используются таблицы контракта выбранной версии. В режиме ISM используются определения из руководства X, включая настраиваемые расширения. X6 документирует чтение книги версии 1.2.0 в ISM. Представление этих таблиц в CSV и двустороннее преобразование — проектные решения Soma.

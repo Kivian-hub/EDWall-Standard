@@ -475,7 +475,7 @@ function terms(canvas) {
 }
 function profiles(canvas) {
     canvas.innerHTML=heading('[[t:Export profiles]]')+tableView(['[[t:System]]','[[t:Dialect]]','[[t:Limit]]','[[t:Mappings]]',''],
-        ['SQL','Synapse'].map(dest=>{const p=M.profiles[dest];return [esc(dest),esc(p?.dialect||'—'),esc(p?.limit),
+        ['Synapse'].map(dest=>{const p=M.profiles[dest];return [esc(dest),esc(p?.dialect||'—'),esc(p?.limit),
             count(p?.mappings),btn(p?'[[t:Open]]':'[[t:Configure]]','profile',dest)];}));
 }
 function tagCard(sub) {

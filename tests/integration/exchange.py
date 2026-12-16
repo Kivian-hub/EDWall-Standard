@@ -22,13 +22,13 @@ def indexed(data):
             for name, rows in data.items()}
 
 
-def generate(out):
+def generate(out, destinations=("SQL", "Synapse")):
     store = ProjectStore(out / "projects")
     p = publish(store, station(store))
     results = {}
 
     def export(rev, suffix=""):
-        for dest in ("SQL", "Synapse"):
+        for dest in destinations:
             data = package(store, p.id, rev, dest)
             name = dest + "-" + rev + suffix
             csv = read_csv(save(data, out / name, "CSV"))
@@ -57,7 +57,7 @@ def generate(out):
     samples = (ROOT / "docs/TAGGING.md").read_text(encoding="utf-8").split("## 3.")[1].split("## 4.")[0]
     cases = re.findall(r"^\| `([^`]+)` \| (.*?) \|", samples, re.M)
     assert len(cases) == 12
-    for dest in ("SQL", "Synapse"):
+    for dest in destinations:
         patterns = {}
         for rev in ("R1", "R2"):
             d = results[dest, rev]

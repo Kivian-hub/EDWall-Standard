@@ -24,7 +24,7 @@ The server and CLI default to English. Use `SomaServer.exe --language ru ROOT se
 
 ## Подготовка
 
-Сверьте Get-FileHash -Algorithm SHA256 для ZIP с SHA256SUMS.txt рядом с ним. Распакуйте в новый каталог D:\Soma\.local\preview. Внутри SomaServer находятся EXE, _internal, README.md и VERSION.txt с ревизией. Оставьте их вместе. Закройте Desktop. Подготовьте отдельную проверенную копию одного учебного проекта с классами, атрибутами и профилями SQL и Synapse в D:\Soma\.local\input. Сохраните исходное имя файла из 32 символов идентификатора и .soma.sqlite. Пример использует новые папки. Остановитесь при любой ошибке команды.
+Сверьте Get-FileHash -Algorithm SHA256 для ZIP с SHA256SUMS.txt рядом с ним. Распакуйте в новый каталог D:\Soma\.local\preview. Внутри SomaServer находятся EXE, _internal, README.md и VERSION.txt с ревизией. Оставьте их вместе. Закройте Desktop. Подготовьте отдельную проверенную копию одного учебного проекта с классами, атрибутами и профилем Synapse в D:\Soma\.local\input. Сохраните исходное имя файла из 32 символов идентификатора и .soma.sqlite. Пример использует новые папки. Остановитесь при любой ошибке команды.
 
 ```powershell
 Set-Location D:\Soma

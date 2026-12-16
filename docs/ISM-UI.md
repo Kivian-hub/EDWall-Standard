@@ -1,5 +1,7 @@
 # Soma · Карта интерфейса по AVEVA ISM
 
+**Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
+
 [План I01–I44 и обозначения источников](ISM-PLAN.md) · [Форматы обмена](ISM-EXCHANGE.md) · 16 декабря 2026 года
 
 S01–S23 — экраны и общие элементы для разработки. Компоновку сверяем с изображениями D1–2 и U12, поведение — с командами U. Русские подписи на схеме иллюстрируют дополнительную локализацию. По уточнению Ильи от 16 декабря интерфейс по умолчанию английский, русский выбирается в настройках. Схема ниже иллюстрирует будущий интерфейс на условных данных.

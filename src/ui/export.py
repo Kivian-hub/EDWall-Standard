@@ -29,7 +29,7 @@ class Export(QWidget):
         form = QFormLayout()
         layout.addLayout(form)
         self.revision = combo({})
-        self.dest = combo({k: k for k in DESTINATIONS})
+        self.dest = combo({"Synapse": "Synapse"})
         form.addRow(tr('Revision'), self.revision)
         form.addRow(tr('Assignment'), self.dest)
         self.format = combo({"CSV": tr('CSV · folder UTF-8'), "XLSX": tr('XLSX · workbook')})

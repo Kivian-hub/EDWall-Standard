@@ -376,7 +376,7 @@ function buildForm(action,key) {
             draft.destination=key;
             const old=M.profiles[key]||{};
             afterOpen=()=>rowEditor('mappings',old.mappings,current.targets);
-            return pair(select('dialect','[[t:Dialect]]',{'Soma-1':'Soma-1','Soma-1 без альтернатив':'Soma-1 [[t:without alternatives]]',...(key==='Synapse'?{ECMAScript:'ECMAScript'}:{})},old.dialect),
+            return pair(select('dialect','[[t:Dialect]]',{'Soma-1':'Soma-1','Soma-1 без альтернатив':'Soma-1 [[t:without alternatives]]',...(key==='Synapse'?{ECMAScript:'ECMAScript'}:{})},old.dialect||(key==='Synapse'?'ECMAScript':'Soma-1')),
                 input('limit','[[t:Character limit]]',old.limit||2048,true,'number'))+
                 '<label>[[t:Model item]]'+pick('mapTarget','[[t:Object]]',current.targets)+'</label><div id="mappings"></div>'+(old.dialect?del('profiles'):'');
         }

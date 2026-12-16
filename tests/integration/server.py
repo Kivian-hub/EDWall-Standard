@@ -51,7 +51,7 @@ def check_desktop(root, source, key, expected, reopen=False):
         file = root / (dest + rev)
         assert indexed(read_csv(save(result, file, "CSV"))) == indexed(data)
         assert indexed(read_xlsx(save(result, file.with_suffix(".xlsx"), "XLSX"))) == indexed(data)
-    print(root.name, "SQL dump, R1/R2, 8 exports OK", flush=True)
+    print(root.name, "SQLite dump, R1/R2, 4 exports OK", flush=True)
 
 
 class Installation:
@@ -100,7 +100,7 @@ class Installation:
 def receive(out, port, token, key, expected):
     out.mkdir()
     for rev, suffix in (("R1", ""), ("R2", ""), ("R1", "-repeat")):
-        for dest in ("SQL", "Synapse"):
+        for dest in ("Synapse",):
             args = dict(project=key, revision=rev, destination=dest)
             inventory = request(port, token, "inventory", **args)["description"]
             data = expected[dest, rev]
@@ -126,13 +126,13 @@ def receive(out, port, token, key, expected):
                     book.write_bytes(raw)
                     rows = read_xlsx(book)
                 assert indexed(rows) == indexed(data) and all(len(rows[k]) == len(data[k]) for k in data)
-    print("12 HTTP exports match, including repeated R1", flush=True)
+    print("6 HTTP exports match, including repeated R1", flush=True)
 
 
 def run(archive=None):
     base = Path(tempfile.mkdtemp(dir=ROOT / ".local/tmp", prefix="Сервер-"))
     print(base, flush=True)
-    store, project, expected = generate(base / "Исходник")
+    store, project, expected = generate(base / "Исходник", ("Synapse",))
     key, other = project.id, store.create("Второй проект").id
     original = store.path(key)
     before = digest(original)
@@ -185,20 +185,21 @@ def run(archive=None):
         info = request(port, keys["guest"], "open", project=key)
         for op in ("edit", "preview", "approved", "review", "returned", "published"):
             request(port, keys["guest"], op, 403, **edit(info, "Нет прав"))
-        request(port, keys["guest"], "export", 422, project=key, revision="R3", destination="SQL", format="CSV")
+        request(port, keys["guest"], "export", 422, project=key, revision="R3", destination="Synapse", format="CSV")
         browser(base, port, keys, key, "R3")
         downloads = base / "Браузер"
-        with ZipFile(downloads / "SQL-R1.zip") as bundle:
+        with ZipFile(downloads / "Synapse-R1.zip") as bundle:
             bundle.extractall(downloads / "CSV")
-        assert indexed(read_csv(downloads / "CSV")) == indexed(expected["SQL", "R1"])
-        assert indexed(read_xlsx(downloads / "SQL-R1.xlsx")) == indexed(expected["SQL", "R1"])
+        assert indexed(read_csv(downloads / "CSV")) == indexed(expected["Synapse", "R1"])
+        assert indexed(read_xlsx(downloads / "Synapse-R1.xlsx")) == indexed(expected["Synapse", "R1"])
         receive(base / "Получатели", port, keys["guest"], key, expected)
     final = base / "С журналом"
     secondary.cli("export", key, final / "Soma/.local/projects")
     check_desktop(final, secondary.root / "projects" / original.name, key, expected, reopen=True)
     assert digest(original) == before
-    from tests.integration.routes import check
-    check(base / "Получатели", project, expected)
+    from tests.integration.synapse import receive as verify_synapse
+    for fmt in ("csv", "xlsx"):
+        verify_synapse(base / "Получатели", expected, fmt)
 
 
 if __name__ == "__main__":

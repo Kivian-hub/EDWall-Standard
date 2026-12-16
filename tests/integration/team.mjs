@@ -121,11 +121,12 @@ try {
         assert.equal(await again.locator('#sub [data-act=connect]').count(),0);
         await again.click('[data-page=export]');
         await again.selectOption('#edition','R1');
+        assert.deepEqual(await again.locator('#destination option').allTextContents(),['Synapse']);
         await again.click('#inventory');
         await again.locator('#manifest:has-text("ClassRules")').waitFor();
         for (const ext of ['csv','xlsx']) {
             const [download] = await Promise.all([again.waitForEvent('download'),again.click('#'+ext)]);
-            assert.equal(download.suggestedFilename(),'SQL-R1.'+(ext==='csv'?'zip':ext));
+            assert.equal(download.suggestedFilename(),'Synapse-R1.'+(ext==='csv'?'zip':ext));
             await download.saveAs(resolve(download.suggestedFilename()));
         }
     }

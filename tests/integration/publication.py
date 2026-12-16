@@ -31,7 +31,7 @@ def run():
     old = read(store, p.id)
     ui = reopen("profiles")
     t = ui.profiles
-    for dest in ("SQL", "Synapse"):
+    for dest in ("Synapse",):
         t.destination.setCurrentText(dest)
         for i in range(t.table.rowCount()):
             assert not t.table.item(i, 1).text()
@@ -40,7 +40,7 @@ def run():
         t.save.click()
         assert dest in t.warning.text() and "блок 3" in t.warning.text(), t.warning.text()
         t.limit.setValue(200)
-        t.dialect.setCurrentIndex(int(dest == "Synapse"))
+        t.dialect.setCurrentIndex(2)
         t.save.click()
         assert "— 3" in t.warning.text()
     ui.close()
@@ -48,13 +48,13 @@ def run():
     configs = new.pop("profiles")
     assert new == old
     ui = reopen("profiles")
-    for dest in ("SQL", "Synapse"):
+    for dest in ("Synapse",):
         ui.profiles.destination.setCurrentText(dest)
         cfg = configs[dest]
         assert {k.split("/")[0] for k in cfg["mappings"]} == {
             "Classes", "Attributes", "Lists", "ListValues", "Units"}
         assert ui.profiles.table.item(0, 1).text() == dest + "0"
-        assert ui.profiles.dialect.currentIndex() == int(dest == "Synapse")
+        assert ui.profiles.dialect.currentIndex() == 2
     ui.close()
     print("26 OK")
     from src.adapters.revisions import publication
@@ -94,12 +94,12 @@ def run():
     verify(ui)
     print("31 OK")
     frozen = publication(store, p.id, "R1")
-    assert frozen.model.profiles["SQL"]["limit"] == 300
+    assert frozen.model.profiles["Synapse"]["limit"] == 300
     assert frozen.model.basis["version"] == 1 and len(frozen.catalog.classes) == 5
     ui.profiles.limit.setValue(400)
     ui.profiles.save.click()
     assert "R2 · Черновик" in ui.revisions.state.text()
-    assert publication(store, p.id, "R1") == frozen and read(store, p.id)["profiles"]["SQL"]["limit"] == 400
+    assert publication(store, p.id, "R1") == frozen and read(store, p.id)["profiles"]["Synapse"]["limit"] == 400
     ui.close()
     print("27 OK")
     from src.model.standard import Attribute

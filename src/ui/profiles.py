@@ -16,7 +16,7 @@ class Profiles(QWidget):
         form = QFormLayout()
         layout.addLayout(form)
         self.destination = QComboBox()
-        self.destination.addItems(list(DESTINATIONS))
+        self.destination.addItem("Synapse")
         self.dialect = QComboBox()
         for index, value in enumerate(DIALECTS):
             self.dialect.addItem("Soma-1 " + tr("without alternatives") if index == 1 else value, value)
