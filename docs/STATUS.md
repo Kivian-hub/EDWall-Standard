@@ -2,7 +2,9 @@
 
 16 декабря 2026 года · [План и критерии](ROADMAP.md) · [Конституция 1.1](CONCEPT.md)
 
-**English-first source build** · English is the product and development default. The [launcher](START.md), [Server](SERVER.md) and [Desktop source](DESKTOP.md) support Russian in Settings. Browser preferences survive local port changes. The [verified preview.9](acceptance/preview-9.md) now runs from the root SomaStart.exe. The next scope is I13–I16.
+**English-first source build** · English is the product and development default. The [launcher](START.md), [Server](SERVER.md) and [Desktop source](DESKTOP.md) support Russian in Settings. Browser preferences survive local port changes. The [verified preview.9](acceptance/preview-9.md) now runs from the root SomaStart.exe. The root program contains the preview.9 feature set.
+
+**Source after preview.9** · [I13](acceptance/I13.md) adds catalogue release tags, retirement guards, the latest 200 events and authorised archive comparisons. Next implement ordered composition in I14, then I15–I16.
 
 **Local preview.8** · [Build verification](acceptance/preview-8.md) · [Catalogue, groups and checkouts](acceptance/I10-I12.md) · [Excel and CSV queue](acceptance/I33.md). Four roles, one-step undo, recovery, search and favourites tested. ISM definitions are stored separately from effective Soma requirements. I01–I12 and I33 remain partially accepted. The launcher at that checkpoint was preview.7.
 

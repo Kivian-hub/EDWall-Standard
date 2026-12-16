@@ -104,6 +104,7 @@ async function refresh(preferred) {
     if (project !== el('projects').value) return;
     current = p;
     management.work(p);
+    management.versions(p);
     el('usePart').hidden=el('useAll').hidden=!p.reference||!create;
     for(const button of el('bar').querySelectorAll('[data-page]'))button.hidden=!!p.reference;
     el('workflow').hidden=!!p.reference;
@@ -226,7 +227,7 @@ setInterval(async () => {
     try {
         const result = await api({op:'version',project:p.id});
         if(current!==p)return;
-        if(!p.reference&&(p.role!==result.role||p.profile!==result.profile||p.lock?.started!==result.lock?.started)){
+        if(!p.reference&&(p.role!==result.role||p.profile!==result.profile||p.versions?.retired!==result.retired||p.lock?.started!==result.lock?.started)){
             el('dialog').close();await refresh(p.id);return;
         }
         if(p.generation!==result.generation)conflict();

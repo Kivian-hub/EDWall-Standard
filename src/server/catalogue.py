@@ -28,6 +28,11 @@ def install(db):
             operation TEXT, changed TEXT, note TEXT);
         CREATE TABLE IF NOT EXISTS work(project TEXT PRIMARY KEY, owner TEXT, base INTEGER,
             generation INTEGER, body BLOB, previous BLOB, started TEXT, saved TEXT);
+        CREATE TABLE IF NOT EXISTS releases(project TEXT, version TEXT, revision TEXT,
+            generation INTEGER, author TEXT, created TEXT, checksum TEXT,
+            PRIMARY KEY(project,version), UNIQUE(project,revision)) STRICT;
+        CREATE TABLE IF NOT EXISTS retired(project TEXT PRIMARY KEY, author TEXT,
+            changed TEXT, note TEXT) STRICT;
         CREATE TABLE IF NOT EXISTS archives(id TEXT PRIMARY KEY, project TEXT, owner TEXT,
             saved TEXT, label TEXT, body BLOB);
     """)

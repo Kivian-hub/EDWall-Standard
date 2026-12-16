@@ -82,6 +82,50 @@ class Management(unittest.TestCase):
         self.call("administrator","removeTeam",team=team)
         self.assertEqual(self.call("administrator","access")["rights"],[])
 
+    def test_release_and_retirement(self):
+        from datetime import datetime, timedelta
+        from src.adapters.revisions import publication
+        from tests.unit.test_publication import publish
+        store = self.office.store
+        p = publish(store, store.open(self.key))
+        original = publication(store, self.key, "R1").checksum
+        tag = dict(version="1.0.0", generation=p.generation)
+        with self.assertRaises(Denied):
+            self.call("reader", "tagRelease", **tag)
+        self.call("author", "take", generation=p.generation)
+        with self.assertRaises(ValueError):
+            self.call("author", "tagRelease", **tag)
+        self.call("author", "discard", generation=p.generation)
+        for bad in ("1", "1.01.0", "0.0.0", "-1.2.3", "2.0.0.1"):
+            with self.assertRaises(ValueError):
+                self.call("author", "tagRelease", generation=p.generation, version=bad)
+        self.call("author", "tagRelease", **tag)
+        with self.assertRaises(ValueError):
+            self.call("author", "tagRelease", **tag)
+        v = self.call("reader", "open")["versions"]
+        self.assertEqual(v["version"], "1.0.0.0")
+        self.assertEqual(v["tags"][0]["author"], "author")
+        self.assertEqual(v["tags"][0]["checksum"], original)
+        self.assertEqual(datetime.fromisoformat(v["tags"][0]["time"]).utcoffset(), timedelta())
+        self.call("creator", "create", edition="R1", code="D", name="Dependent")
+        with self.assertRaises(ValueError):
+            self.call("administrator", "retireStandard", generation=p.generation, reason="Obsolete")
+        self.assertEqual(publication(store, self.key, "R1").checksum, original)
+
+    def test_latest_operations_and_retired_read_only(self):
+        from src.server.catalogue import log
+        with self.office.db as db:
+            for index in range(205):
+                log(db, self.key, "creator", "move", str(index))
+        before = self.call("reader", "open")
+        rows = before["versions"]["history"]
+        self.assertEqual([r["reason"] for r in rows], [str(i) for i in range(204, 4, -1)])
+        self.call("administrator", "retireStandard", generation=before["generation"], reason="Obsolete")
+        self.assertFalse(self.call("author", "open")["take"])
+        with self.assertRaises(Denied):
+            self.call("author", "take", generation=before["generation"])
+        self.assertEqual(self.call("reader", "open")["model"], before["model"])
+
     def test_work(self):
         def run(op, **args):
             return self.call("author",op,**args)
@@ -129,4 +173,17 @@ class Management(unittest.TestCase):
         self.call("administrator","recover",generation=g,reason="Сохранено перед снятием")
         self.assertIsNone(run("open")["lock"])
         self.assertEqual(run("open")["model"],original["model"])
-        self.assertTrue(self.office.db.execute("SELECT body FROM archives").fetchone()[0])
+        saved = run("open")["versions"]["archives"][0]
+        self.assertEqual(saved["owner"], "author")
+        params = dict(archive=saved["id"], generation=original["generation"])
+        archived = run("archive", **params)
+        self.assertTrue(archived["rows"])
+        self.assertEqual(archived["generation"], g)
+        self.assertEqual(self.call("administrator","archive", **params), archived)
+        reader = self.call("reader", "open")
+        self.assertEqual(reader["versions"]["archives"], [])
+        self.assertNotIn(saved["label"], str(reader))
+        for other in ("creator", "reader"):
+            with self.assertRaises(Denied):
+                self.call(other, "archive", **params)
+        self.assertEqual(run("open")["model"], original["model"])

@@ -1,6 +1,20 @@
 """Russian translations of Soma interface messages."""
 
 MESSAGES = {
+    "Retired": "Выведен из употребления",
+    "Major": "Основная версия",
+    "Minor": "Дополнительная версия",
+    "Tag release": "Отметить выпуск",
+    "Retire standard": "Вывести стандарт из употребления",
+    "Saved change sets": "Сохранённые наборы правок",
+    "Saved change set": "Сохранённый набор правок",
+    "View snapshot": "Открыть снимок",
+    "Reason for retirement": "Основание вывода из употребления",
+    "Standard is locked, retired or out of date.": "Стандарт заблокирован, выведен из употребления или изменён.",
+    "Cannot retire a referenced or unchecked base.": "Нельзя вывести используемую или непроверенную основу.",
+    "Publish the current revision before tagging it.": "Сначала опубликуйте текущую редакцию.",
+    "Enter Major.Minor.Revision using whole numbers.": "Укажите три целых числа через точку.",
+    "Use a new publication and a higher release number.": "Нужны новая публикация и больший номер выпуска.",
     "Main": "Основной",
     "Creator": "Создатель",
     "Administrator": "Администратор",

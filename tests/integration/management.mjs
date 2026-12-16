@@ -86,6 +86,15 @@ try{
     await p.locator(cmd('take')).waitFor();
     await open('author');
     assert.doesNotMatch(await p.innerText('#nodes'),/P100/);
+    if (!keys.legacy) {
+        await p.click('#bar [data-page=revision]');
+        await p.getByRole('button',{name:'Сохранённая проверка'}).click();
+        await p.locator('#archiveDetails').getByText('Насос P100',{exact:true}).first().waitFor();
+        await p.screenshot({path:'archive.png'});
+        await open('reader');
+        await p.click('#bar [data-page=revision]');
+        assert.equal(await p.locator('[data-archive]').count(),0);
+    }
     assert.deepEqual(errors,[]);
     console.log('4 capacities, repeat, undo, private work, folders, teams and recovery OK');
 }catch(e){

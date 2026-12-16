@@ -11,7 +11,7 @@ from src.model.diagnostics import diagnose
 from src.server.favourites import favourites
 from src.server.access import Denied
 from src.server.download import download
-from src.server import editor, rdl, catalogue, work
+from src.server import editor, rdl, catalogue, work, versions
 from src.adapters import classes
 from src.model.profiles import targets, check_profile
 from src.model.standard import UNITS, STATES, KINDS
@@ -157,6 +157,9 @@ class Service:
                                 item["actions"] = []
                             elif "edit" in item["actions"]:
                                 item["actions"].remove("edit")
+                        if versions.retired(db, key):
+                            item["actions"] = []
+                            item["retired"] = True
                         projects.append(item)
                     except Denied:
                         continue
@@ -174,6 +177,8 @@ class Service:
                     raise Denied
                 lock = work.status(self.office,key) if mode!="new" else None
                 active = lock and lock["owner"]==user and grants[key]=="editor"
+                if mode == "active" and versions.retired(db, key):
+                    raise Denied
                 if mode=="active" and (not active or lock["started"]!=data.get("started")
                                        or store.open(key).generation!=lock["base"]):
                     raise Denied
@@ -226,6 +231,8 @@ class Service:
                     raise Denied
                 if op == "create" and data.get("edition") and grants.get(data.get("project")) != "editor":
                     raise Denied
+                if op == "create" and data.get("edition") and versions.retired(db, data["project"]):
+                    raise Denied
                 return editor.create(self.office, user, data) if op == "create" else rdl.browse(data)
             key = data["project"]
             if op == "favourites":
@@ -254,6 +261,14 @@ class Service:
                 raise Denied
             lock = work.status(self.office,key)
             active = lock and lock["owner"]==user and grants[key]=="editor"
+            if op in ("tagRelease", "retireStandard"):
+                if grants[key] != "editor":
+                    raise Denied
+                return versions.change(self.office, key, user, data, admin)
+            if versions.retired(db, key) and op not in (
+                    "open", "version", "archive", "editions", "validate", "compare",
+                    "inspect", "export", "inventory"):
+                raise Denied
             if op in ("take","undo","discard","recover","accept","saveWork"):
                 if op=="recover":
                     if not admin:
@@ -280,10 +295,18 @@ class Service:
         if lock or catalogue.capacity(db,user) and info["take"]:
             info["actions"] = ["edit"] if active else ([] if lock else [
                 a for a in info["actions"] if a!="edit"])
+        stopped = versions.retired(db, key)
+        if stopped:
+            info.update(actions=[], take=False)
+        if op == "archive":
+            if grants[key] == "reviewer":
+                raise Denied
+            return versions.archive(self.office, store, key, user,
+                                    catalogue.capacity(db, user) == "Administrator", data)
         reviewer = self.office.reviewer(key)
         if op == "version":
             return dict(generation=lock["generation"] if active else project.generation,
-                        lock=lock, role=grants[key], profile=profile)
+                        lock=lock, role=grants[key], profile=profile, retired=stopped)
         if op == "editions":
             if data["generation"] != project.generation:
                 raise Conflict(tr('Project changed. Refresh before comparing.'))
@@ -320,14 +343,19 @@ class Service:
             with db:
                 db.execute("""INSERT INTO visits VALUES(?,?,1,?) ON CONFLICT(name,project)
                               DO UPDATE SET visits=visits+1,last=excluded.last""", (user,key,timestamp()))
-            info["operations"] = list(db.execute("""SELECT name,operation,changed,note FROM operations
-                WHERE project=? ORDER BY seq DESC LIMIT 200""", (key,)))
+            admin = catalogue.capacity(db, user) == "Administrator"
+            info["operations"] = versions.operations(db, key, admin)
+            history = trail(store, key, events)
+            info["versions"] = versions.details(self.office, project, user, grants[key], admin,
+                                                lock, history, info["operations"])
+            if grants[key] == "reviewer":
+                info["versions"]["archives"] = []
             return dict(**info, reviewer=reviewer, code=project.code, description=project.description,
                 units=UNITS, kinds=labels(KINDS), states=labels(STATES), targets=targets(model, catalog), attributes={
                 k: asdict(a) for k, a in model.attributes.items()},
                 classes=[c.name + " · " + c.role for c in catalog.classes],
                 model=json.loads(model.encode()), catalog=asdict(catalog),
-                events=trail(store, key, events))
+                events=history)
         action = "edit" if op in ("preview", "plan", "apply") else op
         if action not in info["actions"]:
             raise Denied

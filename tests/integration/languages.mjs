@@ -45,6 +45,16 @@ try {
     const cookie=(await p.context().cookies()).find(c=>c.name==='soma_ui');
     assert.equal(cookie.value,next);
     await writeFile('preference.json',JSON.stringify(cookie));
+    if(next==='en'&&!keys.legacy){
+        await p.click('#bar [data-page=revision]');
+        await p.click('#tagRelease button');
+        await p.locator('#versions td').getByText('1.0.0',{exact:true}).waitFor();
+        assert.equal(await stateForRelease(),before);
+        await p.screenshot({path:'release.png'});
+    }
+    async function stateForRelease(){
+        return p.evaluate(()=>JSON.stringify([current.model,current.events,current.catalog,current.generation]));
+    }
     assert.deepEqual(errors,[]);
     console.log(keys.locale,next,'model, history, catalogue, generation unchanged');
 } finally { await browser.close(); }

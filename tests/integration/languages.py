@@ -25,7 +25,7 @@ def check(archive=None):
         with app.running() as port:
             assert previous != port
             previous = port
-            keys = dict(editor=token, id=project.id, locale=code)
+            keys = dict(editor=token, id=project.id, locale=code, legacy=bool(archive and "preview.9-" in archive.name))
             browser(home, port, keys, project.id, "R1", "languages")
 
 

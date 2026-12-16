@@ -313,6 +313,10 @@ def compare_editions(store, project, edition, against):
     if not edition:
         raise ValueError(tr('Select source publication.'))
     old, new = read(edition), read(against)
+    return compare_contents(old, new)
+
+
+def compare_contents(old, new):
     titles = names(old) | names(new)
     diff = differences(old, new)
     diff.pop("rule_history", None)

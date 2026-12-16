@@ -24,6 +24,7 @@ if __name__ == "__main__":
     if len(sys.argv)>1:
         from tests.integration.server import Installation
         app = Installation(home,"server",Path(sys.argv[1]).resolve())
+        tokens["legacy"] = "preview.9-" in Path(sys.argv[1]).name
         app.cli("init")
         assert app.cli("import",office.store.path(project.id))==project.id
         for role in ("Administrator","Creator","Author","Reader"):

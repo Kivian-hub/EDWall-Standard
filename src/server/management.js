@@ -2,7 +2,7 @@
 let capacity;
 const management=(()=>{
     const cmd=(op,text)=>'<button type="button" data-command="'+op+'">'+esc(text)+'</button>';
-    const operations={take:'[[t:Check out]]',saveWork:'[[t:Save now]]',accept:'[[t:Check in]]',
+    const operations={tagRelease:'[[t:Tag release]]',retireStandard:'[[t:Retire standard]]',take:'[[t:Check out]]',saveWork:'[[t:Save now]]',accept:'[[t:Check in]]',
         discard:'[[t:Discard changes]]',recover:'[[t:Save and unlock]]',undo:'[[t:Undo last edit]]',
         edit:'[[t:Attribute change]]',apply:'[[t:Model edit]]',link:'[[t:Shortcut added]]',unlink:'[[t:Shortcut removed]]',move:'[[t:Shortcut moved]]',permission:'[[t:Access]]'};
     function work(p){
@@ -48,10 +48,9 @@ const management=(()=>{
             entries(tree.system).map(([k,t])=>folder(k,t)).join('')+
             entries(tree.folders).filter(([,f])=>!f.parent).map(([k,f])=>folder(k,f.title)).join('')+
             (edit?cmd('folder','＋ [[t:Root folder]]'):'')+
-            '<h2>[[t:Change log]]</h2>'+p.events.slice(0,200).map(e=>'<p>'+esc(e.revision+' · '+states[e.state]+' · '+e.author)+
-            '<small>'+esc(e.time.slice(0,16).replace('T',' ')+' UTC')+'</small>'+esc(e.reason)+'</p>').join('')+
-            (p.operations||[]).map(([user,op,time,note])=>'<p>'+esc(operations[op]||op)+' · '+esc(user)+
-                '<small>'+esc(time.slice(0,16).replace('T',' ')+' UTC')+'</small>'+esc(note)+'</p>').join(''));
+            '<h2>[[t:Change log]]</h2>'+(p.versions?.history||[]).map(e=>'<p>'+
+                esc([e.revision,states[e.state]||operations[e.state]||e.state,e.author].filter(Boolean).join(' · '))+
+                '<small>'+esc(utc(e.time))+'</small>'+esc(e.reason)+'</p>').join(''));
         const update=async data=>{
             await api(data);
             if(current===p){const top=host.scrollTop;host.querySelectorAll(':scope > :nth-child(n+3)').forEach(n=>n.remove());
@@ -114,5 +113,58 @@ const management=(()=>{
         };
     }
     el('manageAccess').onclick=run(rights);
-    return {work,catalogue};
+    const utc = time => time.slice(0,19).replace('T',' ')+' UTC';
+    function versions(p) {
+        const host=el('versions'), v=p.versions;
+        host.replaceChildren();
+        if (!v) return;
+        const row=(name,value)=>'<div><dt>'+name+'</dt><dd>'+esc(value||'—')+'</dd></div>';
+        host.innerHTML='<dl class="passport">'+row('ID',p.id)+row('[[t:Name]]',p.name)+
+            row('[[t:Version]]',v.version)+row('UTC',utc(v.modified))+
+            row('[[t:Checked out]]',p.lock?.owner)+row('[[t:Status]]',v.retired?'[[t:Retired]]':p.state)+
+            row('[[t:Description]]',p.description)+row('[[t:Profiles]]',Object.keys(p.model.profiles).join(', '))+'</dl>'+
+            (v.canTag?'<form id="tagRelease" class="line">'+['[[t:Major]]','[[t:Minor]]','[[t:Revision]]'].map((title,i)=>
+                '<label>'+title+'<input required type="number" min="0" max="999999999" name="part" value="'+
+                (i===0?Number(v.version.split('.')[0])+1:0)+'"></label>').join('')+
+                '<button class="primary">[[t:Tag release]]</button></form>':'')+
+            (v.canRetire?cmd('retireStandard','[[t:Retire standard]]'):'')+
+            (v.tags.length?tableView(['[[t:Version]]','[[t:Publication]]','[[t:Author]]','UTC','[[t:Checksum]]'],
+                v.tags.map(t=>[t.version,t.revision,t.author,utc(t.time),t.checksum].map(esc))):'')+
+            (v.archives.length?'<h2>[[t:Saved change sets]]</h2>'+v.archives.map(a=>
+                '<p><button data-archive="'+esc(a.id)+'">'+esc(a.label)+'</button> '+esc(a.owner+' · '+utc(a.time))+'</p>').join('')+
+                '<div id="archiveDetails"></div>':'');
+        const request=data=>api({project:p.id,generation:p.generation,...data});
+        if(v.canTag)el('tagRelease').onsubmit=run(async ()=>{
+            const version=new FormData(el('tagRelease')).getAll('part').join('.');
+            await request({op:'tagRelease',version});
+            await refresh(p.id);
+        });
+        host.onclick=e=>{
+            if(!e.target.matches("[data-command],[data-archive]"))return;
+            run(async ()=>{
+                if(e.target.dataset.command==='retireStandard'){
+                    const reason=prompt('[[t:Reason for retirement]]')?.trim();
+                    if(!reason)return;
+                    await request({op:'retireStandard',reason});
+                    await refresh(p.id);
+                    return;
+                }
+                const cell=value=>value===null?'—':esc(typeof value==='string'?value:JSON.stringify(value));
+                const archive=e.target.dataset.archive;
+                if(!archive)return;
+                const out=el('archiveDetails');
+                out.dataset.id=archive;
+                out.textContent='[[t:Loading]]…';
+                const data=await request({op:'archive',archive});
+                if(p!==current||out.dataset.id!==archive)return;
+                out.innerHTML='<h3>'+esc(data.name+' · '+data.code)+'</h3>'+hint(data.description)+
+                    tableView(['[[t:Section and item]]','[[t:Field]]','[[t:Saved change set]]','[[t:Current]]'],
+                        data.rows.flatMap(r=>r.fields.map(f=>[esc(r.title),esc(f.path.map(k=>Object.hasOwn(fieldTitles,k)?fieldTitles[k]:k).join(' / ')),
+                            cell(f.before),cell(f.after)])),
+                        '[[t:No model differences]]');
+                out.append(details('[[t:View snapshot]]',data.snapshot));
+            })();
+        };
+    }
+    return {work,catalogue,versions};
 })();

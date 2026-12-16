@@ -2,6 +2,8 @@
 
 ## Ещё не выпущено
 
+- [I13 source](docs/acceptance/I13.md) adds standard details, release tags, retirement, a combined catalogue log and read-only archive comparisons.
+
 [Preview.9 verification and rollback](docs/acceptance/preview-9.md) · cf5e2c28de.
 
 ### SomaStart, Server 1.0.0-preview.9 and Desktop source

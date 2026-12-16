@@ -307,3 +307,11 @@ th[aria-sort=descending]::after{content:" ↓"}
 #queue strong{flex:1;overflow-wrap:anywhere}
 #queueError{color:#992b26;overflow-wrap:anywhere}
 #queueReport td,#definitionRows td{white-space:pre-wrap}
+
+.passport{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px}
+.passport dt{color:#50688a;font-size:12px}
+.passport dd{margin:3px 0;overflow-wrap:anywhere}
+#tagRelease{max-width:540px;align-items:end;margin-bottom:12px}
+#versions h2{margin-top:16px}
+#versions p{margin:8px 0}
+#archiveDetails pre{max-height:300px;overflow:auto}
