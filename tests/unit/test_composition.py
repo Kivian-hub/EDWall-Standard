@@ -155,6 +155,9 @@ class Composition(unittest.TestCase):
             self.plan(self.base,[dict(id=key,revision="R1")])
 
     def test_three_synapse_editions(self):
+        self.three_editions()
+
+    def three_editions(self, inspect_site=None):
         import re
         from src.exchange.contract import EXTENDED
         from src.exchange.extended import definitions
@@ -166,6 +169,8 @@ class Composition(unittest.TestCase):
         base = plant(self.store).id
         self.office.grant(base,"admin","editor")
         origin = self.store.read_standard(base)
+        motor = next(c.id for c in self.store.read_classes(base).classes if c.code=="MOTOR")
+        origin.profiles["Synapse"]["mappings"]["Classes/"+motor] = "Synapse-T-MOTOR"
         unit = next(k for k,v in origin.attributes.items() if v.code=="UNIT")
         sites = [self.call(base,"create",name=name,code="")["id"]
                  for name in ("Accept","Exception","Defer")]
@@ -210,3 +215,5 @@ class Composition(unittest.TestCase):
                     path = save(data,Path(folder)/(site+fmt),fmt)
                     self.assertEqual(read_package(path),data)
                 self.assertEqual(package(self.store,site,"R1","Synapse",EXTENDED), original[site])
+                if inspect_site:
+                    inspect_site(prefix, {"R1":original[site], rev:data})

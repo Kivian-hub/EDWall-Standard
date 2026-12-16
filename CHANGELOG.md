@@ -2,6 +2,8 @@
 
 ## Ещё не выпущено
 
+Verified all three [site decisions](docs/acceptance/I41-I42.md) in the extended Synapse laboratory after restart.
+
 ### [Local SomaStart, Server and Desktop 1.0.0-preview.18](docs/acceptance/preview-18.md)
 
 The builds below passed on Windows x64 with isolated Synapse 2.2.0-beta.1 fixtures. Keep the previous build and whole workspace backup for rollback. Use schema 2.0.0 only on the extended laboratory copy.

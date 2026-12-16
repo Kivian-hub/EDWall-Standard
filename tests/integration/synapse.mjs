@@ -40,6 +40,12 @@ const { chromium } = await import(pathToFileURL(join(base, 'node_modules/playwri
 const code = '1140-UP-001';
 const geometry = '0000000000000000000017';
 const extra = lab ? ['ALT-007','SKIP-ALLOCATION','1140-P+-001-A','1140-P+-01','ALT-0099','1140-P+-0-1','1142-P+-001'] : [];
+const site=process.env.SOMA_SITE_PREFIX;
+const deferred=site==='1140';
+const siteRows=site?['1140','01140','140'].flatMap(prefix=>[
+  [prefix+'-UP-001A','Synapse-T-PUMP',true],[prefix+'-EM-020B','Synapse-T-MOTOR',true],
+  [prefix+'-UP-002A','Synapse-T-MOTOR',false],[prefix+'-EM-021B','Synapse-T-PUMP',false]
+]):[];
 const unexpected = [];
 const launch = () => startPortal({ port: 0, dbPath: resolve('tags.sqlite'), lanConfigPath: resolve('lan.json') });
 let portal;
@@ -65,7 +71,8 @@ async function seed(format) {
     headers:['Тег','Класс','Synapse_flow','Единица'], mapping:{1:'category'},
     rows:[[code,'Synapse-T-PUMP','125','м³/ч'],['1140-EM-001','Synapse-T-PUMP','120','м³/ч'],
       ['01140-UP-001','Synapse-T-PUMP','120','м³/ч'],['1140-UP-002','PUMP','120','м³/ч'],
-      ...extra.map(tag=>[tag,'Synapse-T-PUMP','120','m3/h'])]
+      ...extra.map(tag=>[tag,'Synapse-T-PUMP','120','m3/h']),
+      ...siteRows.map(([tag,category])=>[tag,category,'120','m3/h'])]
   });
   await api(path + '/api/tags/' + code + '/geometry', {globalId:geometry});
   return path;
@@ -103,7 +110,7 @@ try {
   console.log('Chromium',browser.version(),portal.url);
 
   const path = await seed(fmt);
-  const codes = [code,'1140-UP-002','1140-EM-001','01140-UP-001',...extra];
+  const codes = [code,'1140-UP-002','1140-EM-001','01140-UP-001',...extra,...siteRows.map(([tag])=>tag)];
   const facts = () => Promise.all(codes.map(tag=>api(path+'/api/tags/'+tag)));
   const initial = await facts();
   const state = () => api(path+'/api/soma');
@@ -117,7 +124,7 @@ try {
     await dialog.locator(csv?'input[webkitdirectory]':'input[accept=".xlsx"]').setInputFiles(file);
     const apply = dialog.getByText('Применить',{exact:true});
     try {
-      await dialog.getByText(rejection || (repeat?'уже сохранена':'Строк — '+(process.env.SOMA_LAB_COUNT||252))).first().waitFor();
+      await dialog.getByText(rejection || (repeat?'уже сохранена':'Строк — '+((name==='R2'&&process.env.SOMA_SITE_ROWS)||process.env.SOMA_LAB_COUNT||252))).first().waitFor();
       if (rejection || repeat) {
         assert.ok(await apply.isDisabled());
         await dialog.getByText('Закрыть',{exact:true}).click();
@@ -138,8 +145,11 @@ try {
       await page.locator('#search').fill(tag);
       await page.locator('button.tag-button').filter({hasText:new RegExp('^'+tag.replaceAll('+','\\+'))}).first().click();
       await page.locator('#tag-card').getByRole('heading',{name:new RegExp('^'+tag.replaceAll('+','\\+'))}).waitFor();
-      const ok = tag===(rev==='R1'?code:codes[3]) ||
-        (lab && (tag===extra[2] || tag===extra[5] || tag===(rev==='R1'?extra[0]:extra[4])));
+      const prefix=rev==='R1'?'1140':site||'01140';
+      const expectedSite=siteRows.find(([value])=>value===tag);
+      const ok = expectedSite ? expectedSite[2]&&tag.startsWith(prefix+'-') :
+        tag===prefix+'-UP-001' ||
+        (lab && (tag===extra[2] || tag===extra[5] || tag===(rev==='R1'||site?extra[0]:extra[4])));
       const result=tag===codes[1]?'Класс не определён':ok?'Соответствует':'Не соответствует';
       try {
         await card.getByText(result,{exact:ok}).first().waitFor();
@@ -177,14 +187,14 @@ try {
     await upload(name,reason);
     assert.deepEqual(await state(),saved);
   }
-  await upload('R2');
+  if(!deferred)await upload('R2');
   await upload('R1-repeat','',true);
   await page.close();
   await portal.close();
   portal=await launch();
   assert.ok(!portal.lanUrl);
   page=await openProject(path);
-  await check('R2');
+  await check(deferred?'R1':'R2');
   assert.deepEqual(unexpected,[]);
 } finally {
   try { await browser?.close(); }

@@ -12,8 +12,8 @@ CASES = {
 }
 
 
-def damage(out, dest, ext, cases=CASES):
-    source = out / (dest + "-R2" + ext)
+def damage(out, dest, ext, cases=CASES, revision="R2"):
+    source = out / (dest + "-" + revision + ext)
     for name, (table, field, value) in cases.items():
         target = out / (dest + "-" + name + ext)
         if ext:

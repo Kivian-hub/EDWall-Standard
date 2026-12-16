@@ -50,18 +50,22 @@ def indexed(data):
             for name, rows in data.items()}
 
 
-def receive(out, expected, fmt):
+def receive(out, expected, fmt, site=None):
     active = json.loads((LAB / "active.json").read_text(encoding="utf8"))
     run = out / ("portal-" + fmt)
     copy_receiver(LAB / active["build"] / "portal", run)
     cases = dict(CASES, position=("TemplateParts","position","79"), changed=("ClassTemplates","expression","^.*$"),
                  role=("Classes","role","UNKNOWN"), purpose=("ClassTemplates","purpose","UNKNOWN"))
-    list(damage(out, "Synapse", ".xlsx" if fmt == "xlsx" else "", cases))
+    list(damage(out, "Synapse", ".xlsx" if fmt == "xlsx" else "", cases, revision="R2" if "R2" in expected else "R1"))
     env = environment(run)
     env["SOMA_BROWSER"] = os.environ.get("SOMA_BROWSER", str(
         Path(os.environ["LOCALAPPDATA"]) / "ms-playwright" / "chromium_headless_shell-1255"
         / "chrome-headless-shell-win64" / "chrome-headless-shell.exe"))
     env["SOMA_LAB_SHA"] = active["sha256"]
+    if site:
+        env["SOMA_SITE_PREFIX"] = site
+        if "R2" in expected:
+            env["SOMA_SITE_ROWS"] = str(sum(map(len,expected["R2"].values())))
     env["SOMA_LAB_COUNT"] = str(sum(map(len,expected["R1"].values())))
     cmd = ["node", "--permission", "--allow-fs-read=*", f"--allow-fs-write={run}",
            "--allow-worker", "--allow-child-process", str(Path(__file__).with_name("synapse.mjs")), fmt]
@@ -72,13 +76,13 @@ def receive(out, expected, fmt):
     with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as db:
         assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
         assert db.execute("SELECT * FROM tag_geometry").fetchall() == [("0000000000000000000017","1140-UP-001")]
-        assert db.execute("SELECT count(*) FROM tags").fetchone() == (11,)
+        assert db.execute("SELECT count(*) FROM tags").fetchone() == (23 if site else 11,)
         rows = db.execute("SELECT revision,content FROM soma_packages ORDER BY rowid").fetchall()
-        assert [r[0] for r in rows] == ["R1","R2"]
+        assert [r[0] for r in rows] == list(expected)
         for rev, raw in rows:
             assert indexed(json.loads(raw)) == indexed(expected[rev])
-        assert db.execute("SELECT count(*) FROM soma_history").fetchone() == (2,)
-        print(fmt, "both revisions identical, geometry and facts unchanged",flush=True)
+        assert db.execute("SELECT count(*) FROM soma_history").fetchone() == (len(expected),)
+        print(fmt, list(expected), "revisions identical, geometry and facts unchanged",flush=True)
 
 
 def restored(out, archive):
