@@ -20,6 +20,8 @@ def from_edition(office, model, writer, project, edition):
     source = publication(office.store, project, edition)
     writer._draft()
     db = writer._db
+    if any(c.role == "general" for c in source.catalog.classes):
+        writer.enable_general()
     for c in source.catalog.classes:
         origin = c.origin
         db.execute("""INSERT INTO class_record(id,role,code,original_name,source,version,record_id)
@@ -69,6 +71,8 @@ def create(office, user, data, package=None, definitions=None, source=None, comp
                         setattr(model, field.name, getattr(original, field.name))
                     writer._draft()
                     with connection(source_store.path(key)) as db:
+                        if db.execute("PRAGMA user_version").fetchone()[0] >= 9:
+                            writer.enable_general()
                         for table in ("class_record", "class_name_change", "installation", "class_parent", "class_event"):
                             if not db.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?",
                                               (table,)).fetchone():
@@ -77,7 +81,8 @@ def create(office, user, data, package=None, definitions=None, source=None, comp
                             names = ",".join(f'"{col[0].replace(chr(34),chr(34)*2)}"' for col in cursor.description)
                             marks = ",".join("?" for col in cursor.description)
                             writer._db.executemany(f"INSERT INTO {table}({names}) VALUES({marks})",cursor)
-                model.definitions["ism"] = definitions
+                from src.adapters.intrinsic import resolve
+                resolve(model, writer, definitions)
             elif package is not None:
                 from src.exchange.viewer import build_copy
                 build_copy(model, writer, package)
@@ -137,6 +142,7 @@ def attribute(m, d, user):
         return key
     if d["action"] == "removeAttribute":
         retire(m, key)
+        m.definitions.pop("attribute/" + key, None)
         return ""
     values = pairs(d, "values") if d["kind"] == "list" else {}
     a = Attribute(**{k: d.get(k, "") for k in Attribute.__dataclass_fields__ if k != "values"},
@@ -181,7 +187,7 @@ def command(m, writer, d, user):
         db.execute("UPDATE project SET name=?,code=?,description=?", values)
     elif action == "class":
         if not key:
-            return writer.create(d["role"], d["code"], d["name"], d.get("parent") or None).id
+            key = writer.create(d["role"], d["code"], d["name"], d.get("parent") or None).id
         old = next((c for c in classes.catalog(db).classes if c.id == key), None)
         if not old:
             raise ValueError(tr('Class not found.'))
@@ -192,13 +198,27 @@ def command(m, writer, d, user):
                 require_text(code=d["code"])
                 db.execute("UPDATE class_record SET code=? WHERE id=?", (d["code"].strip(), key))
             writer.set_parent(key, d.get("parent") or None)
+        if "sortOrder" in d:
+            order = d["sortOrder"].strip()
+            if order and (not order.isascii() or not order.isdecimal() or int(order) > 2147483647):
+                raise ValueError(tr("Enter a non-negative sort order."))
+            meta = dict(abstract=d.get("abstract") == "yes", obsolete=d.get("obsolete") == "yes",
+                        sortOrder=int(order) if order else None, classification=d.get("classification", "").strip())
+            if meta["abstract"] or meta["obsolete"] or meta["classification"] or order:
+                m.definitions["class/" + key] = meta
+            else:
+                m.definitions.pop("class/" + key, None)
     elif action == "retire":
         writer.retire(key)
+        m.definitions.pop("class/" + key, None)
         return ""
     elif action == "connect":
         return writer.connect(d["tag"], d["equipment"]).id
     elif action == "disconnect":
         writer.disconnect(key)
+    elif action in ("permissible", "constraints"):
+        from src.model.permissible import edit
+        return edit(m, classes.catalog(db), d)
     elif action in ("attribute", "restore", "removeAttribute"):
         return attribute(m, d, user)
     elif action in ("term", "removeTerm"):
@@ -291,7 +311,7 @@ def names(data):
         titles.update({k: v["name"] for k,v in data.get(group, {}).items()})
     for k, a in data["attributes"].items():
         titles[k] = a["code"] + " · " + a["ru"]
-    roles = {"tag": tr('Position'), "equipment": tr('Equipment'), "document": tr('Document')}
+    roles = {"tag": tr('Position'), "equipment": tr('Equipment'), "document": tr('Document'), "general": tr("General")}
     for k, c in data["classes"].items():
         title = (c.get("change") or {}).get("name") or c["original_name"]
         titles[k] = " · ".join([roles[c["role"]], c["code"], title])
@@ -336,3 +356,36 @@ def compare_contents(old, new):
                              kind="added" if a is None else "removed" if b is None else "changed",
                              fields=list(fields_changed(a, b))))
     return dict(rows=rows, titles=titles if rows else {})
+
+
+def branch_changes(model, previous, catalog, key, labels):
+    from src.model.tagging import ancestors
+
+    def inherited(tree, obj):
+        path = ancestors(tree, obj)
+        result = {"↑": " / ".join(labels[k] for k in reversed(path[1:]))}
+        for parent in path:
+            for field, row in model.definitions.items():
+                if field.startswith("property/" + parent + "/"):
+                    attr = field.split("/")[2]
+                    result.setdefault(model.attributes[attr].code, labels[parent])
+            if parent != obj and not model.basis.get("propagate"):
+                continue
+            for group in (model.requirements, model.documents):
+                for cell, row in group.items():
+                    owner, item, stage = cell.split("/")
+                    if owner == parent:
+                        name = labels[item] if item in labels else model.attributes[item].code
+                        result.setdefault(name + " · " + model.stages[stage],
+                                          labels[parent] + " · " + tr(STATES[row["state"]]))
+        return result
+
+    for_object = []
+    for obj in labels:
+        if key not in ancestors(catalog, obj):
+            continue
+        old, new = inherited(previous, obj), inherited(catalog, obj)
+        for field in sorted(old.keys() | new.keys()):
+            if old.get(field) != new.get(field):
+                for_object.append(f"{labels[obj]} · {field} · {old.get(field) or '—'} → {new.get(field) or '—'}")
+    return for_object

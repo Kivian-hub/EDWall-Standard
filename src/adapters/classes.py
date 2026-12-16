@@ -80,7 +80,45 @@ class ClassWriter:
     def __init__(self, db):
         self._db = db
 
+    def enable_general(self):
+        """Widen the role constraint only on demand, inside the draft transaction."""
+        db = self._db
+        self._draft()
+        version, = db.execute("PRAGMA user_version").fetchone()
+        if version >= 9:
+            return
+        # Keep foreign keys enabled. Empty referencing tables before replacing the parent.
+        tables = ("class_name_change", "installation", "class_parent", "class_event")
+        for table in tables:
+            db.execute(f"CREATE TEMP TABLE saved_{table} AS SELECT * FROM {table}")
+            db.execute(f"DELETE FROM {table}")
+        db.execute("""
+            CREATE TABLE class_v9 (
+                id TEXT PRIMARY KEY,
+                role TEXT NOT NULL CHECK(role IN ('tag','equipment','document','general')),
+                code TEXT NOT NULL, original_name TEXT NOT NULL, source TEXT NOT NULL,
+                version TEXT NOT NULL, record_id TEXT NOT NULL,
+                retired INTEGER NOT NULL DEFAULT 0 CHECK(retired IN (0,1)),
+                UNIQUE(role, code), UNIQUE(source, version, role, record_id), UNIQUE(id, role)
+            ) STRICT
+        """)
+        db.execute("INSERT INTO class_v9 SELECT * FROM class_record")
+        db.execute("DROP TABLE class_record")
+        db.execute("ALTER TABLE class_v9 RENAME TO class_record")
+        for table in tables:
+            db.execute(f"INSERT INTO {table} SELECT * FROM saved_{table}")
+            db.execute(f"DROP TABLE temp.saved_{table}")
+        if db.execute("PRAGMA foreign_key_check").fetchone():
+            raise ClassError(tr("Invalid class hierarchy."))
+        if version < 4:
+            from src.model.standard import Standard
+            db.execute("CREATE TABLE standard(id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL) STRICT")
+            db.execute("INSERT INTO standard VALUES(1,?)", (Standard().encode(),))
+        db.execute("PRAGMA user_version=9")
+
     def add(self, role, code, name, origin):
+        if role == "general":
+            self.enable_general()
         record = ClassRecord(uuid4().hex, role, code, name, origin)
         existing = self._db.execute(
             "SELECT source,version,record_id FROM class_record WHERE role=? AND code=?",

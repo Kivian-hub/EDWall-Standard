@@ -71,7 +71,7 @@ const discovery=(()=>{
         strip.hidden=!tabs.size;
         strip.innerHTML=Array.from(tabs.keys(),k=>{
             const n=graph.nodes.get(k);
-            return '<div class="docTab '+(k===active?'picked':'')+'">'+action((({tag:'[[t:Position]]',equipment:'[[t:Equipment]]',document:'[[t:Document]]'})[n.role]||'[[t:Attribute]]')+' · '+n.title,'tab',k)+
+            return '<div class="docTab '+(k===active?'picked':'')+'">'+action((({tag:'[[t:Position]]',equipment:'[[t:Equipment]]',document:'[[t:Document]]',general:'[[t:General]]'})[n.role]||'[[t:Attribute]]')+' · '+n.title,'tab',k)+
                 '<button data-do="close" data-id="'+esc(k)+'" aria-label="[[t:Close]] '+esc(n.title)+'">×</button></div>';
         }).join('')+(active?star(active):'');
         const picked=strip.querySelector('.picked');
@@ -523,7 +523,7 @@ function ismWizard(dialog){
     }
     dialog.innerHTML='<div class="line"><h1>[[t:Import definitions]] ISM</h1><button id="dismiss">[[t:Close]]</button></div>'+
         hint('[[t:Add sources in order. Later values replace earlier ones. Check out the current standard before changing it]].')+
-        hint('[[t:Preview. Records are saved under «Definitions]] ISM». [[t:They do not yet replace requirements on the cards in]] Soma. [[t:Export version]] 1.0.0 [[t:does not support this section]].')+
+        hint('[[t:Classes and permissible attributes appear on cards. Original sheets remain under Definitions]]. [[t:Export version]] 1.0.0 [[t:does not support this section]].')+
         '<input id="queueInput" type="file" multiple accept=".csv,.xlsx"><div id="queue"></div>'+
         pair(pick('applyTo','[[t:Assignment]]',modes,'new'),'<label id="importName">[[t:Project name]]<input id="newTitle" value="[[t:Import]] ISM"></label>')+
         '<div class="line"><button id="previewQueue" class="primary">[[t:Validate queue]]</button><button id="applyQueue" hidden>[[t:Apply entire queue]]</button></div>'+

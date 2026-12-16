@@ -1,13 +1,13 @@
 'use strict';
 const pages = {classes:'[[t:Classes]]',attributes:'[[t:Attributes]]',matrix:'[[t:Matrix]]',relations:'[[t:Relationships]]',
     documents:'[[t:Documents]]',tags:'[[t:Tagging]]',terms:'[[t:Dictionaries]]',profiles:'[[t:Profiles]]',definitions:'[[t:Definitions]] ISM',library:'CFIHOS'};
-const roleNames = {tag:'[[t:Functional positions]]',equipment:'[[t:Equipment]]',document:'[[t:Documents]]'};
+const roleNames = {tag:'[[t:Functional positions]]',equipment:'[[t:Equipment]]',document:'[[t:Documents]]',general:'[[t:General]]'};
 const groups = {stages:'[[t:Stages]]',disciplines:'[[t:Disciplines]]',sources:'[[t:Data sources]]'};
 const sections = {properties:'[[t:Properties]]',network:'[[t:Schema]]',relations:'[[t:Relationships]]',documents:'[[t:Documents]]',tags:'[[t:Mask]]',source:'[[t:Origin]]'};
 const groupNames = {...groups,attributes:'[[t:Attributes]]',classes:'[[t:Classes]]',parents:'[[t:Parents]]',relations:'[[t:Relationships]]',
     requirements:'[[t:Requirements]]',assignments:'[[t:Owners]]',bindings:'[[t:Class values]]',nominations:'[[t:Assignments]]',
     rules:'[[t:Masks]]',blocks:'[[t:Blocks]]',profiles:'[[t:Profiles]]',documents:'[[t:Documents]]',basis:'[[t:Base]]',layers:'[[t:Inheritance]]',
-    metadata:'[[t:Model]]'};
+    definitions:'[[t:Definitions]]',metadata:'[[t:Model]]'};
 const esc = v => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const entries = obj => Object.entries(obj || {});
 const count = obj => entries(obj).length;
@@ -95,9 +95,11 @@ function drawTree() {
         (children[parents[k] || c.role] ||= []).push(k);
         if ((stars||query) && (!stars||stars.has('classes/'+k)) && (cls(k)+' '+c.original_name).toLowerCase().includes(query)) lineage(k).forEach(id=>shown.add(id));
     }
+    const order=id=>M.definitions?.['class/'+id]?.sortOrder??Infinity;
+    for(const ids of Object.values(children))ids.sort((a,b)=>order(a)-order(b));
     const nodes = k => (children[k] || []).filter(id=>(!stars&&!query)||shown.has(id)).map(id=>{
         const descendants=nodes(id);
-        const row=btn(titleOf(id),'pickClass',id,selected===id?'chosen':'');
+        const row=btn(titleOf(id)+(M.definitions?.['class/'+id]?.obsolete?' · [[t:Obsolete]]':''),'pickClass',id,selected===id?'chosen':'');
         if (!descendants) return '<div class="leaf">'+row+'</div>';
         return '<details'+(stars || query || lineage(selected).includes(id) || count(C)<40?' open':'')+'><summary>'+row+'</summary>'+descendants+'</details>';
     }).join('');
@@ -158,6 +160,7 @@ function renderContent() {
                 '<div class="line">'+add('[[t:Create class]]','class')+editBtn('[[t:Inherit from]] CFIHOS','inherit')+'</div>';
             return;
         }
+        const meta=M.definitions?.['class/'+selected];
         const crumbs=lineage(selected).slice(1).reverse().map(k=>link(titleOf(k),'pickClass',k));
         const copy=M.basis.copies?.[selected];
         const source=copy?'[[t:Copy]] CFIHOS '+copy.version+' · '+copy.code:c.origin.source==='PROJECT'?'[[t:Project class]]':c.origin.source+' '+c.origin.version;
@@ -165,6 +168,8 @@ function renderContent() {
         canvas.innerHTML='<div class="crumbs">'+[roleNames[c.role],...crumbs].join(' / ')+'</div>'+
             heading(titleOf(selected),use+editBtn('[[t:Edit class]]','class',selected)+editBtn('＋ [[t:Child]]','child',selected))+
             '<div class="line">'+code(c.code)+hint(compositionSource('classes',selected)||source)+(current.reference?link('[[t:Card]] CFIHOS','card',c.origin.record_id):'')+'</div>'+
+            (meta?hint([meta.abstract&&'[[t:Abstract]]',meta.obsolete&&'[[t:Obsolete]]',meta.classification,
+                meta.sortOrder!=null&&'[[t:Sort order]] '+meta.sortOrder].filter(Boolean).join(' · ')):'')+
             '<div class="tabs">'+entries(sections).filter(([k])=>!current.reference||!['tags','documents'].includes(k)).map(([k,v])=>btn(v,'tab',k,k===tab?'active':'')).join('')+'</div><div id="sub"></div>';
         const sub=el('sub');
         if(tab==='properties') properties(sub,data);
@@ -186,7 +191,7 @@ function renderContent() {
     else if(page==='profiles') profiles(canvas);
     else if(page==='definitions'){
         const tables=M.definitions?.ism||{};
-        canvas.innerHTML=heading('[[t:Definitions]] ISM')+hint('[[t:Imported fields. Effective requirements in]] Soma [[t:are managed separately]].')+
+        canvas.innerHTML=heading('[[t:Definitions]] ISM')+hint('[[t:Classes and permissible attributes appear on cards. Original sheets remain under Definitions]].')+
             pick('ismSheet','[[t:Section]]',Object.fromEntries(entries(tables).map(([k,v])=>[k,k+' · '+v.length])))+
             '<div id="definitionRows"></div>';
         const show=()=>{
@@ -202,6 +207,11 @@ function renderContent() {
 function classProperties(obj) {
     const cells=effective('requirements',obj), bindings=effective('bindings',obj);
     const ids=new Set([...Array.from(cells.keys(),k=>k.split('/')[0]),...bindings.keys()]);
+    const owners=new Set(lineage(obj));
+    for(const key of Object.keys(M.definitions||{})){
+        const [kind,owner,attr]=key.split('/');
+        if(kind==='property'&&owners.has(owner))ids.add(attr);
+    }
     const sorted=[...ids].sort((a,b)=>attrTitle(a).localeCompare(attrTitle(b),'ru'));
     return {cells,bindings,ids,sorted};
 }
@@ -216,7 +226,7 @@ function noProperties() {
     const related=relatedClasses(selected).map(([id])=>({id,total:classProperties(id).ids.size}))
         .sort((a,b)=>b.total-a.total||cls(a.id).localeCompare(cls(b.id),'ru'));
     const intro=hint(message);
-    if(role==='document')return intro;
+    if(role==='document'||role==='general')return intro;
     if(!related.length)return intro+hint(role==='equipment'?'[[t:No linked functional positions in this model]].':'[[t:No linked equipment in this model]].');
     const label=role==='equipment'?'[[t:Functional position]]':'[[t:Equipment]]';
     return intro+'<section class="related"><h3>[[t:Related classes]] · '+related.length+'</h3>'+
@@ -228,15 +238,16 @@ function properties(sub,{cells,bindings,ids,sorted}) {
     const prev=propertyTrail.at(-1);
     const back=C[prev?.id]?btn('← [[t:Back]] · '+titleOf(prev.id)+' · '+roleNames[C[prev.id].role],'previousProperties','','link'):'';
     sub.innerHTML=back+'<div class="line"><h2>[[t:Class properties]] · '+ids.size+'</h2>'+add('[[t:Requirement]]','requirement')+
-        editBtn('[[t:Link attribute]]','bind')+'</div>';
+        editBtn('[[t:Link attribute]]','bind')+add('[[t:Permissible attribute]]','permissible')+'</div>'+permissibleTable();
     if(!ids.size){
         sub.insertAdjacentHTML('beforeend',noProperties());
         return;
     }
+    if(!cells.size&&!bindings.size){markSelection();return;}
     const stages=entries(M.stages).filter(([k])=>[...cells.keys()].some(key=>key.endsWith('/'+k)));
     sub.insertAdjacentHTML('beforeend',
         (ids.size>10?'<input type="search" placeholder="[[t:Find class property]]" id="propFilter" aria-label="[[t:Find class property]]">':'')+
-        tableView(['[[t:Attribute]]','[[t:Type / unit]]',...stages.map(([,v])=>v),'[[t:Tag]]','[[t:Source]]'],sorted.map(k=>{
+        tableView(['[[t:Attribute]]','[[t:Type / unit]]',...stages.map(([,v])=>v),'[[t:Tag]]','[[t:Source]]'],sorted.filter(k=>bindings.has(k)||[...cells.keys()].some(id=>id.startsWith(k+'/'))).map(k=>{
             const a=M.attributes[k], bind=bindings.get(k);
             const inherited=[...cells].find(([id])=>id.startsWith(k+'/'))?.[1] || bind;
             const units=[...cells].find(([id,v])=>id.startsWith(k+'/') && (v.value.rdl||v.value.copied)?.si)?.[1].value;
@@ -285,8 +296,9 @@ function attributes(canvas) {
     filtering(()=>{
         const rows=entries(M.attributes).filter(([k,a])=>(a.code+' '+a.ru+' '+a.en).toLowerCase().includes(search.toLowerCase()) &&
             (!onlyIssues || issue(k,a))).map(([k,a])=>[
-                code(a.code),link(a.ru,'focus',k),esc(current.kinds[a.kind]),esc(a.unit || a.length || '—'),
-                esc(originName(k)),btn(editable()?'[[t:Edit]]':'[[t:Open]]','attribute',k)+(current.reference&&canCreate?link('[[t:To project]]','create','@'+k):'')]);
+                code(a.code),link(a.ru,'focus',k)+'<small>'+esc(M.definitions?.['attribute/'+k]?.group)+'</small>',esc(M.definitions?.['attribute/'+k]?.type||current.kinds[a.kind]),esc(a.unit || a.length || '—'),
+                esc(originName(k)),btn(editable()?'[[t:Edit]]':'[[t:Open]]','attribute',k)+
+                (current.reference?'':btn('[[t:Constraints]]','constraints',k))+(current.reference&&canCreate?link('[[t:To project]]','create','@'+k):'')]);
         sliceRows(rows,['[[t:Code]]','[[t:Name]]','[[t:Type]]','[[t:Unit / length]]','[[t:Source]]','[[t:Parameters]]']);
         markSelection();
     });
@@ -587,6 +599,7 @@ function runButton(e) {
         if(innerWidth<1100)heading.scrollIntoView({block:'start'});
         return;
     }
+    else if(act==='association'){selected=key;page='classes';tab='properties';filter='';}
     else if(act==='pickClass'){pathBack=[];limits={};selected=key;offset=0;if(!['matrix','tags','documents','relations'].includes(page)) page='classes';}
     else if(act==='neighbor'||act==='backNet'){
         limits={};offset=0;filter='';
@@ -618,3 +631,28 @@ el('useAll').onclick=run(()=>openForm('create','*'));
 el('usePart').onclick=run(()=>openForm('create','?'));
 el('more').onclick=run(()=>openForm('attribute',el('attribute').value));
 el('validate').onclick=run(()=>discovery.check());
+
+function permissibleTable(){
+    const fields=new Map(), back=[];
+    const definitions=entries(M.definitions).filter(([key])=>key.startsWith('property/'));
+    for(const owner of lineage(selected))for(const [key,row] of definitions){
+        const [,obj,attr]=key.split('/');
+        if(obj===owner&&!fields.has(attr))fields.set(attr,{owner,row});
+    }
+    const sources=lineage(selected);
+    for(const [key,row] of definitions){
+        if(!row.targets?.some(id=>sources.includes(id)))continue;
+        const [,obj,attr]=key.split('/');
+        back.push([link(cls(obj),'association',obj),esc(row.relation),link(row.label||attrTitle(attr),'focus',attr)]);
+    }
+    const rows=[...fields].map(([attr,{owner,row}])=>{
+        const targets=row.targets?entries(C).filter(([id])=>lineage(id).some(k=>row.targets.includes(k))):[];
+        const links=targets.length?'<details><summary>'+esc(row.relation)+' · '+targets.length+'</summary>'+
+            targets.map(([id])=>link(cls(id),'association',id)).join(' ')+'</details>':esc(row.constraint);
+        return [link(row.label||attrTitle(attr),'focus',attr),esc(row.type+' '+row.size),
+                esc(row.minimum+'…'+row.maximum),links,link(cls(owner),'association',owner),
+                btn('[[t:Constraints]]','permissible',attr)];
+    });
+    return (rows.length?tableView(['[[t:Attribute]]','[[t:Type]]','[[t:Occurrences]]','[[t:Validation]]','[[t:Source]]',''],rows):'')+
+        (back.length?tableView(['[[t:Referenced by]]','[[t:Association type]]','[[t:Attribute]]'],back):'');
+}

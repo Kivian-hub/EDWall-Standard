@@ -11,7 +11,7 @@ COMMON = "tag or equipment class"
 ASSIGN = "tag or equip class src standard"
 REQUIREMENT = "src standard doc and data req"
 PAIR = "tag equipment class relationshi"
-ROLES = {"tag": tr('Tag'), "equipment": tr('Equipment'), "document": tr('Document')}
+ROLES = {"tag": tr('Tag'), "equipment": tr('Equipment'), "document": tr('Document'), "general": tr("General")}
 
 
 @dataclass(frozen=True)

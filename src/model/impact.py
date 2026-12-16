@@ -28,16 +28,16 @@ def verdict(mask, example):
     return result.lower()
 
 
-def impact(project, catalog, old, new):
+def impact(project, catalog, old, new, previous=None):
     if not old.nominations:
         return ""
     lines = []
     changed = {k for k in old.attributes if old.attributes[k] != new.attributes.get(k)}
     for c in catalog.classes:
-        a, b = (evaluate(m, catalog, c.id) for m in (old, new))
-        if not a[0] or (a == b and not changed.intersection(a[4])):
+        a, b = evaluate(old, previous or catalog, c.id), evaluate(new, catalog, c.id)
+        if (not a[0] and not b[0]) or (a == b and not changed.intersection(a[4])):
             continue
-        old_name = old.rules[a[0]]["name"]
+        old_name = old.rules[a[0]]["name"] if a[0] else tr("No mask")
         new_name = new.rules[b[0]]["name"] if b[0] else tr('No mask')
         lines.extend(["", f"{c.name} · {c.code} · {c.role} · {old_name} → {new_name}",
                       tr('Before    ') + a[3], tr('New value  ') + b[3]])

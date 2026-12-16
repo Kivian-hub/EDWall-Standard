@@ -266,12 +266,14 @@ function buildForm(action,key) {
         case 'metadata':return pair(input('name','[[t:Name]]',current.name,true),input('code','[[t:Code]]',current.code))+area('description','[[t:Description]]',current.description)+hint('[[t:Identifier]] · '+current.id);
         case 'class':case 'child':{
             const child=action==='child', existing=key&&!child, own=!existing||c.origin.source==='PROJECT';
+            const meta=existing?M.definitions?.['class/'+key]||{}:{};
             const parent=child?key:existing?parents[key]:'';
             draft.action='class';if(child)draft.key='';
             afterOpen=()=>{
                 control('role').disabled=!!existing || !editable();
                 control('code').readOnly=!own;
                 control('role').onchange=()=>{
+                    el('classField').textContent=control('role').value==='document'?'[[t:Document type]]':'[[t:Discipline]]';
                     const choices=classOptions(control('role').value);
                     if(existing)delete choices[key];
                     control('parent').innerHTML=options({'':'[[t:No parent]]',...choices},parent);
@@ -281,9 +283,14 @@ function buildForm(action,key) {
             };
             return pair(select('role','[[t:Role]]',roleNames,c.role),input('code','[[t:Code]]',existing?c.code:'',true))+
                 input('name','[[t:Name]]',existing?titleOf(key):'',true)+select('parent','[[t:Parent]]',{})+
+                pair(select('abstract','[[t:Abstract]]',{'no':'[[t:No]]','yes':'[[t:Yes]]'},meta.abstract?'yes':'no'),
+                     select('obsolete','[[t:Obsolete]]',{'no':'[[t:No]]','yes':'[[t:Yes]]'},meta.obsolete?'yes':'no'))+
+                pair('<label><span id="classField"></span><input name="classification" value="'+esc(meta.classification)+'"></label>',
+                     input('sortOrder','[[t:Sort order]]',String(meta.sortOrder??'')))+
                 (existing&&own?editBtn('[[t:Retire class]]','retire',key,'danger'):'')+
                 (!own?hint('[[t:The project controls the name. Source codes and hierarchy are fixed]].'):'');
         }
+        case 'permissible':case 'constraints':return constraintsForm(action,key);
         case 'attribute':return attributeForm(key);
         case 'term':draft.group=dictionary;return input('name',groups[dictionary],M[dictionary][key],true)+
             (key?editBtn('[[t:Delete]]','removeTerm',key,'danger'):'');
@@ -402,7 +409,7 @@ async function openForm(action,key='') {
     if(action==='create'||action==='inherit')return modelForm(action,key);
     if(action==='card')return card(key);
     if(action==='resolve')return resolveLists();
-    const titles={metadata:'[[t:Model settings]]',class:'[[t:Class]]',child:'[[t:Child class]]',attribute:'[[t:Attribute]]',term:'[[t:Dictionary]]',connect:'[[t:Relationship]]',
+    const titles={permissible:'[[t:Permissible attribute]]',constraints:'[[t:Attribute constraints]]',metadata:'[[t:Model settings]]',class:'[[t:Class]]',child:'[[t:Child class]]',attribute:'[[t:Attribute]]',term:'[[t:Dictionary]]',connect:'[[t:Relationship]]',
         document:'[[t:Document requirement]]',assignment:'[[t:Responsibility]]',requirement:'[[t:Attribute requirement]]',bind:'[[t:Class format]]',
         nominate:'[[t:Assign mask]]',rule:'[[t:Mask designer]]',copyRule:'[[t:Copy mask]]',block:'[[t:Mask block]]',profile:'[[t:Profile]] '+key,
         restore:'[[t:Restore inheritance]]'};
@@ -459,3 +466,47 @@ F.onsubmit=async e=>{
         el('submit').textContent=savedRequest?'[[t:Save]]':draft.op==='create'?'[[t:Create model]]':'[[t:Check changes]]';
     } finally {el('again').disabled=el('submit').disabled=false;}
 };
+
+function constraintsForm(action,key){
+    const local=action==='permissible', lib=M.definitions?.['attribute/'+key];
+    const inherited=local&&lineage(selected).slice(1).map(id=>M.definitions?.['property/'+id+'/'+key]).find(Boolean);
+    const record=M.definitions?.[local?'property/'+selected+'/'+key:'attribute/'+key];
+    const row=record||inherited||lib||{};
+    const many=(name,title,items,ids)=>'<label>'+title+'<select multiple size="5" name="'+name+'">'+
+        entries(items).map(([k,v])=>'<option value="'+esc(k)+'"'+(ids.includes(k)?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>';
+    const types={String:'[[t:String]]',Integer:'[[t:Integer]]',Decimal:'[[t:Decimal]]',Boolean:'[[t:Boolean]]'};
+    const checks={'':'[[t:No validation]]',ValueRangeInclusive:'[[t:Inclusive range]]',RegularExpression:'Regex',
+                  Enumeration:'[[t:Enumeration]]',Association:'[[t:Association]]'};
+    if(local)draft.owner=selected;
+    afterOpen=()=>{
+        const mode=control('validation');
+        mode.onchange=()=>{
+            el('associationFields').hidden=mode.value!=='Association';
+            el('constraintField').hidden=!mode.value||mode.value==='Association';
+        };
+        mode.onchange();
+        if(local&&key)control('attr').disabled=true;
+        if(local&&!key)control('attr').onchange=()=>openForm(action,control('attr').value);
+        if(local&&lib)control('dataType').disabled=true;
+        transaction=data=>{
+            data.attr=key||control('attr').value;
+            data.dataType=control('dataType').value;
+            for(const id of ['roles','targets'])if(control(id))
+                data[id]=Array.from(control(id).selectedOptions,o=>o.value).join(',');
+        };
+    };
+    const attrs=Object.fromEntries(entries(attrOptions()).filter(([id])=>
+        !local||!M.definitions?.['attribute/'+id]||M.definitions['attribute/'+id].roles.includes(C[selected].role)));
+    return (local?select('attr','[[t:Attribute]]',{'':'[[t:Select]]…',...attrs},key,true)+
+        input('label','[[t:Local label]]',row.label):hint(attrOptions()[key])+input('folder','[[t:Group]]',row.group)+
+        many('roles','[[t:Applicable roles]]',roleNames,row.roles||Object.keys(roleNames)))+
+        pair(select('dataType','[[t:Data type]]',types,row.type||(M.attributes[key]?.kind==='decimal'?'Decimal':'String')),
+            input('size','[[t:Maximum size]]',row.size))+
+        pair(input('minimum','[[t:Min occurs]]',row.minimum??'0',true),input('maximum','[[t:Max occurs]] (unbounded)',row.maximum??'1',true))+
+        select('validation','[[t:Validation]]',checks,row.validation)+
+        '<div id="constraintField">'+area('constraint','[[t:Bounds (min,max), regex or codes (one per line)]]',row.constraint)+'</div>'+
+        '<div id="associationFields">'+input('relation','[[t:Association type]]',row.relation)+
+        many('targets','[[t:Target classes]]',classOptions(),row.targets||[])+'</div>'+
+        area('examples','[[t:Test values (one per line, not saved)]]','',2)+
+        (record?select('remove','[[t:Remove assignment]]',{no:'[[t:No]]',yes:'[[t:Yes]]'}):'');
+}

@@ -25,6 +25,8 @@ class Package:
     def __init__(self, snapshot, destination):
         self.snapshot = snapshot
         self.model = snapshot.model
+        if any(c.role == "general" for c in snapshot.catalog.classes):
+            raise ValueError(tr("General classes require an extended schema."))
         if self.model.definitions:
             raise ValueError(tr('Schema 1.0.0 does not support additional definitions: ') +
                              ", ".join(sorted(self.model.definitions)))

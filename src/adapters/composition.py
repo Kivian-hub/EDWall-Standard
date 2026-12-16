@@ -12,6 +12,8 @@ from src.model.standard import Standard
 def materialise(model, writer, rows, author, reason):
     writer._draft()
     db = writer._db
+    if any(c["role"] == "general" for c in rows["classes"].values()):
+        writer.enable_general()
     current = {c.id: c for c in classes.catalog(db).classes}
     db.execute("DELETE FROM installation")
     db.execute("DELETE FROM class_parent")

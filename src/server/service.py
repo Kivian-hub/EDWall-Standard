@@ -99,6 +99,7 @@ class Service:
         try:
             with store.edit_standard(project, audit=audit, include_classes=True) as (model, writer):
                 db = writer._db
+                previous = classes.catalog(db)
                 before = editor.snapshot(model, db)
                 original = store._standard(db)
                 key = editor.command(model, writer, data, user)
@@ -116,7 +117,9 @@ class Service:
                 if data["op"] == "plan":
                     labels = {c.id: c.code + " · " + c.name for c in catalog.classes}
                     result = dict(counts={k: len(v) for k,v in diff.items()},
-                                  impact=impact(project, catalog, original, model))
+                                  impact=impact(project, catalog, original, model, previous))
+                    if data["action"] == "class" and data.get("key") and "parents" in diff:
+                        result["cells"] = editor.branch_changes(model, previous, catalog, key, labels)
                     if data["action"] == "requirement":
                         result["cells"] = [
                             labels[obj] + " · " + (tr('will change') if "/".join((obj,data["attr"],data["stage"]))
@@ -191,7 +194,23 @@ class Service:
                     from src.model.profiles import digest
                     report["fingerprint"] = digest([report["fingerprint"],user,mode,key,
                                                      data.get("generation"),data.get("started")])
+                    from src.adapters.intrinsic import resolve
                     if op=="ismPreview":
+                        if not report["errors"]:
+                            from tempfile import TemporaryDirectory
+                            from src.adapters.projects import ProjectStore
+                            with TemporaryDirectory(dir=self.office.root) as folder:
+                                trial = ProjectStore(folder)
+                                if mode == "new":
+                                    item = trial.create("Preview")
+                                else:
+                                    trial.path(key).write_bytes(stage.path(key).read_bytes())
+                                    item = trial.open(key)
+                                try:
+                                    with trial.edit_standard(item, include_classes=True) as (model, writer):
+                                        resolve(model, writer, tables)
+                                except ValueError as exc:
+                                    report["errors"].append(str(exc))
                         return report
                     if report["errors"]:
                         raise ValueError(report["errors"][0])
@@ -210,10 +229,10 @@ class Service:
                         rev = info["revision"]
                         if info["state"]==tr(TITLES["published"]):
                             rev = "R"+str(int(rev[1:])+1)
-                        record(db,generation,rev,user,{"reason":"Импорт Excel / CSV"},
+                        record(db,generation,rev,user,{"reason":"Excel / CSV import"},
                                dict(action="ism",counts=report["counts"],fingerprint=report["fingerprint"]))
-                    with stage.edit_standard(project,audit=audit) as model:
-                        model.definitions["ism"]=tables
+                    with stage.edit_standard(project,audit=audit,include_classes=True) as (model, writer):
+                        resolve(model, writer, tables)
                     return dict(id=key)
             if op in ("viewFile", "copyFile"):
                 from src.exchange.viewer import read_upload, inspect_package

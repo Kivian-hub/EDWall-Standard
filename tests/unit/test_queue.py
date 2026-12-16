@@ -102,6 +102,11 @@ class Queue(unittest.TestCase):
             result = service.request(author,dict(req,op="ismApply",mode=mode,name="Условная копия",
                                                  fingerprint=preview["fingerprint"]))
             self.assertEqual(len(office.store.read_standard(result["id"]).definitions["ism"]),3)
+            model = office.store.read_standard(result["id"])
+            catalog = office.store.read_classes(result["id"])
+            pump = next(c.id for c in catalog.classes if c.role=="tag" and c.code=="PUMP")
+            attr = next(k for k,a in model.attributes.items() if a.code=="001")
+            self.assertIn(f"property/{pump}/{attr}",model.definitions)
             if mode=="copy":
                 self.assertEqual(office.store.read_classes(result["id"]),office.store.read_classes(p.id))
         service.request(author,dict(op="ismApply",**req))
