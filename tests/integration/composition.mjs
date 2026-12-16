@@ -39,6 +39,8 @@ try {
         await p.locator('#saveBases').waitFor();
         assert.match(await p.innerText('#baseResult'),/FLOW/);
         await p.screenshot({path:'plan.png'});
+        const [download]=await Promise.all([p.waitForEvent('download'),p.click('#saveDiff')]);
+        await download.saveAs('changes.csv');
         p.once('dialog',d=>d.accept('Synthetic test'));
         await p.click('#saveBases');
         await p.click('[data-command=accept]');
