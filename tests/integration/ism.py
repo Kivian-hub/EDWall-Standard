@@ -11,6 +11,10 @@ from tests.integration.team import browser
 if __name__ == "__main__":
     home = Path(tempfile.mkdtemp(dir=ROOT / ".local/tmp", prefix="ISM-"))
     print(home, flush=True)
+    from tests.unit.test_queue import example
+    import base64
+    for item in example():
+        (home/item["name"]).write_bytes(base64.b64decode(item["data"]))
     store, p, _ = generate(home / "exchange")
     if len(sys.argv) > 1:
         from tests.integration.server import Installation

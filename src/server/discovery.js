@@ -429,9 +429,11 @@ document.addEventListener('contextmenu',e=>{
 el('viewFile').onclick=()=>{
     const dialog=el('viewer');
     dialog.innerHTML='<div class="line"><h1 id="viewerTitle">Просмотр стандарта</h1><button id="closeViewer">Закрыть</button></div>'+
+        '<button id="ismWizard">Очередь ISM · Excel и CSV</button>'+
         hint('Одна книга Excel (.xlsx) или все 22 файла CSV комплекта Soma 1.0.0. До сохранения копии данные не попадают в каталог.')+
         '<input type="file" id="fileInput" multiple accept=".xlsx,.csv"><p id="fileError" role="alert"></p><section id="filePreview"></section>';
     dialog.showModal();
+    el('ismWizard').onclick=()=>ismWizard(dialog);
     const input=el('fileInput'),area=el('filePreview'),error=el('fileError');
     el('closeViewer').onclick=()=>dialog.close();
     const encode=file=>new Promise((resolve,reject)=>{
@@ -511,3 +513,74 @@ el('viewFile').onclick=()=>{
         finally{input.disabled=false;}
     };
 };
+
+function ismWizard(dialog){
+    const p=current, queue=[];
+    const modes={new:'Новый стандарт'};
+    if(p&&!p.reference&&p.role!=='reviewer'){
+        if(canCreate)modes.copy='В копию текущего проекта';
+        if(p.lock&&editable())modes.active='В мой набор правок';
+    }
+    dialog.innerHTML='<div class="line"><h1>Импорт определений ISM</h1><button id="dismiss">Закрыть</button></div>'+
+        hint('Добавляйте источники по порядку. Поздние значения заменяют ранние. Для изменения текущего стандарта сначала возьмите его в работу.')+
+        hint('Предварительная поддержка. Данные сохраняются в разделе «Определения ISM». Они пока не заменяют требования карточек Soma. Выгрузка 1.0.0 не поддерживает этот раздел.')+
+        '<input id="queueInput" type="file" multiple accept=".csv,.xlsx"><div id="queue"></div>'+
+        pair(pick('applyTo','Назначение',modes,'new'),'<label id="importName">Название проекта<input id="newTitle" value="Импорт ISM"></label>')+
+        '<div class="line"><button id="previewQueue" class="primary">Проверить очередь</button><button id="applyQueue" hidden>Применить всю очередь</button></div>'+
+        '<p id="queueError" role="alert"></p><div id="queueReport"></div>';
+    el('dismiss').onclick=()=>dialog.close();
+    let request,version=0;
+    const input=el('queueInput'), apply=el('applyQueue'), preview=el('previewQueue'), report=el('queueReport'),
+        error=el('queueError'), target=el('applyTo');
+    function renderQueue(){
+        version++;request=null;apply.hidden=true;report.replaceChildren();error.textContent='';
+        el('importName').hidden=target.value==='active'||!canCreate;
+        preview.disabled=!queue.length;
+        el('queue').innerHTML=queue.map((f,i)=>'<div class="line"><strong>'+esc((i+1)+' · '+f.name)+'</strong>'+
+            (i?'<button data-up="'+i+'">↑ Выше</button>':'')+'<button data-remove="'+i+'">Убрать</button></div>').join('');
+    }
+    renderQueue();
+    input.onchange=()=>{queue.push(...input.files);input.value='';renderQueue();};
+    target.onchange=renderQueue;
+    el('queue').onclick=e=>{
+        const {up,remove}=e.target.dataset;
+        if(up)queue.splice(up-1,0,...queue.splice(+up,1));
+        if(remove)queue.splice(+remove,1);
+        renderQueue();
+    };
+    const encode=file=>new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve({name:file.name,data:reader.result.split(',')[1]});
+        reader.onerror=()=>reject(Error('Не удалось прочитать '+file.name));
+        reader.readAsDataURL(file);
+    });
+    preview.onclick=async()=>{
+        renderQueue();
+        const v=version;
+        try{
+            if(queue.reduce((n,f)=>n+f.size,0)>47*1024*1024)throw Error('Выберите до 47 МиБ.');
+            error.textContent='Проверка…';
+            const data={mode:target.value,files:JSON.stringify(await Promise.all(queue.map(encode))),
+                        project:p?.id,generation:p?.generation,started:p?.lock?.started};
+            const result=await api({...data,op:'ismPreview'},'/files');
+            if(v!==version||!report.isConnected)return;
+            error.textContent=result.errors.join(' · ');
+            const kinds={add:'Добавить',update:'Изменить',delete:'Удалить',skip:'Пропустить',clear:'Очистить'};
+            report.innerHTML=heading('Записей · '+result.total)+hint(entries(result.counts).map(([k,n])=>kinds[k]+' · '+n).join(' / '))+
+                result.warnings.map(hint).join('')+(result.total>result.rows.length?hint('Показаны первые 2000 обработанных записей.'):'')+
+                tableView(['Источник · лист · запись','Ключ','Действие','Поле','Было','Будет'],
+                result.rows.flatMap(r=>Object.keys(r.kind==='delete'?r.before:r.columns).map(k=>
+                    [r.source+' · '+r.sheet+' · '+r.row,r.key.join(' / '),kinds[r.kind],k,r.before[k],r.after[k]].map(esc))));
+            request={...data,fingerprint:result.fingerprint};
+            apply.hidden=!!result.errors.length||(!canCreate&&data.mode!=='active');
+        }catch(e){if(v===version)error.textContent=e.message;}
+    };
+    apply.onclick=async()=>{
+        if(!request||apply.disabled)return;
+        apply.disabled=true;
+        try{
+            const result=await api({...request,op:'ismApply',name:el('newTitle').value},'/files');
+            dialog.close();resetStudio();page='definitions';await refresh(result.id);
+        }catch(e){error.textContent=e.message;}finally{apply.disabled=false;}
+    };
+}

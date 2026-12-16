@@ -1,6 +1,6 @@
 'use strict';
 const pages = {classes:'Классы',attributes:'Атрибуты',matrix:'Матрица',relations:'Связи',
-    documents:'Документы',tags:'Тегирование',terms:'Справочники',profiles:'Профили',library:'CFIHOS'};
+    documents:'Документы',tags:'Тегирование',terms:'Справочники',profiles:'Профили',definitions:'Определения ISM',library:'CFIHOS'};
 const roleNames = {tag:'Функциональные позиции',equipment:'Оборудование',document:'Документы'};
 const groups = {stages:'Стадии',disciplines:'Дисциплины',sources:'Источники данных'};
 const sections = {properties:'Свойства',network:'Схема',relations:'Связи',documents:'Документы',tags:'Маска',source:'Происхождение'};
@@ -108,7 +108,7 @@ function render() {
 function renderContent() {
     if (!current) return;
     const views=current.reference?{classes:'Классы',attributes:'Атрибуты',matrix:'Матрица',relations:'Связи',library:'Исходные карточки'}:pages;
-    el('navigation').innerHTML=entries(views).filter(([k])=>k!=='library'||current.role!=='reviewer').map(([k,name])=>'<button data-page="'+k+'" class="'+(page===k?'active':'')+'">'+name+'</button>').join('');
+    el('navigation').innerHTML=entries(views).filter(([k])=>(k!=='library'||current.role!=='reviewer')&&(k!=='definitions'||M.definitions?.ism)).map(([k,name])=>'<button data-page="'+k+'" class="'+(page===k?'active':'')+'">'+name+'</button>').join('');
     article.dataset.page=page;
     el('tree').hidden=!['classes','matrix','tags','documents','relations'].includes(page);
     el('inspector').hidden=!['classes','attributes','revision'].includes(page) || (page==='classes' && tab==='network');
@@ -178,6 +178,18 @@ function renderContent() {
     else if(page==='documents') canvas.innerHTML=heading('Требования к документам')+documents();
     else if(page==='terms') terms(canvas);
     else if(page==='profiles') profiles(canvas);
+    else if(page==='definitions'){
+        const tables=M.definitions?.ism||{};
+        canvas.innerHTML=heading('Определения ISM')+hint('Импортированные поля. Действующие требования Soma ведутся отдельно.')+
+            pick('ismSheet','Раздел',Object.fromEntries(entries(tables).map(([k,v])=>[k,k+' · '+v.length])))+
+            '<div id="definitionRows"></div>';
+        const show=()=>{
+            const rows=tables[el('ismSheet').value]||[];
+            const fields=[...new Set(rows.flatMap(Object.keys))];
+            el('definitionRows').innerHTML=tableView(fields,rows.map(r=>fields.map(k=>esc(r[k]))));
+        };
+        el('ismSheet').onchange=show;show();
+    }
     else if(page==='tags') tags(canvas);
     else if(page==='library') run(()=>libraryView(canvas))();
 }

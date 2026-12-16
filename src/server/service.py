@@ -162,6 +162,53 @@ class Service:
                 return dict(user=user, projects=projects, create=create, capacity=role_name,
                             reference=rdl.REFERENCE if readable and rdl.LIBRARY.is_file() else None,
                             teaching=getattr(self.office, "teaching", False))
+            if op in ("ismPreview","ismApply"):
+                from src.exchange.ism import merge
+                mode, key = data["mode"], data.get("project","")
+                if not readable or mode not in ("new","active","copy"):
+                    raise Denied
+                if op=="ismApply" and mode!="active" and not create:
+                    raise Denied
+                if mode!="new" and grants.get(key) not in ("editor","reader"):
+                    raise Denied
+                lock = work.status(self.office,key) if mode!="new" else None
+                active = lock and lock["owner"]==user and grants[key]=="editor"
+                if mode=="active" and (not active or lock["started"]!=data.get("started")
+                                       or store.open(key).generation!=lock["base"]):
+                    raise Denied
+                save = mode=="active" and op=="ismApply"
+                with work.session(self.office,key,user,active,"apply" if save else op) as stage:
+                    if mode!="new" and stage.open(key).generation!=data["generation"]:
+                        raise Conflict("Версия изменилась. Повторите предпросмотр.")
+                    base = {} if mode=="new" else stage.read_standard(key).definitions.get("ism",{})
+                    tables, report = merge(data["files"],base)
+                    from src.model.profiles import digest
+                    report["fingerprint"] = digest([report["fingerprint"],user,mode,key,
+                                                     data.get("generation"),data.get("started")])
+                    if op=="ismPreview":
+                        return report
+                    if report["errors"]:
+                        raise ValueError(report["errors"][0])
+                    if report["fingerprint"]!=data["fingerprint"]:
+                        raise Conflict("Изменился состав очереди или база. Повторите предпросмотр.")
+                    if not save:
+                        source = (stage,key) if mode=="copy" else None
+                        return editor.create(self.office,user,dict(name=data["name"],code=""),definitions=tables,
+                                             source=source)
+                    project, _, info = describe(stage,key,grants[key])
+                    if "edit" not in info["actions"]:
+                        raise Denied
+                    if base==tables:
+                        raise ValueError("Нет изменений.")
+                    def audit(db, generation):
+                        rev = info["revision"]
+                        if info["state"]==TITLES["published"]:
+                            rev = "R"+str(int(rev[1:])+1)
+                        record(db,generation,rev,user,{"reason":"Импорт Excel / CSV"},
+                               dict(action="ism",counts=report["counts"],fingerprint=report["fingerprint"]))
+                    with stage.edit_standard(project,audit=audit) as model:
+                        model.definitions["ism"]=tables
+                    return dict(id=key)
             if op in ("viewFile", "copyFile"):
                 from src.exchange.viewer import read_upload, inspect_package
                 from src.model.profiles import digest

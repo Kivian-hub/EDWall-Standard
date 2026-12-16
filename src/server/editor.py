@@ -5,7 +5,7 @@ import os
 from tempfile import TemporaryDirectory
 
 from src.adapters import classes
-from src.adapters.projects import ProjectStore, fields
+from src.adapters.projects import ProjectStore, fields, connection
 from src.adapters.revisions import publication
 from src.model.classes import require_text
 from src.model.profiles import settings, targets, DESTINATIONS
@@ -44,7 +44,7 @@ def from_edition(office, model, writer, project, edition):
         model.layers[key] = dict(base=base)
 
 
-def create(office, user, data, package=None):
+def create(office, user, data, package=None, definitions=None, source=None):
     # New projects are private except for the explicitly isolated teaching workspace.
     with TemporaryDirectory(dir=office.root) as tmp:
         stage = ProjectStore(tmp)
@@ -52,7 +52,25 @@ def create(office, user, data, package=None):
         with stage.edit_standard(p, include_classes=True) as (model, writer):
             model.basis.update(propagate=True, name="Собственная модель", id="LOCAL", version=1)
             model.profiles.update(SQL=settings({}), Synapse=settings({}, "ECMAScript", 2048))
-            if package is not None:
+            if definitions is not None:
+                if source:
+                    import dataclasses
+                    source_store, key = source
+                    original = source_store.read_standard(key)
+                    for field in dataclasses.fields(original):
+                        setattr(model, field.name, getattr(original, field.name))
+                    writer._draft()
+                    with connection(source_store.path(key)) as db:
+                        for table in ("class_record", "class_name_change", "installation", "class_parent", "class_event"):
+                            if not db.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?",
+                                              (table,)).fetchone():
+                                continue
+                            cursor = db.execute(f"SELECT * FROM {table}")
+                            names = ",".join(f'"{col[0].replace(chr(34),chr(34)*2)}"' for col in cursor.description)
+                            marks = ",".join("?" for col in cursor.description)
+                            writer._db.executemany(f"INSERT INTO {table}({names}) VALUES({marks})",cursor)
+                model.definitions["ism"] = definitions
+            elif package is not None:
                 from src.exchange.viewer import build_copy
                 build_copy(model, writer, package)
             elif data.get("edition"):

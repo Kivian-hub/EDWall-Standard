@@ -301,3 +301,8 @@ th[aria-sort=descending]::after{content:" ↓"}
 #accessDialog .line,#accessDialog .grid,#accessDialog h3{margin-block:12px}
 #accessDialog .pair{align-items:end}
 #accessDialog h3{border-top:1px solid var(--border);padding-top:12px}
+
+#queue .line{margin:6px 0;border-bottom:1px solid var(--border);padding:5px 0}
+#queue strong{flex:1;overflow-wrap:anywhere}
+#queueError{color:#992b26;overflow-wrap:anywhere}
+#queueReport td,#definitionRows td{white-space:pre-wrap}
