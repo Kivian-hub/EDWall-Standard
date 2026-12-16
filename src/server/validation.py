@@ -9,7 +9,7 @@ from src.model.profiles import digest
 
 
 def signature(model, catalog):
-    return digest([1, model.encode(), asdict(catalog), policy.settings(model)])
+    return digest([policy.VERSIONS, model.encode(), asdict(catalog), policy.settings(model)])
 
 
 def previous(db, project, model, catalog, owner=None):

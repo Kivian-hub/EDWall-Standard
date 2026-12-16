@@ -104,7 +104,6 @@ async function refresh(preferred) {
     if (project !== el('projects').value) return;
     current = p;
     management.work(p);
-    management.versions(p);
     el('usePart').hidden=el('useAll').hidden=!p.reference||!create;
     for(const button of el('bar').querySelectorAll('[data-page]'))button.hidden=!!p.reference;
     el('workflow').hidden=!!p.reference;
@@ -148,6 +147,7 @@ async function refresh(preferred) {
     }));
     article.hidden = false;
     initStudio();
+    management.versions(p);
     discovery.init();
 }
 async function save(data) {
@@ -169,8 +169,9 @@ if (resume && !location.hash) {
     token = location.hash.slice(6);
     history.replaceState(null, '', '/');
     run(async () => {
-        token = (await api({op:'redeem'})).token;
-        await refresh();
+        const login=await api({op:'redeem'});
+        token=login.token;
+        await refresh(login.project);
     })();
 }
 });

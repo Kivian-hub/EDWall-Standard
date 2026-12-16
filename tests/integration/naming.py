@@ -25,6 +25,10 @@ if __name__ == "__main__":
             keys[name] = office.issue(name)
             office.set_role(name, role)
             office.grant(key, name, "editor" if role == "Author" else "reader")
+    if sys.argv[1:] == ["--desktop"]:
+        from tests.integration.desktop_full import exercise
+        exercise(home, office.store.path(key), "naming")
+        sys.exit()
     app = None
     if len(sys.argv)>1:
         from tests.integration.server import Installation

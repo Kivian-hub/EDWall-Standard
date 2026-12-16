@@ -31,6 +31,7 @@ def main():
     sys.path.insert(0, str(ROOT))
     from PySide6.QtWidgets import QApplication
     from src.ui.appearance import mark
+    from src.server.http import ASSETS
 
     app = QApplication([])
     icon = build / "Soma.ico"
@@ -42,6 +43,7 @@ def main():
         "--name", "Soma", "--icon", str(icon), "--distpath", str(dist),
         "--specpath", str(build), "--workpath", str(build / "work"),
         "--add-data", str(ROOT / "schemas/exchange/1.0.0/schema.json") + ";schemas/exchange/1.0.0",
+        *(arg for asset, _ in ASSETS.values() for arg in ("--add-data", str(ROOT / "src/server" / asset)+";src/server")),
         "--paths", str(ROOT), "--noupx", "--log-level", "WARN", str(ROOT / "soma.py"),
     ], cwd=ROOT, check=True)
     print(dist / "Soma" / "Soma.exe")

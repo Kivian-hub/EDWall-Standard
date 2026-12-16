@@ -2,6 +2,11 @@
 
 ## Ещё не выпущено
 
+### Desktop and diagnostics
+
+- Added the full editor and read-only sessions to the Qt Project menu. Each standalone workspace has a private catalogue and working copies. Use Server for managed review.
+- Added keyboard column filtering, validation rule filters and versioned application validators. A required owner-only field no longer reports a missing value on descendants.
+
 ### Source reconciliation
 
 - Resolve competing cells and deletions in the Excel and CSV queue before applying it. Retain class identity across imported renames and resolve repeated naming elements.

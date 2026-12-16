@@ -75,6 +75,9 @@ class Workspace(QMainWindow):
             choice.triggered.connect(lambda checked, value=code: self.set_language(value))
         files.addAction(tr('Back up…'), lambda: self.copy_project(False))
         files.addAction(tr('Restore backup…'), lambda: self.copy_project(True))
+        files.addSeparator()
+        files.addAction(tr("Open full editor…"), self.full_editor)
+        files.addAction(tr("Open read-only view…"), lambda: self.full_editor(True))
         layout.addWidget(self.sidebar())
         layout.addWidget(self.editor(), 1)
         for shortcut, action in (("Ctrl+N", self.new_project), ("Ctrl+S", self.save),
@@ -83,6 +86,28 @@ class Workspace(QMainWindow):
         self.reload_list()
         first = self.listing.item(0)
         self.display(first.data(Qt.UserRole) if first else None)
+
+    def full_editor(self, reader=False):
+        from src.server.browser import launch_browser
+        from src.server.launch import desktop_session
+        if not self.can_leave():
+            return
+        home = self.store.folder.parent
+        selected = self.project.id if self.project else None
+        try:
+            with desktop_session(self.store, lambda: preference(home), selected, reader) as url:
+                launch_browser(url, home / "standard-editor")
+                box = QMessageBox(self)
+                box.setWindowTitle(tr("Full editor"))
+                box.setText(tr("The local editor is open in a private browser window."))
+                box.setInformativeText(tr("Check in changes to see them in Desktop. Unfinished work remains available when you reopen the full editor."))
+                box.addButton(tr("End session"), QMessageBox.AcceptRole)
+                box.exec()
+        except (ProjectError, OSError, sqlite3.Error, ValueError) as exc:
+            QMessageBox.warning(self, "Soma", str(exc))
+        self.reload_list()
+        self.display(next((self.listing.item(i).data(Qt.UserRole) for i in range(self.listing.count())
+                           if self.listing.item(i).data(Qt.UserRole).id == selected), None))
 
     def set_language(self, code):
         try:

@@ -34,7 +34,13 @@ if __name__ == "__main__":
             office.grant(base,name,"reader")
             office.grant(key,name,"editor")
     app = None
-    if len(sys.argv)>1:
+    desktop = sys.argv[1:] == ["--desktop"]
+    if desktop:
+        from tests.integration.desktop_full import exercise
+        exercise(home, office.store.path(key), "composition", office.store.path(base),
+                 {k:keys[k] for k in ("base","excel","csv")})
+        home = home / "Desktop"
+    elif len(sys.argv)>1:
         from tests.integration.server import Installation
         app = Installation(home,"packaged",Path(sys.argv[1]).resolve())
         app.cli("init")
@@ -46,7 +52,7 @@ if __name__ == "__main__":
             app.cli("role",name,role)
             app.cli("grant",base,name,"reader")
             app.cli("grant",key,name,"editor")
-    for role in ("author","reader"):
+    for role in (() if desktop else ("author","reader")):
         folder = home / role
         folder.mkdir()
         with (app.running() if app else running(home)) as address:

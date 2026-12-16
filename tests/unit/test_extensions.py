@@ -70,6 +70,12 @@ class Extensions(unittest.TestCase):
         self.assertEqual(self.rows[registers.path("formdata","P/instance/Equipment")]["Cells"]["layout/ItemsV2"][0],
                          {"field/RefV2":"B02","field/SizesV2":"1,2"})
 
+    def test_non_inherited_requirement(self):
+        from src.model.policy import configuration
+        self.rows["field/Ref"]["Inherit"] = "false"
+        issues = list(configuration(self.m, self.cat))
+        self.assertEqual([obj for obj, _ in issues], ["P", "P"])
+
     def test_designer(self):
         layout = {"layout/General":[], "layout/Data":[["field/Type","1","1"]],
                   "layout/Items":[["field/Sizes","2","3"],["field/Ref","1","1"]]}

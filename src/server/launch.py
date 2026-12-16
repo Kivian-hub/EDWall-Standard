@@ -1,4 +1,4 @@
-"""Run the server in the launcher process. Auto sign-in is exclusive to the isolated demo."""
+"""Run loopback editors with one-use tickets for demo and standalone Desktop sessions."""
 from src.i18n import tr
 from contextlib import contextmanager
 from pathlib import Path
@@ -31,11 +31,13 @@ def prepare_demo(root, seed):
         stage.rename(root)
 
 
-class DemoLogin:
+class LocalLogin:
     """Exchange a short-lived, single-use fragment for a key kept in page memory."""
-    def __init__(self, service, office):
+    def __init__(self, service, office, roles=ROLES, project=None):
         self.service = service
-        self.tokens = {role: office.issue(role, rotate=True) for role in ROLES}
+        self.tokens = {role: office.issue(role, rotate=True) for role in roles}
+        self.project = project
+        self.single = project is not None or len(roles) == 1
         self.pending = {}
 
     def ticket(self, role):
@@ -46,12 +48,17 @@ class DemoLogin:
 
     def request(self, token, data):
         if data["op"] != "redeem":
+            if self.single and token not in self.tokens.values():
+                raise Denied
             return self.service.request(token, data)
         with self.service.lock:
             for role, (nonce, deadline) in list(self.pending.items()):
                 if nonce == token and time.monotonic() < deadline:
                     del self.pending[role]
-                    return {"token": self.tokens[role]}
+                    result = {"token": self.tokens[role]}
+                    if self.project:
+                        result["project"] = self.project
+                    return result
             raise Denied
 
 
@@ -74,7 +81,7 @@ def running(root, seed=None, default_language=lambda: "en"):
             with listen(office, default_language) as server:
                 address = f"http://127.0.0.1:{server.server_port}"
                 if seed is not None:
-                    server.service = DemoLogin(server.service, office)
+                    server.service = LocalLogin(server.service, office)
 
                 def link(role):
                     if seed is None:
@@ -92,3 +99,38 @@ def running(root, seed=None, default_language=lambda: "en"):
         if exc.sqlite_errorcode == sqlite3.SQLITE_BUSY:
             raise ValueError(tr('Server already running. Open the editor from its window.')) from exc
         raise
+
+
+@contextmanager
+def desktop_session(store, language, project=None, reader=False):
+    """Serve only the local Desktop store. No Server credentials or demo access."""
+    home = store.folder.parent
+    root = home / "standard-editor"
+    if (home / "access.sqlite").exists() or root.resolve() != root:
+        raise ValueError(tr("Choose a separate Desktop workspace."))
+    root.mkdir(exist_ok=True)
+    role = "viewer" if reader else "desktop"
+    with exclusive(root) as office:
+        office.store = store
+        keys = {p.id for p in store.catalog()[0]}
+        if project and project not in keys:
+            raise ValueError(tr("Project changed. Refresh before comparing."))
+        if not office.db.execute("SELECT 1 FROM users WHERE name=?", (role,)).fetchone():
+            office.issue(role)
+        office.set_role(role, "Reader" if reader else "Creator")
+        with office.db as db:
+            db.execute("DELETE FROM grants WHERE name=?", (role,))
+            db.executemany("INSERT INTO grants VALUES(?,?,?)",
+                           [(key,role,"reader" if reader else "editor") for key in keys])
+        office.desktop = True
+        with listen(office, language) as server:
+            login = LocalLogin(server.service, office, [role], project)
+            server.service = login
+            thread = threading.Thread(target=server.serve_forever, args=(0.1,))
+            thread.start()
+            try:
+                address = f"http://127.0.0.1:{server.server_port}"
+                yield address + "/#open=" + login.ticket(role)
+            finally:
+                server.shutdown()
+                thread.join()

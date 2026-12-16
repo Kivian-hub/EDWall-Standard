@@ -12,6 +12,44 @@ from tests.unit.test_server import edit, request
 
 
 class Launcher(unittest.TestCase):
+    def test_private_desktop(self):
+        from src.server.launch import desktop_session
+        from urllib.parse import urlsplit
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path(".local/tmp").resolve())))
+        store = ProjectStore(root / "projects")
+        p = station(store)
+
+        def enter(url):
+            port = urlsplit(url).port
+            ticket = url.split("#open=")[1]
+            auth = request(port,ticket,"redeem")
+            self.assertEqual(auth["project"],p.id)
+            request(port,ticket,"redeem",403)
+            return port, auth["token"]
+
+        with desktop_session(store, lambda:"en", p.id) as link:
+            port, first = enter(link)
+            initial = request(port,first,"open",project=p.id)
+            self.assertTrue(initial["profile"])
+            request(port,first,"take",project=p.id,generation=p.generation)
+            request(port,first,"edit",**edit(initial,"Site 19"))
+        with desktop_session(store, lambda:"ru", p.id, reader=True) as link:
+            port, second = enter(link)
+            request(port,first,"list",403)
+            shared = request(port,second,"open",project=p.id)
+            self.assertEqual(shared["model"],initial["model"])
+            self.assertFalse(shared["profile"])
+            request(port,second,"accept",403,project=p.id,generation=p.generation+1)
+        with desktop_session(store, lambda:"en", p.id) as link:
+            port, third = enter(link)
+            request(port,first,"list",403)
+            request(port,second,"list",403)
+            request(port,third,"accept",project=p.id,generation=p.generation+1)
+        self.assertEqual(store.open(p.id).generation,p.generation+1)
+        with exclusive(root) as office:
+            with self.assertRaises(ValueError), desktop_session(office.store,lambda:"en",p.id):
+                self.fail("Server data cannot be used as a standalone office")
+
     @using_language("ru")
     def test_demo_and_existing_installation(self):
         folder = Path(__file__).resolve().parents[2] / ".local/tmp"

@@ -10,7 +10,7 @@ import zipfile
 
 from candidate import git, ROOT, local_reference
 
-VERSION = "1.0.0-preview.17"
+VERSION = "1.0.0-preview.18"
 
 
 def prepare():

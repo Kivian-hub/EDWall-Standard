@@ -64,8 +64,8 @@ def transition(store, project, action, author, reason):
                 raise ValueError(tr('Add project classes and configure destination profile.'))
             for profile in model.profiles:
                 check_profile(model, catalog, profile)
-            if "policy" in model.definitions:
-                from src.model.policy import evaluate
+            from src.model.policy import evaluate, VERSIONS
+            if "policy" in model.definitions or len(VERSIONS)>1:
                 for issue in evaluate(model, catalog):
                     if issue["severity"] == "error":
                         raise ValueError(issue["message"])

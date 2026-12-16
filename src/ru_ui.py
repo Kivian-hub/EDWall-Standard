@@ -1,6 +1,19 @@
 """Russian translations of Soma interface messages."""
 
 MESSAGES = {
+    "Open full editor…": "Открыть полный редактор…",
+    "Open read-only view…": "Открыть для чтения…",
+    "Choose a separate Desktop workspace.": "Выберите отдельную рабочую папку Desktop.",
+    "Full editor": "Полный редактор",
+    "The local editor is open in a private browser window.": "Локальный редактор открыт в отдельном окне браузера.",
+    "Check in changes to see them in Desktop. Unfinished work remains available when you reopen the full editor.": "Примите правки, чтобы увидеть их в Desktop. Незавершённые правки сохранятся до следующего открытия полного редактора.",
+    "End session": "Завершить сеанс",
+    "Model integrity": "Целостность модели",
+    "All rules": "Все правила",
+    "Validation rules": "Правила проверки",
+    "Validators": "Модули проверки",
+    "Filter columns": "Фильтры по столбцам",
+    "Reset filters": "Сбросить фильтры",
     "Invalid queue decision.": "Недопустимое решение для очереди.",
     "Resolve competing source values and validate again.": "Выберите значения при конфликте источников и повторите проверку.",
     "Queue decisions expired. Review the conflicts again.": "Решения для очереди устарели. Проверьте конфликты ещё раз.",

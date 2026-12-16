@@ -1,5 +1,11 @@
 # Soma Desktop · Проекты и библиотека классов
 
+## Full editor in preview.18
+
+Open **Project → Open full editor** for the selected local project, or **Open read-only view** for inspection. Chrome or Edge opens the same editor used in SomaStart on a loopback address. End the session in the Qt dialog to stop the listener and refresh the project list. The one-use sign-in link expires in 60 seconds. Reopen the editor for another session.
+
+Each local workspace uses its own standard-editor folder for the access database, checkouts, archives, favourites and private browser profile. The project files stay in projects. Check in before using another editor or transferring a project. Back up the whole closed workspace to retain unfinished work. Use Server for managed identities and independent review. Standalone sessions cannot assign reviewers.
+
 ## Interface language
 
 In the source build use **Settings → Language → Русский** or **English**. The choice is stored in the local installation folder and applies on the next launch. Existing Desktop release archives are unchanged.

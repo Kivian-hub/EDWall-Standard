@@ -313,7 +313,7 @@ function buildForm(action,key) {
             const checks={translation:'[[t:Translation]]',pending:'[[t:Unresolved requirements]]',units:'[[t:Units]]',
                 numbering:'[[t:Naming templates]]',configuration:'[[t:Configurations]]'};
             const levels={error:'[[t:Error]]',warning:'[[t:Warning]]',suggestion:'[[t:Suggestion]]',hint:'[[t:Hint]]',off:'[[t:Disabled]]'};
-            return entries(checks).map(([k,title])=>select(k,title,levels,current.policy[k])).join('')+
+            return entries(current.policy).map(([k,value])=>select(k,checks[k]||k,levels,value)).join('')+
                 select('reset','[[t:Restore defaults]]',{no:'[[t:No]]',yes:'[[t:Yes]]'});
         }
         case 'designSchema':

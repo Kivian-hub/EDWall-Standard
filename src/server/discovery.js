@@ -191,11 +191,22 @@ const discovery=(()=>{
         return action('← [[t:Back]]','return')+heading(n.title)+hint([n.code,n.source,current.revision].filter(Boolean).join(' · '))+
             sliced(n.links,l=>token(graph.nodes.get(l.target),[l.reason,M.stages[l.stage],l.owner&&'[[t:Source]] · '+titleOf(l.owner)].filter(Boolean).join(' · ')));
     }
+    const moduleNames={core:'[[t:Model integrity]]',translation:'[[t:Translation]]',pending:'[[t:Unresolved requirements]]',
+        units:'[[t:Units]]',numbering:'[[t:Naming templates]]',configuration:'[[t:Configurations]]'};
+    let moduleFilter='';
+    function ruleTree(rows){
+        const rules={core:'error',...current.policy};
+        const groups=[['[[t:Standard]]',['core','translation','pending','units']],
+            ['[[t:Validators]]',Object.keys(rules).filter(k=>!['core','translation','pending','units'].includes(k))]];
+        return '<details id="ruleTree" '+(moduleFilter?'open':'')+'><summary>[[t:Validation rules]] · '+rows.length+'</summary>'+
+            action('[[t:All rules]]','ruleFilter')+groups.map(([name,keys])=>'<details open><summary>'+name+'</summary>'+
+                keys.map(k=>'<div class="line">'+action((moduleNames[k]||k)+' · '+rows.filter(i=>i.module===k).length,
+                    'ruleFilter',k,k===moduleFilter?'chosen':'link')+hint(severity[rules[k]]||'[[t:Disabled]]')+'</div>').join('')+
+                '</details>').join('')+'</details>';
+    }
     function validationHistory(){
         const history=current.validationHistory||[];
         if(!history.length)return '';
-        const modules={translation:'[[t:Translation]]',pending:'[[t:Unresolved requirements]]',units:'[[t:Units]]',
-            numbering:'[[t:Naming templates]]',configuration:'[[t:Configurations]]'};
         const levels={...severity,off:'[[t:Disabled]]'};
         return '<details id="validationHistory"><summary>[[t:Validation history]] · '+history.length+'</summary>'+
             hint('[[t:Last 50 checks. Approval is recorded separately.]]')+
@@ -203,7 +214,7 @@ const discovery=(()=>{
                 ' · [[t:version]] '+row.generation+(row.private?' · [[t:Private check]]':'')+'</summary>'+
                 hint(entries(severity).map(([k,v])=>v+' '+(row.counts[k]||0)).join(' · '))+
                 tableView(['[[t:Validation policy]]','[[t:Severity]]'],entries(row.policy).map(([k,v])=>
-                    [esc(modules[k]||k),esc(levels[v]||v)]))+'</details>').join('')+'</details>';
+                    [esc(moduleNames[k]||k),esc(levels[v]||v)]))+'</details>').join('')+'</details>';
     }
     function issues(){
         const rows=issueRows||[];
@@ -212,8 +223,8 @@ const discovery=(()=>{
         return (current.reference?hint('[[t:The reference is read-only. Check requirements in a project]].'):
             action(issueRows?'[[t:Check again]]':'[[t:Run validation]]','check','','primary'))+
             (editable()?action('[[t:Validation policy]]','policy'):'')+validation+validationHistory()+
-            (issueRows?action('[[t:Reset]]','clear')+pick('level','[[t:Severity]]',{'':'[[t:All levels]]',...severity},issueLevel)+
-            sliced(rows.filter(i=>!issueLevel||i.severity===issueLevel),i=>{
+            (issueRows?ruleTree(rows)+action('[[t:Reset]]','clear')+pick('level','[[t:Severity]]',{'':'[[t:All levels]]',...severity},issueLevel)+
+            sliced(rows.filter(i=>(!issueLevel||i.severity===issueLevel)&&(!moduleFilter||i.module===moduleFilter)),i=>{
                 const n=graph.nodes.get(i.group+'/'+i.key);
                 return '<div class="result" data-severity="'+i.severity+'"><strong>'+severity[i.severity]+'</strong><p>'+esc(i.message)+'</p>'+
                     (i.obj?action(titleOf(i.obj),'jump','classes/'+i.obj,'link'):'')+
@@ -227,7 +238,7 @@ const discovery=(()=>{
         if(snapshot!==current)return;
         current.validation=data.stamp;
         current.validationHistory=data.validationHistory;
-        issueRows=data.issues;issueLevel='';panelPage=0;
+        issueRows=data.issues;issueLevel=moduleFilter='';panelPage=0;
         graph.annotate(issueRows);mark();attribute();
         const errors=issueRows.filter(i=>i.severity==='error');
         warn(errors.length?'[[t:Errors]] · '+errors.length+' — '+errors[0].message:'');
@@ -300,7 +311,7 @@ const discovery=(()=>{
                 hint('[[t:Click a table heading to sort. Right-click to select columns]].')})[mode]();
         if(mode==='find'){el('searchAll').onsubmit=e=>{e.preventDefault();searchNow();};resultsView();if(!keep)el('searchAll').elements.q.focus();}
         if(el('favList'))el('favList').onchange=e=>{list=e.target.value;updateCount();if(el('nodes')){drawTree();mark();}show(mode);};
-        if(el('level'))el('level').onchange=e=>{issueLevel=e.target.value;show(mode);};
+        if(el('level'))el('level').onchange=e=>{issueLevel=e.target.value;panelPage=0;show(mode);};
         panel.scrollTop=scroll;
     }
     function catalogueView(){
@@ -365,6 +376,7 @@ const discovery=(()=>{
         if(op==='return'){panelPage=lastPage;show(lastMode,true);}
         if(op==='next'||op==='prev'){panelPage+=op==='next'?1:-1;show(mode,true);panel.scrollTop=0;}
         if(op==='policy')await openForm('policy');
+        if(op==='ruleFilter'){moduleFilter=k;panelPage=0;show('issues');}
         if(op==='check')await check();
         if(op==='clear'){issueRows=null;graph.annotate([]);mark();attribute();warn('');show('issues');}
         if(op==='resolve')await openForm('resolve');
@@ -413,7 +425,7 @@ document.addEventListener('click',e=>{
     const rows=[...originalRows.get(body)];
     if(order){
         th.ariaSort=order;
-        const collator=new Intl.Collator('ru',{numeric:true});
+        const collator=new Intl.Collator(document.documentElement.lang||'en',{numeric:true});
         rows.sort((a,b)=>collator.compare(a.cells[th.cellIndex].textContent,b.cells[th.cellIndex].textContent)*
             (order==='ascending'?1:-1));
     }
@@ -460,10 +472,35 @@ document.addEventListener('contextmenu',e=>{
         input.type='checkbox';input.checked=!h.hidden;
         label.append(input,h.textContent||'[[t:Actions]]');box.append(label);
         input.onchange=()=>{
-            if(!box.querySelector('input:checked')){input.checked=true;return;}
-            for(const row of table.rows)row.cells[h.cellIndex].hidden=!input.checked;
+            if(!box.querySelector('input[type=checkbox]:checked')){input.checked=true;return;}
+            for(const row of table.rows)if(row.cells[h.cellIndex])row.cells[h.cellIndex].hidden=!input.checked;
         };
     }
+    const filters=document.createElement('fieldset');
+    filters.innerHTML='<legend>[[t:Filter columns]]</legend>';
+    const summary=document.createElement('output');
+    const controls=[];
+    function applyFilters(){
+        const rows=Array.from(table.tBodies[0]?.rows||[]);
+        for(const row of rows)row.hidden=controls.some(([h,input])=>input.value&&
+            !(row.cells[h.cellIndex]?.textContent||'').toLocaleLowerCase().includes(input.value.toLocaleLowerCase()));
+        for(const [h,input] of controls){
+            if(input.value)h.dataset.filterBy=input.value;
+            else delete h.dataset.filterBy;
+        }
+        summary.textContent=rows.filter(r=>!r.hidden).length+' / '+rows.length;
+    }
+    for(const h of th.parentNode.cells){
+        const label=document.createElement('label'),input=document.createElement('input');
+        input.type='search';input.value=h.dataset.filterBy||'';
+        label.append(h.textContent||'[[t:Actions]]',input);filters.append(label);
+        controls.push([h,input]);
+        input.oninput=applyFilters;
+    }
+    const reset=document.createElement('button');
+    reset.type='button';reset.textContent='[[t:Reset filters]]';
+    reset.onclick=()=>{for(const [,input] of controls)input.value='';applyFilters();};
+    box.append(filters,summary,reset);
     const ok=document.createElement('button');ok.textContent='[[t:Done]]';ok.onclick=()=>box.close();
     box.append(ok);box.onclose=()=>box.remove();box.showModal();
 });

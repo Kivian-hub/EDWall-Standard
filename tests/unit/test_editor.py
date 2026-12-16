@@ -58,6 +58,30 @@ class EditorTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Plant"):
                 self.request("export",revision="R2",destination="Synapse",format=fmt)
 
+    def test_validator_registration_and_policy(self):
+        from src.model import policy
+        from src.adapters.revisions import transition
+        for registry in (policy.DEFAULT, policy.MODULES, policy.VERSIONS):
+            self.enterContext(patch.dict(registry))
+        def check(model, catalog):
+            yield catalog.classes[0].id, "Missing site code"
+        self.request("diagnose",generation=self.p.generation)
+        policy.register("ext_site","1",check,"error")
+        with self.assertRaises(ValueError):
+            policy.register("ext_site","1",check)
+        self.assertIsNone(self.request("open")["validation"])
+        self.mutate("policy",**policy.DEFAULT)
+        result = self.request("diagnose",generation=self.p.generation)
+        self.assertTrue(any(r["module"]=="ext_site" for r in result["issues"]))
+        with self.assertRaisesRegex(ValueError,"Missing site code"):
+            transition(self.store,self.p,"review","Engineer","Synthetic")
+        self.mutate("policy",**dict(policy.DEFAULT,ext_site="off"))
+        result = self.request("diagnose",generation=self.p.generation)
+        self.assertFalse(any(r["module"]=="ext_site" for r in result["issues"]))
+        self.assertIsNotNone(result["stamp"])
+        policy.VERSIONS["ext_site"]="2"
+        self.assertIsNone(self.request("open")["validation"])
+
     def test_policy_and_stamp(self):
         from src.model.policy import DEFAULT
         from src.adapters.revisions import transition

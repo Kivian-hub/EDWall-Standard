@@ -18,9 +18,14 @@ await p.route('**/*',r=>{
     errors.push('external'); return r.abort();
 });
 try {
-    await p.goto(url);
-    await p.fill('#token',keys[keys.role]);
-    await p.press('#token','Enter');
+    if(keys.entry){
+        await p.goto(keys.entry);
+        await p.waitForFunction(()=>document.getElementById('login').hidden||document.getElementById('message').textContent);
+    }else await p.goto(url);
+    if(!keys.entry){
+        await p.fill('#token',keys[keys.role]);
+        await p.press('#token','Enter');
+    }
     await p.locator('article').waitFor();
     await p.selectOption('#projects',keys.id);
     await p.waitForFunction(id=>current?.id===id,keys.id);
@@ -173,6 +178,6 @@ try {
     await p.screenshot({path:'units.png'});
     assert.deepEqual(errors,[]);
 }catch(e){
-    console.log(errors,await p.innerText('#message'),await p.evaluate(()=>[current?.name,Object.keys(M)]),await p.innerText('#problem'),await p.innerText('#toast'),await p.innerText('#canvas').then(v=>v.slice(0,360)));
+    console.log(errors,await p.innerText('#message'),await p.evaluate(()=>[current?.name,Object.keys(M||{})]),await p.innerText('#problem'),await p.innerText('#toast'),await p.innerText('#canvas').then(v=>v.slice(0,360)));
     throw e;
 }finally{await browser.close();}

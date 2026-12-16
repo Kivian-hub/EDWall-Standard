@@ -23,7 +23,7 @@ def browser(root, port, keys, key, revision, script="team"):
     for name in ("TEMP", "TMP", "TMPDIR", "APPDATA", "LOCALAPPDATA", "HOME", "USERPROFILE"):
         env[name] = str(run)
     env["NODE_DISABLE_COMPILE_CACHE"] = "1"
-    env["SOMA_BROWSER"] = str(Path(os.environ["LOCALAPPDATA"]) / "ms-playwright"
+    env["SOMA_BROWSER"] = str(Path(os.environ.get("SOMA_QA_BROWSER_DIR", os.environ["LOCALAPPDATA"])) / "ms-playwright"
                               / "chromium_headless_shell-1255/chrome-headless-shell-win64/chrome-headless-shell.exe")
     cmd = ["node", "--permission", "--allow-fs-read=*", f"--allow-fs-write={run}",
            "--allow-child-process", "--allow-worker", str(Path(__file__).with_name(script + ".mjs"))]

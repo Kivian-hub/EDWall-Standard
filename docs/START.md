@@ -1,4 +1,12 @@
-# SomaStart · Windows x64 · 1.0.0-preview.17
+# SomaStart · Windows x64 · 1.0.0-preview.18
+
+## Working with preview.18
+
+- Check out a standard to edit it privately. Use Undo and Redo across multiple commands, even after a restart. Check in to share the result. A new edit clears redo. If check-in is interrupted, refresh and retry before editing.
+- Catalogue shows older changes below the first 200. Use Move shortcut for keyboard navigation. Administrators can select existing standards in a folder branch. The selection does not follow later additions. Folder and shortcut permissions control locations independently of access to the standard.
+- In Reference data choose Configuration schemas and Design form. Use arrows or drag to reorder fields. Enter sizes or drag the corner. Activate a configuration in the revision view. Change schema previews the affected records and matches names within the same namespace. Keep a backup and use Undo before check-in to revert.
+- When the Excel and CSV queue reports competing source cells, choose the earlier or incoming value and validate the queue again. Empty cells retain the prior value. Use `{null}` to clear a field and `Delete` in `_ACTION` to remove a record.
+- Open Validation rules to filter results by module. Right-click a table heading or press Shift+F10 to filter columns. Filters affect the current table view only.
 
 ## Reviewing a standard
 

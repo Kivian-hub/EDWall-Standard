@@ -2,6 +2,8 @@
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
 
+**[Desktop integration](acceptance/I43-I44.md)** · Source after cb35b11 passed twelve author and reader sessions from the Qt Project menu. The shared editor adds [column filters](acceptance/I01-I09.md) and a [rule tree](acceptance/I32.md). Local packages are verified separately.
+
 **[Excel and CSV queue](acceptance/I33.md)** · Source supports decisions on competing cells and reconciles imported properties, class names, namespaces and repeated naming records. Directly conflicting project edits still block replacement.
 
 **[Configuration forms](acceptance/I29-I31.md)** · Source supports interactive layout and preview, field inheritance, paged rows, instance activation and checked schema migration. A Russian reader reopened the author’s changes after restart.

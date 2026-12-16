@@ -160,6 +160,8 @@ class Service:
             db = self.office.db
             role_name = catalogue.role_for(db, user, grants)
             grants, profiles = catalogue.resolve(db, user, grants)
+            if getattr(self.office, "desktop", False):
+                profiles.update(k for k, role in grants.items() if role == "editor")
             admin = role_name == "Administrator"
             create = role_name in ("Creator","Administrator")
             if op in ("access","permission","placePermission","team","removeTeam","join","leave"):

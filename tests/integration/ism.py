@@ -16,7 +16,10 @@ if __name__ == "__main__":
     for item in example():
         (home/item["name"]).write_bytes(base64.b64decode(item["data"]))
     store, p, _ = generate(home / "exchange")
-    if len(sys.argv) > 1:
+    if sys.argv[1:] == ["--desktop"]:
+        from tests.integration.desktop_full import exercise
+        exercise(home, store.path(p.id), "ism", options={"workbook":str(home / "exchange/SQL-R1.xlsx")})
+    elif len(sys.argv) > 1:
         from tests.integration.server import Installation
         app = Installation(home, "server", Path(sys.argv[1]).resolve())
         app.cli("init")

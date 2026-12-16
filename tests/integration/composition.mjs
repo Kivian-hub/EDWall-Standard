@@ -18,9 +18,11 @@ await p.route('**/*',r=>{
     errors.push('external'); return r.abort();
 });
 try {
-    await p.goto(url);
-    await p.fill('#token',keys[keys.role]);
-    await p.press('#token','Enter');
+    await p.goto(keys.entry||url);
+    if(!keys.entry){
+        await p.fill('#token',keys[keys.role]);
+        await p.press('#token','Enter');
+    }
     await p.locator('article').waitFor();
     await p.selectOption('#projects',keys.id);
     await p.waitForFunction(id=>current?.id===id,keys.id);

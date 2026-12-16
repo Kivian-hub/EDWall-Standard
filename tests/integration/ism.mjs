@@ -24,15 +24,21 @@ async function task(name,fn) {
     await p.screenshot({path:name+'.png'});
 }
 async function login(role){
+    if(keys.entry)return p.goto(keys.entry);
     if(keys.url) return p.goto(role==='editor'?keys.url:keys.reader);
     await p.goto(url);
     await p.fill('#token',keys[role]);
     await p.press('#token','Enter');
 }
 try {
+    if(keys.role!=='reader'){
     await login('editor');
     await p.locator('article').waitFor();
     console.log(browser.version());
+    if(keys.entry){
+        await p.selectOption('#projects',{index:0});
+        await p.waitForFunction(()=>current?.reference);
+    }
     await task('roles',async()=>{
         await p.fill('#findClass','CFIHOS-30000521');
         for(const role of ['Оборудование','Функциональные позиции']){
@@ -42,6 +48,10 @@ try {
     });
     await p.selectOption('#projects',keys.id);
     await p.locator('article').waitFor();
+    if(keys.entry){
+        await p.click('[data-command=take]');
+        await p.locator('[data-command=discard]').waitFor();
+    }
     await task('uses',async()=>{
         await p.click('#navigation [data-page=tags]');
         assert.match(await p.innerText('#canvas'),/насос/i);
@@ -129,6 +139,8 @@ try {
     await p.click('#validate');
     await p.locator('#level').waitFor();
     await p.screenshot({path:'validation.png',animations:'disabled'});
+    await p.click('#ruleTree > summary');
+    await p.click('#ruleTree [data-id=pending]');
     await p.selectOption('#level','suggestion');
     assert.match(await p.innerText('#discovery'),/не определено требование/);
     await p.setViewportSize({width:390,height:844});
@@ -142,7 +154,16 @@ try {
     for(const order of ['ascending','descending',null]){
         await col.click();assert.equal(await col.getAttribute('aria-sort'),order);
     }
-    await col.click({button:'right'});await p.locator('dialog[open] input').first().uncheck();
+    await col.press('Shift+F10');
+    const searches=p.locator('dialog[open] input[type=search]');
+    const visible=p.locator('#sub table').first().locator('tbody tr:visible');
+    const total=await visible.count();
+    assert.ok(total>0);
+    await searches.first().fill('UNMATCHED-123456');
+    assert.equal(await visible.count(),0);
+    await p.locator('dialog[open] button').first().click();
+    assert.equal(await visible.count(),total);
+    await p.locator('dialog[open] input[type=checkbox]').first().uncheck();
     await p.locator('dialog[open] button').last().click();assert.ok(await col.isHidden());
     await p.setViewportSize({width:1440,height:900});
     const before=await p.locator('#projects option').count();
@@ -197,18 +218,21 @@ try {
     assert.match(await p.innerText('#definitionRows'),/PUMP/);
     console.log('Mixed input queue, preview, new ISM project and reload OK');
     await p.goto('about:blank');
+    }
+    if(!keys.entry||keys.role==='reader'){
     await login('reader');
     await p.locator('article').waitFor();
     await p.selectOption('#projects',keys.id);
     await p.locator('#favTop:visible').filter({hasText:'(0)'}).waitFor();
     assert.ok(await p.isDisabled('#name'));
     await p.click('#viewFile');
-    await p.setInputFiles('#fileInput','../exchange/SQL-R1.xlsx');
+    await p.setInputFiles('#fileInput',keys.workbook||'../exchange/SQL-R1.xlsx');
     await p.locator('#fileTable').waitFor();
     assert.equal(await p.locator('#copyFile').count(),0);
     await p.click('#closeViewer');
     console.log('Viewer CSV/XLSX and independent R2 copy OK');
     console.log('links, search, draft, tabs, favourites, diagnostics, grid, 390px and reader OK');
+    }
     assert.deepEqual(errors,[]);
 } catch(e) {
     console.log(errors,await p.locator('#fileError').allTextContents(),(await p.innerText('#message')), (await p.innerText('article')).slice(0,600));
