@@ -2,7 +2,9 @@
 
 ## Ещё не выпущено
 
-### Preview.11 source
+### Local SomaStart and Server 1.0.0-preview.11
+
+[Verification and rollback](docs/acceptance/preview-11.md) · 0fe7972d04.
 
 - [I17–I19](docs/acceptance/I17-I19.md) add General classes, hierarchy impact, typed permissible attributes, association navigation and class card integration for the Excel and CSV queue.
 - General classes activate SQLite schema 9 on write. Keep backups for earlier readers. Extended data cannot be represented in exchange schema 1.0.0.
