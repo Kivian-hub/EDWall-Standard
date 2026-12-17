@@ -92,3 +92,19 @@ The final package passed tests.integration.setup in Setup-4lmguv9r. Synthetic De
 The development token was not elevated. No Windows service, firewall policy, trust store, installed Synapse or real project was changed. Registration with Windows, service account access, firewall enforcement, unattended restart after reboot and a separate workstation remain unverified. No acceptance of a Windows Server edition, roadmap stages 40–42 or a public release is implied.
 
 For deployment verification on an authorized disposable host, choose a local NTFS folder, select Server and accept elevation. Verify the automatic start mode and LocalService account with Get-CimInstance Win32_Service -Filter "Name='SomaServer'". Inspect the application, address and port filters of the inbound rule named Soma Server HTTPS (SomaSetup). Close Soma, restart Windows and connect from a separate workstation after certificate verification. Check a personal key and a denied request. Confirm a client outside the configured subnet is refused. Stop and start the service, then uninstall on the disposable host. Confirm removal of both the service and the rule with retention of the test data.
+
+## Audit revision trial · 17 December 2026
+
+The pins in [the builder](../../tools/build_setup.py) and [the scenario](../../tests/integration/setup.py) were moved to the ISM parity audit revision `ddb1aff15e`. Because that pin update is not committed, the package was built with `--trial`: its marker records `trial` instead of a revision, so this is a local trial, not a release candidate, and nothing was placed under `artifacts/setup`.
+
+| Component | Clean source | SHA-256 |
+|---|---|---|
+| Desktop rc.3 | ddb1aff15e | 5c43bd94270b1030dbb8ae087fa66209dc23106a72b1b35a91b8269491a2039c |
+| Training preview.21 | ddb1aff15e | 9b040aa4e16add1c0092dda62f0cd221486fae14345891f92e72045cad2bdef8 |
+| Server preview.21 | ddb1aff15e | d54116447e717151de121e046372d3adf2abdfbad2232c0173947697fdcb1706 |
+
+Single offline file `SomaSetup.exe`, 105,009,664 bytes, SHA-256 `1ee60a46218510017e75505bd4ae346013746696ee48e781ea6b12fa7183213b`. The embedded payload holds 311 entries with digest `0a689737628f3ce94e9e68795ac68d522276039c65062a9f2893150206a5bce7`. `Desktop/Soma.exe`, `Server/SomaServer.exe` and `SomaStart.exe` are byte-identical to the pinned artifacts, the bundled reference is `32bc1e20d6396429f79ca0f1ff25795d0a15bf8bda468aaae54f42c3893c8318`, and no runtime state folder is present in the payload.
+
+`tests.integration.setup` passed in `Setup-stjpjlxr`: the interactive wizard with a typed Cyrillic path and a custom port, the service worker over HTTPS on the LAN IP and loopback with certificate and authorization checks, Synapse R1, R2 and the R1 repeat at 22 tables and 252 rows with 48 regex checks, the transferred Desktop project reopened, two launcher browser sessions, and the Desktop, Server, combined, EN/RU, busy and changed file, collision rollback, repair, reinstall and data retention paths. `python -B tools/check.py` passed 147 unit checks after the pin move.
+
+Still unverified for this revision: a clean-revision installer under `artifacts/setup`, elevated service registration, firewall policy enforcement, restart after reboot and access from a separate workstation. See the [audit protocol](audit-2026-12-17.md) for the rest of the recheck.

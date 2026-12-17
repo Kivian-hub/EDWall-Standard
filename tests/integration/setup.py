@@ -238,7 +238,7 @@ def check(exe):
     transfer(store.path(p.id), projects)
     launch(target/"Desktop/Soma.exe", p.name+" — Soma", home)
     assert projects.open(p.id)==p
-    training(target/"SomaStart.exe", ROOT/"artifacts/start/ddc2b2ac71/SHA256SUMS.txt")
+    training(target/"SomaStart.exe", ROOT/"artifacts/start/ddb1aff15e/SHA256SUMS.txt")
     sentinel = target/"preserve.txt"
     sentinel.write_text("Keep", "utf8")
     (target/"Guide.txt").unlink()

@@ -26,7 +26,10 @@ def exercise(phase, directory):
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication, QMessageBox
     from src.adapters.projects import ProjectStore
+    from src.i18n import select_language
     from src.ui.workspace import Workspace
+
+    select_language("ru")
 
     app = QApplication([])
     app.setStyle("Fusion")

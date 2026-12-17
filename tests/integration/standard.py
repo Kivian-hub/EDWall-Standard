@@ -110,6 +110,7 @@ def run():
     ui = editor(second)
     a = ui.attributes
     a.items.setCurrentRow(a.keys.index(flow))
+    choose(a.level, "customer")
     a.fields["high"].setText("120")
     a.save.click()
     assert "основание" in ui.notice.text()

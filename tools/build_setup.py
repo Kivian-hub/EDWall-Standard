@@ -14,12 +14,12 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 from candidate import ROOT, git
 
 KIT = ROOT / "tools/setup"
-DESKTOP = ("v1.0.0-rc.3/ddc2b2ac71/Soma-1.0.0-rc.3-win64.zip",
-           "31862af572947948eb9af7cea8b8cf7176eb7b11379c9ce06480327142031f9e")
-SERVER = ("server/5941551615/SomaServer-1.0.0-preview.21-win64.zip",
-          "196684071aeb81a71f6bbde87017a2684ef03a5138a1a67edda25470e352e883")
-TRAINING = ("start/ddc2b2ac71/SomaStart.exe",
-            "689201c3e6de96f2120712ec1ea7b80631cf115bfac911c4a133a13796d07da6")
+DESKTOP = ("v1.0.0-rc.3/ddb1aff15e/Soma-1.0.0-rc.3-win64.zip",
+           "5c43bd94270b1030dbb8ae087fa66209dc23106a72b1b35a91b8269491a2039c")
+SERVER = ("server/ddb1aff15e/SomaServer-1.0.0-preview.21-win64.zip",
+          "d54116447e717151de121e046372d3adf2abdfbad2232c0173947697fdcb1706")
+TRAINING = ("start/ddb1aff15e/SomaStart.exe",
+            "9b040aa4e16add1c0092dda62f0cd221486fae14345891f92e72045cad2bdef8")
 REFERENCE = "cfihos-2.0.0.sqlite"
 
 
