@@ -125,10 +125,11 @@ class Setup : Window {
                             CheckPath(dest);
                             if(File.Exists(dest)) {
                                 if(!known.Contains(path)) throw new IOException(T("A file already exists.")+" "+dest);
-                                string hash=Digest(dest), expected;
+                                string hash=Digest(dest);
                                 bool same=hash==Strings.Files[name];
                                 if(same && selected.Contains(path)) continue;
-                                if(!same && (!Strings.Previous.TryGetValue(name,out expected) || hash!=expected)) throw new IOException(T("A managed file has changed. Save it separately first.")+" "+dest);
+                                string[] earlier;
+                                if(!same && (!Strings.Previous.TryGetValue(name,out earlier) || !earlier.Contains(hash))) throw new IOException(T("A managed file has changed. Save it separately first.")+" "+dest);
                                 erase.Add(path);
                             }
                             if(!selected.Contains(path)) continue;

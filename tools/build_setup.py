@@ -37,10 +37,18 @@ def inputs(spec):
 
 
 def previous_files():
-    old = inputs(("setup/9de3ea0382/SomaSetup.exe",
-                  "8f5e822eab9a7fffb5debdf055534e88ec7567548a4d44ea738dbc51b6c7a2f1")).read_bytes()
-    with ZipFile(io.BytesIO(old[old.index(b"PK\x03\x04"):old.rindex(b"PK\x05\x06")+22])) as package:
-        return {name: hashlib.sha256(package.read(name)).hexdigest().upper() for name in package.namelist()}
+    known = {}
+    for folder in sorted((ROOT / "artifacts/setup").iterdir()):
+        exe = folder / "SomaSetup.exe"
+        if not exe.is_file():
+            continue
+        if (folder / "SHA256SUMS.txt").read_text().split() != [digest(exe), exe.name]:
+            raise ValueError("Unexpected previous installer " + folder.name)
+        old = exe.read_bytes()
+        with ZipFile(io.BytesIO(old[old.index(b"PK\x03\x04"):old.rindex(b"PK\x05\x06")+22])) as package:
+            for name in package.namelist():
+                known.setdefault(name, set()).add(hashlib.sha256(package.read(name)).hexdigest().upper())
+    return {name: sorted(values) for name, values in known.items()}
 
 
 def compile_app(work, name, file, revision, checksum="", files=None):
@@ -50,9 +58,14 @@ def compile_app(work, name, file, revision, checksum="", files=None):
         sources.append(KIT / "Deployment.cs")
     labels = sorted(set(re.findall(r'\bT\("([^"]+)"\)', "".join(s.read_text("utf8") for s in sources))))
 
-    def dictionary(values):
-        return "new Dictionary<string,string> {" + ",".join(
-            "{" + json.dumps(key) + "," + json.dumps(value) + "}" for key, value in values.items()) + "}"
+    def literal(value):
+        if isinstance(value, list):
+            return "new[]{" + ",".join(json.dumps(item) for item in value) + "}"
+        return json.dumps(value)
+
+    def dictionary(values, kind="string"):
+        return f"new Dictionary<string,{kind}> {{" + ",".join(
+            "{" + json.dumps(key) + "," + literal(value) + "}" for key, value in values.items()) + "}"
 
     strings = work / "Strings.cs"
     from src.i18n import LANGUAGES
@@ -60,8 +73,8 @@ def compile_app(work, name, file, revision, checksum="", files=None):
                        f'public const string Revision="{revision}", Digest="{checksum}", Language={json.dumps(LANGUAGES["ru"])};\n'
                        "public static readonly Dictionary<string,string> Ru=" +
                        dictionary({label: MESSAGES[label] for label in labels}) + ";\n"
-                       "public static readonly Dictionary<string,string> Previous=" +
-                       dictionary(previous_files() if files else {}) + ";\n"
+                       "public static readonly Dictionary<string,string[]> Previous=" +
+                       dictionary(previous_files() if files else {}, "string[]") + ";\n"
                        "public static readonly Dictionary<string,string> Files=" + dictionary(files or {}) + ";\n}\n",
                        "utf8")
     compiler = Path(os.environ["SystemRoot"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"

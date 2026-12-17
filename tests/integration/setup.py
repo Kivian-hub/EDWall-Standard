@@ -195,10 +195,10 @@ def check(exe):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
 
-    def run(folder, *args, ok=True):
+    def run(folder, *args, ok=True, installer=None, extract=True):
         extra = ["--lan", network, "--port", str(port)] if "server" in args or "both" in args else []
-        switches = [] if folder == home/"PC" and args == ("--install", "desktop", "--ru") else ["--extract"]
-        result = subprocess.run([exe, *switches, "--target", folder, *args, *extra], cwd=home, env=context(home),
+        switches = [] if not extract or (folder == home/"PC" and args == ("--install", "desktop", "--ru")) else ["--extract"]
+        result = subprocess.run([installer or exe, *switches, "--target", folder, *args, *extra], cwd=home, env=context(home),
                                 capture_output=True, timeout=60)
         assert result.returncode == (0 if ok else 1), (result.returncode,result.stderr[:250])
 
@@ -290,6 +290,26 @@ def check(exe):
     assert not bad.exists()
     assert not list(home.glob(".soma-setup-*"))
     print("Desktop, Server, both, EN/RU, busy files, rollback, repair, reinstall and data preservation OK")
+
+    # An installation made by an earlier installer must upgrade and uninstall.
+    earlier = ROOT/"artifacts/setup/b8e1054347/SomaSetup.exe"
+    assert (earlier.parent/"SHA256SUMS.txt").read_text().split() == [digest(earlier), earlier.name]
+    upgrade = home/"Upgrade"
+    run(upgrade, "--install", "desktop", "--ru", installer=earlier, extract=False)
+    assert (upgrade/"Soma.install").read_text().splitlines()[2] == "b8e1054347c926ae29504efe90e7fdc607ef93fd"
+    keep = upgrade/"preserve.txt"
+    keep.write_text("Keep", "utf8")
+    guide = (upgrade/"Guide.txt").read_bytes()
+    (upgrade/"Guide.txt").write_bytes(guide + b"edited")
+    run(upgrade, "--install", "desktop", ok=False, extract=False)
+    run(upgrade, "--uninstall", ok=False, extract=False)
+    (upgrade/"Guide.txt").write_bytes(guide)
+    run(upgrade, "--install", "desktop", extract=False)
+    assert (upgrade/"Desktop/Soma.exe").is_file() and keep.read_text() == "Keep"
+    assert (upgrade/"Desktop/.local/language.txt").read_text() == "ru"
+    run(upgrade, "--uninstall", extract=False)
+    assert not (upgrade/"Soma.exe").exists() and keep.read_text() == "Keep"
+    print("Upgrade and uninstall from the earlier installer, edited managed file still blocked OK")
 
 
 if __name__ == "__main__":
