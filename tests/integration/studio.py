@@ -11,10 +11,10 @@ from tests.unit.test_csv import read_csv
 from src.server.launch import running
 from src.server.rdl import LIBRARY, HASH, REFERENCE, database, proposals
 from tests.unit.test_server import request
-from tests.fixtures.publication import station
+from src.demo import station
 from tests.integration.team import browser, ROOT
 from tests.integration.server import digest
-from tests.unit.test_publication import publish
+from src.demo import publish
 
 
 def check():
@@ -66,7 +66,7 @@ def check():
     copy = publish(store,copy)
     for dest in ("Synapse",):
         bundle = package(store,copy.id,"R1",dest)
-        assert sum(r["reason"]=="Независимый перенос из CFIHOS" for r in bundle["Overrides"])==325
+        assert sum(r["reason"]=="Independent copy from CFIHOS" for r in bundle["Overrides"])==325
         assert read_csv(save(bundle,home/(dest+"-copy"),"CSV"))==bundle
         assert read_xlsx(save(bundle,home/(dest+"-copy.xlsx"),"XLSX"))==bundle
     print("Reference immutable, mixed inheritance and copy, provenance and reopen OK",flush=True)

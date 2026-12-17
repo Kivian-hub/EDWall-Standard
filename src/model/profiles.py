@@ -5,7 +5,7 @@ import re
 import json
 
 from src.model.classes import require_text
-from src.model.expressions import parse
+from src.model.expressions import UNIVERSAL, parse
 
 DESTINATIONS = {
     "SQL": 'PostgreSQL stores the expression. The client checks full matches.',
@@ -77,8 +77,9 @@ def mask_errors(model, catalog, destination, config, masks):
         for i, fragment in enumerate(mask.fragments, 1):
             context = tr('{0} · {1} · {2} · block {3}').format(destination, names[key], model.rules[rule]['name'], i)
             if config["dialect"] == "ECMAScript":
-                # Only the shared subset. Unicode shorthands and dot differ across engines.
-                if re.search(r"\\[a-zA-Z0-9]|(?<!\\)\.|[\U00010000-\U0010ffff]", fragment.source):
+                # Judge the exported form, not the typed one: canonical ranges travel, raw shorthands do not.
+                portable = fragment.expression.replace(UNIVERSAL, "")
+                if re.search(r"\\(?![tnvfr])[a-zA-Z0-9]|(?<!\\)\.|[\U00010000-\U0010ffff]", portable):
                     yield key, rule, i, context + tr(' · use explicit ranges for ECMAScript.')
             length += len(fragment.expression)
             if config["dialect"] == DIALECTS[1] and len(parse(fragment.source)) > 1:

@@ -5,7 +5,7 @@ import tempfile
 
 from src.adapters.projects import ProjectStore
 from src.server.rdl import REFERENCE
-from tests.fixtures.publication import station
+from src.demo import station
 from tests.integration.server import Installation, ROOT
 from tests.unit.test_server import request
 

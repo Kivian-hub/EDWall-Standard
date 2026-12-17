@@ -1,18 +1,13 @@
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 from src.adapters.projects import ProjectError, ProjectStore
 from src.adapters.revisions import transition, publication
 from src.exchange.contract import TABLES, PackageError, validate
 from src.exchange.package import package
-from tests.fixtures.publication import station
-
-
-def publish(store, p):
-    for state in ("review", "approved", "published"):
-        p = transition(store, p, state, "Учебный автор", "Проверка")
-    return p
+from src.demo import publish, station
 
 
 class Published(unittest.TestCase):
@@ -43,6 +38,37 @@ class Published(unittest.TestCase):
         d["ClassRules"][0]["rule_id"] = "bad"
         with self.assertRaisesRegex(PackageError, "ClassRules"):
             validate(d)
+
+    def test_copy_and_deviation_coexist(self):
+        # Synthetic: one attribute both copied from CFIHOS and deviated in the project.
+        key = next(k for k, a in self.store.read_standard(self.p.id).attributes.items()
+                   if a.code == "FLOW")
+        with self.store.edit_standard(self.p) as m:
+            m.basis.setdefault("copies", {})[key] = dict(
+                uid="CFIHOS-FLOW", code="FLOW", group="attributes", version="2.0.0",
+                author="Учебный автор", checksum="0" * 64)
+        p = publish(self.store, self.store.open(self.p.id))
+        data = package(self.store, p.id, "R2", "SQL")
+        rows = [r for r in data["Overrides"]
+                if r["target_table"] == "Attributes" and r["target_id"] == key and r["field"] == "format"]
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(len({r["id"] for r in rows}), 2)
+        self.assertEqual({r["base_layer_id"] == "copy-CFIHOS-FLOW" for r in rows}, {True, False})
+
+    def test_corporate_layer_export(self):
+        key = next(k for k, a in self.store.read_standard(self.p.id).attributes.items()
+                   if a.code == "FLOW")
+        with self.store.edit_standard(self.p) as m:
+            m.override(key, "corporate", replace(m.attributes[key], high="90"),
+                       "Норма компании", "Корпоративный инженер")
+        p = publish(self.store, self.store.open(self.p.id))
+        data = package(self.store, p.id, "R2", "SQL")
+        layers = {r["id"]: r for r in data["Layers"]}
+        self.assertEqual(layers["corporate"]["parent_id"], "base")
+        self.assertEqual(layers["customer"]["parent_id"], "corporate")
+        self.assertTrue(any(r["layer_id"] == "corporate" and r["field"] == "maximum"
+                            and r["new_value"] == "90" for r in data["Overrides"]))
+        self.assertNotIn("corporate", {r["id"] for r in self.data["Layers"]})
 
     def test_lock(self):
         with self.assertRaises(ProjectError):

@@ -64,7 +64,8 @@ class Tagging:
             raise ValueError(tr('Duplicate code.'))
         self.bindings[obj + "/" + attr] = dict(enabled=enabled, codes=list(codes))
 
-    def fragment(self, block, lineage):
+    def fragment(self, block, lineage, memo=None):
+        memo = {} if memo is None else memo
         if block.regex:
             return Fragment(block.regex)
         attr = self.attributes[block.attribute]
@@ -90,7 +91,9 @@ class Tagging:
                          if "property/" + obj + "/" + block.attribute in self.definitions),
                         self.definitions.get("attribute/" + block.attribute, {}))
             if rule.get("enumeration"):
-                available = catalogue(self.definitions)[0][rule["enumeration"]]
+                if "lists" not in memo:
+                    memo["lists"] = catalogue(self.definitions)[0]
+                available = memo["lists"][rule["enumeration"]]
                 if not available or set(codes) - set(available):
                     raise ValueError(tr("Code missing from dictionary."))
                 values = codes or sorted(available)
@@ -108,17 +111,23 @@ class Tagging:
             return Fragment(r"[\s\S]{" + attr.length + "}", attr.example)
         raise ValueError(tr('For {0} no class format or code.').format(attr.code))
 
-    def calculate(self, catalog, obj, rule):
-        classes = {c.id: c for c in catalog.classes}
+    def calculate(self, catalog, obj, rule, memo=None):
+        memo = {} if memo is None else memo
+        if "classes" not in memo:
+            memo["classes"] = {c.id: c for c in catalog.classes}
+        classes = memo["classes"]
         if obj not in classes or rule not in self.rules:
             raise ValueError(tr('Select class and mask.'))
         item = self.rules[rule]
-        lineage = ancestors(catalog, obj)
+        chains = memo.setdefault("chains", {})
+        if obj not in chains:
+            chains[obj] = ancestors(catalog, obj)
+        lineage = chains[obj]
         parts = []
         for position, key in enumerate(item["order"], 1):
             block = self.blocks[key]
             try:
-                part = self.fragment(block, lineage)
+                part = self.fragment(block, lineage, memo)
                 parse(part.source)
                 parts.append(part)
             except ValueError as exc:
@@ -130,8 +139,11 @@ class Tagging:
 
     nominations: dict = field(default_factory=dict)
 
-    def effective(self, catalog, obj):
-        for key in ancestors(catalog, obj):
+    def effective(self, catalog, obj, memo=None):
+        chains = {} if memo is None else memo.setdefault("chains", {})
+        if obj not in chains:
+            chains[obj] = ancestors(catalog, obj)
+        for key in chains[obj]:
             if key in self.nominations:
                 return self.nominations[key]["rule"], key
         return None, None
@@ -156,11 +168,11 @@ class Tagging:
         self.nominations[obj] = dict(rule=rule, reason=reason)
 
     def resolved(self, catalog):
-        result = {}
+        result, memo = {}, {}
         for c in catalog.classes:
-            rule, owner = self.effective(catalog, c.id)
+            rule, owner = self.effective(catalog, c.id, memo)
             if rule:
-                result[c.id] = rule, owner, self.calculate(catalog, c.id, rule)
+                result[c.id] = rule, owner, self.calculate(catalog, c.id, rule, memo)
         return result
 
     rule_history: dict = field(default_factory=dict)

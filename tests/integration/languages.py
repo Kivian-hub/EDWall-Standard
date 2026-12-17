@@ -5,9 +5,9 @@ import tempfile
 
 from tests.integration.server import Installation
 from tests.integration.team import browser, ROOT
-from tests.fixtures.publication import station
+from src.demo import station
 from src.adapters.projects import ProjectStore
-from tests.unit.test_publication import publish
+from src.demo import publish
 
 
 def check(archive=None):

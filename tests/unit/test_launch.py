@@ -6,8 +6,8 @@ from src.i18n import using_language
 from src.adapters.projects import ProjectStore
 from src.server.access import exclusive
 from src.server.launch import running
-from tests.fixtures.publication import station
-from tests.unit.test_publication import publish
+from src.demo import station
+from src.demo import publish
 from tests.unit.test_server import edit, request
 
 

@@ -10,8 +10,8 @@ select_language("ru")
 
 from src.adapters.projects import ProjectStore
 from src.ui.workspace import Workspace
-from tests.fixtures.publication import station
-from tests.unit.test_publication import publish
+from src.demo import station
+from src.demo import publish
 
 
 def run():

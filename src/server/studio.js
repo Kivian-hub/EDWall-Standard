@@ -48,7 +48,7 @@ function originName(k) {
     if(source)return '[[t:Copy]] CFIHOS '+source.version+' · '+source.code;
     const chain = current.model.layers[k];
     if (!chain) return '[[t:Project]]';
-    return chain.project ? '[[t:Changed in project]]' : chain.customer ? '[[t:Customer]]' : compositionSource('attributes',k)||current.model.basis.name;
+    return chain.project ? '[[t:Changed in project]]' : chain.customer ? '[[t:Customer]]' : chain.corporate ? '[[t:Corporate]]' : compositionSource('attributes',k)||current.model.basis.name;
 }
 function lineage(k) {
     const list=[];
@@ -547,7 +547,7 @@ const fieldTitles={ru:'[[t:Name]]',en:'[[t:Name]] EN',definition:'[[t:Definition
     code:'[[t:Code]]',kind:'[[t:Type]]',quantity:'[[t:Quantity]]',unit:'[[t:Unit]]',example:'[[t:Example]]',low:'[[t:Minimum]]',high:'[[t:Maximum]]',
     length:'[[t:Length]]',state:'[[t:Obligation]]',discipline:'[[t:Discipline]]',source:'[[t:Source]]',values:'[[t:Values]]',value:'[[t:Value]]',
     original_name:'[[t:Original name]]',role:'[[t:Role]]',change:'[[t:Write]]',origin:'[[t:Origin]]',reason:'[[t:Reason]]',author:'[[t:Author]]',
-    base:'[[t:Base]]',customer:'[[t:Customer]]',project:'[[t:Project]]',version:'[[t:Version]]',attribute:'[[t:Attribute]]',rule:'[[t:Mask]]',
+    base:'[[t:Base]]',corporate:'[[t:Corporate]]',customer:'[[t:Customer]]',project:'[[t:Project]]',version:'[[t:Version]]',attribute:'[[t:Attribute]]',rule:'[[t:Mask]]',
     order:'[[t:Block order]]',regex:'[[t:Expression]]',codes:'[[t:Codes]]',enabled:'[[t:Applicability]]',dialect:'[[t:Dialect]]',limit:'[[t:Limit]]',
     mappings:'[[t:Mappings]]',equipment_id:'[[t:Equipment]]',tag_id:'[[t:Position]]',local:'[[t:Local exception]]',
     successors:'[[t:Successors]]',propagate:'[[t:Inheritance]]',stage:'[[t:Stage]]',checksum:'[[t:Checksum]]'};

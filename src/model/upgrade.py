@@ -2,7 +2,7 @@
 from src.i18n import tr
 from dataclasses import asdict
 
-from src.model.standard import Attribute
+from src.model.standard import LEVELS, Attribute
 
 
 def retire(model, key, successor=None):
@@ -63,7 +63,7 @@ def upgrade(model, source, incoming, keep, catalog):
         if chain.get("base", {}).get("value") != row["value"] and not keep:
             chain.clear()
         chain["base"] = row
-        active = next(chain[k] for k in ("project", "customer", "base") if k in chain)
+        active = next(chain[k] for k in reversed(LEVELS) if k in chain)
         model.attributes[key] = Attribute(**active["value"])
     if len({a.code for a in model.attributes.values()}) != len(model.attributes):
         raise ValueError(tr('Base code already used in project.'))

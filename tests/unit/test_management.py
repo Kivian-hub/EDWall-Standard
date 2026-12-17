@@ -7,7 +7,7 @@ from unittest.mock import patch
 from src.server.access import exclusive, Denied
 from src.server.service import Service, Conflict
 from src.server.snapshot import backup, restore
-from tests.fixtures.publication import station
+from src.demo import station
 from tests.unit.test_server import edit
 
 
@@ -142,7 +142,7 @@ class Management(unittest.TestCase):
     def test_release_and_retirement(self):
         from datetime import datetime, timedelta
         from src.adapters.revisions import publication
-        from tests.unit.test_publication import publish
+        from src.demo import publish
         store = self.office.store
         p = publish(store, store.open(self.key))
         original = publication(store, self.key, "R1").checksum

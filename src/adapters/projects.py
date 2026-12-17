@@ -45,7 +45,9 @@ def timestamp():
 @contextmanager
 def connection(path, create=False):
     uri = path.as_uri() + ("?mode=rwc" if create else "?mode=rw")
-    with closing(sqlite3.connect(uri, uri=True, isolation_level=None, timeout=1)) as db:
+    # DELETE journal keeps the file self-contained: hard links and archive copies
+    # would not carry a WAL sidecar. Wait out a concurrent writer instead.
+    with closing(sqlite3.connect(uri, uri=True, isolation_level=None, timeout=10)) as db:
         db.execute("PRAGMA foreign_keys=ON")
         if db.execute("PRAGMA foreign_keys").fetchone() != (1,):
             raise ProjectError(tr('Reference check SQLite unavailable.'))

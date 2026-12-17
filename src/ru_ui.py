@@ -671,6 +671,7 @@ MESSAGES = {
     "Contents changed. Reopen the files.": "Содержимое изменилось. Откройте файлы повторно.",
     "Copy": "Копия",
     "Copy mask": "Копия маски",
+    "Corporate": "Корпоративный стандарт",
     "Corrupt revision snapshot.": "Снимок редакции повреждён.",
     "Corrupt workbook Excel.": "Повреждённая книга Excel.",
     "Create": "Создать",

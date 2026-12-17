@@ -5,7 +5,7 @@ import json
 from src.adapters.revisions import publication
 from src.exchange.contract import specification, EXTENDED, VERSION, schema_rows, validate
 from src.model.profiles import check_profile, digest, settings, value_id
-from src.model.standard import number
+from src.model.standard import LEVELS, number
 
 
 def compact(obj):
@@ -53,9 +53,9 @@ class Package:
         self.add("Layers", id=key, name=name, level=level, source_id=key, parent_id=parent)
 
     def change(self, table, key, field, old, new, base, layer, author, reason):
-        self.add("Overrides", id=digest([table, key, field, layer]), target_table=table,
+        self.add("Overrides", id=digest([table, key, field, base, layer]), target_table=table,
                  target_id=key, field=field, old_value=old, new_value=new, base_layer_id=base,
-                 layer_id=layer, author=author or "Не указан", reason=reason)
+                 layer_id=layer, author=author or "Not specified", reason=reason)
 
     def classes(self):
         cat = self.snapshot.catalog
@@ -93,7 +93,7 @@ class Package:
             self.layer(source, "base", "CFIHOS · " + row["uid"], row["version"], checksum=row["checksum"])
             field = "code" if table == "Classes" else "format"
             self.change(table, key, field, row["code"] if field=="code" else compact(dict(code=row["code"])),
-                        code, source, "project", row["author"], "Независимый перенос из CFIHOS")
+                        code, source, "project", row["author"], "Independent copy from CFIHOS")
 
     def attributes(self):
         units = set()
@@ -101,7 +101,7 @@ class Package:
             chain = self.model.layers.get(key, {})
             layer = "project"
             previous = None
-            for level in ("base", "customer", "project"):
+            for level in LEVELS:
                 if level not in chain:
                     continue
                 row = chain[level]
@@ -165,7 +165,7 @@ class Package:
         for key, name in m.disciplines.items():
             self.add("Disciplines", id=key, name=name)
         if any("/".join(k.split("/")[1:]) not in m.assignments for k in m.requirements):
-            self.add("Disciplines", id="@unassigned", name="Не определена")
+            self.add("Disciplines", id="@unassigned", name="Not assigned")
         for key, row in self.expanded(m.requirements).items():
             obj, attr, stage = key.split("/")
             assignment = m.assignments.get(attr + "/" + stage, {})
@@ -178,8 +178,8 @@ class Package:
             self.change("Requirements", key, "state", None, row["state"], "project", "project",
                         row.get("author"), row["reason"])
         if m.bindings:
-            self.add("Stages", id="@tag", name="Тегирование · вне стадий")
-            self.add("Disciplines", id="@tag", name="Тегирование")
+            self.add("Stages", id="@tag", name="Tagging · outside stages")
+            self.add("Disciplines", id="@tag", name="Tagging")
         for key, row in m.bindings.items():
             obj, attr = key.split("/")
             codes = row["codes"]
@@ -210,9 +210,13 @@ class Package:
 
     def assemble(self):
         basis = self.model.basis if self.model.basis.get("id") else {}
-        self.layer("base", "base", (basis["name"] + " · " + basis["id"]) if basis else "Локальная основа",
+        self.layer("base", "base", (basis["name"] + " · " + basis["id"]) if basis else "Local base",
                    str(basis.get("version", self.revision)), checksum=digest({k: v["base"] for k, v in self.model.layers.items()}) if basis else None)
-        self.layer("customer", "customer", "Заказчик", self.revision, "base")
+        parent = "base"
+        if any("corporate" in chain for chain in self.model.layers.values()):
+            self.layer("corporate", "corporate", "Corporate", self.revision, parent)
+            parent = "corporate"
+        self.layer("customer", "customer", "Customer", self.revision, parent)
         self.layer("project", "project", self.snapshot.project, self.revision, "customer",
                    self.snapshot.checksum)
         self.classes()

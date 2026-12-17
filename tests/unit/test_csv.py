@@ -7,8 +7,8 @@ from src.adapters.projects import ProjectStore
 from src.exchange.contract import TABLES, columns, decode_cell, validate
 from src.exchange.files import save
 from src.exchange.package import package
-from tests.fixtures.publication import station
-from tests.unit.test_publication import publish
+from src.demo import station
+from src.demo import publish
 
 
 def read_csv(folder):

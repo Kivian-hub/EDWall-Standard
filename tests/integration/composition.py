@@ -6,8 +6,8 @@ import sys
 from src.server.access import exclusive
 from src.server.launch import running
 from src.server.editor import create
-from tests.fixtures.publication import station
-from tests.unit.test_publication import publish
+from src.demo import station
+from src.demo import publish
 from tests.integration.team import ROOT, browser
 
 

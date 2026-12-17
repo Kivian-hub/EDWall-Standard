@@ -11,19 +11,8 @@ from pathlib import Path
 
 from src.adapters.projects import ProjectError, ProjectStore
 from src.model.standard import Attribute, Standard
+from src.demo import example, setup_model
 from src.model.tagging import Block
-
-
-def example(m):
-    plant = m.save_attribute(Attribute("UNIT", "Установка", "Код", kind="asciiDigits",
-                                       length="4", example="1140"))
-    kind = m.save_attribute(Attribute("TYPE", "Тип", "Код", kind="fixedByClass"))
-    seq = m.save_attribute(Attribute("SEQ", "Номер", "Номер", kind="asciiDigits",
-                                     length="3", example="001"))
-    dash = m.save_block(Block("Дефис", regex="-"))
-    order = [m.save_block(Block("Установка", plant)), dash, m.save_block(Block("Тип", kind)),
-             dash, m.save_block(Block("Номер", seq)), m.save_block(Block("Суффикс", regex="[A-Z]?"))]
-    return m.save_rule("Оборудование установки", order), order
 
 
 class Storage(unittest.TestCase):
@@ -56,14 +45,6 @@ class Storage(unittest.TestCase):
                     m.rules[rule]["order"].append("missing")
             self.assertEqual(store.open(p.id), current)
             self.assertEqual(store.read_standard(p.id).rules[rule]["order"], order)
-
-
-def setup_model(m, pump, motor):
-    rule, order = example(m)
-    for obj, code in ((pump, "UP"), (motor, "EM")):
-        for i in (0, 2, 4):
-            m.bind(obj, m.blocks[order[i]].attribute, [code] if i == 2 else [])
-    return rule, order
 
 
 class Calculation(unittest.TestCase):
@@ -121,3 +102,58 @@ class Calculation(unittest.TestCase):
         self.m.save_attribute(a, self.plant)
         self.assertEqual(self.mask(), before)
         self.assertEqual(self.mask("m").example, "1140-EM-001A")
+
+
+class Portability(unittest.TestCase):
+    def setUp(self):
+        from src.model.classes import ClassCatalog, ClassRecord, Origin
+        from src.model.profiles import settings
+        self.catalog = ClassCatalog((ClassRecord("p", "tag", "PUMP", "Насос",
+                                               Origin("DEMO", "R1", "p")),))
+        self.config = settings({}, dialect="ECMAScript", limit=2048)
+
+    def build(self, block, attribute=None):
+        from src.model.profiles import mask_errors
+        m = Standard()
+        if attribute is not None:
+            block = Block(block, m.save_attribute(attribute))
+        rule = m.save_rule("Маска", [m.save_block(block)])
+        if attribute is not None:
+            m.bind("p", block.attribute, [])
+        mask = m.calculate(self.catalog, "p", rule)
+        errors = list(mask_errors(m, self.catalog, "Synapse", self.config,
+                                  {"p": (rule, "p", mask)}))
+        return mask, errors
+
+    def test_export_repeats_internal_bounds(self):
+        mask, errors = self.build(Block("Номер", regex="[0-9]+"))
+        self.assertEqual(mask.expression, "^[0-9]{1,512}$")
+        self.assertFalse(errors)
+        self.assertTrue(re.fullmatch(mask.expression, "1" * 512))
+        self.assertIsNone(re.fullmatch(mask.expression, "1" * 513))
+        with self.assertRaises(ValueError):
+            mask.inspect("1" * 513)
+
+    def test_open_ended_repetition(self):
+        for source, expected in (("[0-9]*", "^[0-9]{0,512}$"),
+                                 ("[0-9]{2,}", "^[0-9]{2,512}$")):
+            mask, errors = self.build(Block("Номер", regex=source))
+            self.assertEqual(mask.expression, expected)
+            self.assertFalse(errors)
+
+    def test_text_block_travels(self):
+        mask, errors = self.build("Метка", Attribute("NOTE", "Метка", "Текст",
+                                                    kind="text", length="3", example="ABC"))
+        self.assertEqual(mask.expression, r"^[\s\S]{3}$")
+        self.assertFalse(errors)
+        self.assertTrue(re.fullmatch(mask.expression, "ABC"))
+        self.assertIsNone(re.fullmatch(mask.expression, "AB"))
+
+    def test_shorthand_becomes_explicit(self):
+        mask, errors = self.build(Block("Код", regex=r"\d{4}"))
+        self.assertEqual(mask.expression, "^[0-9]{4}$")
+        self.assertFalse(errors)
+
+    def test_bare_dot_refused(self):
+        _, errors = self.build(Block("Точка", regex="."))
+        self.assertTrue(errors)

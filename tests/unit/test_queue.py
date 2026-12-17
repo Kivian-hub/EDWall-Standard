@@ -10,7 +10,7 @@ from openpyxl import Workbook
 from src.exchange.ism import merge
 from src.server.access import exclusive, Denied
 from src.server.service import Service, Conflict
-from tests.fixtures.publication import station
+from src.demo import station
 
 
 def upload(name, content):

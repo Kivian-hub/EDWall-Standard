@@ -9,10 +9,10 @@ from src.adapters.projects import ProjectStore
 from src.exchange.contract import TABLES
 from src.exchange.files import save
 from src.exchange.package import package
-from tests.fixtures.publication import station
+from src.demo import station
 from tests.integration.workbook import read_xlsx
 from tests.unit.test_csv import read_csv
-from tests.unit.test_publication import publish
+from src.demo import publish
 
 ROOT = Path(__file__).resolve().parents[2]
 

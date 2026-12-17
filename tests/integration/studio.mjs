@@ -183,7 +183,7 @@ try {
         await click('[data-act=group][data-key='+g+']');await action('term');await change('name',name);await save();
     }
     await go('matrix');
-    await p.getByRole('button',{name:'Насос',exact:true}).first().click();
+    await p.locator('#nodes [data-act=pickClass]').filter({hasText:/^Насос$/}).first().click();
     await action('requirement');
     await pick('discipline','Механика');await pick('source','Опросный лист');
     await save();

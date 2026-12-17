@@ -11,8 +11,8 @@ from src.i18n import language, using_language, preference, save_language
 from src.ru_ui import MESSAGES
 from src.server.access import exclusive
 from src.server.http import ASSETS, listen
-from tests.fixtures.publication import station
-from tests.unit.test_publication import publish
+from src.demo import station
+from src.demo import publish
 from tests.unit.test_server import request
 
 ROOT = Path(__file__).resolve().parents[2]

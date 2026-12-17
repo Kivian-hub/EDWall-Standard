@@ -10,8 +10,8 @@ from openpyxl import load_workbook
 from src.exchange.package import package
 from src.server.access import Denied, exclusive
 from src.server.service import Service
-from tests.fixtures.publication import station
-from tests.unit.test_publication import publish
+from src.demo import station
+from src.demo import publish
 
 
 class Selection(unittest.TestCase):

@@ -13,7 +13,7 @@ from src.model import registers
 from tests.integration.server import Installation, ROOT, digest, compare
 from tests.integration.team import browser
 from tests.unit.test_extended import plant
-from tests.unit.test_publication import publish
+from src.demo import publish
 from tests.unit.test_server import request
 
 

@@ -185,12 +185,12 @@ async function card(key) {
 }
 function attributeForm(key) {
     const a=M.attributes[key] || {}, chain=M.layers[key];
-    const layerNames={base:'[[t:Base]]',customer:'[[t:Customer]]',project:'[[t:Project]]'};
+    const layerNames={base:'[[t:Base]]',corporate:'[[t:Corporate]]',customer:'[[t:Customer]]',project:'[[t:Project]]'};
     const layers=chain?tableView(['[[t:Layer]]','[[t:Name]]','[[t:Reason]]',''],entries(chain).map(([level,x])=>[
         esc(layerNames[level]),esc(x.value.ru),esc(x.reason),level==='base'?'':editBtn('[[t:Revert]]','restore',key+'/'+level)]))+
         (chain.base.datatype?hint([chain.base.datatype,chain.base.width,chain.base.dimension,chain.base.picklist].filter(Boolean).join(' · ')):'')+
         (chain.base.unresolved?hint('[[t:No exact list reference. Enter verified values in the project]].'):'')+
-        select('layer','[[t:Change layer]]',{project:'[[t:Project]]',customer:'[[t:Customer]]'}):'';
+        select('layer','[[t:Change layer]]',{project:'[[t:Project]]',customer:'[[t:Customer]]',corporate:'[[t:Corporate]]'}):'';
     const uses=entries(M.rules).filter(([,r])=>r.order.some(b=>M.blocks[b].attribute===key));
     afterOpen=()=>{
         if(chain)control('code').readOnly=true;

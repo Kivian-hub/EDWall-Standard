@@ -28,8 +28,8 @@ function dependencies(snapshot) {
     for(const [k,a] of Object.entries(model.attributes)){
         const levels=model.layers[k];
         node('attributes',k,a.ru,a.code,[a.en,a.definition,a.english,a.unit,...Object.values(a.values||{})].join(' '),
-            levels?.project?'[[t:Project]]':levels?.customer?'[[t:Customer]]':levels?model.basis.name:'[[t:Project]]','',
-            levels?.project||levels?.customer?'modified':levels?'derived':'');
+            levels?.project?'[[t:Project]]':levels?.customer?'[[t:Customer]]':levels?.corporate?'[[t:Corporate]]':levels?model.basis.name:'[[t:Project]]','',
+            levels?.project||levels?.customer||levels?.corporate?'modified':levels?'derived':'');
     }
     for(const group of ['stages','disciplines','sources','blocks','rules','profiles'])
         for(const [k,v] of Object.entries(model[group]||{}))

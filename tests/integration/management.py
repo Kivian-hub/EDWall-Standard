@@ -5,7 +5,7 @@ from pathlib import Path
 
 from src.server.access import exclusive
 from src.server.launch import running
-from tests.fixtures.publication import station
+from src.demo import station
 from tests.integration.team import ROOT, browser
 
 

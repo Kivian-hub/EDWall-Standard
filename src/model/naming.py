@@ -135,7 +135,7 @@ def reorder(model, template, keys):
     return template
 
 
-def assignments(model, catalog):
+def assignments(model, catalog, obj=None):
     records = model.definitions
     if not any(kind(k) in ("element", "occurrence", "template", "naming") for k in records):
         return {}
@@ -153,8 +153,10 @@ def assignments(model, catalog):
     result = {}
     if not links:
         return result
-    for obj in catalog.classes:
-        chain = ancestors(catalog, obj.id)
+    for record in catalog.classes:
+        if obj is not None and record.id != obj:
+            continue
+        chain = ancestors(catalog, record.id)
         nearest = {}
         for owner in chain:
             for template, key in links["class/" + owner].items():
@@ -164,7 +166,7 @@ def assignments(model, catalog):
             meta, link = records[template], records[key]
             if link.get("Obsolete", meta.get("Obsolete")) == "true":
                 continue
-            context = obj.code + " · " + meta["Id"]
+            context = record.code + " · " + meta["Id"]
             parts = []
             regex = meta.get("RegularExpression", "")
             if not regex and not blocks[template]:
@@ -183,14 +185,14 @@ def assignments(model, catalog):
                               parts=parts, regex=regex, restricted=restricted,
                               order=link.get("SortOrder", meta.get("SortOrder"))))
         if items:
-            result[obj.id] = sorted(items, key=lambda x: (x["order"] is None, x["order"], x["key"]))
+            result[record.id] = sorted(items, key=lambda x: (x["order"] is None, x["order"], x["key"]))
     return result
 
 
 def inspect(model, catalog, obj, key, values, sample):
     """Test one concrete name and its boundaries without issuing a number."""
     from src.model.permissible import check
-    item = next((r for r in assignments(model, catalog).get(obj, ()) if r["key"] == key), None)
+    item = next((r for r in assignments(model, catalog, obj).get(obj, ()) if r["key"] == key), None)
     if not item:
         fail(key, "Invalid target.")
     if not isinstance(values, dict) or sample is not None and not isinstance(sample, str):

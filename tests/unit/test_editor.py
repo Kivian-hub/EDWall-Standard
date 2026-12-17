@@ -8,8 +8,8 @@ from src.i18n import using_language
 from src.server.access import exclusive, Denied
 from src.server.service import Service, Conflict
 from src.adapters.projects import ProjectError
-from tests.fixtures.publication import station
-from tests.unit.test_publication import publish
+from src.demo import station
+from src.demo import publish
 
 
 class EditorTest(unittest.TestCase):

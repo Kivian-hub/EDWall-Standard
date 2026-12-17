@@ -16,7 +16,7 @@ from src.exchange.files import save
 from src.exchange.package import package
 from tests.integration.rejections import damage, CASES
 from tests.unit.test_extended import plant
-from tests.unit.test_publication import publish
+from src.demo import publish
 from tools.synapse_lab import LAB, copy_receiver, environment, manifest
 
 

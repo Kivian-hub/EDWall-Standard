@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from src.server.access import exclusive
 from src.server.http import listen
-from tests.fixtures.publication import station
+from src.demo import station
 
 
 def request(port, token, op, status=200, headers=None, **fields):

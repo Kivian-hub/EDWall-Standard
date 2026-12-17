@@ -5,7 +5,9 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 from src.adapters.projects import ProjectError, ProjectStore
@@ -52,6 +54,29 @@ class StorageTests(unittest.TestCase):
         with self.assertRaises(sqlite3.OperationalError):
             self.store.open("b" * 32)
         self.assertFalse(self.store.path("b" * 32).exists())
+
+    def test_concurrent_writer_waits(self):
+        project = self.store.create("Станция", "001")
+        started, release = threading.Event(), threading.Event()
+
+        def hold():
+            with closing(sqlite3.connect(self.store.path(project.id), isolation_level=None)) as db:
+                db.execute("BEGIN IMMEDIATE")
+                started.set()
+                release.wait(20)
+                db.execute("COMMIT")
+
+        writer = threading.Thread(target=hold)
+        writer.start()
+        self.addCleanup(writer.join)
+        self.addCleanup(release.set)
+        self.assertTrue(started.wait(10))
+        timer = threading.Timer(2.0, release.set)
+        timer.start()
+        self.addCleanup(timer.cancel)
+        updated = self.store.save(project, "Станция", "001", "После ожидания")
+        self.assertEqual(updated.generation, 2)
+        self.assertEqual(self.store.open(project.id), updated)
 
     def test_interrupted_commit(self):
         original = self.store.create("Станция", "001")

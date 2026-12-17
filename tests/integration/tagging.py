@@ -16,7 +16,7 @@ from src.ui.appearance import configure_app
 from src.model.profiles import settings
 from src.ui.standard import Editor
 from tests.integration.standard import choose, read
-from tests.unit.test_tagging import example
+from src.demo import example
 
 
 def run():

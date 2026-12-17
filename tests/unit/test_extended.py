@@ -16,9 +16,9 @@ from src.exchange.reader import read_package
 from src.model import extensions, registers
 from src.server.access import exclusive
 from src.server.service import Service
-from tests.fixtures.publication import station
+from src.demo import station
 from tests.unit.test_conversion import upload
-from tests.unit.test_publication import publish
+from src.demo import publish
 from tests.unit.test_naming import seed as naming
 from tests.unit.test_extensions import seed as forms
 
@@ -50,7 +50,7 @@ def plant(store, large=False, limited=False):
             return registers.edit(model, dict(section=section, Id=code, **kw))
         if limited:
             motor = next(c.id for c in cat.classes if c.code == "MOTOR")
-            unsupported = add("template","MotorAlternative",RegularExpression=r"EM-\d{4}",ApplicableFor="Validation")
+            unsupported = add("template","MotorAlternative",RegularExpression=r"EM-.{4}",ApplicableFor="Validation")
             add("naming","MotorAlternative",Template=unsupported,Target="class/"+motor)
         target = "class/" + pump
         taxonomy = add("taxonomy", "Site", Role="tag")
@@ -137,7 +137,7 @@ class Extended(unittest.TestCase):
     def test_chunks_and_dialect(self):
         from src.exchange.extended import definitions, project
         model = self.store.read_standard(self.p.id)
-        model.definitions["template/Alternate"].update(Description="North 🌍" * 5100, RegularExpression=r"ALT-\d{3}")
+        model.definitions["template/Alternate"].update(Description="North 🌍" * 5100, RegularExpression=r"ALT-.{3}")
         output = project(model,self.store.read_classes(self.p.id))
         self.assertGreater(len(output["DefinitionChunks"]), 1)
         output["DefinitionChunks"].reverse()

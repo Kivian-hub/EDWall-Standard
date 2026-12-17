@@ -18,8 +18,8 @@ def prepare():
     from PySide6.QtWidgets import QApplication
     from src.ui.appearance import mark
     from src.adapters.projects import ProjectStore
-    from tests.fixtures.publication import station
-    from tests.unit.test_publication import publish
+    from src.demo import station
+    from src.demo import publish
     app = QApplication([])
     if not mark(256).save("Soma.ico", "ICO"):
         raise RuntimeError("Cannot prepare icon")

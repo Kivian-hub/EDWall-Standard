@@ -12,10 +12,65 @@ class Atom:
     high: int
     sample: str
 
+    # The exported form must repeat exactly the bounds inspect enforces.
+    @property
+    def expression(self):
+        raw = self.pattern.pattern
+        if self.low == self.high == 1:
+            return raw
+        if (self.low, self.high) == (0, 1):
+            return raw + "?"
+        if self.low == self.high:
+            return raw + "{%d}" % self.low
+        return raw + "{%d,%d}" % (self.low, self.high)
+
 
 TOKEN = re.compile(r"(\\.|\[(?:\\.|[^\\\]])+\]|[^\\\[\](){}?*+|^$])"
                    r"([?*+]|\{[0-9]{1,4}(?:,[0-9]{0,4})?\})?")
 LIMIT = 512
+
+# Python and ECMAScript disagree on \d, \w and \s, so every fragment is reduced
+# to explicit ASCII ranges before it is compiled, sampled or exported.
+SPACE = r"\t\n\v\f\r "
+RANGES = {"d": "0-9", "w": "A-Za-z0-9_", "s": SPACE}
+
+
+def expand_class(raw):
+    body = raw[1:-1]
+    out = []
+    pos = 0
+    if body.startswith("^"):
+        out.append("^")
+        pos = 1
+    while pos < len(body):
+        if body[pos] == "\\" and pos + 1 < len(body):
+            letter = body[pos + 1]
+            if letter in RANGES:
+                out.append(RANGES[letter])
+            elif letter in "DWS":
+                raise ValueError(tr('Negated shorthand inside a class is not portable: {0}.').format(raw))
+            else:
+                out.append(body[pos:pos + 2])
+            pos += 2
+            continue
+        out.append(body[pos])
+        pos += 1
+    return "[" + "".join(out) + "]"
+
+
+# The only shorthand pair kept verbatim: it means "any character" in both engines.
+UNIVERSAL = r"[\s\S]"
+
+
+def canonical(raw):
+    if raw in (r"[\s\S]", r"[\S\s]"):
+        return UNIVERSAL
+    if raw.startswith("\\") and raw[1] in "dDwWsS":
+        ranges = RANGES[raw[1].lower()]
+        return "[^" + ranges + "]" if raw[1].isupper() else "[" + ranges + "]"
+    if raw.startswith("["):
+        return expand_class(raw)
+    return raw
 
 
 @lru_cache(maxsize=512)
@@ -35,6 +90,7 @@ def parse(text):
         raw, count = token.groups()
         if raw.startswith("\\") and raw[1].isalnum() and raw[1] not in "dDsSwW":
             raise ValueError(tr('Unsupported {0}.').format(raw))
+        raw = canonical(raw)
         try:
             pattern = re.compile(raw)
         except (re.error, ValueError) as exc:
@@ -63,9 +119,9 @@ class Fragment:
 
     @property
     def expression(self):
-        if len(parse(self.source)) > 1 or self.source.startswith("{"):
-            return "(?:" + self.source + ")"
-        return self.source
+        branches = ["".join(a.expression for a in branch) for branch in parse(self.source)]
+        text = "|".join(branches)
+        return "(?:" + text + ")" if len(branches) > 1 else text
 
     @property
     def example(self):

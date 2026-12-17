@@ -10,7 +10,7 @@ select_language("ru")
 
 from src.adapters.projects import ProjectStore
 from src.ui.standard import Editor
-from tests.fixtures.publication import station
+from src.demo import station
 from tests.integration.standard import read
 
 

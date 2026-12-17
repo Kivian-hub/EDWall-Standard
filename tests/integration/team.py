@@ -9,7 +9,7 @@ from pathlib import Path
 
 from src.server.access import exclusive
 from src.server.http import listen
-from tests.fixtures.publication import station
+from src.demo import station
 from tests.unit.test_server import request
 
 ROOT = Path(__file__).resolve().parents[2]

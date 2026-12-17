@@ -166,7 +166,7 @@ class Attributes(QWidget):
         form.addRow(tr('Unit'), self.unit)
         self.values = QPlainTextEdit(placeholderText=tr('001 = Primary configuration\n002 = Backup configuration'))
         form.addRow(tr('Code = name'), self.values)
-        self.level = combo({"customer": tr('Customer'), "project": tr('Project')})
+        self.level = combo({"corporate": tr('Corporate'), "customer": tr('Customer'), "project": tr('Project')})
         self.reason = QLineEdit(placeholderText=tr('Reason for deviation'))
         form.addRow(tr('Edit at layer'), self.level)
         form.addRow(tr('Reason'), self.reason)
@@ -253,7 +253,7 @@ class Inheritance(QWidget):
         self.chain = QPlainTextEdit()
         self.chain.setReadOnly(True)
         box.addWidget(self.chain)
-        self.layer = combo({"customer": tr('Customer'), "project": tr('Project')})
+        self.layer = combo({"corporate": tr('Corporate'), "customer": tr('Customer'), "project": tr('Project')})
         self.reset = action(tr('Remove deviation at selected layer'), self.remove)
         box.addWidget(self.layer)
         box.addWidget(self.reset)
@@ -279,7 +279,8 @@ class Inheritance(QWidget):
     def show_chain(self):
         chain = self.editor.model.layers.get(self.attr.currentData(), {})
         lines = []
-        for level, title in (("base", tr('Base')), ("customer", tr('Customer')), ("project", tr('Project'))):
+        for level, title in (("base", tr('Base')), ("corporate", tr('Corporate')),
+                             ("customer", tr('Customer')), ("project", tr('Project'))):
             if level in chain:
                 row = chain[level]
                 a = Attribute(**row["value"])

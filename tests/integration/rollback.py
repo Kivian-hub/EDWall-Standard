@@ -8,9 +8,9 @@ import zipfile
 from src.adapters.backup import transfer
 from src.adapters.projects import ProjectStore
 from src.model.profiles import settings
-from tests.fixtures.publication import station
+from src.demo import station
 from tests.integration.exe_06 import ROOT, launch
-from tests.unit.test_publication import publish
+from src.demo import publish
 from src.exchange.package import package
 
 

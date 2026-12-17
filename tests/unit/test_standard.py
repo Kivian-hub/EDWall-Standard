@@ -34,6 +34,23 @@ class StandardTest(unittest.TestCase):
         model.decide(key, "undetermined", "Разбор")
         self.assertEqual(model.preview([key], "notApplicable", "Решение"), ([], [key]))
 
+    def test_corporate_layer(self):
+        from dataclasses import replace
+        from types import SimpleNamespace
+        base = Standard()
+        key = base.save_attribute(Attribute("FLOW", "Расход", "Подача", kind="decimal",
+                                           quantity="Расход", unit="м³/ч", low="0", high="150"))
+        model = Standard()
+        model.inherit(SimpleNamespace(id="demo", generation=1, name="Основа"), base)
+        model.override(key, "corporate", replace(model.attributes[key], high="120"), "Норма компании", "Корп")
+        self.assertEqual(model.attributes[key].high, "120")
+        model.override(key, "customer", replace(model.attributes[key], high="110"), "Требование заказчика")
+        model.override(key, "project", replace(model.attributes[key], high="100"), "Лимит линии")
+        self.assertEqual(model.attributes[key].high, "100")
+        for level, expected in (("project", "110"), ("customer", "120"), ("corporate", "150")):
+            model.override(key, level, None, "")
+            self.assertEqual(model.attributes[key].high, expected)
+
     def test_transaction(self):
         folder = Path(__file__).resolve().parents[2] / ".local/tmp"
         folder.mkdir(exist_ok=True, parents=True)

@@ -1,10 +1,31 @@
-"""Synthetic project created through the same store as Desktop."""
+"""Synthetic demonstration station shipped with the launcher, built through the public store."""
 from dataclasses import replace
 from types import SimpleNamespace
 
-from src.model.standard import Attribute, Standard
+from src.adapters.revisions import transition
 from src.model.profiles import settings
-from tests.unit.test_tagging import setup_model
+from src.model.standard import Attribute, Standard
+from src.model.tagging import Block
+
+
+def example(m):
+    plant = m.save_attribute(Attribute("UNIT", "Установка", "Код", kind="asciiDigits",
+                                       length="4", example="1140"))
+    kind = m.save_attribute(Attribute("TYPE", "Тип", "Код", kind="fixedByClass"))
+    seq = m.save_attribute(Attribute("SEQ", "Номер", "Номер", kind="asciiDigits",
+                                     length="3", example="001"))
+    dash = m.save_block(Block("Дефис", regex="-"))
+    order = [m.save_block(Block("Установка", plant)), dash, m.save_block(Block("Тип", kind)),
+             dash, m.save_block(Block("Номер", seq)), m.save_block(Block("Суффикс", regex="[A-Z]?"))]
+    return m.save_rule("Оборудование установки", order), order
+
+
+def setup_model(m, pump, motor):
+    rule, order = example(m)
+    for obj, code in ((pump, "UP"), (motor, "EM")):
+        for i in (0, 2, 4):
+            m.bind(obj, m.blocks[order[i]].attribute, [code] if i == 2 else [])
+    return rule, order
 
 
 def station(store, profiles=True):
@@ -43,3 +64,9 @@ def station(store, profiles=True):
             m.profiles["Synapse"] = settings({"Attributes/" + flow: "Synapse_flow",
                                               "Classes/" + pump: "Synapse-T-PUMP"}, "ECMAScript", 2048)
     return store.open(p.id)
+
+
+def publish(store, p):
+    for state in ("review", "approved", "published"):
+        p = transition(store, p, state, "Учебный автор", "Проверка")
+    return p

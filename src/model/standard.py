@@ -15,6 +15,7 @@ STATES = {"optional": 'Optional', "required": 'Required',
           "notApplicable": 'Not applicable', "undetermined": 'Undefined'}
 KINDS = {"decimal": 'Number', "text": 'Text', "asciiDigits": 'Digits 0–9',
          "fixedByClass": 'Class code', "list": 'Closed list'}
+LEVELS = ("base", "corporate", "customer", "project")
 
 
 def number(value):
@@ -100,7 +101,7 @@ class Standard(Tagging):
                        for k, a in self.attributes.items()}
 
     def override(self, key, layer, value, reason, author=''):
-        if key not in self.layers or layer not in ("customer", "project"):
+        if key not in self.layers or layer not in LEVELS[1:]:
             raise ValueError(tr('Select base attribute and layer.'))
         chain = self.layers[key]
         if value is None:
@@ -112,7 +113,7 @@ class Standard(Tagging):
             chain[layer] = dict(value=asdict(value), reason=reason)
             if author.strip():
                 chain[layer]['author'] = author.strip()
-        effective = next(chain[k] for k in ("project", "customer", "base") if k in chain)
+        effective = next(chain[k] for k in reversed(LEVELS) if k in chain)
         self.attributes[key] = Attribute(**effective["value"])
         return key
 

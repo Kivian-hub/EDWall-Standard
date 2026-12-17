@@ -9,8 +9,8 @@ from unittest.mock import patch
 from src.adapters.revisions import publication
 from src.server.access import exclusive, Denied
 from src.server.service import Service
-from tests.fixtures.publication import station
-from tests.unit.test_publication import publish
+from src.demo import station
+from src.demo import publish
 
 
 class Composition(unittest.TestCase):
