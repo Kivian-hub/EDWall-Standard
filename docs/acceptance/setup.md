@@ -95,7 +95,7 @@ For deployment verification on an authorized disposable host, choose a local NTF
 
 ## Audit revision trial · 17 December 2026
 
-The pins in [the builder](../../tools/build_setup.py) and [the scenario](../../tests/integration/setup.py) were moved to the ISM parity audit revision `ddb1aff15e`. Because that pin update is not committed, the package was built with `--trial`: its marker records `trial` instead of a revision, so this is a local trial, not a release candidate, and nothing was placed under `artifacts/setup`.
+The pins in [the builder](../../tools/build_setup.py) and [the scenario](../../tests/integration/setup.py) were moved to the ISM parity audit revision `ddb1aff15e`. At the time the pin update was still uncommitted, so the package was built with `--trial`: its marker records `trial` instead of a revision, so this was a local trial, not a release candidate, and nothing was placed under `artifacts/setup`. The pin move was committed as `8f80650b98`; the clean-revision build follows below.
 
 | Component | Clean source | SHA-256 |
 |---|---|---|
@@ -107,4 +107,12 @@ Single offline file `SomaSetup.exe`, 105,009,664 bytes, SHA-256 `1ee60a462185100
 
 `tests.integration.setup` passed in `Setup-stjpjlxr`: the interactive wizard with a typed Cyrillic path and a custom port, the service worker over HTTPS on the LAN IP and loopback with certificate and authorization checks, Synapse R1, R2 and the R1 repeat at 22 tables and 252 rows with 48 regex checks, the transferred Desktop project reopened, two launcher browser sessions, and the Desktop, Server, combined, EN/RU, busy and changed file, collision rollback, repair, reinstall and data retention paths. `python -B tools/check.py` passed 147 unit checks after the pin move.
 
-Still unverified for this revision: a clean-revision installer under `artifacts/setup`, elevated service registration, firewall policy enforcement, restart after reboot and access from a separate workstation. See the [audit protocol](audit-2026-12-17.md) for the rest of the recheck.
+## Clean-revision installer · 17 December 2026 · 8f80650b98
+
+Built with `python -B tools/build_setup.py` on a clean working tree at `8f80650b98ddd0dec98e7b8ee3877dcdb12bda73`, so the marker records that revision rather than `trial`. The same three pinned inputs from the trial above were consumed after their digests and `SHA256SUMS.txt` were checked, and the managed-file hashes of the previous installer `artifacts/setup/9de3ea0382/SomaSetup.exe` were read for the upgrade path without running it.
+
+`artifacts/setup/8f80650b98/SomaSetup.exe`, 105,009,664 bytes, SHA-256 `a4eb95589a40bee341293cf41239ba5d2cbb3c329d01b890898f5c3db2a3bbe3`, with `SHA256SUMS.txt` beside it. Independent payload inspection: 311 entries, digest `b806e5d5738dae8aad0e72ee18e1154e836611044bf003408039c6fc5ad2bcfe`, no `.local` entry, `Desktop/Soma.exe`, `Server/SomaServer.exe` and `SomaStart.exe` byte-identical to the pinned artifacts, bundled reference `32bc1e20d6396429f79ca0f1ff25795d0a15bf8bda468aaae54f42c3893c8318`, and the full revision string present in the executable as UTF-16.
+
+`tests.integration.setup` passed on this file in `Setup-f85nn4l8`: interactive wizard, service worker over HTTPS on the LAN IP and loopback with certificate and authorization checks, Synapse R1, R2 and the R1 repeat at 22 tables and 252 rows with 48 regex checks, the transferred Desktop project reopened, two launcher browser sessions, then Desktop, Server, combined, EN/RU, busy and changed files, collision rollback, repair, reinstall and data retention.
+
+Still unverified: elevated service registration, firewall policy enforcement, restart after reboot and access from a separate workstation, on this or any earlier revision. This is a local acceptance of an offline installer, not a release: nothing was tagged, pushed or published. See the [audit protocol](audit-2026-12-17.md) for the rest of the recheck.
