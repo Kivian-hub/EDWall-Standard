@@ -75,14 +75,17 @@ def generate(out, destinations=("SQL", "Synapse")):
 
 
 if __name__ == "__main__":
-    out = Path(tempfile.mkdtemp(dir=ROOT / ".local/tmp", prefix="Обмен-")) / ".local"
+    base = Path(tempfile.mkdtemp(dir=ROOT / ".local/tmp", prefix="Обмен-"))
+    app = base / "Soma"
+    if len(sys.argv) > 1:
+        from shutil import copytree
+        copytree(sys.argv[1], app)
+    out = app / ".local"
+    out.mkdir(parents=True, exist_ok=True)
     print(out)
     store, p, results = generate(out)
     if len(sys.argv) > 1:
         from tests.integration.exe_06 import launch
-        from shutil import copytree
-        app = out / "desktop-32/Soma"
-        copytree(sys.argv[1], app)
         temp = out / "tmp"
         temp.mkdir()
         assert (app / "_internal/schemas/exchange/1.0.0/schema.json").is_file()

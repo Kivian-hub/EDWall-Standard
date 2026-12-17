@@ -295,11 +295,11 @@ def run():
     ui.close()
     if len(sys.argv) > 1:
         from tests.integration.exe_06 import launch
-        local = out / ".local"
-        binary = local / "desktop-25/Soma"
+        binary = out / "Soma"
         shutil.copytree(sys.argv[1], binary)
+        local = binary / ".local"
         path = local / "projects" / store.path(p.id).name
-        path.parent.mkdir()
+        path.parent.mkdir(parents=True)
         shutil.copyfile(store.path(p.id), path)
         (local / "tmp").mkdir()
         for _ in range(2):

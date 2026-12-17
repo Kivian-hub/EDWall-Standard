@@ -68,7 +68,10 @@ def run(build=None):
     parent = ROOT / ".local" / "qa" / "07"
     parent.mkdir(exist_ok=True, parents=True)
     qa = Path(tempfile.mkdtemp(dir=parent, prefix="identity-"))
-    folder = qa / ".local" / "projects"
+    copy = qa / "Soma"
+    if build:
+        shutil.copytree(build, copy)
+    folder = copy / ".local" / "projects"
     command = [sys.executable, "-B", "-m", "tests.integration.identity_07"]
     subprocess.run([*command, "create", str(folder)], cwd=ROOT, check=True, timeout=20)
     store = ProjectStore(folder)
@@ -87,8 +90,6 @@ def run(build=None):
     assert by_id[before[1]].name == "Насосный агрегат"
     if build:
         from tests.integration.exe_06 import launch
-        copy = qa / ".local" / "desktop-07" / "Soma"
-        shutil.copytree(build, copy)
         launch(copy / "Soma.exe", "Учебная насосная станция — Soma", qa)
         assert inspect(path) == (after, changes)
     print(path)

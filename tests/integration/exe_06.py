@@ -11,6 +11,7 @@ from ctypes import wintypes
 from pathlib import Path
 
 from src.adapters.projects import ProjectStore
+from src.i18n import save_language
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -57,15 +58,18 @@ def launch(exe, title, temp, *args):
 def run(source):
     qa = ROOT / ".local" / "qa" / "06"
     qa.mkdir(exist_ok=True, parents=True)
-    base = Path(tempfile.mkdtemp(dir=qa, prefix="packaged-")) / ".local"
-    copy = base / "desktop-06" / "Soma"
+    base = Path(tempfile.mkdtemp(dir=qa, prefix="packaged-"))
+    copy = base / "Soma"
     shutil.copytree(source, copy)
     exe = copy / "Soma.exe"
+    home = copy / ".local"
     temp = base / "tmp"
     temp.mkdir()
     print(exe, flush=True)
+    launch(exe, "New project — Soma", temp)
+    save_language(home, "ru")
     launch(exe, "Новый проект — Soma", temp)
-    store = ProjectStore(base / "projects")
+    store = ProjectStore(home / "projects")
     first = store.create("Условная станция", "001")
     second = store.create("Условный цех", "002")
     launch(exe, "Условный цех — Soma", temp)

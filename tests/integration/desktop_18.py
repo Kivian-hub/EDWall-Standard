@@ -30,7 +30,11 @@ def run(binary=None):
     configure_app(app)
     qa = ROOT / ".local/qa/18"
     qa.mkdir(parents=True, exist_ok=True)
-    out = Path(tempfile.mkdtemp(dir=qa)) / ".local"
+    base = Path(tempfile.mkdtemp(dir=qa))
+    directory = base / "Soma"
+    if binary:
+        shutil.copytree(binary, directory)
+    out = directory / ".local"
     (out / "library").mkdir(parents=True)
     print(out, flush=True)
     original = digest(LIBRARY)
@@ -166,8 +170,6 @@ def run(binary=None):
     w.close()
     assert before == read(store, key)
     if binary:
-        directory = out / "desktop-18/Soma"
-        shutil.copytree(binary, directory)
         (out / "tmp").mkdir()
         checksum = digest(path)
         for _ in range(2):
