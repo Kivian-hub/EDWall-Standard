@@ -112,9 +112,14 @@ async function refresh(preferred) {
     el('edition').replaceChildren(...editions.reverse().map(r => new Option(r,r)));
     initComparison(editions);
     el('downloads').hidden = true;
+    el('saveState').hidden=true;
     el('title').textContent = p.name + ' / ' + p.revision + ' · ' + p.state;
     el('context').textContent = labels[p.role] + (p.role==='reviewer'?'':' · '+(capacityNames[capacity]||capacity)) + ' · [[t:version]] ' + p.generation + (teaching ? ' · [[t:Training installation]]' : '');
     if(p.reference)el('context').textContent='[[t:Read only]] · '+p.catalog.classes.length+' [[t:classes]] · '+Object.keys(p.attributes).length+' [[t:attributes]]';
+    if(!p.reference){
+        el('saveState').hidden=false;
+        el('saveState').textContent=p.actions.includes('edit')?'[[t:Saved]]':'[[t:Read only]]';
+    }
     el('assignment').textContent = '[[t:Reviewer]] · ' + (p.reviewer || '[[t:unassigned]]');
     el('attribute').replaceChildren(...Object.entries(p.attributes).map(([id,a]) => new Option(a.code + ' · ' + a.ru,id)));
     if (p.id===prior && p.attributes[attr]) el('attribute').value = attr;
@@ -127,6 +132,9 @@ async function refresh(preferred) {
         if (e.changes) li.append(details('[[t:Before and after]]', e.changes));
         return li;
     }));
+    el('publishSummary').hidden=!p.actions.includes('published');
+    el('publishSummary').textContent=[p.name,p.revision,'[[t:Classes]] '+p.catalog.classes.length,
+        '[[t:Attributes]] '+Object.keys(p.attributes).length,'[[t:Profiles]] '+Object.keys(p.model.profiles||{}).join(', ')].join(' · ');
     el('actions').replaceChildren(...p.actions.map(op => {
         const b = document.createElement('button');
         b.textContent = labels[op];
@@ -160,10 +168,11 @@ const resume = sessionStorage.getItem('soma.resume');
 sessionStorage.removeItem('soma.resume');
 if (resume && !location.hash) {
     run(async () => {
-        const {ticket, project} = JSON.parse(resume);
+        const {ticket, project, view, generation} = JSON.parse(resume);
         token = ticket;
         token = (await api({op:'resume'})).token;
         await refresh(project);
+        if(view&&current?.id===project&&generation===current.generation)relationships.resume(view);
     })();
 } else if (location.hash.startsWith('#open=')) {
     token = location.hash.slice(6);
@@ -184,10 +193,11 @@ el('saveLanguage').onclick = run(async () => {
     const code = el('language').value;
     el('preferences').close();
     if (code === document.documentElement.lang) return;
+    if(current&&(discovery.dirty()||el('reason').value)&&!confirm('[[t:Discard unsaved changes?]]'))return;
     if (!el('login').hidden) token = null;
     if (token) {
         const {ticket} = await api({op:'switchLanguage'});
-        sessionStorage.setItem('soma.resume',JSON.stringify({ticket, project:current?.id}));
+        sessionStorage.setItem('soma.resume',JSON.stringify({ticket,project:current?.id,generation:current?.generation,view:current?relationships.save():null}));
     }
     document.cookie = 'soma_ui='+code+'; Path=/; Max-Age=31536000; SameSite=Strict';
     location.reload();
@@ -196,7 +206,13 @@ el('exit').onclick = () => location.reload();
 el('refresh').onclick = run(() => refresh());
 el('projects').onchange = run(async () => { resetStudio(); await refresh(); });
 el('attribute').onchange = showAttribute;
-article.oninput = cancel;
+article.oninput = e=>{
+    cancel();
+    if(e.target.closest('#fields')||e.target.id==='reason'){
+        el('saveState').hidden=false;
+        el('saveState').textContent='[[t:Unsaved changes]]';
+    }
+};
 el('commit').onclick = run(() => save(prepared));
 el('exchange').onchange = () => { el('downloads').hidden = true; };
 function selection() {

@@ -349,7 +349,7 @@ class Service:
                             raise ValueError(tr("No changes."))
                     return dict(id=key)
             if versions.retired(db, key) and op not in (
-                    "open", "historyPage", "matrixReport", "selectionReport", "version", "compareFiles", "archive", "editions", "validate", "compare",
+                    "open", "relationships", "historyPage", "matrixReport", "selectionReport", "version", "compareFiles", "archive", "editions", "validate", "compare",
                     "inspect", "nameTest", "preflight", "export", "inventory"):
                 raise Denied
             if op in ("take","undo","redo","discard","recover","accept","saveWork"):
@@ -439,6 +439,13 @@ class Service:
                     issues = limitations(extended_rows(model, cat, model.profiles["Synapse"]["limit"]), cat)
                 return dict(issues=issues)
             return validation.run(db, project, store.read_standard(key), store.read_classes(key), user, active)
+        if op == "relationships":
+            from src.server.relationships import query
+            if (data["generation"] != project.generation or data["revision"] != info["revision"]
+                    or data.get("started", "") != (lock["started"] if active else "")):
+                raise Conflict(tr("Project changed. Refresh before comparing."))
+            return query(store.read_standard(key), store.read_classes(key), key,
+                         info["revision"], status(events, project.generation)[0], data)
         if op in ("open", "inspect", "validate", "compare", "maturity", "nameTest"):
             model = store.read_standard(key)
             catalog = store.read_classes(key)

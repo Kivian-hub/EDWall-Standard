@@ -61,6 +61,23 @@ class Server(unittest.TestCase):
     def call(self, user, op, status=200, **data):
         return request(self.port, self.keys[user], op, status, **data)
 
+    def test_graph_scope_generation_and_edit(self):
+        info = self.call("guest", "open", project=self.a)
+        fields = dict(project=self.a, generation=info["generation"], revision=info["revision"])
+        first = self.call("guest", "relationships", **fields)
+        self.call("ira", "relationships", 403, **fields)
+        self.call("alex", "relationships", 403, **{**fields, "project": self.b})
+        self.call("guest", "relationships", 409, **{**fields, "generation": 0})
+        self.call("guest", "relationships", 409, **{**fields, "revision": "R0"})
+        self.call("guest", "relationships", 422, root="missing", **fields)
+        pair = info["catalog"]["installations"][0]
+        change = dict(fields, action="connect", reason="Synthetic", tag=pair["tag_id"],
+                      equipment=pair["equipment_id"])
+        self.call("guest", "apply", 403, **change)
+        self.call("alex", "apply", 422, **change)
+        self.assertEqual(first, self.call("guest", "relationships", **fields))
+        self.assertEqual(info["model"], self.call("guest", "open", project=self.a)["model"])
+
     def test_scopes(self):
         request(self.port, "invalid", "list", 403)
         for headers in ({"Host": "host.invalid"}, {"Origin": "http://host.invalid"}):

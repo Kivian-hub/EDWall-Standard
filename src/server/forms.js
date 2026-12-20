@@ -50,6 +50,12 @@ function invalidate() {
     el('problem').textContent='';
     el('submit').textContent=draft?.op==='create'?'[[t:Create model]]':'[[t:Check changes]]';
 }
+F.addEventListener('invalid',e=>{
+    if(e.target.validity.valueMissing){
+        e.target.setCustomValidity('[[t:Complete this required field.]]');
+    }
+},true);
+F.addEventListener('input',e=>e.target.setCustomValidity?.(''));
 F.oninput=e=>{if(e.target.name)invalidate();};
 el('close').onclick=el('cancel').onclick=()=>el('dialog').close();
 function popup(title,body,readOnly=false) {
@@ -211,8 +217,8 @@ function attributeForm(key) {
     };
     const source=M.basis.copies?.[key];
     return (source?hint(originName(key)+' · '+source.uid):'')+layers+pair(input('code','[[t:Code]]',a.code,true),select('kind','[[t:Data type]]',current.kinds,a.kind))+
-        pair(input('ru','[[t:Name]]',a.ru,true),input('en','[[t:Name]] EN',a.en))+
-        area('definition','[[t:Definition]]',a.definition)+area('english','[[t:Definition]] EN',a.english,2)+
+        pair(input('ru','[[t:Name]] RU',a.ru,true),input('en','[[t:Name]] EN',a.en))+
+        area('definition','[[t:Definition]] RU',a.definition)+area('english','[[t:Definition]] EN',a.english,2)+
         '<div id="bounds">'+pair(input('quantity','[[t:Quantity]]',a.quantity,true).replace('<input','<input list="quantities"'),
         input('unit','[[t:Unit]]',a.unit).replace('<input','<input list="unitList"'))+
         '<datalist id="quantities">'+Object.keys(current.units).map(q=>'<option>'+esc(q)+'</option>').join('')+

@@ -2,17 +2,18 @@
 <html lang="[[language]]">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Soma · [[t:Data standards]]</title>
+<title>Tectum Standard · [[t:Data standards]]</title>
 <link rel="stylesheet" href="/style.css">
 <script defer src="/app.js"></script>
 <script defer src="/studio.js"></script>
 <script defer src="/forms.js"></script>
 <script defer src="/registers.js"></script>
 <script defer src="/dependencies.js"></script>
+<script defer src="/relationships.js"></script>
 <script defer src="/management.js"></script>
 <script defer src="/discovery.js"></script>
 <header>
-<strong><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#709ffb" d="M1 22l15-7 15 7-15 7z"/><path fill="#b6dbff" stroke="#14294a" d="M1 16l15-7 15 7-15 7z"/><path fill="white" stroke="#14294a" d="M1 10l15-7 15 7-15 7z"/></svg>Soma</strong>
+<strong><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#709ffb" d="M1 22l15-7 15 7-15 7z"/><path fill="#b6dbff" stroke="#14294a" d="M1 16l15-7 15 7-15 7z"/><path fill="white" stroke="#14294a" d="M1 10l15-7 15 7-15 7z"/></svg>Tectum Standard</strong>
 <select aria-label="[[t:Model]]" id="projects" hidden></select>
 <button id="newProject" hidden>＋ [[t:New model]]</button>
 <button id="viewFile" hidden>[[t:Open file]]</button>
@@ -35,12 +36,12 @@
 <div id="message" role="alert" hidden></div>
 <section id="workspace" hidden>
 <nav id="navigation" aria-label="[[t:Model sections]]"></nav>
-<div id="bar"><b id="title"></b><span id="context"></span>
+<div id="bar"><b id="title"></b><span id="context"></span><strong id="saveState" role="status" hidden></strong>
 <button id="usePart" hidden>[[t:Select subset]]</button>
 <button id="useAll" class="primary" hidden>[[t:Use entire standard]]</button>
-<button id="panels" aria-controls="tree inspector discovery catalogue" aria-expanded="true" aria-keyshortcuts="F8" title="F8">[[t:Hide panels]]</button>
+<button id="panels" aria-controls="tree inspector discovery catalogue" aria-expanded="true" aria-keyshortcuts="Shift+F8" title="Shift+F8">[[t:Hide panels]]</button>
 <button id="refresh">[[t:Refresh]]</button>
-<button id="validate">[[t:Validate model]]</button>
+<button id="validate" aria-keyshortcuts="F8" title="F8">[[t:Validate model]]</button>
 <button data-page="revision">[[t:Revisions]]</button>
 <button data-page="export" class="primary">[[t:Export]]</button></div>
 <div id="work" class="line" hidden></div>
@@ -57,8 +58,8 @@
 <label>[[t:Model attribute]]<select id="attribute"></select></label>
 <div id="origin"></div>
 <fieldset id="fields">
-<label>[[t:Name]]<input id="name"></label>
-<label>[[t:Definition]]<textarea id="definition" rows="3"></textarea></label>
+<label>[[t:Name]] RU<input id="name"></label>
+<label>[[t:Definition]] RU<textarea id="definition" rows="3"></textarea></label>
 <div class="pair"><label>[[t:Length]]<input id="length"></label><label>[[t:Example]]<input id="example"></label></div>
 </fieldset>
 <p id="format"></p>
@@ -69,6 +70,7 @@
 <div id="workflow">
 <p id="assignment"></p>
 <label id="basis">[[t:Decision rationale]]<textarea id="reason" rows="2"></textarea></label>
+<p id="publishSummary" hidden></p>
 <div id="actions"></div>
 <pre id="impact" hidden></pre>
 <button class="primary" id="commit" hidden>[[t:Save changes]]</button>

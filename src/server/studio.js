@@ -72,6 +72,7 @@ function notify(text) {
     timer=setTimeout(()=>el('toast').hidden=true,3500);
 }
 function resetStudio() {
+    relationships.reset();
     propertyTrail=[];
     pathBack=[];limits={};
     gridMode=gridBranch=false;gridGroup='';gridOffset=0;
@@ -112,6 +113,7 @@ function render() {
     if(!current)return;
     renderContent();
     discovery.sync();
+    relationships.mount();
 }
 function renderContent() {
     if (!current) return;
@@ -135,6 +137,14 @@ function renderContent() {
             '<div class="treeBottom">'+editBtn('[[t:From]] CFIHOS','inherit')+editBtn('[[t:Model]]','metadata')+'</div>';
         drawTree();
         el('findClass').oninput=e=>{filter=e.target.value;drawTree();discovery.mark();};
+        el('findClass').onkeydown=e=>{
+            if(e.key!=='Enter')return;
+            const matches=[...el('nodes').querySelectorAll('[data-act=pickClass]')];
+            const exact=matches.filter(b=>C[b.dataset.key].code.toLowerCase()===filter.trim().toLowerCase());
+            const choice=exact.length===1?exact[0]:matches.length===1?matches[0]:null;
+            if(choice){choice.click();el('nodes').querySelector('.chosen')?.focus();}
+            else (exact[0]||matches[0])?.focus();
+        };
         el('nodes').querySelector('.chosen')?.scrollIntoView({block:'nearest'});
     }
     if (page==='revision') return;
@@ -168,7 +178,7 @@ function renderContent() {
         const source=copy?'[[t:Copy]] CFIHOS '+copy.version+' · '+copy.code:c.origin.source==='PROJECT'?'[[t:Project class]]':c.origin.source+' '+c.origin.version;
         const use=current.reference&&canCreate?btn('[[t:To project]]…','create',c.origin.record_id):'';
         canvas.innerHTML='<div class="crumbs">'+[roleNames[c.role],...crumbs].join(' / ')+'</div>'+
-            heading(titleOf(selected),btn('[[t:Network]]','network','classes/'+selected)+use+editBtn('[[t:Edit class]]','class',selected)+editBtn('＋ [[t:Child]]','child',selected))+
+            heading(titleOf(selected),(current.reference?'':btn('[[t:Relationships]]','graphRoot',selected)+btn('[[t:View source]]','classSource',selected))+btn('[[t:Network]]','network','classes/'+selected)+use+editBtn('[[t:Edit class]]','class',selected)+editBtn('＋ [[t:Child]]','child',selected))+
             '<div class="line">'+code(c.code)+hint(compositionSource('classes',selected)||source)+(current.reference?link('[[t:Card]] CFIHOS','card',c.origin.record_id):'')+'</div>'+
             (meta?.cycle?registerLink(meta.cycle):'')+(meta?hint([meta.abstract&&'[[t:Abstract]]',meta.obsolete&&'[[t:Obsolete]]',meta.classification,
                 meta.sortOrder!=null&&'[[t:Sort order]] '+meta.sortOrder].filter(Boolean).join(' · ')):'')+
@@ -195,7 +205,8 @@ function renderContent() {
         }
     } else if(page==='attributes') attributes(canvas);
     else if(page==='matrix') matrix(canvas);
-    else if(page==='relations') canvas.innerHTML=heading('[[t:Class relationships]]')+relations();
+    else if(page==='relations') canvas.innerHTML=heading('[[t:Class relationships]]')+
+        '<section id="classLinks"'+(current.reference?'':' hidden')+'>'+relations()+'</section>';
     else if(page==='documents') canvas.innerHTML=heading('[[t:Document requirements]]')+documents();
     else if(page==='terms') terms(canvas);
     else if(page==='profiles') profiles(canvas);
@@ -281,10 +292,11 @@ function markSelection() {
 }
 function cellButton(k,s,cell,obj=selected) {
     const state=cell?.value.state;
-    const label=current.states[state] || '＋';
+    const label=current.states[state] || (page==='matrix'?'＋ [[t:Undefined]]':'＋');
     const owner=cell && cell.owner!==obj ? '<small>[[t:from]] '+esc(titleOf(cell.owner))+'</small>':'';
-    if (!editable() || s===M.basis.stage) return esc(state?label:'—')+owner;
-    return btn(label,'requirement',[obj,k,s].join('/'),'cell '+(state||''))+owner;
+    const source=page==='matrix'?'<small>'+link('[[t:View source]]','cellSource',[obj,k,s].join('/'))+'</small>':'';
+    if (!editable() || s===M.basis.stage) return esc(state?label:'[[t:Undefined]]')+owner+source;
+    return btn(label,'requirement',[obj,k,s].join('/'),'cell '+(state||''))+owner+source;
 }
 function searchBox() {
     return '<input id="search" type="search" aria-label="[[t:Search]]" placeholder="[[t:Code or name]]" value="'+esc(search)+'">';
@@ -377,7 +389,7 @@ function classGrid(){
     draw();
 }
 function matrix(canvas) {
-    canvas.innerHTML=heading('[[t:Requirements matrix]]',editBtn('[[t:For a group of classes]]','requirement','bulk')+add('[[t:Requirement]]','requirement'))+
+    canvas.innerHTML=heading('[[t:Requirements matrix]]',(!current.reference&&selected?btn('[[t:Relationships]]','graphRoot',selected):'')+editBtn('[[t:For a group of classes]]','requirement','bulk')+add('[[t:Requirement]]','requirement'))+
         '<div class="line">'+searchBox()+pick('stage','[[t:Stage]]',M.stages,stage)+
         (!gridMode?btn(across?'[[t:One class]]':'[[t:Compare classes]]','across'):'')+
         btn(gridMode?'[[t:Attributes as rows]]':'[[t:Classes as rows]]','transpose')+'</div><div id="rows"></div>';
@@ -615,7 +627,26 @@ function runButton(e) {
     const {page:dest,act,key}=b.dataset;
     if(dest||act)discovery.remember();
     if(dest||['pickClass','neighbor','backNet'].includes(act))propertyTrail=[];
-    if(dest){discovery.browse();page=dest;search='';visible=120;warn('');}
+    if(act==='graphRoot'||act==='classSource'){
+        relationships.visit(act==='graphRoot'?'root':'source',{kind:'class',key,id:'class/'+encodeURIComponent(key)});
+        return;
+    }
+    if(act==='cellSource'){
+        const [obj,attr,s]=key.split('/');
+        const cell=effective('requirements',obj).get(attr+'/'+s);
+        const assignment=M.assignments[attr+'/'+s];
+        afterOpen=transaction=null;
+        popup('[[t:View source]]',heading(cls(obj))+tableView(['[[t:Field]]','[[t:Value]]'],[
+            ['[[t:Attribute]]',esc(attrTitle(attr))+' '+code(M.attributes[attr].code)],
+            ['[[t:Stage]]',esc(M.stages[s])],['[[t:Revision]]',esc(current.revision)],
+            ['[[t:Requirement]]',esc(current.states[cell?.value.state]||'[[t:Undefined]]')],
+            ['[[t:From class]]',esc(cell?cls(cell.owner):'—')],
+            ['[[t:Discipline]]',esc(M.disciplines[assignment?.discipline]||'—')],
+            ['[[t:Source]]',esc(M.sources[assignment?.source]||'—')],
+            ['[[t:Reason]]',esc(cell?.value.reason||'—')]]),true);
+        return;
+    }
+    if(dest){discovery.browse();if(dest==='relations'&&page!=='relations')relationships.reset();page=dest;search='';visible=120;warn('');}
     else if(act==='relatedProperties'||act==='previousProperties'){
         if(act==='previousProperties'){
             const prev=propertyTrail.pop();
@@ -644,7 +675,7 @@ function runButton(e) {
     else if(act==='nameGroup'){page='registers';registerSection=key;registerSelection='';}
     else if(act==='registerLink'){page='registers';registerSection=sectionOf(key);registerSelection=key;}
     else if(act==='association'){selected=key;page='classes';tab='properties';filter='';}
-    else if(act==='pickClass'){pathBack=[];limits={};selected=key;offset=0;if(!['matrix','tags','documents','relations'].includes(page)) page='classes';}
+    else if(act==='pickClass'){relationships.reset();pathBack=[];limits={};selected=key;offset=0;if(!['matrix','tags','documents','relations'].includes(page)) page='classes';}
     else if(act==='neighbor'||act==='backNet'){
         limits={};offset=0;filter='';
         if(act==='neighbor'){pathBack.push(selected);selected=key;}

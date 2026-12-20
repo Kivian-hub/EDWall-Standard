@@ -25,7 +25,10 @@ const discovery=(()=>{
     panels.onclick=()=>setPanels(!article.classList.contains('hidePanels'));
     document.addEventListener('keydown',event=>{
         if(event.key==='F8'&&current&&!event.repeat&&!document.querySelector('dialog[open]')){
-            event.preventDefault();panels.click();
+            event.preventDefault();
+            if(event.shiftKey||current.reference||article.classList.contains('hidePanels'))panels.click();
+            else if(issueRows)show('issues',true);
+            else run(check)();
         }
     });
     function clear(){
@@ -269,6 +272,7 @@ const discovery=(()=>{
                 return '<div class="result" data-severity="'+i.severity+'"><strong>'+severity[i.severity]+'</strong><p>'+esc(i.message)+'</p>'+
                     (i.obj?action(titleOf(i.obj),'jump','classes/'+i.obj,'link'):'')+
                     (n?action('[[t:Open]] · '+n.title,'jump',n.uid,'link'):'')+
+                    (i.group==='attributes'&&M.attributes[i.key]?action('[[t:Go to field]]','field',String(rows.indexOf(i))):'')+
                     (i.field==='values'&&editable()?action('[[t:Check against]] CFIHOS','resolve','','link'):'')+'</div>';
             }):'');
     }
@@ -406,6 +410,17 @@ const discovery=(()=>{
             if(k==='catalogue')catalogueView();
             else show(k==='browse'||mode===k?'':k);
         }
+        if(op==='field'){
+            const i=issueRows[Number(k)];
+            if(!i)return;
+            if(i.field==='state')await openForm('requirement',[i.obj,i.key,i.stage].join('/'));
+            else await openForm('attribute',i.key);
+            const field=control(i.field)||el(i.field==='values'?'codes':'dialogTitle');
+            if(field.disabled||!field.matches('select,input,textarea')){
+                const label=field.closest('label')||field;
+                label.tabIndex=-1;label.focus();
+            }else field.focus();
+        }
         if(op==='project'){el('projects').value=k;resetStudio();await refresh();}
         if(op==='hide')show('');
         if(op==='jump'||op==='tab')await jump(k,op==='tab');
@@ -455,7 +470,7 @@ const discovery=(()=>{
             network((b.dataset.act==='focus'?'attributes/':'classes/')+b.dataset.key);
         }
     },true);
-    return {network,treeFilter:()=>starsOnly?new Set(currentSet()):null,init,clear,sync,remember,mark,attribute,check,browse:()=>show('')};
+    return {network,dirty:()=>dirty.size>0,treeFilter:()=>starsOnly?new Set(currentSet()):null,init,clear,sync,remember,mark,attribute,check,browse:()=>show('')};
 })();
 
 // Common grid operations. Existing matrix headers are structural and keep their own ordering.

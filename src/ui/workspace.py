@@ -8,12 +8,13 @@ from PySide6.QtCore import Qt, QSize, QSignalBlocker
 from PySide6.QtGui import QIcon, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QMainWindow, QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget,
+    QMainWindow, QScrollArea, QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
 from src.adapters.library import LIBRARY
 from src.model.classes import Origin
 from src.adapters.projects import ProjectError
+from src.adapters.revisions import events_for, status
 from src.ui.browser import Browser
 from src.ui.draft import Draft
 from src.ui.standard import Editor
@@ -52,14 +53,17 @@ class Workspace(QMainWindow):
         self.browser = None
         self.project = None
         self.original = ("", "", "")
-        self.setWindowTitle("Soma")
+        self.setWindowTitle("Tectum Standard")
         self.setWindowIcon(QIcon(mark(128)))
         self.resize(1030, 685)
-        self.setMinimumSize(800, 535)
+        self.setMinimumSize(350, 480)
         self.setStyleSheet(STYLE)
         surface = QWidget()
         surface.setObjectName("surface")
-        self.setCentralWidget(surface)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(surface)
+        self.setCentralWidget(scroll)
         layout = QHBoxLayout(surface)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -78,14 +82,38 @@ class Workspace(QMainWindow):
         files.addSeparator()
         files.addAction(tr("Open full editor…"), self.full_editor)
         files.addAction(tr("Open read-only view…"), lambda: self.full_editor(True))
-        layout.addWidget(self.sidebar())
-        layout.addWidget(self.editor(), 1)
+        self.rail = self.sidebar()
+        self.card = self.editor()
+        layout.addWidget(self.rail)
+        layout.addWidget(self.card, 1)
+        self.compact = False
+        self.switch_panel = self.menuBar().addAction(tr("Projects"), self.toggle_panel)
+        self.switch_panel.setVisible(False)
         for shortcut, action in (("Ctrl+N", self.new_project), ("Ctrl+S", self.save),
                                  ("Ctrl+F", self.find_project), ("F5", self.refresh)):
             QShortcut(QKeySequence(shortcut), self).activated.connect(action)
         self.reload_list()
         first = self.listing.item(0)
         self.display(first.data(Qt.UserRole) if first else None)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not hasattr(self, "switch_panel"):
+            return
+        compact = event.size().width() < 800
+        if compact != self.compact:
+            self.compact = compact
+            self.art.setVisible(not compact)
+            self.switch_panel.setVisible(compact)
+            self.show_panel(False)
+
+    def show_panel(self, projects):
+        self.rail.setVisible(not self.compact or projects)
+        self.card.setVisible(not self.compact or not projects)
+        self.switch_panel.setText(tr("Project card") if projects else tr("Projects"))
+
+    def toggle_panel(self):
+        self.show_panel(self.rail.isHidden())
 
     def full_editor(self, reader=False):
         from src.server.browser import launch_browser
@@ -163,7 +191,7 @@ class Workspace(QMainWindow):
         logo = QLabel()
         logo.setPixmap(QIcon(mark(144)).pixmap(36, 36))
         brand.addWidget(logo)
-        brand.addWidget(label("Soma", "brand"))
+        brand.addWidget(label("Tectum Standard", "brand"))
         brand.addStretch()
         box.addLayout(brand)
         box.addSpacing(8)
@@ -207,6 +235,7 @@ class Workspace(QMainWindow):
         self.listing.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.listing.setMouseTracking(True)
         self.listing.currentRowChanged.connect(self.switch)
+        self.listing.itemActivated.connect(lambda _: self.show_panel(False))
         self.empty = label("")
         self.empty.setWordWrap(True)
         self.empty.setAlignment(Qt.AlignHCenter)
@@ -280,13 +309,14 @@ class Workspace(QMainWindow):
         body = QWidget()
         body.setObjectName("body")
         box = QVBoxLayout(body)
-        box.setContentsMargins(36, 22, 36, 28)
+        box.setContentsMargins(18, 22, 18, 28)
         box.setSpacing(0)
         header = QHBoxLayout()
         text = QVBoxLayout()
         text.setSpacing(5)
         text.addStretch()
         self.heading = label("", "title")
+        self.heading.setWordWrap(True)
         self.subtitle = label("")
         text.addWidget(self.heading)
         text.addWidget(self.subtitle)
@@ -298,6 +328,14 @@ class Workspace(QMainWindow):
         box.addLayout(header)
         box.addSpacing(14)
         box.addWidget(divider())
+        self.launchers = QVBoxLayout()
+        self.launchers.setSpacing(6)
+        self.launchers.setContentsMargins(0, 12, 0, 0)
+        self.open_editor = button(tr("Open full editor…"), lambda: self.full_editor(False), "primary")
+        self.open_reader = button(tr("Open read-only view…"), lambda: self.full_editor(True))
+        self.launchers.addWidget(self.open_editor)
+        self.launchers.addWidget(self.open_reader)
+        box.addLayout(self.launchers)
         self.name = QLineEdit(placeholderText=tr('For example, Pump station'))
         self.code = QLineEdit(placeholderText=tr('For example, 001'))
         self.notes = QPlainTextEdit()
@@ -344,6 +382,8 @@ class Workspace(QMainWindow):
     def edited(self):
         self.error.hide()
         dirty = self.values() != self.original
+        self.open_editor.setVisible(bool(self.project))
+        self.open_reader.setVisible(bool(self.project))
         self.standard.setEnabled(bool(self.project) and not dirty)
         self.classes.setEnabled(bool(self.project) and not dirty)
         self.update_browser()
@@ -353,7 +393,7 @@ class Workspace(QMainWindow):
                             tr('Saved') if self.project else "")
         self.status.setStyleSheet("color: #906008" if dirty else "color: #13705f")
         self.setWindowTitle(("* " if dirty else "") +
-                            (self.project.name if self.project else tr('New project')) + " — Soma")
+                            (self.project.name if self.project else tr('New project')) + " — Tectum Standard")
 
     def display(self, project):
         self.project = project
@@ -364,13 +404,16 @@ class Workspace(QMainWindow):
         self.heading.setText(tr('Project card') if project else tr('New project'))
         if project:
             local_time = datetime.fromisoformat(project.modified).astimezone()
-            self.subtitle.setText(tr('Modified {0:%d.%m.%Y %H:%M}  ·  {1}').format(local_time, project.id[:8]))
+            revision = status(events_for(self.store, project), project.generation)[1]
+            self.subtitle.setText(revision + "  ·  " + tr('Modified {0:%d.%m.%Y %H:%M}  ·  {1}').format(
+                local_time, project.id[:8]))
         else:
             self.subtitle.setText(tr('Enter a name to create a project.'))
         self.commit.setText(tr('Save') if project else tr('Create project'))
         self.create.setEnabled(bool(project))
         self.edited()
         self.select_current()
+        self.show_panel(False)
         self.name.setFocus()
 
     def message(self, text):
@@ -421,6 +464,7 @@ class Workspace(QMainWindow):
             self.display(self.project)
 
     def new_project(self):
+        self.show_panel(False)
         if self.project is None:
             self.name.setFocus()
             return
@@ -454,6 +498,7 @@ class Workspace(QMainWindow):
             self.message(tr('Cannot open project. {0}').format(exc))
 
     def find_project(self):
+        self.show_panel(True)
         self.search.setFocus()
         self.search.selectAll()
 
@@ -474,6 +519,7 @@ class Workspace(QMainWindow):
         for i in range(self.listing.count()):
             if not self.listing.item(i).isHidden():
                 self.switch(i)
+                self.show_panel(False)
                 break
 
     def reload_list(self):

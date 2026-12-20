@@ -367,3 +367,27 @@ th[aria-sort=descending]::after{content:" ↓"}
 .configRow[data-columns="10"]{grid-template-columns:repeat(10,minmax(80px,1fr))}.configRow .span10{grid-column:span 10}
 .configRow[data-columns="11"]{grid-template-columns:repeat(11,minmax(80px,1fr))}.configRow .span11{grid-column:span 11}
 .configRow[data-columns="12"]{grid-template-columns:repeat(12,minmax(80px,1fr))}.configRow .span12{grid-column:span 12}
+
+/* Keep long model IDs inside their own panel. */
+#relationGraph{container-type:inline-size;overflow-wrap:anywhere}
+#relationGraph>*+*{margin-top:12px}
+.relFilters,.relList li{display:grid;gap:10px;align-items:center}
+.relFilters{grid-template-columns:2fr 1.5fr 1fr}
+#relSearch input{flex:1}
+.relList{padding:0;list-style:none}
+.relList li{grid-template-columns:minmax(0,1fr) minmax(86px,24%) minmax(0,1fr);border-top:1px solid var(--border);padding:14px 0}
+.relList li>small{grid-column:1/-1;color:var(--sub)}
+.relNode small,.relRole small{display:block;margin:4px 0;color:var(--sub)}
+.relNode button{font-size:13px;padding:4px 7px}
+.relRole{color:var(--blue);text-align:center;background:var(--pale);border-radius:6px;padding:6px}
+.relRole b{display:block;font-size:19px}
+@container(max-width:510px){
+ .relList li,.relFilters{grid-template-columns:1fr}
+ .relRole b{transform:rotate(90deg)}
+}
+:focus-visible{outline:3px solid #245ccc;outline-offset:2px}
+@media(max-width:1099px){#context{display:block;overflow-wrap:anywhere}}
+@media(max-width:740px){
+ article[data-page="matrix"] tr>:first-child{min-width:126px;max-width:42vw;overflow-wrap:anywhere}
+ #relationGraph .line button{max-width:100%}
+}

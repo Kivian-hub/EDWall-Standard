@@ -128,7 +128,7 @@ STYLE = """
 QWidget { font-family: "Segoe UI"; font-size: 15px; color: #182641; }
 QWidget#surface, QWidget#body { background-color: white; }
 QFrame#rail { background: #f5f7fb; border-right: 1px solid #dce3ee; }
-QLabel#brand { font-size: 25px; font-weight: 700; color: #182641; }
+QLabel#brand { font-size: 21px; font-weight: 700; color: #182641; }
 QLabel#title { font-size: 28px; font-weight: 650; }
 QLabel#caption { font-size: 14px; font-weight: 600; }
 QLabel#muted, QLabel#storage { color: #586986; font-size: 14px; }
