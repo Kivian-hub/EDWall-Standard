@@ -30,7 +30,7 @@ def main():
     from src.adapters.library import LIBRARY
 
     app = QApplication(sys.argv)
-    app.setApplicationVersion("1.0.0-rc.3")
+    app.setApplicationVersion("1.3.0-rc.1")
     app.setApplicationName("Soma")
     configure_app(app)
     try:
@@ -44,7 +44,8 @@ def main():
                 (root / "tmp/diagnostics-error.txt").write_text(traceback.format_exc(), "utf8")
                 return 2
         if "--library" in sys.argv:
-            window = Browser(root / "library" / LIBRARY.name)
+            from src.server.rdl import BUNDLED
+            window = Browser(BUNDLED if BUNDLED.is_file() else root / "library" / LIBRARY.name)
         else:
             window = Workspace(ProjectStore(root / "projects"))
     except (OSError, sqlite3.Error, ValueError, KeyError, TypeError) as exc:

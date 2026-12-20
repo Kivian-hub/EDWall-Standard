@@ -349,7 +349,7 @@ class Service:
                             raise ValueError(tr("No changes."))
                     return dict(id=key)
             if versions.retired(db, key) and op not in (
-                    "open", "relationships", "historyPage", "matrixReport", "selectionReport", "version", "compareFiles", "archive", "editions", "validate", "compare",
+                    "open", "unitConversion", "relationships", "historyPage", "matrixReport", "selectionReport", "version", "compareFiles", "archive", "editions", "validate", "compare",
                     "inspect", "nameTest", "preflight", "export", "inventory"):
                 raise Denied
             if op in ("take","undo","redo","discard","recover","accept","saveWork"):
@@ -439,6 +439,9 @@ class Service:
                     issues = limitations(extended_rows(model, cat, model.profiles["Synapse"]["limit"]), cat)
                 return dict(issues=issues)
             return validation.run(db, project, store.read_standard(key), store.read_classes(key), user, active)
+        if op == "unitConversion":
+            from src.server.conversion import preview
+            return preview(data)
         if op == "relationships":
             from src.server.relationships import query
             if (data["generation"] != project.generation or data["revision"] != info["revision"]

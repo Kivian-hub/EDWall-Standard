@@ -1,5 +1,9 @@
 # Изменения Soma
 
+## Tectum Standard 1.3.0-rc.1 · local candidate
+
+Stable unit links, exact value previews and optional local archives. Desktop and Server can bundle the pinned CFIHOS library. Existing Synapse formats remain 1.0 and 2.0. See [trial and rollback](docs/STANDARD.md). External receiver acceptance pending.
+
 ## Ещё не выпущено
 
 ### [Private Windows setup](docs/acceptance/setup.md)

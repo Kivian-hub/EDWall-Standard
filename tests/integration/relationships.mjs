@@ -67,6 +67,17 @@ try{
         assert.equal(await page.locator('#edition option').count(),3);
         console.log('R3 relationship preview, save, approval and publication OK');
     }else{
+        await press('[data-page=registers]');
+        await press('#canvas details:has(#unitRun) summary');
+        await press('#unitRun:enabled');
+        await q('#unitResult:not(:empty)').waitFor();
+        assert.match(await q('#unitResult').innerText(),/^3\.6 м³/);
+        await shot('units');
+        await q('#unitTo').selectOption('U-K-ABS');
+        await press('#unitRun:enabled');
+        await q('#unitResult:not(:empty)').waitFor();
+        assert.match(await q('#unitResult').innerText(),/compatible/);
+        await press('[data-page=classes]');
         await q('#findClass').fill('CHILD');
         await press('#findClass');
         assert.match(await q('#canvas h1').innerText(),/Насос 2/);

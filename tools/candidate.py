@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "1.0.0-rc.3"
+VERSION = "1.3.0-rc.1"
 
 
 def git(*args):
@@ -38,11 +38,13 @@ def main():
         src = Path(directory)
         with zipfile.ZipFile(io.BytesIO(git("archive", "--format=zip", revision))) as archive:
             archive.extractall(src)
-        subprocess.run([sys.executable, "-B", "tools/build_desktop.py"], cwd=src, check=True)
+        cmd = []
+        local_reference(cmd, src)
+        subprocess.run([sys.executable, "-B", "tools/build_desktop.py", *cmd], cwd=src, check=True)
         folder = src / ".local/desktop-rc/Soma"
-        shutil.copyfile(src / "docs/CANDIDATE.md", folder / "README.md")
+        shutil.copyfile(src / "docs/STANDARD.md", folder / "README.md")
         (folder / "VERSION.txt").write_text(VERSION + "\n" + revision + "\n", "ascii")
-        out.mkdir(parents=True)
+        out.mkdir(parents=True, exist_ok=True)
         archive = Path(shutil.make_archive(str(out / ("Soma-" + VERSION + "-win64")),
                                            "zip", folder.parent, folder.name))
         checksum = hashlib.sha256(archive.read_bytes()).hexdigest()

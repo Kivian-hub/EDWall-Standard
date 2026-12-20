@@ -50,6 +50,9 @@ class Workspace(QMainWindow):
         super().__init__()
         self.store = store
         self.library_path = store.folder.parent / "library" / LIBRARY.name
+        from src.server.rdl import BUNDLED
+        if BUNDLED.is_file():
+            self.library_path = BUNDLED
         self.browser = None
         self.project = None
         self.original = ("", "", "")

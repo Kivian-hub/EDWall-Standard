@@ -89,7 +89,7 @@ async function refresh(preferred) {
     if(reference)items.unshift(new Option('CFIHOS Extended 2.0.0 · [[t:Reference]]',reference));
     el('projects').replaceChildren(...items);
     if (!projects.length) return warn('[[t:No projects or revisions available]].');
-    if (items.some(p => p.value === previous)) el('projects').value = previous;
+    el('projects').value = items.some(p => p.value === previous) ? previous : projects[0].id;
     let project = el('projects').value, p;
     try {
         if(project===reference)el('title').textContent='[[t:Opening]] CFIHOS Extended…';
@@ -225,12 +225,17 @@ el('inventory').onclick = run(async () => {
     if (!current || JSON.stringify(data) !== JSON.stringify(selection())) return;
     el('manifest').textContent = result.description;
     el('downloads').hidden = false;
-    el('csv').hidden=el('xlsx').hidden=!!result.blocked;
+    el('unitDownloads').hidden=el('csv').hidden=el('xlsx').hidden=!!result.blocked;
     warn('');
 });
 for (const fmt of ['csv','xlsx']) el(fmt).onclick = run(async () => {
     const data = selection();
     await downloadFile('/api',{...data,op:'export',format:fmt.toUpperCase()},data.destination+'-'+data.revision+(data.schemaVersion==='2.0.0'?'-lab-v2':''));
+});
+for (const format of ['CSV','XLSX']) el('bundle'+format).onclick=run(async()=>{
+    const data=selection();
+    await downloadFile('/api',{...data,op:'export',format,bundle:'3.0.0'},
+        'Standard-'+data.revision+'-'+format+'-3.0.0');
 });
 async function downloadFile(path,request,name){
     const res = await fetch(path,{method:'POST',headers:{
@@ -239,7 +244,7 @@ async function downloadFile(path,request,name){
     if (!res.ok) throw Error((await res.json()).error);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(await res.blob());
-    link.download = name + (request.format === 'CSV' ? (['selectionReport','matrixReport'].includes(request.op)?'.csv':'.zip') : '.xlsx');
+    link.download = name + (request.bundle ? '.zip' : request.format === 'CSV' ? (['selectionReport','matrixReport'].includes(request.op)?'.csv':'.zip') : '.xlsx');
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href),30000);
 }

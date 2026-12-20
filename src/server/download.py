@@ -31,6 +31,9 @@ def download(office, key, data):
         lines.extend(f"{item['name']} · {item['version']}" for item in rows["Sources"])
         lines.extend(f"{table} · {len(items)}" for table, items in rows.items())
         return dict(description="\n".join(lines))
+    if data.get("bundle") == "3.0.0":
+        from src.exchange.bundle import bundle
+        return bundle(office.root, snapshot, rows, data["format"], rev)
     return encode(office, rows, data["format"])
 
 

@@ -1,5 +1,7 @@
 # Состояние Soma
 
+**[Tectum Standard ST-05](acceptance/ST-05.md) · 21 December 2026.** Integrated stable unit links, explicit conversion previews and local [3.0 archives](../schemas/exchange/3.0.0.md). Candidate only, pending independent verification.
+
 **[Tectum Standard ST-04](acceptance/ST-04.md) · 21 December 2026.** The isolated release branch adds bilingual relationship navigation, matrix provenance and a compact Desktop launcher. Source scenarios passed on synthetic projects. ST-05 will integrate the model changes and build the candidates.
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.

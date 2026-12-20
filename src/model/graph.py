@@ -223,8 +223,9 @@ def _reference_id(ref):
 
 
 class _Builder:
-    def __init__(self, model, catalog, project, revision, checksum, state):
+    def __init__(self, model, catalog, project, revision, checksum, state, registry=None):
         self.model, self.catalog = model, catalog
+        self.registry = registry
         self.project = project or "local"
         self.revision = revision
         self.checksum = checksum
@@ -269,6 +270,27 @@ class _Builder:
     def node(self, kind, key, **fields):
         fields.setdefault("revision", self.revision)
         return self.add_node(_node(kind, key, **fields))
+
+    def link_stable_unit(self, key, attribute):
+        """Connect a legacy attribute to its stable unit and quantity IDs (ST-03)."""
+        spec = self.registry.properties_by_attribute.get(attribute.code) if self.registry else None
+        if spec is None or spec.preferred_unit_id not in self.registry.units:
+            return
+        unit = self.registry.units[spec.preferred_unit_id]
+        kind = self.registry.kinds[spec.quantity_kind_id]
+        measure_id = self.node("measure", kind.id, code=kind.code, title=kind.name_en,
+                               source=kind.origin,
+                               status="retired" if kind.status != "active" else "")
+        for unit_id in spec.allowed_units:
+            allowed = self.registry.units[unit_id]
+            node_id = self.node("unit", allowed.id, code=allowed.code, title=allowed.symbol,
+                                source=allowed.origin,
+                                status="retired" if allowed.status != "active" else "")
+            self.add_edge("measure_unit", measure_id, node_id, source_name=allowed.origin)
+        self.add_edge("attribute_measure", f"attribute/{_quote(key)}", measure_id,
+                      source_name="units.properties")
+        self.add_edge("attribute_unit", f"attribute/{_quote(key)}", f"unit/{_quote(unit.id)}",
+                      source_name="units.properties", value=unit.symbol)
 
     def build(self):
         m, cat = self.model, self.catalog
@@ -368,6 +390,7 @@ class _Builder:
                 self.add_edge("attribute_unit_symbol", f"attribute/{_quote(key)}",
                               f"unit_symbol/{_quote(a.unit)}", source_name="model.attributes",
                               value=a.unit)
+                self.link_stable_unit(key, a)
             copy = (basis.get("copies") or {}).get(key)
             if copy:
                 src_key = f"{copy.get('source', 'CFIHOS')}@{copy.get('version', '')}"
@@ -690,9 +713,10 @@ class _Builder:
         }
 
 
-def project(model, catalog, *, project="", revision="R1", checksum="", state="draft"):
+def project(model, catalog, *, project="", revision="R1", checksum="", state="draft",
+            registry=None):
     """Return one deterministic, language-independent graph projection."""
-    return _Builder(model, catalog, project, revision, checksum, state).build()
+    return _Builder(model, catalog, project, revision, checksum, state, registry).build()
 
 
 def relation_registry():

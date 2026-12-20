@@ -11,7 +11,7 @@ import zipfile
 
 from candidate import git, ROOT, local_reference
 
-VERSION = "1.0.0-preview.21"
+VERSION = "1.3.0-rc.1"
 
 
 def main():
@@ -35,12 +35,13 @@ def main():
                "--add-data", "schemas/exchange/1.0.0/schema.json;schemas/exchange/1.0.0"]
         for file in ("index.html", "style.css", "app.js", "studio.js", "forms.js", "registers.js", "dependencies.js", "relationships.js", "discovery.js", "management.js", "search.js"):
             cmd.extend(["--add-data", "src/server/" + file + ";src/server"])
+        cmd.extend(["--add-data", "schemas/units/1.0.0/schema.json;schemas/units/1.0.0"])
         local_reference(cmd, src)
         subprocess.run(cmd + ["soma_server.py"], cwd=src, env=env, check=True)
         folder = src / "dist/SomaServer"
-        shutil.copyfile(src / "docs/SERVER.md", folder / "README.md")
+        shutil.copyfile(src / "docs/STANDARD.md", folder / "README.md")
         (folder / "VERSION.txt").write_text(VERSION + "\n" + revision + "\n", "ascii")
-        out.mkdir(parents=True)
+        out.mkdir(parents=True, exist_ok=True)
         path = Path(shutil.make_archive(str(out / f"SomaServer-{VERSION}-win64"),
                                         "zip", folder.parent, folder.name))
         digest = hashlib.sha256(path.read_bytes()).hexdigest()

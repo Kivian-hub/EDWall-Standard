@@ -4,7 +4,9 @@ from src.model.graph import RELATIONS, find_path, neighbors, project
 
 
 def query(model, catalog, key, revision, state, data):
-    graph = project(model, catalog, project=key, revision=revision, state=state)
+    from src.model.unit_migration import migrate
+    registry = migrate(model).registry if data.get("units") == "stable" else None
+    graph = project(model, catalog, project=key, revision=revision, state=state, registry=registry)
     nodes = {node["id"]: node for node in graph["nodes"]}
     root = data.get("root") or next(iter(nodes))
     kind = data.get("type") or None

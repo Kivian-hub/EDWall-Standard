@@ -123,7 +123,7 @@ const relationships = (() => {
         box.innerHTML=hint('[[t:Loading relationships…]]');
         const started=current.lock?.owner===el('identity').textContent&&current.role==='editor'?current.lock.started:'';
         try{
-            const data=await api({...query,op:'relationships',project:current.id,revision:current.revision,
+            const data=await api({...query,units:'stable',op:'relationships',project:current.id,revision:current.revision,
                 generation:current.generation,started});
             if(!box.isConnected||snapshot!==current||query!==request)return;
             draw(box,data);

@@ -98,6 +98,8 @@ def import_rows(tables):
     versions = {row["conversion_version"] for row in tables["PropertyUnitSpecs"]}
     versions.update(row["conversion_version"] for row in tables["UnitValues"])
     versions.update(row["registry_version"] for row in tables["UnitExceptions"])
+    if not versions and not any(tables.values()):
+        return UnitRegistry("1")
     if len(versions) != 1:
         raise PackageError(f"Units: mixed conversion versions {sorted(versions)}")
     version, = versions

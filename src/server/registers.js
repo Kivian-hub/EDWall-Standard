@@ -180,6 +180,40 @@ function registerForm(key){
     return body+pair(text('SortOrder','[[t:Sort order]]'),select('Obsolete','[[t:Obsolete]]',flags,r.Obsolete))+
         (key?select('remove','[[t:Delete record]]',{no:'[[t:No]]',yes:'[[t:Yes]]'}):'');
 }
+function unitPreview(canvas){
+    const panel=document.createElement('details');
+    panel.innerHTML='<summary>[[t:Convert a value]]</summary>'+
+        '<p>[[t:Preview only. Project values stay unchanged.]]</p><div class="line">'+
+        '<label>[[t:Value]] <input id="unitValue" inputmode="decimal" value="1"></label>'+
+        '<label>[[t:From unit]] <select id="unitFrom"></select></label>'+
+        '<label>[[t:To unit]] <select id="unitTo"></select></label>'+
+        '<button type="button" id="unitRun" disabled>[[t:Calculate]]</button></div>'+
+        '<output id="unitResult" aria-live="polite"></output>';
+    canvas.querySelector('#registerSearch').before(panel);
+    let serial=0;
+    const output=el('unitResult'), button=el('unitRun');
+    panel.onclick=e=>e.stopPropagation();
+    panel.oninput=()=>{serial++;output.textContent='';};
+    panel.ontoggle=async()=>{
+        if(!panel.open||!button.disabled)return;
+        const request={op:'unitConversion',project:current.id};
+        try{
+            const items=await api(request);
+            if(!panel.isConnected)return;
+            el('unitFrom').innerHTML=options(items.options,'U-LS');
+            el('unitTo').innerHTML=options(items.options,'U-M3H');
+            button.disabled=false;
+        }catch(e){output.textContent=e.message;return;}
+        button.onclick=async()=>{
+            const id=++serial;
+            try{
+                const result=await api({...request,value:el('unitValue').value,
+                    source:el('unitFrom').value,target:el('unitTo').value});
+                if(id===serial)output.textContent=result.value+' '+result.symbol+' · '+result.formula+' · v'+result.version;
+            }catch(e){if(id===serial)output.textContent=e.message;}
+        };
+    };
+}
 function registerView(canvas){
     const group=registerSection;
     const rows=registerRows(group), focus=rows.find(([k])=>k===registerSelection)||rows[0];
@@ -210,6 +244,7 @@ function registerView(canvas){
         (key?'<div class="line"><h2>'+esc(registerTitle(key))+'</h2>'+btn('[[t:Details]]','register',key)+'</div>'+
             hint(other.join(' · '))+'<div class="line">'+details.join(' ')+'</div>'+
             (links.length?'<h3>[[t:Referenced by]]</h3><div class="line">'+links.map(registerLink).join(' ')+'</div>':''):'');
+    if(['measure','unit','allowed'].includes(group))unitPreview(canvas);
     if(key&&group==='template'&&!r.RegularExpression){
         const parts=templateRows(key);
         if(parts.length)canvas.insertAdjacentHTML('beforeend',

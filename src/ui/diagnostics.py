@@ -12,7 +12,6 @@ from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QProgressDialog
 
 from src.adapters.backup import transfer
-from src.adapters.library import LIBRARY
 from src.adapters.projects import ProjectStore
 from src.ui.browser import Browser
 from src.ui.standard import Editor
@@ -66,7 +65,7 @@ def measure(app, root):
     project_window.show()
     app.processEvents()
     assert project_window.project.id == project.id and not project_window.grab().isNull()
-    window = Browser(root / "library" / LIBRARY.name)
+    window = Browser(project_window.library_path)
     window.setAttribute(Qt.WA_DontShowOnScreen)
     window.show()
     app.processEvents()
