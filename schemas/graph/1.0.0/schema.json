@@ -1,0 +1,38 @@
+{
+  "version": "1.0.0",
+  "contract": "soma.graph/1",
+  "node": {
+    "required": ["id", "kind", "key", "code", "title", "role", "source", "revision", "status", "layer"]
+  },
+  "edge": {
+    "required": ["id", "type", "category", "from", "to", "direction", "role", "reverse_role", "source", "revision", "inherited", "direct", "owner", "cardinality", "stage", "position", "layer", "value"],
+    "cardinality": ["out", "in"]
+  },
+  "categories": [
+    "class_inheritance",
+    "taxonomy",
+    "functional_physical_document",
+    "types_cardinality",
+    "properties_assignments",
+    "dictionaries_units",
+    "tag_document_templates",
+    "groups_rules",
+    "code_mappings",
+    "external_sources",
+    "versions_compositions"
+  ],
+  "neighborhood": {
+    "directions": ["both", "out", "in"],
+    "depth": [1, 8],
+    "truncationReasons": ["node_limit", "edge_limit", "depth_limit"],
+    "resultKeys": ["root", "depth", "direction", "nodes", "edges", "counts", "offset", "limit", "next_offset", "truncated", "reasons"]
+  },
+  "path": {
+    "resultKeys": ["nodes", "edges", "length"]
+  },
+  "permissions": {
+    "editableRoles": ["editor"],
+    "editableStates": ["draft", "returned"],
+    "refusal": "PERMISSION_DENIED"
+  }
+}

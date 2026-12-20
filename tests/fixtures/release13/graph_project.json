@@ -1,0 +1,176 @@
+{
+  "synthetic": true,
+  "id": "ST02-GRAPH",
+  "name": "Synthetic graph station",
+  "revision": "R1",
+  "checksum": "fixture-st02-graph",
+  "state": "draft",
+  "basis": {
+    "id": "BASE",
+    "name": "Synthetic base",
+    "version": 1,
+    "propagate": true,
+    "copies": {
+      "A-CODE": {
+        "source": "CFIHOS",
+        "version": "2.0.0",
+        "uid": "CFIHOS-CODE",
+        "code": "CFIHOS_CODE",
+        "group": "attributes",
+        "author": "Synthetic author",
+        "checksum": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    }
+  },
+  "classes": [
+    {"id": "T-PUMP", "role": "tag", "code": "PUMP", "name": "Pump", "source": "PROJECT", "version": "DRAFT", "record": "synthetic-pump"},
+    {"id": "T-CHILD", "role": "tag", "code": "CPMP", "name": "Auxiliary pump", "source": "PROJECT", "version": "DRAFT", "record": "synthetic-child"},
+    {"id": "T-ROOT", "role": "tag", "code": "ROOT", "name": "Root tag", "source": "CFIHOS", "version": "2.0.0", "record": "CFIHOS-ROOT"},
+    {"id": "E-PUMP", "role": "equipment", "code": "PUMP", "name": "Pump unit", "source": "PROJECT", "version": "DRAFT", "record": "synthetic-equipment"},
+    {"id": "D-DOC", "role": "document", "code": "DOC", "name": "Pump passport", "source": "PROJECT", "version": "DRAFT", "record": "synthetic-document"}
+  ],
+  "parents": [
+    ["T-CHILD", "T-PUMP"]
+  ],
+  "installations": [
+    {"id": "L-1", "tag": "T-PUMP", "equipment": "E-PUMP", "source": "PROJECT", "version": "DRAFT", "record": "synthetic-link"}
+  ],
+  "attributes": {
+    "A-FLOW": {
+      "code": "FLOW",
+      "ru": "Расход",
+      "en": "Flow",
+      "english": "Flow",
+      "definition": "Flow rate",
+      "kind": "decimal",
+      "quantity": "Расход",
+      "unit": "м³/ч",
+      "low": "0",
+      "high": "120",
+      "length": "",
+      "values": {},
+      "example": ""
+    },
+    "A-CODE": {
+      "code": "CODE",
+      "ru": "Код",
+      "en": "Code",
+      "english": "Code",
+      "definition": "Synthetic code",
+      "kind": "list",
+      "quantity": "",
+      "unit": "",
+      "low": "",
+      "high": "",
+      "length": "",
+      "values": {"001": "Main"},
+      "example": "001"
+    },
+    "A-OLD": {
+      "code": "OLD_FLOW",
+      "ru": "Старый расход",
+      "en": "Old flow",
+      "english": "Old flow",
+      "definition": "Replaced attribute",
+      "kind": "decimal",
+      "quantity": "Расход",
+      "unit": "м³/ч",
+      "low": "0",
+      "high": "120",
+      "length": "",
+      "values": {},
+      "example": ""
+    }
+  },
+  "layers": {
+    "A-FLOW": {
+      "base": {
+        "value": {
+          "code": "FLOW",
+          "ru": "Расход",
+          "en": "Flow",
+          "english": "Flow",
+          "definition": "Flow rate",
+          "kind": "decimal",
+          "quantity": "Расход",
+          "unit": "м³/ч",
+          "low": "0",
+          "high": "120",
+          "length": "",
+          "values": {},
+          "example": ""
+        },
+        "reason": "Synthetic base"
+      },
+      "project": {
+        "value": {
+          "code": "FLOW",
+          "ru": "Расход",
+          "en": "Flow",
+          "english": "Flow",
+          "definition": "Flow rate",
+          "kind": "decimal",
+          "quantity": "Расход",
+          "unit": "м³/ч",
+          "low": "0",
+          "high": "100",
+          "length": "",
+          "values": {},
+          "example": ""
+        },
+        "reason": "Line limit",
+        "author": "Engineer"
+      }
+    }
+  },
+  "definitions": {
+    "measure/FLOW": {"Id": "FLOW", "Name": "Volume flow"},
+    "unit/M3H": {"Id": "M3H", "Symbol": "м³/ч", "System": "Metric", "Obsolete": "false"},
+    "unit/LS": {"Id": "LS", "Symbol": "л/с", "System": "Metric", "Obsolete": "false"},
+    "unit/M3S": {"Id": "M3S", "Symbol": "м³/с", "System": "Metric", "Obsolete": "false"},
+    "allowed/V-H": {"Id": "V-H", "Measure": "measure/FLOW", "Unit": "unit/M3H"},
+    "allowed/V-S": {"Id": "V-S", "Measure": "measure/FLOW", "Unit": "unit/LS"},
+    "enumeration/CODE": {"Id": "CODE", "Name": "Synthetic list"},
+    "item/CODE|001": {"Id": "CODE|001", "Parent": "enumeration/CODE", "Code": "001", "Name": "Main"},
+    "attribute/A-FLOW": {"Id": "A-FLOW", "measure": "measure/FLOW", "unit": "unit/M3H", "UomRequired": "true"},
+    "attribute/A-CODE": {"Id": "A-CODE", "enumeration": "enumeration/CODE"},
+    "property/T-PUMP/A-FLOW": {"Id": "FLOW", "type": "Decimal", "size": "", "validation": "", "constraint": "", "relation": "fed_by", "targets": ["E-PUMP"], "measure": "measure/FLOW", "unit": "unit/M3H", "UomRequired": "true"},
+    "property/T-PUMP/A-CODE": {"Id": "CODE", "type": "String", "size": "", "validation": "Enumeration", "constraint": "", "enumeration": "enumeration/CODE"},
+    "taxonomy/Plant": {"Id": "Plant", "Role": "tag"},
+    "taxonomy/Team": {"Id": "Team", "Role": "tag"},
+    "node/Plant|Area": {"Id": "Plant|Area", "Parent": "taxonomy/Plant", "Name": "Area"},
+    "node/Plant|Area|Water": {"Id": "Plant|Area|Water", "Parent": "node/Plant|Area", "Name": "Water"},
+    "node/Team|ME": {"Id": "Team|ME", "Parent": "taxonomy/Team", "Name": "Mechanical"},
+    "membership/M1": {"Id": "M1", "Node": "node/Plant|Area", "Target": "class/T-PUMP"},
+    "membership/M2": {"Id": "M2", "Node": "node/Plant|Area|Water", "Target": "class/T-PUMP"},
+    "membership/M3": {"Id": "M3", "Node": "node/Team|ME", "Target": "class/T-PUMP"},
+    "default/FLOW-DEF": {"Id": "FLOW-DEF", "Node": "node/Plant|Area", "Target": "attribute/A-FLOW", "Unit": "unit/LS"},
+    "convention/SQL": {"Id": "SQL", "Separator": ":"},
+    "mapping/M1": {"Id": "M1", "Target": "class/T-PUMP", "Convention": "convention/SQL", "Code": "PUMP_SQL"},
+    "template/TPL1": {"Id": "TPL1", "Name": "Tag template", "ApplicableFor": "Validation"},
+    "element/EL1": {"Id": "EL1", "Source": "A-FLOW"},
+    "occurrence/TPL1-1": {"Id": "TPL1-1", "Template": "template/TPL1", "Element": "element/EL1", "SortOrder": 1},
+    "naming/N1": {"Id": "N1", "Target": "class/T-PUMP", "Template": "template/TPL1", "ApplicableFor": "Validation"},
+    "namespace/NS": {"Id": "NS", "Uri": "urn:synthetic:st02"},
+    "schema/SCH": {"Id": "SCH", "Namespace": "namespace/NS", "Version": "1"},
+    "layout/LAY": {"Id": "LAY", "Schema": "schema/SCH", "Mode": "group", "Rows": "1", "Columns": "1"},
+    "field/FLD": {"Id": "FLD", "Layout": "layout/LAY", "DataType": "String"},
+    "instance/INST": {"Id": "INST", "Schema": "schema/SCH", "Target": "class/T-PUMP"},
+    "formdata/T-PUMP/INST": {"Id": "T-PUMP/INST", "Target": "class/T-PUMP", "Instance": "instance/INST", "Cells": {}}
+  },
+  "stages": {"ST-FEED": "FEED", "ST-RD": "RD"},
+  "disciplines": {"DISC-ME": "Mechanical"},
+  "sources": {"SRC-LIST": "Questionnaire"},
+  "assignments": {"A-FLOW/ST-FEED": {"discipline": "DISC-ME", "source": "SRC-LIST"}},
+  "requirements": {"T-PUMP/A-FLOW/ST-FEED": {"state": "required", "reason": "Synthetic"}},
+  "documents": {"T-PUMP/D-DOC/ST-RD": {"state": "required", "discipline": "DISC-ME", "reason": "Synthetic"}},
+  "blocks": {
+    "B-FLOW": {"name": "Flow", "attribute": "A-FLOW", "regex": ""},
+    "B-DASH": {"name": "Dash", "attribute": "", "regex": "-"}
+  },
+  "rules": {"R-TAG": {"name": "Tag rule", "order": ["B-FLOW", "B-DASH", "B-FLOW"]}},
+  "bindings": {"T-PUMP/A-FLOW": {"enabled": true, "codes": []}},
+  "nominations": {"T-PUMP": {"rule": "R-TAG", "reason": "Synthetic"}},
+  "profiles": {"Synapse": {"mappings": {"Classes/T-PUMP": "SYN-PUMP"}, "dialect": "ECMAScript", "limit": 2048}},
+  "successors": {"A-OLD": "A-FLOW"}
+}
