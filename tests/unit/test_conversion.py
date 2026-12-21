@@ -24,7 +24,9 @@ def upload(path):
 
 class Conversion(unittest.TestCase):
     def test_round_trip(self):
-        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path(".local/tmp").resolve())))
+        tmp = Path(__file__).resolve().parents[2] / ".local/tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=tmp)))
         office = self.enterContext(exclusive(root))
         token = office.issue("owner")
         office.set_role("owner","Creator")

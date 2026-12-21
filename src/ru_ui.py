@@ -1,4 +1,4 @@
-"""Russian translations of Soma interface messages."""
+"""Russian translations of Tectum Standard interface messages."""
 
 MESSAGES = {
     "Checkout base changed. Restore the original model copy before check-in.": "Исходная модель изменилась. Перед сдачей правок восстановите исходную копию модели.",

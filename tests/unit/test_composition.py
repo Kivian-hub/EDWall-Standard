@@ -15,7 +15,9 @@ from src.demo import publish
 
 class Composition(unittest.TestCase):
     def setUp(self):
-        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path(".local/tmp").resolve())))
+        tmp = Path(__file__).resolve().parents[2] / ".local/tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=tmp)))
         self.office = self.enterContext(exclusive(root))
         self.store = self.office.store
         self.token = self.office.issue("admin")
