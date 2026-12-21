@@ -75,6 +75,21 @@ class UiAndDemoImprovements(unittest.TestCase):
             self.assertEqual(detail["status"], 200)
             self.assertEqual(detail["body"]["name"], "North Sea Separator Unit")
 
+    def test_list_marks_sample_for_reopening_without_confusing_named_projects(self):
+        folder = self.scratch / "samples"
+        folder.mkdir()
+        with exclusive(folder) as office:
+            token = office.issue("author")
+            office.set_role("author", "Creator")
+            service = Service(office)
+            sample = service.request(token, {"op": "demo"})
+            other = service.request(token, {"op": "create", "name": "North Sea Separator Unit",
+                                            "code": "OTHER", "description": ""})
+            projects = service.request(token, {"op": "list"})["projects"]
+            markers = {p["id"]: p["sample"] for p in projects}
+            self.assertIs(markers[sample["id"]], True)
+            self.assertIs(markers[other["id"]], False)
+
     def test_web_shell_modern_ui_invariants(self):
         html = (ROOT / "src/server/index.html").read_text("utf-8")
         css = (ROOT / "src/server/style.css").read_text("utf-8")

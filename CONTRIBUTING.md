@@ -4,7 +4,7 @@ Thanks for taking an interest in Tectum Standard.
 
 ## Local setup
 
-Requirements: Git, Python 3.10+ (tested on 3.14), SQLite 3.37+ in `sqlite3`, and the dependencies in `requirements.txt`.
+Requirements: Git, Python 3.14 (tested on 3.14), SQLite 3.37+ in `sqlite3`, and the dependencies in `requirements.txt`.
 
 ```powershell
 python -m pip install -r requirements.txt

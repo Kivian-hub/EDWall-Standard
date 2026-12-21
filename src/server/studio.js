@@ -702,7 +702,7 @@ function runButton(e) {
     else return;
     render();
 }
-el('newProject').onclick=run(()=>openForm('create'));
+el('newProject').onclick=run(()=>{ if (confirmLeaveModel()) return openForm('create'); });
 el('useAll').onclick=run(()=>openForm('create','*'));
 el('usePart').onclick=run(()=>openForm('create','?'));
 el('more').onclick=run(()=>openForm('attribute',el('attribute').value));

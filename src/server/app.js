@@ -84,6 +84,7 @@ function details(title, value) {
 }
 async function refresh(preferred) {
     const previous = preferred || el('projects').value, prior=current?.id, attr = el('attribute').value;
+    el('sampleGuide').hidden = true;
     discovery.clear();
     current = null;
     el('work').hidden=true;
@@ -106,7 +107,17 @@ async function refresh(preferred) {
     el('token').value = '';
     el('workspace').hidden = el('exit').hidden = false;
     el('identity').textContent = user;
-    const items=projects.map(p => new Option(p.name + ' · ' + p.revision, p.id));
+    const labelsSeen = new Set();
+    const duplicates = new Set();
+    for (const project of projects) {
+        const label = project.name + ' · ' + project.revision;
+        if (labelsSeen.has(label)) duplicates.add(label);
+        labelsSeen.add(label);
+    }
+    const items = projects.map(project => {
+        const label = project.name + ' · ' + project.revision;
+        return new Option(duplicates.has(label) ? label + ' · ' + project.id.slice(0, 8) : label, project.id);
+    });
     if(reference)items.unshift(new Option('CFIHOS Extended 2.0.0 · [[t:Reference]]',reference));
     el('projects').replaceChildren(...items);
     if (!projects.length) return warn('[[t:No projects or revisions available]].');
@@ -211,14 +222,13 @@ el('settings').onclick = () => {
     if (el('theme')) el('theme').value = globalThis.tectumTheme.get();
     el('preferences').showModal();
 };
-if (el('theme')) el('theme').onchange = () => globalThis.tectumTheme.apply(el('theme').value);
 el('cancelLanguage').onclick = () => el('preferences').close();
 el('saveLanguage').onclick = run(async () => {
     const code = el('language').value;
+    if (code !== document.documentElement.lang && !confirmLeaveModel()) return;
     if (el('theme')) globalThis.tectumTheme.apply(el('theme').value);
     el('preferences').close();
     if (code === document.documentElement.lang) return;
-    if(current&&(discovery.dirty()||el('reason').value)&&!confirm('[[t:Discard unsaved changes?]]'))return;
     if(globalThis.standardPortable) {
         standardPortable.changeLanguage(code);
         return;
@@ -232,13 +242,83 @@ el('saveLanguage').onclick = run(async () => {
     location.reload();
 });
 el('exit').onclick = () => globalThis.standardPortable ? standardPortable.close() : location.reload();
-if (el('sampleProject')) el('sampleProject').onclick = run(async () => {
+function confirmLeaveModel() {
+    return !current || (!discovery.dirty() && !el('reason').value) ||
+        confirm('[[t:Discard unsaved changes?]]');
+}
+
+async function switchModel(id) {
+    if (!confirmLeaveModel()) {
+        if (current) el('projects').value = current.id;
+        return;
+    }
+    resetStudio();
+    await refresh(id);
+}
+
+function startSampleGuide() {
+    const pump = current.catalog.classes.find(c => c.role === 'tag' && c.code === 'PUMP');
+    if (!pump) return;
+    const guide = el('sampleGuide');
+    const next = el('sampleNext');
+    function step(hint, label, action) {
+        el('sampleHint').textContent = hint;
+        next.textContent = label;
+        next.onclick = action;
+        guide.hidden = false;
+    }
+    function showPump(section) {
+        page = 'classes';
+        selected = pump.id;
+        tab = section;
+        render();
+        discovery.sync();
+    }
+    function checkTag() {
+        showPump('tags');
+        const field = el('verdict')?.querySelector('input');
+        if (field) {
+            field.value = '2100-P-001';
+            field.dispatchEvent(new Event('input'));
+            field.focus();
+        }
+        step('[[t:Try changing P to X in the pump tag. Then compare the two published revisions.]]',
+             '[[t:Compare R1 and R2]]', compare);
+    }
+    function compare() {
+        el('bar').querySelector('[data-page="revision"]').click();
+        el('revA').value = 'R1';
+        el('revB').value = 'R2';
+        el('compareRev').click();
+        step('[[t:Find the change in design temperature for the pump at FEED. Export R2 to see the complete standard.]]',
+             '[[t:Prepare R2 export]]', prepare);
+    }
+    function prepare() {
+        el('bar').querySelector('[data-page="export"]').click();
+        el('edition').value = 'R2';
+        el('schemaVersion').value = '1.0.0';
+        el('inventory').click();
+        step('[[t:Review the inventory, then choose XLSX or CSV in ZIP to download the standard.]]',
+             '[[t:Finish tour]]', () => { guide.hidden = true; });
+    }
+    showPump('properties');
+    step('[[t:Compare the pump requirements across FEED, detailed design and handover.]]',
+         '[[t:Check pump tag]]', checkTag);
+}
+el('sampleDismiss').onclick = () => { el('sampleGuide').hidden = true; };
+el('sampleProject').onclick = run(async () => {
+    if (!confirmLeaveModel()) return;
     const btn = el('sampleProject');
     btn.disabled = true;
     try {
-        const res = await api({op:'demo'});
+        const sample = availableProjects.find(p => p.sample && !p.retired && p.role === 'editor');
+        const res = sample || await api({op:'demo'});
         resetStudio();
         await refresh(res.id);
+        if (current?.id === res.id && ['R1','R2'].every(rev =>
+            current.events.some(e => e.state === 'published' && e.revision === rev))) {
+            startSampleGuide();
+        }
     } finally {
         btn.disabled = false;
     }
@@ -267,7 +347,7 @@ if (el('sampleProject')) el('sampleProject').onclick = run(async () => {
         out.push({kind:'[[t:Action]]',title:'[[t:Toggle theme]]',meta:isDark?'[[t:Light]]':'[[t:Dark]]',run:()=>{globalThis.tectumTheme.apply(isDark?'light':'dark');}});
         out.push({kind:'[[t:Action]]',title:'[[t:Settings]]',meta:'',run:()=>{el('settings')?.click();}});
         if(canCreate){
-            out.push({kind:'[[t:Action]]',title:'[[t:Create sample model]]',meta:'DEMO-01',run:()=>{el('sampleProject')?.click();}});
+            out.push({kind:'[[t:Action]]',title:'[[t:Sample model]]',meta:'DEMO-01',run:()=>{el('sampleProject')?.click();}});
         }
         if(current?.catalog?.classes){
             for(const c of current.catalog.classes){
@@ -341,8 +421,8 @@ if (el('sampleProject')) el('sampleProject').onclick = run(async () => {
         }
     });
 })();
-el('refresh').onclick = run(() => refresh());
-el('projects').onchange = run(async () => { resetStudio(); await refresh(); });
+el('refresh').onclick = run(() => { if (confirmLeaveModel()) return refresh(); });
+el('projects').onchange = run(() => switchModel(el('projects').value));
 el('attribute').onchange = showAttribute;
 article.oninput = e=>{
     cancel();
