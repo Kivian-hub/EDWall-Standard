@@ -5,7 +5,7 @@
   <img alt="Tectum Standard" src="docs/images/banner-light.svg" width="100%">
 </picture>
 
-<p><a href="https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.5/Tectum-Standard-1.3.0-rc.5-Portable-and-Source.zip"><strong>Download Portable RC5 and source · Скачать Portable RC5 и исходники</strong></a></p>
+<p><a href="https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip"><strong>Download Portable RC6 and source · Скачать Portable RC6 и исходники</strong></a></p>
 
 <p>Offline editor for engineering information standards (CFIHOS / RDL), class libraries, tagging rules, and CSV/XLSX exchange.</p>
 
@@ -41,7 +41,7 @@ Tectum Standard stores an industrial project's class hierarchy, attributes, inhe
 - **Attributes, units, and value lists.** Decimal ranges with physical quantities, closed dictionaries, and per-stage requirements (`FEED`, `Detailed Design`, `Handover`).
 - **Tagging and validation.** Block-based tag masks, class bindings, regex checking, and model-wide validation.
 - **Controlled revisions.** Draft check-out/check-in, review and approval steps, immutable `R1 / R2` snapshots, side-by-side comparison, and Desktop history import.
-- **Deterministic exchange.** Portable exports published revisions to Synapse as CSV (ZIP) and XLSX. SQL mappings belong to the model. The Portable export menu offers Synapse. Use the native tools for local import of a licensed CFIHOS library. No proprietary CFIHOS Extended data is bundled.
+- **Deterministic exchange.** Portable exports published revisions to Synapse as CSV (ZIP) and XLSX. SQL mappings belong to the model. The Portable export menu offers Synapse. Server can use a separately provisioned, authorized CFIHOS library. No proprietary CFIHOS Extended data is bundled.
 - **Bilingual UI (EN / RU).** Light, dark, and system themes, plus `Ctrl+K` navigation across classes, attributes, sections, and actions.
 
 ## Screenshots
@@ -95,13 +95,15 @@ Tectum Standard stores an industrial project's class hierarchy, attributes, inhe
 
 ### Try the guided sample
 
-1. [Download Portable RC5 and the application source](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.5/Tectum-Standard-1.3.0-rc.5-Portable-and-Source.zip). Extract the ZIP and double-click **Tectum Standard Portable.html** in Edge or Chrome.
+1. [Download Portable RC6 and the application source](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip). Extract the ZIP and double-click **Tectum Standard Portable.html** in Edge or Chrome.
 2. Choose an empty writable folder and click **Sample model**. Use the same button to reopen the example.
 3. In **North Sea Separator Unit**, inspect the pump requirements. Select **Check pump tag** and change P to X in 2100-P-001 to see the validation result.
 4. Choose **Compare R1 and R2**. At FEED the design temperature became mandatory for seal selection.
 5. Select **Prepare R2 export** and download **XLSX** or **CSV in ZIP**. The Synapse 1.0.0 package contains 22 tables, including 21 classes and 66 requirements.
 
-The separate [Server RC3 download](https://github.com/Kivian-hub/tectum-standard/releases/tag/v1.3.0-rc.5) is an unsigned Windows x64 build from an earlier revision. The guided demo, theme selector and command palette described here are features of Portable RC5. Desktop binaries are local builds only.
+The separate [Server RC6 download](https://github.com/Kivian-hub/tectum-standard/releases/tag/v1.3.0-rc.6) is an unsigned Windows x64 build. Check SHA256SUMS.txt and read WINDOWS-UNSIGNED.md before extraction. Desktop binaries remain local.
+
+Before leaving an attribute, choose **Check changes** and **Save changes**. Pending fields are marked with a dot in the attribute list. **Go to unsaved attribute** takes you back to them. **Save now** and **Check in** wait until you confirm all pending edits. Unconfirmed fields only live in the current session. To discard them, choose **Refresh** and confirm.
 
 To generate the same `.soma.sqlite` sample folder from the command line:
 
@@ -176,11 +178,13 @@ Contributions are welcome under [Apache-2.0](LICENSE). See [CONTRIBUTING.md](CON
 
 ## Русский
 
-[Скачать Portable RC5 и исходники](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.5/Tectum-Standard-1.3.0-rc.5-Portable-and-Source.zip)
+[Скачать Portable RC6 и исходники](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip)
 
 Распакуйте архив и двойным щелчком откройте **Tectum Standard Portable.html** в Edge или Chrome. Выберите пустую папку с правом записи и нажмите **«Пример модели»**. Проверьте тег насоса, сравните требования FEED в R1 и R2, затем выгрузите стандарт Synapse в XLSX или CSV.
 
-Отдельная сборка Server RC3 для Windows x64 поставляется без цифровой подписи и использует прежний интерфейс.
+Отдельная сборка Server RC6 для Windows x64 поставляется без цифровой подписи. До распаковки прочтите WINDOWS-UNSIGNED.md и сверьте архив с SHA256SUMS.txt.
+
+Для каждого атрибута нажмите **«Проверить изменения»** и **«Сохранить изменения»**. Точкой в списке отмечены атрибуты с неподтверждёнными полями. К ним можно вернуться по кнопке **«Перейти к несохранённому атрибуту»**. «Сохранить сейчас» и «Принять правки» доступны после подтверждения всех полей. До подтверждения ввод хранится только в текущем сеансе. Чтобы сбросить все неподтверждённые правки, нажмите «Обновить» и подтвердите действие.
 
 **Tectum Standard** — офлайн-редактор стандартов инженерной информации с открытым кодом (`Apache-2.0`) для ведения библиотек классов (CFIHOS / RDL), связей, физических величин и единиц, правил тегирования, редакций (`R1 / R2`) и детерминированного экспорта в CSV / XLSX.
 

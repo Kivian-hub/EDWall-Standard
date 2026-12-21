@@ -1,6 +1,8 @@
-# Tectum Standard 1.3.0-rc.3 · Release candidate / Кандидат на выпуск
+# Tectum Standard 1.3.0-rc.6 · Release candidate / Кандидат на выпуск
 
 ## English
+
+**Server RC6 for Windows x64 is unsigned.** Follow your organization’s software policy. The public release includes Portable and Server. Desktop instructions apply only to existing local installations.
 
 Check the file with Get-FileHash -Algorithm SHA256 against SHA256SUMS.txt. For Desktop or Server, extract the entire ZIP to a new writable directory on Windows x64. VERSION.txt identifies the source commit. The no-rdl builds omit CFIHOS Extended data and class translations.
 
@@ -19,13 +21,17 @@ Server — in PowerShell run the commands below from the extracted directory. Re
     .\SomaServer.exe DATA role engineer Creator
     .\SomaServer.exe DATA serve
 
-To use CFIHOS, obtain the Extended 2.0.0 source files separately under their applicable terms. In a separate source checkout use the existing offline `python -B tools/import_cfihos.py` workflow in `docs/LIBRARY.md`. With the application stopped, place the resulting verified `cfihos-2.0.0.sqlite` in `.local/library` beside Soma.exe or SomaServer.exe, then restart. Keep the library separately when backing up or moving a Server installation. The standalone candidate keeps project and file imports available without CFIHOS.
+A verified CFIHOS Extended 2.0.0 database requires separate access rights. With Server stopped, place the authorized file named `cfihos-2.0.0.sqlite` in `.local/library` beside SomaServer.exe and restart. Back up the library separately. Standard project files and the guided sample work without it.
+
+Before leaving an attribute, choose **Check changes** and **Save changes**. Pending fields are marked with a dot in the attribute list. **Go to unsaved attribute** takes you back to them. **Save now** and **Check in** wait until you confirm all pending edits. Unconfirmed fields only live in the current session. To discard them, choose **Refresh** and confirm.
 
 Use Relationships to explore the selected class. Reference data → Measure units → Convert a value shows an exact preview. This does not change stored values. Only compatible catalogue units can be converted. Use Export → Check inventory for a published revision. For Synapse choose plain CSV or XLSX. The additional Standard 3.0 ZIP includes unit tables for local checks. Do not submit the whole ZIP to Synapse.
 
 Rollback — keep the original binaries and data separate. Before changes run SomaServer.exe DATA backup backup.zip and record the printed SHA-256. Restore with SomaServer.exe NEW restore backup.zip SHA256 into a new directory, then run SomaServer.exe NEW check. For Desktop preserve the closed .local folder with its matching version and reopen that copy.
 
 ## Русский
+
+**Server RC6 для Windows x64 распространяется без цифровой подписи.** Соблюдайте правила установки ПО вашей организации. В комплекте есть Portable и Server. Инструкции Desktop относятся к ранее установленным локальным копиям.
 
 Сверьте SHA-256 файла с SHA256SUMS.txt командой Get-FileHash -Algorithm SHA256. Для Desktop или Server распакуйте весь ZIP в новую локальную папку Windows x64 с правом записи. Версия и коммит указаны в VERSION.txt. Варианты no-rdl поставляются без справочника CFIHOS Extended и переводов его классов.
 
@@ -39,7 +45,9 @@ Desktop — запустите Soma.exe. Проекты находятся в .l
 
 Server — выполните команды выше в PowerShell из папки программы. Вместо DATA укажите новую локальную папку. Сохраните ключ в тайне и введите его на странице по локальному адресу из консоли. Перед администрированием и резервным копированием остановите сервер.
 
-Для работы с CFIHOS получите исходные файлы Extended 2.0.0 отдельно на применимых условиях. Создайте базу офлайн в отдельной исходной копии командой `python -B tools/import_cfihos.py` по инструкции `docs/LIBRARY.md`. При закрытой программе поместите проверенный результат `cfihos-2.0.0.sqlite` в `.local/library` рядом с Soma.exe или SomaServer.exe и перезапустите приложение. При резервном копировании и переносе Server сохраняйте библиотеку отдельно. Импорт проектов и файлов обмена доступен без CFIHOS.
+Для подключения проверенной базы CFIHOS Extended 2.0.0 требуются отдельные права. При остановленном Server поместите разрешённый файл `cfihos-2.0.0.sqlite` в папку `.local/library` рядом с SomaServer.exe и перезапустите приложение. Сохраняйте резервную копию библиотеки отдельно. Проекты и пример модели доступны без неё.
+
+Для каждого атрибута нажмите **«Проверить изменения»** и **«Сохранить изменения»**. Точкой в списке отмечены атрибуты с неподтверждёнными полями. К ним можно вернуться по кнопке **«Перейти к несохранённому атрибуту»**. «Сохранить сейчас» и «Принять правки» доступны после подтверждения всех полей. До подтверждения ввод хранится только в текущем сеансе. Чтобы сбросить все неподтверждённые правки, нажмите «Обновить» и подтвердите действие.
 
 Откройте связи выбранного класса. В справочниках единиц выберите «Пересчитать значение». Предпросмотр показывает точный пересчёт совместимых величин без изменения исходных данных. Для опубликованной редакции проверьте состав экспорта. Выбирайте обычный CSV или XLSX для Synapse. Дополнительный ZIP версии 3.0 с таблицами единиц предназначен для локальной сверки.
 

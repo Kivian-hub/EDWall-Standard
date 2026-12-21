@@ -10,12 +10,13 @@ const management=(()=>{
         const host=el('work');
         host.hidden=p.reference||!p.take&&!l;
         host.innerHTML=l?'<strong>'+esc('[[t:Checked out]] · '+l.owner)+'</strong>'+
-            (mine&&p.take?'<small>[[t:Autosave]] · '+esc(l.saved.slice(11,19))+' UTC</small>'+
+            (mine&&p.take?'<small>[[t:Last saved change set]] · '+esc(l.saved.slice(11,19))+' UTC</small>'+
             cmd('saveWork',operations.saveWork)+(l.undo?cmd('undo',operations.undo):'')+(l.redo?cmd('redo',operations.redo):'')+
             (l.base===l.generation?cmd('discard','[[t:Unlock]]'):cmd('accept',operations.accept)+cmd('discard',operations.discard)):
             capacity==='Administrator'?cmd('recover',operations.recover):''):p.take?cmd('take',operations.take):'';
     }
     async function execute(op){
+        if(saving||!canLeaveForm())return;
         const p=current;
         let reason='';
         if(op==='recover'){
@@ -23,8 +24,15 @@ const management=(()=>{
             if(!reason)return;
         }
         if(op==='discard'&&p.lock.generation!==p.lock.base&&!confirm('[[t:Discard the entire change set]]?'))return;
-        await api({op,project:p.id,generation:p.lock?.generation??p.generation,reason});
-        await refresh(p.id);
+        // Prevent edits from starting while a checkout is being accepted or released.
+        const host=el('workspace');
+        host.inert=true;
+        try{
+            await api({op,project:p.id,generation:p.lock?.generation??p.generation,reason});
+            await refresh(p.id);
+        }finally{
+            host.inert=false;
+        }
     }
     el('work').onclick=e=>{const op=e.target.dataset.command;if(op)run(()=>execute(op))();};
     async function catalogue(host){
@@ -374,6 +382,7 @@ const management=(()=>{
                 await preview();
             });
             const save=op=>run(async()=>{
+                if(!canLeaveForm())return;
                 const name=op==='composeCopy'?prompt('[[t:New project name]]')?.trim():'';
                 if(op==='composeCopy'&&!name)return;
                 const reason=prompt('[[t:Reason]]')?.trim();

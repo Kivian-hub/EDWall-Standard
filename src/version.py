@@ -1,4 +1,4 @@
 """Release versions for the native editions and the standalone Portable."""
 
-VERSION = "1.3.0-rc.3"
-PORTABLE_VERSION = "1.3.0-rc.5"
+VERSION = "1.3.0-rc.6"
+PORTABLE_VERSION = "1.3.0-rc.6"

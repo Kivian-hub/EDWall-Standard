@@ -1,6 +1,12 @@
 """Russian translations of Tectum Standard interface messages."""
 
 MESSAGES = {
+    "Unsaved edits remain. Use Check changes and Save changes for each marked attribute before continuing.": "Есть несохранённые правки. Для каждого отмеченного атрибута нажмите «Проверить изменения», затем «Сохранить изменения».",
+    "A form is still open. Save or discard the current edits first.": "Форма ещё открыта. Сначала сохраните или отмените правки.",
+    "Portable can edit models without this library. To use a licensed copy, ask your administrator to set it up in Server.": "В Portable можно редактировать модели без этой библиотеки. Для работы с разрешённой копией попросите администратора подключить её в Server.",
+    "Ask your administrator to install the verified library file in .local/library and restart the application.": "Попросите администратора поместить проверенный файл библиотеки в папку .local/library и перезапустить приложение.",
+    "Last saved change set": "Последняя запись набора правок",
+    "Go to unsaved attribute": "Перейти к несохранённому атрибуту",
     "Checkout base changed. Restore the original model copy before check-in.": "Исходная модель изменилась. Перед сдачей правок восстановите исходную копию модели.",
     "Choose a folder on a local fixed drive.": "Выберите папку на локальном жёстком диске или SSD.",
     "Choose a shorter local folder below the drive root.": "Выберите папку с более коротким путём вне корня диска.",

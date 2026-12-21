@@ -1,4 +1,4 @@
-﻿*{box-sizing:border-box}
+*{box-sizing:border-box}
 :root{
     color-scheme:light;
     font:13.5px/1.45 "Inter","Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
@@ -201,6 +201,10 @@ nav button,.tabs button{
 }
 nav button:hover,.tabs button:hover{background:var(--surface-2);color:var(--ink)}
 nav .active,.tabs .active{color:var(--blue);border-bottom-color:var(--blue)}
+@media(max-width:920px){
+    nav{padding:0 6px;flex-wrap:wrap}
+    nav button{font-size:12.5px;padding:8px 6px}
+}
 
 #bar{
     padding:5px 14px;min-height:40px;background:var(--surface);
@@ -219,6 +223,7 @@ nav .active,.tabs .active{color:var(--blue);border-bottom-color:var(--blue)}
     font-size:11.5px;font-weight:600;color:var(--success);background:var(--success-bg);
     padding:2px 8px;border-radius:999px;white-space:nowrap;flex-shrink:0;
 }
+#saveState[data-unsaved]{color:var(--warn-fg);background:var(--warn-bg)}
 #bar button{min-height:28px;padding:3px 9px;font-size:12.5px;white-space:nowrap;flex-shrink:0}
 @media(min-width:1000px){
     #bar{flex-wrap:nowrap}
@@ -243,7 +248,8 @@ article{display:flex;align-items:stretch;background:var(--surface);min-width:0;m
 .pair>label{flex:1;min-width:115px;margin:5px 0}
 fieldset{padding:0;min-width:0;border:0}
 #origin{font-size:12px;color:var(--success)}
-#inspector button,#more{font-size:12.5px}
+#inspector button{font-size:12.5px}
+#inspector .pair>label{min-width:84px}
 #more,#commit{margin-top:8px;width:100%}
 #tree input{margin:8px 0}
 #nodes{flex:1;overflow:auto;padding:0 2px 8px}
@@ -400,7 +406,7 @@ tr.selectedRow td:first-child{box-shadow:inset 3px 0 var(--blue)}
 @media(max-width:1099px){
     article{flex-wrap:wrap}
     #tree{max-height:72vh}
-    #inspector{width:100%;border-top:1px solid var(--border)}
+    #inspector{width:100%;border:0;border-top:1px solid var(--border)}
     #bar{padding:6px 12px}
     #context{display:block;overflow-wrap:break-word}
 }

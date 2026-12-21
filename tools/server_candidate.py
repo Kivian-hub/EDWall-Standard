@@ -20,7 +20,9 @@ def main():
     out = ROOT / "artifacts/server" / revision[:10]
     if not include_reference:
         out /= "no-rdl"
-    with tempfile.TemporaryDirectory(dir=ROOT / ".local/tmp", prefix="server-") as directory:
+    scratch = ROOT / ".local/tmp"
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=scratch, prefix="server-") as directory:
         src = Path(directory)
         with zipfile.ZipFile(io.BytesIO(git("archive", "--format=zip", revision))) as archive:
             archive.extractall(src)
@@ -54,6 +56,7 @@ def main():
         subprocess.run(cmd + ["soma_server.py"], cwd=src, env=env, check=True)
         folder = src / "dist/SomaServer"
         write_distribution_metadata(src, folder, revision, include_reference)
+        shutil.copyfile(src / "docs/THIRD-PARTY-NOTICES-Server.txt", folder / "THIRD-PARTY-NOTICES.txt")
         out.mkdir(parents=True, exist_ok=True)
         name = f"SomaServer-{VERSION}-win64" + ("" if include_reference else "-no-rdl")
         path = Path(shutil.make_archive(str(out / name),

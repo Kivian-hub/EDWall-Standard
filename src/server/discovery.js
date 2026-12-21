@@ -31,14 +31,14 @@ const discovery=(()=>{
             else run(check)();
         }
     });
-    function clear(){
+    function clear(keepDrafts=false){
         stop();
         remember();
         graph=null;
         for(const element of [panel,strip,catalogue]){element.replaceChildren();element.hidden=true;}
         el('favTop').hidden=true;
         issueRows=null;favs=null;results=[];mode=active=origin='';panelPage=0;
-        dirty.clear();
+        if(!keepDrafts)dirty.clear();
         setPanels(false);
         for(const id of ['fieldIssues','attribute','origin','format'])el(id).replaceChildren();
         for(const id of ['name','definition','length','example'])el(id).value='';
@@ -123,14 +123,45 @@ const discovery=(()=>{
             if(rows.length)control.setAttribute('aria-describedby','fieldIssues');
             else control.removeAttribute('aria-describedby');
         }
-        if(n&&dirty.has(key))for(const [field,value] of entries(dirty.get(key)))el(field).value=value;
+        if(dirty.has(key))for(const [field,value] of entries(dirty.get(key)))el(field).value=value;
         if(page==='attributes'&&n&&active!==n.uid){active=n.uid;tabs.set(active,{search,filter,tab,attr:key});drawTabs();}
         decorate(el('origin'),n);
     }
-    el('fields').addEventListener('input',()=>{
-        const k=el('attribute').value;
-        if(k)dirty.set(k,Object.fromEntries(['name','definition','length','example'].map(id=>[id,el(id).value])));
-    });
+    // The fields belong to an attribute, not to whichever form is visible after refresh.
+    function rememberInput(){
+        const key=el('attribute').value, a=current?.attributes[key];
+        if(!a||!current.actions.includes('edit'))return;
+        const fields=['name','definition','length','example','reason'];
+        const values=Object.fromEntries(fields.map(id=>[id,el(id).value]));
+        const original={...a,name:a.ru,reason:''};
+        if(fields.some(id=>values[id]!==String(original[id]||'')))dirty.set(key,values);
+        else dirty.delete(key);
+        markPending(el('attribute').selectedOptions[0]);
+    }
+    function markPending(option){
+        if(!option)return;
+        const a=current.attributes[option.value];
+        if(a)option.textContent=(dirty.has(option.value)?'• ':'')+a.code+' · '+a.ru;
+    }
+    function saved(data){
+        const form=dirty.get(data.attribute);
+        // Input typed while the request was in flight still belongs to the user.
+        if(form && Object.keys(form).every(id=>form[id]===data[id]))dirty.delete(data.attribute);
+    }
+    function focusPending(){
+        const picker=el('attribute');
+        const key=dirty.has(picker.value)?picker.value:dirty.keys().next().value;
+        if(!key||!current.attributes[key])return;
+        if(article.classList.contains('hidePanels'))panels.click();
+        page='attributes';
+        picker.value=key;
+        showAttribute();
+        render();
+        sync();
+        el('name').focus();
+    }
+    el('fields').addEventListener('input',rememberInput);
+    el('reason').addEventListener('input',rememberInput);
     function decorate(element,n){
         const label=changeLabel(n);
         if(label)element.dataset.changeLabel=label;
@@ -470,7 +501,7 @@ const discovery=(()=>{
             network((b.dataset.act==='focus'?'attributes/':'classes/')+b.dataset.key);
         }
     },true);
-    return {network,dirty:()=>dirty.size>0,treeFilter:()=>starsOnly?new Set(currentSet()):null,init,clear,sync,remember,mark,attribute,check,browse:()=>show('')};
+    return {network,dirty:()=>dirty.size>0,pendingCount:()=>dirty.size,isPending:key=>dirty.has(key),markPending,saved,focusPending,treeFilter:()=>starsOnly?new Set(currentSet()):null,init,clear,sync,remember,mark,attribute,check,browse:()=>show('')};
 })();
 
 // Common grid operations. Existing matrix headers are structural and keep their own ordering.
@@ -572,6 +603,7 @@ document.addEventListener('contextmenu',e=>{
 
 // View a local exchange package without creating a server-side project.
 el('viewFile').onclick=()=>{
+    if(!canLeaveForm())return;
     const dialog=el('viewer');
     dialog.innerHTML='<div class="line"><h1 id="viewerTitle">[[t:View standard]]</h1><button id="closeViewer">[[t:Close]]</button></div>'+
         '<button id="ismWizard">[[t:Queue]] · Excel [[t:and]] CSV</button>'+

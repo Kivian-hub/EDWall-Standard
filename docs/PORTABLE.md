@@ -6,6 +6,10 @@ Open the distributed HTML file directly from disk in Microsoft Edge or Google Ch
 
 Use **Sample model** to create or reopen the example in your folder. Follow the guide above the class card to check the pump tag, compare published revisions, and prepare the R2 inventory. Choose XLSX or CSV in ZIP to save the Synapse export. Close the guide at any time to explore on your own.
 
+## Attribute edits
+
+Before leaving an attribute, choose **Check changes** and **Save changes**. Pending fields are marked with a dot in the attribute list. **Go to unsaved attribute** takes you back to them. **Save now** and **Check in** wait until you confirm all pending edits. Unconfirmed fields only live in the current session. To discard them, choose **Refresh** and confirm.
+
 ## Project files
 
 Keep the whole project folder when transferring it. Each model is stored in its original ID-named .soma.sqlite file. The .tectum-portable.sqlite file holds local workspaces and checkouts so an unfinished change set survives closing the browser. A copy of a committed project file can be opened in Desktop. Close the folder before copying it or editing it with another application.
@@ -22,6 +26,6 @@ Portable holds an exclusive write lock in the browser profile. Use one browser p
 
 Build from a Standard checkout with the pinned local Pyodide input and the pure-Python packages from requirements.txt installed in the project’s local package directory.
 
-    python -B tools/build_portable.py --pyodide PATH_TO_PINNED_RUNTIME --third-party-notices THIRD-PARTY-NOTICES.txt --output "Tectum Standard Portable.html"
+    python -B tools/build_portable.py --pyodide PATH_TO_PINNED_RUNTIME --third-party-notices THIRD-PARTY-NOTICES-Portable.txt --output "Tectum Standard Portable.html"
 
 The output embeds the worker, Python runtime, engineering code, schemas, UI, and export libraries. Folder access requires the browser to support exclusive writable file handles. The artefact is designed for the local file URL and does not look up remote libraries at runtime.
