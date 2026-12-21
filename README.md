@@ -16,12 +16,12 @@
 </p>
 
 <p>
-  <a href="#overview">Overview</a> В·
-  <a href="#screenshots">Screenshots</a> В·
-  <a href="#quickstart">Quickstart</a> В·
-  <a href="#architecture">Architecture</a> В·
-  <a href="#sample-results">Sample results</a> В·
-  <a href="#russian">Р СѓСЃСЃРєРёР№</a>
+  <a href="#overview">Overview</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#sample-results">Sample results</a> ·
+  <a href="#russian">Русский</a>
 </p>
 
 </div>
@@ -55,21 +55,21 @@ Tectum Standard stores an industrial project's class hierarchy, attributes, inhe
   <tr>
     <td width="50%" align="center">
       <img src="docs/images/feature-matrix.png" alt="Requirements matrix across project stages" width="100%">
-      <br><sub><b>Requirements matrix</b> вЂ” per-stage obligations across classes</sub>
+      <br><sub><b>Requirements matrix</b> — per-stage obligations across classes</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/images/feature-graph.png" alt="Class schema and relationship network" width="100%">
-      <br><sub><b>Schema view</b> вЂ” parent, equipment, and required documents</sub>
+      <br><sub><b>Schema view</b> — parent, equipment, and required documents</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <img src="docs/images/feature-tagging.png" alt="Tagging masks and class bindings" width="100%">
-      <br><sub><b>Tagging rules</b> вЂ” reusable blocks and class assignments</sub>
+      <br><sub><b>Tagging rules</b> — reusable blocks and class assignments</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/images/feature-revisions.png" alt="Published revisions and side-by-side comparison" width="100%">
-      <br><sub><b>Revisions and diff</b> вЂ” immutable snapshots and field-level comparison</sub>
+      <br><sub><b>Revisions and diff</b> — immutable snapshots and field-level comparison</sub>
     </td>
   </tr>
 </table>
@@ -85,7 +85,7 @@ Tectum Standard stores an industrial project's class hierarchy, attributes, inhe
     </td>
     <td width="50%" align="center">
       <img src="docs/images/editor-ru.png" alt="Russian interface" width="100%">
-      <br><sub><b>Russian UI</b> (1280Г—720 single-row layout)</sub>
+      <br><sub><b>Russian UI</b> (1280×720 single-row layout)</sub>
     </td>
   </tr>
 </table>
@@ -172,12 +172,18 @@ Contributions are welcome under [Apache-2.0](LICENSE). See [CONTRIBUTING.md](CON
 
 <a id="russian"></a>
 
-## Р СѓСЃСЃРєРёР№
+## Русский
 
-**Tectum Standard** вЂ” РѕС„Р»Р°Р№РЅ-СЂРµРґР°РєС‚РѕСЂ СЃС‚Р°РЅРґР°СЂС‚РѕРІ РёРЅР¶РµРЅРµСЂРЅРѕР№ РёРЅС„РѕСЂРјР°С†РёРё СЃ РѕС‚РєСЂС‹С‚С‹Рј РєРѕРґРѕРј (`Apache-2.0`) РґР»СЏ РІРµРґРµРЅРёСЏ Р±РёР±Р»РёРѕС‚РµРє РєР»Р°СЃСЃРѕРІ (CFIHOS / RDL), СЃРІСЏР·РµР№, С„РёР·РёС‡РµСЃРєРёС… РІРµР»РёС‡РёРЅ Рё РµРґРёРЅРёС†, РїСЂР°РІРёР» С‚РµРіРёСЂРѕРІР°РЅРёСЏ, СЂРµРґР°РєС†РёР№ (`R1 / R2`) Рё РґРµС‚РµСЂРјРёРЅРёСЂРѕРІР°РЅРЅРѕРіРѕ СЌРєСЃРїРѕСЂС‚Р° РІ CSV / XLSX.
+[Скачать Portable RC5 и исходники](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.5/Tectum-Standard-1.3.0-rc.5-Portable-and-Source.zip)
 
-- **Portable HTML РІ РѕРґРЅРѕРј С„Р°Р№Р»Рµ** (Pyodide + SQLite + File System Access API): РѕС‚РєСЂС‹РІР°РµС‚СЃСЏ СЃ РґРёСЃРєР° РІ Edge РёР»Рё Chrome Р±РµР· СѓСЃС‚Р°РЅРѕРІРєРё, РѕР±Р»Р°РєР° Рё Р±СЌРєРµРЅРґР°.
-- **Р”РµРјРѕ-РјРѕРґРµР»СЊ РІ РѕРґРёРЅ РєР»РёРє**: РєРЅРѕРїРєР° **В«РџСЂРёРјРµСЂ РјРѕРґРµР»РёВ»** (РёР»Рё `Ctrl+K`) СЃРѕР·РґР°С‘С‚ РїСЂРѕРµРєС‚ `North Sea Separator Unit (DEMO-01)` СЃ РґРІСѓРјСЏ РѕРїСѓР±Р»РёРєРѕРІР°РЅРЅС‹РјРё СЂРµРґР°РєС†РёСЏРјРё, РёРµСЂР°СЂС…РёРµР№ РєР»Р°СЃСЃРѕРІ, Р°С‚СЂРёР±СѓС‚Р°РјРё, РјР°СЃРєР°РјРё С‚РµРіРѕРІ Рё РїСЂРѕС„РёР»СЏРјРё СЌРєСЃРїРѕСЂС‚Р°.
-- **Р”РІСѓСЏР·С‹С‡РЅС‹Р№ РёРЅС‚РµСЂС„РµР№СЃ EN / RU**: СЃРІРµС‚Р»Р°СЏ, С‚С‘РјРЅР°СЏ Рё СЃРёСЃС‚РµРјРЅР°СЏ С‚РµРјС‹, РєРѕРјР°РЅРґРЅР°СЏ РїР°Р»РёС‚СЂР° `Ctrl+K`, РєРѕРјРїР°РєС‚РЅС‹Рµ РѕРґРЅРѕСЃС‚СЂРѕС‡РЅС‹Рµ РїР°РЅРµР»Рё.
-- **РџСЂРѕРІРµСЂРєР° СЂРµРїРѕР·РёС‚РѕСЂРёСЏ**: `python -B tools/check.py` Рё `git diff --check`.
-- **Р”РѕРєСѓРјРµРЅС‚Р°С†РёСЏ**: [Portable](docs/PORTABLE.md) В· [Server Рё РІРѕСЃСЃС‚Р°РЅРѕРІР»РµРЅРёРµ](docs/STANDARD.md) В· [РЎС‚Р°С‚СѓСЃ](docs/STATUS.md) В· [РЈС‡Р°СЃС‚РёРµ](CONTRIBUTING.md) В· [Р›РёС†РµРЅР·РёСЏ](LICENSE).
+Распакуйте архив и двойным щелчком откройте **Tectum Standard Portable.html** в Edge или Chrome. Выберите пустую папку с правом записи и нажмите **«Пример модели»**. Проверьте тег насоса, сравните требования FEED в R1 и R2, затем выгрузите стандарт Synapse в XLSX или CSV.
+
+Отдельная сборка Server RC3 для Windows x64 поставляется без цифровой подписи и использует прежний интерфейс.
+
+**Tectum Standard** — офлайн-редактор стандартов инженерной информации с открытым кодом (`Apache-2.0`) для ведения библиотек классов (CFIHOS / RDL), связей, физических величин и единиц, правил тегирования, редакций (`R1 / R2`) и детерминированного экспорта в CSV / XLSX.
+
+- **Portable HTML в одном файле** (Pyodide + SQLite + File System Access API): открывается с диска в Edge или Chrome без установки, облака и бэкенда.
+- **Демо-модель в один клик**: кнопка **«Пример модели»** (или `Ctrl+K`) создаёт проект `North Sea Separator Unit (DEMO-01)` с двумя опубликованными редакциями, иерархией классов, атрибутами, масками тегов и профилями экспорта.
+- **Двуязычный интерфейс EN / RU**: светлая, тёмная и системная темы, командная палитра `Ctrl+K`, компактные однострочные панели.
+- **Проверка репозитория**: `python -B tools/check.py` и `git diff --check`.
+- **Документация**: [Portable](docs/PORTABLE.md) · [Server и восстановление](docs/STANDARD.md) · [Статус](docs/STATUS.md) · [Участие](CONTRIBUTING.md) · [Лицензия](LICENSE).

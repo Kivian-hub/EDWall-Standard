@@ -18,6 +18,17 @@ from tests.unit.test_server import request
 ROOT = Path(__file__).resolve().parents[2]
 
 
+class DocumentationEncoding(unittest.TestCase):
+    def test_russian_readme_and_portable_guide(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn('href="#russian">Русский</a>', readme)
+        self.assertIn("## Русский", readme)
+        self.assertIn("Пример модели", readme.split("## Русский", 1)[1])
+        guide = (ROOT / "docs/PORTABLE.md").read_text(encoding="utf-8")
+        for text in (readme, guide):
+            self.assertNotRegex(text, r"\ufffd|\u0412\u00b7|\u0432\u0402|(?:[РС][\u0080-\u00bf\u0400-\u045f\u2000-\u2122]){3,}")
+
+
 class Languages(unittest.TestCase):
     def setUp(self):
         folder = ROOT / ".local/tmp"

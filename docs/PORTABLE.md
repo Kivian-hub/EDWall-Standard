@@ -1,6 +1,6 @@
 # Tectum Standard Portable
 
-Open the distributed HTML file directly from disk in Microsoft Edge or Google Chrome (Chromium browsers with File System Access writable handles; Firefox and Safari are not supported). Choose **Open or create a project folder** and grant read and write access. Choose an empty folder for a new workspace and then use **New model** вЂ” or click **Sample model** (also available via `Ctrl+K`) to load a rich synthetic project (`DEMO-01`) with published `R1` and `R2` revisions immediately. Portable keeps the Standard interface (with **Light / Dark / System** themes under **Settings** and a `Ctrl+K` command palette) and the existing engineering model, revision workflow, and Synapse CSV/XLSX exports. Review and approval in this edition are local actions performed by the same operator.
+Open the distributed HTML file directly from disk in Microsoft Edge or Google Chrome (Chromium browsers with File System Access writable handles; Firefox and Safari are not supported). Choose **Open or create a project folder** and grant read and write access. Choose an empty folder for a new workspace and then use **New model** — or click **Sample model** (also available via `Ctrl+K`) to load a rich synthetic project (`DEMO-01`) with published `R1` and `R2` revisions immediately. Portable keeps the Standard interface (with **Light / Dark / System** themes under **Settings** and a `Ctrl+K` command palette) and the existing engineering model, revision workflow, and Synapse CSV/XLSX exports. Review and approval in this edition are local actions performed by the same operator.
 
 ## Guided sample
 
@@ -20,7 +20,7 @@ Portable holds an exclusive write lock in the browser profile. Use one browser p
 
 ## Offline build
 
-Build from a Standard checkout with the pinned local Pyodide input and the pure-Python packages from requirements.txt installed in the projectвЂ™s local package directory.
+Build from a Standard checkout with the pinned local Pyodide input and the pure-Python packages from requirements.txt installed in the project’s local package directory.
 
     python -B tools/build_portable.py --pyodide PATH_TO_PINNED_RUNTIME --third-party-notices THIRD-PARTY-NOTICES.txt --output "Tectum Standard Portable.html"
 
