@@ -100,6 +100,10 @@ function Invoke-ServerCall([string]$Op, [hashtable]$Fields, [string]$File, [int]
     $request.ReadWriteTimeout = 20000
     $request.ContentType = 'application/json'
     $packet = @{op=$Op} + $Fields
+    if ($Fields.ContainsKey('files')) {
+        # The /files contract transports the upload list as a JSON string.
+        $packet.files = ConvertTo-Json -InputObject $Fields['files'] -Depth 4 -Compress
+    }
     $bytes = [Text.Encoding]::UTF8.GetBytes(($packet | ConvertTo-Json -Depth 12 -Compress))
     $request.ContentLength = $bytes.Length
     $send = $request.GetRequestStream()
