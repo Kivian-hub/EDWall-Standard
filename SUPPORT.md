@@ -6,7 +6,7 @@
 
 **Which download do I open?**
 
-Use [Portable RC6 and source](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip). [Check the ZIP](SECURITY.md#verify-a-download), extract it and double-click **Tectum Standard Portable.html**. The two GitHub *Source code* downloads are for building the application. You only need Edge or Chrome to run the HTML.
+Use [Portable RC7 and source](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/01-EDWall-Standard-1.3.0-rc.7-Portable-and-Source.zip). [Check the ZIP](SECURITY.md#verify-a-download), extract it and double-click **EDWall-Standard Portable.html**. The two GitHub *Source code* downloads are for building the application. You only need Edge or Chrome to run the HTML.
 
 **Why can't I choose a folder?**
 
@@ -37,7 +37,7 @@ The ordinary `serve` command listens locally. Follow [team setup](docs/STANDARD.
 Stop Server. From the extracted directory run the following command with your data path and the existing account name. Give the new key only to that person, then restart Server. The previous key stops working.
 
 ```powershell
-.\SomaServer.exe DATA rotate alex
+.\EDWall-Standard-Server.exe DATA rotate alex
 ```
 
 <a id="test-backup"></a>
@@ -47,10 +47,10 @@ Stop Server. From the extracted directory run the following command with your da
 Stop Server first. Use a fresh backup filename and an unused destination directory. Record the SHA-256 printed by `backup` and replace `SHA256` with it. Compare the project IDs and grants from both checks. Keep a separate backup of any reference library.
 
 ```powershell
-.\SomaServer.exe DATA check
-.\SomaServer.exe DATA backup backup.zip
-.\SomaServer.exe NEW restore backup.zip SHA256
-.\SomaServer.exe NEW check
+.\EDWall-Standard-Server.exe DATA check
+.\EDWall-Standard-Server.exe DATA backup backup.zip
+.\EDWall-Standard-Server.exe NEW restore backup.zip SHA256
+.\EDWall-Standard-Server.exe NEW check
 ```
 
 ## Data and export
@@ -65,21 +65,21 @@ For the standard Synapse profile, send one XLSX or the complete CSV set for the 
 
 ## Get help
 
-Search [existing issues](https://github.com/Kivian-hub/tectum-standard/issues) first. Include the edition, version, browser or operating system and a short synthetic example. Remove keys, internal paths, names and project data. **Public issues are visible to everyone.**
+Search [existing issues](https://github.com/Kivian-hub/EDWall-Standard/issues) first. Include the edition, version, browser or operating system and a short synthetic example. Remove keys, internal paths, names and project data. **Public issues are visible to everyone.**
 
-[Ask a question](https://github.com/Kivian-hub/tectum-standard/issues/new?template=question.yml) · [Report a bug](https://github.com/Kivian-hub/tectum-standard/issues/new?template=bug_report.yml) · [Suggest a feature](https://github.com/Kivian-hub/tectum-standard/issues/new?template=feature_request.yml)
+[Ask a question](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=question.yml) · [Report a bug](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=bug_report.yml) · [Suggest a feature](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=feature_request.yml)
 
-**Security problem?** [Send a private report](https://github.com/Kivian-hub/tectum-standard/security/advisories/new). See [SECURITY](SECURITY.md) for details.
+**Security problem?** [Send a private report](https://github.com/Kivian-hub/EDWall-Standard/security/advisories/new). See [SECURITY](SECURITY.md) for details.
 
 <a id="russian"></a>
 
 ## Русский
 
-[Первый запуск](README.md#russian) · [Настройка Server](docs/STANDARD.md#team-access-ru) · [Выгрузка](docs/EXPORT.md#russian) · [Задать вопрос](https://github.com/Kivian-hub/tectum-standard/issues/new?template=question.yml)
+[Первый запуск](README.md#russian) · [Настройка Server](docs/STANDARD.md#team-access-ru) · [Выгрузка](docs/EXPORT.md#russian) · [Задать вопрос](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=question.yml)
 
 ### Portable на одном компьютере
 
-**Какой файл открыть?** Скачайте [основной архив RC6](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip), [сверьте SHA-256](SECURITY.md#russian) и распакуйте его. Двойным щелчком откройте **Tectum Standard Portable.html** в Edge или Chrome. Архивы *Source code* предназначены для самостоятельной сборки.
+**Какой файл открыть?** Скачайте [основной архив RC7](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/01-EDWall-Standard-1.3.0-rc.7-Portable-and-Source.zip), [сверьте SHA-256](SECURITY.md#russian) и распакуйте его. Двойным щелчком откройте **EDWall-Standard Portable.html** в Edge или Chrome. Архивы *Source code* предназначены для самостоятельной сборки.
 
 **Не открывается папка.** Используйте распакованный HTML и локальную папку с правом записи. Разрешите чтение и запись в браузере. Firefox и Safari не поддерживаются. Если выбор папки блокирует политика организации, обратитесь к администратору.
 
@@ -103,4 +103,4 @@ Search [existing issues](https://github.com/Kivian-hub/tectum-standard/issues) f
 
 **Как сверить повторную выгрузку?** Для одной редакции и схемы сравните таблицы, ключи и значения. Время создания ZIP или XLSX может отличаться. Если получателю нужен в точности тот же файл, сохраните исходную выгрузку и её SHA-256. [Как выбрать формат](docs/EXPORT.md#russian)
 
-**Нужна помощь?** Проверьте [открытые обращения](https://github.com/Kivian-hub/tectum-standard/issues), [задайте вопрос](https://github.com/Kivian-hub/tectum-standard/issues/new?template=question.yml) или [сообщите об ошибке](https://github.com/Kivian-hub/tectum-standard/issues/new?template=bug_report.yml). Можно писать по-русски. Укажите версию и шаги на условном примере. Удалите из снимков экрана и журналов ключи, личные сведения и данные проекта. [Об уязвимости сообщите конфиденциально](SECURITY.md#russian).
+**Нужна помощь?** Проверьте [открытые обращения](https://github.com/Kivian-hub/EDWall-Standard/issues), [задайте вопрос](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=question.yml) или [сообщите об ошибке](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=bug_report.yml). Можно писать по-русски. Укажите версию и шаги на условном примере. Удалите из снимков экрана и журналов ключи, личные сведения и данные проекта. [Об уязвимости сообщите конфиденциально](SECURITY.md#russian).

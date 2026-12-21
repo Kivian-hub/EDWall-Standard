@@ -1,4 +1,4 @@
-"""Build a standalone Tectum Standard HTML from the installed offline dependencies."""
+"""Build a standalone EDWall-Standard HTML from the installed offline dependencies."""
 
 import argparse
 import base64
@@ -164,7 +164,10 @@ def build(output, pyodide, packages, third_party_notices=None):
                        f'<meta http-equiv="Content-Security-Policy" content="{CSP}">\n'
                        '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
                        f'<meta name="version" content="{PORTABLE_VERSION}">\n'
-                       '<title>Tectum Standard Portable</title>\n</head>\n<body>\n')
+                       '<title>EDWall-Standard Portable</title>\n</head>\n<body>\n')
+            mark = (ROOT / "docs/images/edwall.svg").read_text("utf-8").strip()
+            mark = mark.replace('="240"', '="46"').replace('role="img" aria-label="EDWall"', 'aria-hidden="true"')
+            html.write(f'<template id="product-mark">{mark}</template>\n')
             html.write('<template id="portable-licenses">' + escape("\n\n".join(notices)) + '</template>\n')
             for name in (*PYODIDE_FILES, "LICENSE"):
                 html.write(data_tag(name, runtime_file(pyodide / name)) + "\n")

@@ -2,16 +2,16 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
-  <img alt="Tectum Standard · Engineering information standards for individuals and teams" src="docs/images/banner-light.svg" width="100%">
+  <img alt="EDWall-Standard · Engineering information standards for individuals and teams" src="docs/images/banner-light.svg" width="100%">
 </picture>
 
 <p><strong>Define what data each equipment class needs, test tag rules and publish a versioned project standard.</strong></p>
 
-<p><a href="https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip"><strong>Download Portable RC6 + source</strong></a> · <a href="#server">Server for teams</a> · <a href="SUPPORT.md">Help &amp; FAQ</a> · <a href="#russian">Русский</a></p>
+<p><a href="https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/01-EDWall-Standard-1.3.0-rc.7-Portable-and-Source.zip"><strong>Download Portable RC7 + source</strong></a> · <a href="#server">Server for teams</a> · <a href="SUPPORT.md">Help &amp; FAQ</a> · <a href="#russian">Русский</a></p>
 
 <p>
-  <a href="https://github.com/Kivian-hub/tectum-standard/releases/tag/v1.3.0-rc.6"><img alt="Pre-release 1.3 RC6" src="https://img.shields.io/badge/pre--release-1.3%20RC6-805500"></a>
-  <a href="https://github.com/Kivian-hub/tectum-standard/actions/workflows/check.yml"><img alt="Repository checks" src="https://github.com/Kivian-hub/tectum-standard/actions/workflows/check.yml/badge.svg"></a>
+  <a href="https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.7"><img alt="Pre-release 1.3 RC7" src="https://img.shields.io/badge/pre--release-1.3%20RC7-805500"></a>
+  <a href="https://github.com/Kivian-hub/EDWall-Standard/actions/workflows/check.yml"><img alt="Repository checks" src="https://github.com/Kivian-hub/EDWall-Standard/actions/workflows/check.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
 </p>
 
@@ -23,7 +23,7 @@ Engineers and information managers can trace a requirement back to its source, c
 
 **Try the pump example.** See which requirement changed between two published revisions and why.
 
-1. [Download the Portable ZIP](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip), [verify it](SECURITY.md#verify-a-download) and extract it. Double-click **Tectum Standard Portable.html** in Edge or Chrome. No installation or Python required.
+1. [Download the Portable ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/01-EDWall-Standard-1.3.0-rc.7-Portable-and-Source.zip), [verify it](SECURITY.md#verify-a-download) and extract it. Double-click **EDWall-Standard Portable.html** in Edge or Chrome. No installation or Python required.
 2. Allow read and write access to an empty folder. Choose **Sample model** to open *North Sea Separator Unit*.
 3. Select **Check pump tag**. Try `2100-P-001`, then replace `P` with `X`. The rule flags character 6.
 4. Choose **Compare R1 and R2**, then **Prepare R2 export**. Download **XLSX** or **CSV in ZIP**.
@@ -55,7 +55,7 @@ Keep one browser profile per open Portable folder. Close it before moving the **
 
 ### Server
 
-The [separate Server RC6 download](https://github.com/Kivian-hub/tectum-standard/releases/tag/v1.3.0-rc.6) contains an **unsigned Windows x64 executable**. Read [the Windows warning](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/WINDOWS-UNSIGNED.md) and [check SHA-256](SECURITY.md#verify-a-download) before extracting it. The host requires Microsoft Visual C++ v14 x64.
+The [separate Server RC7 download](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.7) contains an **unsigned Windows x64 executable**. Read [the Windows warning](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/WINDOWS-UNSIGNED.md) and [check SHA-256](SECURITY.md#verify-a-download) before extracting it. The host requires Microsoft Visual C++ v14 x64.
 
 Follow the [first launch](docs/STANDARD.md#english) and [team access instructions](docs/STANDARD.md#team-access). Each colleague signs in through a browser. An editor checks out a project before changing it. Keep the database on the host.
 
@@ -68,13 +68,13 @@ Follow the [first launch](docs/STANDARD.md#english) and [team access instruction
 - **Exchange** · Export Synapse CSV or XLSX. Use the separate local archive for unit definitions. The editor does not deploy a SQL database.
 - **Interface** · Switch between English and Russian, choose a theme and use `Ctrl+K` to find classes and actions.
 
-**Scope.** Tectum Standard manages the rules for a project. Supplier registers and bulk inspection of delivered equipment records are outside its scope. The release includes mapping definitions for CFIHOS / RDL. A CFIHOS Extended database requires separate rights and is not included.
+**Scope.** EDWall-Standard manages the rules for a project. Supplier registers and bulk inspection of delivered equipment records are outside its scope. The release includes mapping definitions for CFIHOS / RDL. A CFIHOS Extended database requires separate rights and is not included.
 
 ## Screenshots
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
-  <img alt="Tectum Standard main editor" src="docs/images/editor-light.png" width="100%">
+  <img alt="EDWall-Standard main editor" src="docs/images/editor-light.png" width="100%">
 </picture>
 
 <table>
@@ -121,7 +121,7 @@ Follow the [first launch](docs/STANDARD.md#english) and [team access instruction
 <summary>Watch the guided walkthrough (GIF)</summary>
 
 <p align="center">
-  <img src="docs/images/demo-walkthrough.gif" alt="Tectum Standard walkthrough showing class card, Ctrl+K palette, matrix, schema graph, tagging, revisions, dark mode, Russian UI" width="960">
+  <img src="docs/images/demo-walkthrough.gif" alt="EDWall-Standard walkthrough showing class card, Ctrl+K palette, matrix, schema graph, tagging, revisions, dark mode, Russian UI" width="960">
   <br>
   <sub>Class card, <code>Ctrl+K</code> palette, requirements matrix, schema graph, tagging rules, revision diff, dark mode, and Russian UI.</sub>
 </p>
@@ -138,7 +138,7 @@ Follow the [first launch](docs/STANDARD.md#english) and [team access instruction
 | Check how tag rules change between revisions | [Tagging scenarios in Russian](docs/TAGGING.md) |
 | Build, test or review changes | [Build from source](BUILD-FROM-SOURCE.md) · [Tests](tests/README.md) · [Contributing](CONTRIBUTING.md) |
 
-[Ask a question](https://github.com/Kivian-hub/tectum-standard/issues/new?template=question.yml) · [Report a bug](https://github.com/Kivian-hub/tectum-standard/issues/new?template=bug_report.yml) · [Report a vulnerability privately](SECURITY.md)
+[Ask a question](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=question.yml) · [Report a bug](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=bug_report.yml) · [Report a vulnerability privately](SECURITY.md)
 
 ## Architecture
 
@@ -151,7 +151,7 @@ flowchart LR
     E --> XLSX["XLSX workbook"]
 ```
 
-The [source tree](src/README.md) also contains the desktop editor for existing installations. `SomaServer.exe`, the `soma*.py` launchers and the `.soma.sqlite` extension retain their original names for compatibility. RC6 distributes Portable and Server.
+The [source tree](src/README.md) also contains the desktop editor for existing installations. The `soma*.py` launchers and the `.soma.sqlite` extension retain their original names for compatibility. To upgrade, back up the entire project folder, including hidden files. Run `EDWall-Standard-Server.exe` for the new Server edition. RC7 distributes Portable and Server.
 
 ## Development
 
@@ -172,13 +172,13 @@ Expect zero skipped tests. [GitHub Actions](.github/workflows/check.yml) checks 
 
 ## Русский
 
-**Tectum Standard** помогает инженерам определить требования к данным об оборудовании, проверить правила тегирования и выпустить стандарт проекта. Например, можно узнать, в какой редакции расчётная температура насоса стала обязательной и почему.
+**EDWall-Standard** помогает инженерам определить требования к данным об оборудовании, проверить правила тегирования и выпустить стандарт проекта. Например, можно узнать, в какой редакции расчётная температура насоса стала обязательной и почему.
 
-**[Скачать Portable RC6 и исходники](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip)** · [Комплект RC6](https://github.com/Kivian-hub/tectum-standard/releases/tag/v1.3.0-rc.6) · [Справка и частые вопросы](SUPPORT.md#russian)
+**[Скачать Portable RC7 и исходники](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/01-EDWall-Standard-1.3.0-rc.7-Portable-and-Source.zip)** · [Комплект RC7](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.7) · [Справка и частые вопросы](SUPPORT.md#russian)
 
 ### Первый запуск
 
-1. [Сверьте SHA-256](SECURITY.md#russian), распакуйте архив и двойным щелчком откройте **Tectum Standard Portable.html** в Edge или Chrome. Установка и Python не требуются.
+1. [Сверьте SHA-256](SECURITY.md#russian), распакуйте архив и двойным щелчком откройте **EDWall-Standard Portable.html** в Edge или Chrome. Установка и Python не требуются.
 2. Выберите русский язык в настройках. Разрешите запись в пустую папку и нажмите **«Пример модели»**.
 3. Нажмите **«Проверить тег насоса»**. В теге `2100-P-001` замените `P` на `X`. Проверка укажет ошибку в шестой позиции.
 4. Нажмите **«Сравнить R1 и R2»**. В R2 на стадии FEED расчётная температура насоса стала обязательной для подбора уплотнения.
@@ -190,6 +190,6 @@ Expect zero skipped tests. [GitHub Actions](.github/workflows/check.yml) checks 
 
 **Server** запускается на одном компьютере с Windows x64. По умолчанию подключиться можно только с него. Для работы коллег через браузер [настройте HTTPS в частной сети](docs/STANDARD.md#team-access-ru). У каждого пользователя свой ключ и права на проект. Обе редакции работают без интернета.
 
-**Server RC6 поставляется без цифровой подписи.** До распаковки прочитайте [предупреждение](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/WINDOWS-UNSIGNED.md). База CFIHOS Extended в комплект не входит.
+**Server RC7 поставляется без цифровой подписи.** До распаковки прочитайте [предупреждение](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/WINDOWS-UNSIGNED.md). База CFIHOS Extended в комплект не входит.
 
-[Выгрузка стандарта](docs/EXPORT.md#russian) · [Правила тегирования](docs/TAGGING.md) · [Резервные копии и восстановление](SUPPORT.md#russian) · [Задать вопрос](https://github.com/Kivian-hub/tectum-standard/issues/new?template=question.yml) · [Сообщить об уязвимости конфиденциально](SECURITY.md#russian)
+[Выгрузка стандарта](docs/EXPORT.md#russian) · [Правила тегирования](docs/TAGGING.md) · [Резервные копии и восстановление](SUPPORT.md#russian) · [Задать вопрос](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=question.yml) · [Сообщить об уязвимости конфиденциально](SECURITY.md#russian)

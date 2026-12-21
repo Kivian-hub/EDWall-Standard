@@ -121,7 +121,7 @@ class Browser(QWidget):
             self.index = read_index(db)
         self.current = None
         self.history = []
-        self.setWindowTitle(tr('Class library — Soma'))
+        self.setWindowTitle(tr('Class library — EDWall-Standard'))
         self.setWindowIcon(QIcon(mark(128)))
         self.setObjectName("browser")
         self.setAttribute(Qt.WA_StyledBackground)
@@ -372,8 +372,8 @@ class Browser(QWidget):
         path = "  /  ".join(p.title for p in self.index.ancestors(uid))
         self.trail.setText(path or (tr('Document type') if c.role == "document" else tr('Hierarchy root')))
         self.title.setText(c.title)
-        self.setWindowTitle(tr('{0} · {1} — Library Soma').format(c.title, ROLES[c.role]))
-        self.translation.setText(tr('EN   {0}   ·   RU   Draft translation by Soma').format(c.name) if c.ru else
+        self.setWindowTitle(tr('{0} · {1} — Library EDWall-Standard').format(c.title, ROLES[c.role]))
+        self.translation.setText(tr('EN   {0}   ·   RU   Draft translation by EDWall-Standard').format(c.name) if c.ru else
                                  tr('EN   Original name   ·   RU   No translation'))
         self.source.setText(f"CFIHOS 2.0.0   /   {c.sheet} · {c.row}" +
                             (f"   /   tag or equipment class · {c.common_row}" if c.common_row else "") +

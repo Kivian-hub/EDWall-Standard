@@ -23,7 +23,7 @@ def main():
     ctypes.windll.user32.SetProcessDPIAware()
     window = tk.Tk()
     window.withdraw()
-    window.title("Soma Server")
+    window.title("EDWall-Standard Server")
     window.iconbitmap(str(ASSETS / "Soma.ico"))
     window.resizable(False, False)
     window.configure(bg="white")
@@ -54,7 +54,7 @@ def main():
                 except OSError as exc:
                     if capture:
                         raise
-                    messagebox.showerror(tr('Soma · browser'), str(exc), parent=window)
+                    messagebox.showerror(tr('EDWall-Standard · browser'), str(exc), parent=window)
 
             def button(title, action, primary=False):
                 tk.Button(panel, text=title, command=action, width=32, cursor="hand2",
@@ -77,7 +77,7 @@ def main():
                     settings.add_command(label=("✓ " if language() == code else "    ") + title,
                                          command=lambda value=code: change_language(value))
                 window.configure(menu=menu)
-                label("Soma Server", 18, "#172844", "bold")
+                label("EDWall-Standard Server", 18, "#172844", "bold")
                 label(tr('●  Server running'), 11, "#087755", "bold")
                 label(address)
                 if demo:
@@ -104,7 +104,7 @@ def main():
             if 'home' in locals() and home.parent == temp and home.name.startswith("launch-"):
                 (home / "error.txt").write_text(str(exc), "utf-8")
             sys.exit(1)
-        messagebox.showerror(tr('Soma · startup error'), str(exc), parent=window)
+        messagebox.showerror(tr('EDWall-Standard · startup error'), str(exc), parent=window)
 
 
 if __name__ == "__main__":

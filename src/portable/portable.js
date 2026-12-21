@@ -3,7 +3,7 @@
 (() => {
     const text = {
         en: {
-            title: 'Tectum Standard', edition: 'Portable',
+            title: 'EDWall-Standard', edition: 'Portable',
             open: 'Open or create a project folder', opening: 'Opening project folder…',
             close: 'Close project folder', language: 'Interface language',
             importHistory: 'Import Desktop history',
@@ -27,7 +27,7 @@
             error: 'The project folder could not be opened.',
         },
         ru: {
-            title: 'Tectum Standard', edition: 'Portable',
+            title: 'EDWall-Standard', edition: 'Portable',
             open: 'Открыть или создать папку проекта', opening: 'Открывается папка проекта…',
             close: 'Закрыть папку проекта', language: 'Язык интерфейса',
             importHistory: 'Перенести историю Desktop',
@@ -93,7 +93,7 @@
         '#portable{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;padding:24px;background:var(--p-bar)}',
         '#portable.active{height:100dvh;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);align-content:stretch;justify-items:stretch;padding:0}',
         '#portable-home{width:min(460px,100%);padding:36px;background:var(--p-surface);border:1px solid var(--p-border);border-radius:16px;box-shadow:0 16px 40px #0f172a18}',
-        '#portable h1{font-size:28px;line-height:1.15;margin:.2rem 0 .75rem;letter-spacing:-.02em}',
+        '#portable h1{display:flex;align-items:center;gap:12px;font-size:clamp(18px,4.8vw,24px);line-height:1.15;margin:.2rem 0 .75rem;letter-spacing:-.02em}',
         '#portable p{line-height:1.55;margin:.6rem 0 1.1rem;color:var(--p-muted)}',
         '#portable .controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px}',
         '#portable button,#portable select{font:inherit;border:1px solid var(--p-border);border-radius:7px;padding:7px 12px;min-height:36px;background:var(--p-surface);color:inherit}',
@@ -107,6 +107,7 @@
         '@media(max-width:740px){#portable-toolbar{flex-wrap:wrap;justify-content:flex-start}#portable-review{flex:1 1 160px;white-space:normal}#portable-toolbar button{max-width:100%;white-space:normal}}',
         '#portable-status{margin:0;padding:8px 14px;color:var(--p-warn-fg);background:var(--p-warn-bg);overflow-wrap:anywhere;font-size:12.5px}',
         '#portable-home #portable-status{border-radius:8px;margin-top:14px}',
+        '#portable-home h1 svg{flex:none}@media(max-width:440px){#portable-home{padding:20px}#portable{padding:12px}#portable-home h1{flex-wrap:wrap}}',
         '#portable-home details{margin-top:16px}#portable-home summary{cursor:pointer;color:var(--p-muted)}',
         '#portable-home pre{max-height:34vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}',
         '#portable iframe{grid-row:3;border:0;width:100%;height:100%;min-height:0}',
@@ -158,7 +159,8 @@
         const labels = text[language];
         document.documentElement.lang = language;
         document.title = labels.title + ' · ' + labels.edition;
-        title.textContent = document.title;
+        const logo = document.getElementById('product-mark').content.cloneNode(true);
+        title.replaceChildren(logo, document.createTextNode(document.title));
         instructions.textContent = labels.noFolder;
         languageText.textContent = labels.language;
         licensesLabel.textContent = labels.licenses;

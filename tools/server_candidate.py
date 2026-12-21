@@ -47,18 +47,19 @@ def main():
         if packages is not None:
             env["PYTHONPATH"] = str(packages)
         cmd = [sys.executable, "-B", "-m", "PyInstaller", "--onedir", "--console",
-               "--name", "SomaServer", "--noupx", "--log-level", "WARN",
+               "--icon", "docs/images/edwall.ico",
+               "--name", "EDWall-Standard-Server", "--noupx", "--log-level", "WARN",
                "--add-data", "schemas/exchange/1.0.0/schema.json;schemas/exchange/1.0.0"]
         for file in ("index.html", "style.css", "app.js", "studio.js", "forms.js", "registers.js", "dependencies.js", "relationships.js", "discovery.js", "management.js", "search.js"):
             cmd.extend(["--add-data", "src/server/" + file + ";src/server"])
         cmd.extend(["--add-data", "schemas/units/1.0.0/schema.json;schemas/units/1.0.0"])
         cmd.extend(reference_args(src, include_reference))
         subprocess.run(cmd + ["soma_server.py"], cwd=src, env=env, check=True)
-        folder = src / "dist/SomaServer"
+        folder = src / "dist/EDWall-Standard-Server"
         write_distribution_metadata(src, folder, revision, include_reference)
         shutil.copyfile(src / "docs/THIRD-PARTY-NOTICES-Server.txt", folder / "THIRD-PARTY-NOTICES.txt")
         out.mkdir(parents=True, exist_ok=True)
-        name = f"SomaServer-{VERSION}-win64" + ("" if include_reference else "-no-rdl")
+        name = f"EDWall-Standard-Server-{VERSION}-win64" + ("" if include_reference else "-no-rdl")
         path = Path(shutil.make_archive(str(out / name),
                                         "zip", folder.parent, folder.name))
         digest = hashlib.sha256(path.read_bytes()).hexdigest()

@@ -32,7 +32,7 @@ def main():
 
     app = QApplication(sys.argv)
     app.setApplicationVersion(VERSION)
-    app.setApplicationName("Soma")
+    app.setApplicationName("EDWall-Standard")
     configure_app(app)
     try:
         if "--diagnostics" in sys.argv:
@@ -50,7 +50,7 @@ def main():
         else:
             window = Workspace(ProjectStore(root / "projects"))
     except (OSError, sqlite3.Error, ValueError, KeyError, TypeError) as exc:
-        QMessageBox.critical(None, "Soma", tr('Cannot open local data for Soma.\n{0}').format(exc))
+        QMessageBox.critical(None, "EDWall-Standard", tr('Cannot open local data for EDWall-Standard.\n{0}').format(exc))
         return 1
     window.show()
     return app.exec()

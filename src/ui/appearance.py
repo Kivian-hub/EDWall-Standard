@@ -28,10 +28,11 @@ def mark(size):
     p.setRenderHint(QPainter.Antialiasing)
     p.scale(size / 40, size / 40)
     p.setPen(Qt.NoPen)
-    p.setBrush(QColor(BLUE))
-    p.drawRoundedRect(QRectF(0, 0, 40, 40), 10, 10)
-    for y, color in [(23, "#a9c9ff"), (16, "#dae9ff"), (9, "#ffffff")]:
-        polygon(p, [(7,y+5), (20,y-1), (33,y+5), (20,y+11)], color, BLUE)
+    p.setBrush(QColor("#1749ae"))
+    p.drawRoundedRect(QRectF(0, 0, 40, 40), 8, 8)
+    for x, y, w, color in [(4, 6, 15, '#ffffff'), (21, 6, 15, '#56e1cc'), (4, 16, 6, '#8ebdff'), (12, 16, 16, '#ffffff'), (30, 16, 6, '#8ebdff'), (4, 26, 15, '#ffffff'), (21, 26, 15, '#ffffff')]:
+        polygon(p, [(x,y), (x+w-3,y), (x+w,y+3), (x+w,y+8), (x,y+8)], color)
+        polygon(p, [(x+w-3,y), (x+w-3,y+3), (x+w,y+3)], "#91afe0")
     p.end()
     return pix
 
