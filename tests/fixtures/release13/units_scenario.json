@@ -1,0 +1,299 @@
+{
+  "synthetic": true,
+  "version": "1",
+  "conversions": [
+    {
+      "id": "litre_per_second_to_m3h",
+      "value": "1",
+      "from": "л/с",
+      "to": "м³/ч",
+      "quantity_kind": "Q-FLOW",
+      "expected": {
+        "value": "3.6",
+        "unit_id": "U-M3H",
+        "formula": "(1 LS * 3.6 + 0 - 0) / 1 [M3H] = 3.6 M3H",
+        "exact": "18/5",
+        "rounded": false
+      }
+    },
+    {
+      "id": "m3h_to_litre_per_second",
+      "value": "36",
+      "from": "м³/ч",
+      "to": "л/с",
+      "quantity_kind": "Q-FLOW",
+      "expected": {
+        "value": "10",
+        "unit_id": "U-LS",
+        "formula": "(36 M3H * 1 + 0 - 0) / 3.6 [LS] = 10 LS",
+        "exact": "10/1",
+        "rounded": false
+      }
+    },
+    {
+      "id": "normalize_litre_per_second",
+      "value": "1",
+      "from": "л/с",
+      "normalize": true,
+      "expected": {
+        "value": "3.6",
+        "unit_id": "U-M3H",
+        "formula": "(1 LS * 3.6 + 0 - 0) / 1 [M3H] = 3.6 M3H",
+        "exact": "18/5",
+        "rounded": false
+      }
+    },
+    {
+      "id": "zero_celsius_to_kelvin",
+      "value": "0",
+      "from": "U-C-ABS",
+      "to": "U-K-ABS",
+      "expected": {
+        "value": "273.15",
+        "unit_id": "U-K-ABS",
+        "formula": "(0 C_ABS * 1 + 273.15 - 0) / 1 [K_ABS] = 273.15 K_ABS",
+        "exact": "5463/20",
+        "rounded": false
+      }
+    },
+    {
+      "id": "ten_celsius_to_kelvin",
+      "value": "10",
+      "from": "U-C-ABS",
+      "to": "U-K-ABS",
+      "expected": {
+        "value": "283.15",
+        "unit_id": "U-K-ABS",
+        "formula": "(10 C_ABS * 1 + 273.15 - 0) / 1 [K_ABS] = 283.15 K_ABS",
+        "exact": "5663/20",
+        "rounded": false
+      }
+    },
+    {
+      "id": "temperature_difference_has_no_offset",
+      "value": "10",
+      "from": "U-C-DIFF",
+      "to": "U-K-DIFF",
+      "expected": {
+        "value": "10",
+        "unit_id": "U-K-DIFF",
+        "formula": "(10 C_DIFF * 1 + 0 - 0) / 1 [K_DIFF] = 10 K_DIFF",
+        "exact": "10/1",
+        "rounded": false
+      }
+    },
+    {
+      "id": "repeating_decimal_explicit_rounding",
+      "value": "1",
+      "from": "U-M3H",
+      "to": "U-M3S",
+      "precision": 6,
+      "rounding": "half_up",
+      "expected": {
+        "value": "0.000278",
+        "unit_id": "U-M3S",
+        "formula": "(1 M3H * 1 + 0 - 0) / 3600 [M3S] = 0.000278 M3S",
+        "exact": "1/3600",
+        "rounded": true
+      }
+    },
+    {
+      "id": "qualified_alias_celsius_to_kelvin",
+      "value": "10",
+      "from": "°C",
+      "to": "K",
+      "quantity_kind": "Q-TABS",
+      "expected": {
+        "value": "283.15",
+        "unit_id": "U-K-ABS",
+        "formula": "(10 C_ABS * 1 + 273.15 - 0) / 1 [K_ABS] = 283.15 K_ABS",
+        "exact": "5663/20",
+        "rounded": false
+      }
+    },
+    {
+      "id": "kilowatt_hour_to_joule",
+      "value": "1",
+      "from": "U-KWH",
+      "to": "U-J",
+      "expected": {
+        "value": "3600000",
+        "unit_id": "U-J",
+        "formula": "(1 KWH * 3600000 + 0 - 0) / 1 [J] = 3600000 J",
+        "exact": "3600000/1",
+        "rounded": false
+      }
+    }
+  ],
+  "refusals": [
+    {
+      "id": "implicit_rounding_rejected",
+      "value": "1",
+      "from": "U-M3H",
+      "to": "U-M3S",
+      "expected": "IMPLICIT_ROUNDING"
+    },
+    {
+      "id": "ambiguous_celsius_alias",
+      "value": "10",
+      "from": "°C",
+      "to": "K",
+      "expected": "AMBIGUOUS_ALIAS"
+    },
+    {
+      "id": "absolute_and_difference_not_mixed",
+      "value": "10",
+      "from": "U-C-ABS",
+      "to": "U-C-DIFF",
+      "expected": "INCOMPATIBLE_SEMANTIC"
+    },
+    {
+      "id": "unknown_symbol",
+      "value": "1",
+      "from": "furlong",
+      "to": "U-LS",
+      "expected": "UNKNOWN_UNIT"
+    },
+    {
+      "id": "different_dimension",
+      "value": "1",
+      "from": "U-M3H",
+      "to": "U-J",
+      "expected": "INCOMPATIBLE_DIMENSION"
+    },
+    {
+      "id": "stale_conversion_version",
+      "value": "1",
+      "from": "U-M3H",
+      "to": "U-LS",
+      "conversion_version": "2",
+      "expected": "CONVERSION_VERSION_MISMATCH"
+    },
+    {
+      "id": "unknown_rounding_rule",
+      "value": "1",
+      "from": "U-M3H",
+      "to": "U-M3S",
+      "precision": 2,
+      "rounding": "banker",
+      "expected": "INVALID_ROUNDING"
+    },
+    {
+      "id": "comma_not_canonical_exchange_value",
+      "value": "1,5",
+      "from": "U-M3H",
+      "to": "U-LS",
+      "expected": "INVALID_VALUE"
+    },
+    {
+      "id": "alias_conflict_same_kind",
+      "add_alias": ["AL-CONFLICT", "L/s", "U-M3H", "global"],
+      "expected": "ALIAS_CONFLICT"
+    },
+    {
+      "id": "exception_requires_reason",
+      "add_exception": ["Q-ENERGY", "Q-TORQUE", "   ", "Author"],
+      "expected": "EXCEPTION_REASON_REQUIRED"
+    },
+    {
+      "id": "out_of_property_range",
+      "store_value": {"id": "V-HIGH", "attribute": "FLOW", "value": "121", "unit": "U-M3H"},
+      "expected": "OUT_OF_RANGE"
+    },
+    {
+      "id": "unit_not_allowed_for_property_kind",
+      "store_value": {"id": "V-WRONG", "attribute": "FLOW", "value": "1", "unit": "U-K-ABS"},
+      "expected": "INCOMPATIBLE_QUANTITY"
+    },
+    {
+      "id": "delete_used_unit_blocked",
+      "delete_unit": "U-M3H",
+      "expected": "UNIT_IN_USE"
+    },
+    {
+      "id": "change_scale_of_used_unit_blocked",
+      "revise_unit": {"id": "U-M3H", "scale": "2", "version": "2"},
+      "expected": "CONVERSION_VERSION_MISMATCH"
+    },
+    {
+      "id": "immutable_unit_identifier",
+      "revise_unit": {"id": "U-M3S", "new_id": "U-M3S-2"},
+      "expected": "IMMUTABLE_ID"
+    }
+  ],
+  "values": [
+    {
+      "id": "V-FLOW-1",
+      "attribute": "FLOW",
+      "value": "10",
+      "unit": "U-LS",
+      "expected": {
+        "original": "10",
+        "original_unit": "U-LS",
+        "normalized": "36.00",
+        "normalized_unit": "U-M3H",
+        "formula": "(10 LS * 3.6 + 0 - 0) / 1 [M3H] = 36.00 M3H",
+        "rounded": false,
+        "display_ru": "36,00",
+        "display_en": "36.00"
+      }
+    },
+    {
+      "id": "V-TEMP-1",
+      "attribute": "TEMP",
+      "value": "25",
+      "unit": "U-C-ABS",
+      "expected": {
+        "original": "25",
+        "original_unit": "U-C-ABS",
+        "normalized": "25.0",
+        "normalized_unit": "U-C-ABS",
+        "formula": "(25 C_ABS * 1 + 273.15 - 273.15) / 1 [C_ABS] = 25.0 C_ABS",
+        "rounded": false,
+        "display_ru": "25,0",
+        "display_en": "25.0"
+      }
+    },
+    {
+      "id": "V-TEMP-2",
+      "attribute": "TEMP",
+      "value": "273.16",
+      "unit": "U-K-ABS",
+      "expected": {
+        "original": "273.16",
+        "original_unit": "U-K-ABS",
+        "normalized": "0.0",
+        "normalized_unit": "U-C-ABS",
+        "formula": "(273.16 K_ABS * 1 + 0 - 273.15) / 1 [C_ABS] = 0.0 C_ABS",
+        "rounded": true,
+        "display_ru": "0,0",
+        "display_en": "0.0"
+      }
+    },
+    {
+      "id": "V-DIFF-1",
+      "attribute": "DELTA_T",
+      "value": "10",
+      "unit": "U-K-DIFF",
+      "expected": {
+        "original": "10",
+        "original_unit": "U-K-DIFF",
+        "normalized": "10",
+        "normalized_unit": "U-C-DIFF",
+        "formula": "(10 K_DIFF * 1 + 0 - 0) / 1 [C_DIFF] = 10 C_DIFF",
+        "rounded": false,
+        "display_ru": "10",
+        "display_en": "10"
+      }
+    }
+  ],
+  "versions": {
+    "new_version": "2",
+    "preserved_unit_ids": ["U-M3H", "U-LS", "U-M3S", "U-C-ABS", "U-K-ABS", "U-C-DIFF", "U-K-DIFF", "U-J", "U-KWH"]
+  },
+  "exchange": {
+    "local_display": {"value": "3.6", "ru": "3,6", "en": "3.6"},
+    "csv_xlsx_tables": ["QuantityKinds", "Units", "UnitAliases", "PropertyUnitSpecs", "UnitValues", "UnitExceptions"],
+    "version_mismatch": "CONVERSION_VERSION_MISMATCH"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "project": "DEMO-02",
+  "classesByRole": {
+    "tag": ["T-PUMP", "T-MOTOR", "T-TANK"],
+    "equipment": ["E-PUMP"],
+    "document": ["D-PASS"]
+  },
+  "withoutRule": ["T-TANK", "E-PUMP", "D-PASS"],
+  "effective": [
+    ["T-PUMP", "FLOW", "FEED", "optional", "BASE"],
+    ["T-PUMP", "FLOW", "RD", "required", "PROJECT"],
+    ["T-MOTOR", "FLOW", "RD", "notApplicable", "PROJECT"],
+    ["T-TANK", "FLOW", "RD", "undetermined", "PROJECT"],
+    ["E-PUMP", "DESIGN", "SUPPLY", "required", "PROJECT"]
+  ],
+  "documents": [["T-PUMP", "D-PASS", "SUPPLY", "required", "PROJECT"]],
+  "flowUnit": "м³/ч",
+  "designCodes": ["001", "002"],
+  "patterns": {
+    "R1": {
+      "T-PUMP": "^[0-9]{4}-UP-[0-9]{3}[A-Z]?$",
+      "T-MOTOR": "^[0-9]{4}-EM-[0-9]{3}[A-Z]?$"
+    },
+    "R2": {
+      "T-PUMP": "^[0-9]{5}-UP-[0-9]{3}[A-Z]?$",
+      "T-MOTOR": "^[0-9]{5}-EM-[0-9]{3}[A-Z]?$"
+    }
+  },
+  "tagCases": {
+    "1140-UP-001": ["R1", "T-PUMP"],
+    "1140-UP-001A": ["R1", "T-PUMP"],
+    "1140-EM-001A": ["R1", "T-MOTOR"],
+    "01140-UP-001": ["R2", "T-PUMP"],
+    "01140-EM-020B": ["R2", "T-MOTOR"],
+    "1140-UX-001": null,
+    "1140-UP-01": null,
+    "1140-UP-001AA": null,
+    "1140-UP-001А": null,
+    "1140-up-001": null,
+    "X1140-UP-001": null,
+    "1140-UP-001!": null,
+    "1140-EM-001": ["R1", "T-MOTOR"],
+    "01140-EM-001": ["R2", "T-MOTOR"],
+    "1140-UP-001\n": null,
+    " 1140-UP-001": null,
+    "1140-UP-001 ": null
+  }
+}

@@ -1,0 +1,336 @@
+{
+  "RDL master object": {
+    "key": "A"
+  },
+  "application condition": {
+    "checks": [{"from": "DE", "targets": [{"sheet": "tag class property", "columns": "BC"}, {"sheet": "equipment class property", "columns": "BC"}]}],
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "D", "target": "tag or equipment class", "to": "C"},
+      {"from": "E", "target": "property", "to": "B"},
+      {"from": "F", "target": "property picklist value", "to": "C", "where": {"B": "comparison operator"}},
+      {"from": "H", "target": "unit of measure", "to": "C"}
+    ]
+  },
+  "application condition group": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"}
+    ]
+  },
+  "application condition group mem": {
+    "key": "AC",
+    "alternate": "BD",
+    "links": [
+      {"from": "AB", "target": "application condition group", "to": "AB"},
+      {"from": "CD", "target": "application condition", "to": "AB"}
+    ]
+  },
+  "CFIHOS object equivalent mappin": {
+    "key": "ABC",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "B", "target": "property picklist value", "to": "C", "where": {"B": "coding source"}}
+    ]
+  },
+  "discipline": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"}
+    ]
+  },
+  "discipline document type": {
+    "key": "A",
+    "alternate": "CE",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "BC", "target": "discipline", "to": "AB"},
+      {"from": "DE", "target": "document type", "to": "AB"},
+      {"from": "G", "target": "property picklist value", "to": "C", "where": {"B": "asset type"}},
+      {"from": "H", "target": "property picklist value", "to": "C", "where": {"B": "representation type"}},
+      {"from": "I", "target": "property picklist value", "to": "C", "where": {"B": "document review type"}},
+      {"from": "K", "target": "property picklist value", "to": "C", "where": {"B": "document format"}},
+      {"from": "L", "target": "native file delivery timing", "to": "B"},
+      {"from": "M", "target": "property picklist value", "to": "C", "where": {"B": "document format"}}
+    ]
+  },
+  "dis doc type handover requireme": {
+    "key": "ABC",
+    "links": [
+      {"from": "AB", "target": "discipline document type", "to": "CE"},
+      {"from": "C", "target": "handover event", "to": "B"},
+      {"from": "D", "target": "property picklist value", "to": "C", "where": {"B": "document status code"}}
+    ]
+  },
+  "document return status": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"}
+    ]
+  },
+  "entity": {
+    "key": "A",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"}
+    ]
+  },
+  "entity attribute": {
+    "key": "A",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"}
+    ]
+  },
+  "entity attribute relationship": {
+    "key": "AC",
+    "links": [
+      {"from": "AB", "target": "entity", "to": "AC"},
+      {"from": "CD", "target": "entity attribute", "to": "AB"},
+      {"from": "I", "target": "entity", "to": "C"}
+    ]
+  },
+  "equipment class": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "AB", "target": "tag or equipment class", "to": "BC"}
+    ]
+  },
+  "equipment class property": {
+    "key": "AC",
+    "alternate": "BC",
+    "links": [
+      {"from": "AB", "target": "equipment class", "to": "AB"},
+      {"from": "C", "target": "property", "to": "B"},
+      {"from": "F", "target": "unit of measure", "to": "C"},
+      {"from": "G", "target": "unit of measure", "to": "C"}
+    ]
+  },
+  "handover event": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"}
+    ]
+  },
+  "native file delivery timing": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"}
+    ]
+  },
+  "process class": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"}
+    ]
+  },
+  "property": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "D", "target": "property picklist value", "to": "C", "where": {"B": "data type"}},
+      {"from": "F", "target": "RDL master object", "to": "B", "where": {"D": "unit of measure dimension"}},
+      {"from": "G", "target": "property picklist", "to": "B"}
+    ]
+  },
+  "property group": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "D", "target": "property group", "to": "B"},
+      {"from": "E", "target": "source standard", "to": "B"}
+    ]
+  },
+  "property group allowed purpose": {
+    "key": "A",
+    "alternate": "BC",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "B", "target": "property grouping or decom pur", "to": "B"},
+      {"from": "C", "target": "property group", "to": "B"}
+    ]
+  },
+  "property grouping or decom pur": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"}
+    ]
+  },
+  "document type": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "E", "target": "property picklist value", "to": "C", "where": {"B": "document type classification"}}
+    ]
+  },
+  "property picklist": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"}
+    ]
+  },
+  "property picklist value": {
+    "key": "A",
+    "alternate": "BC",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "B", "target": "property picklist", "to": "B"},
+      {"from": "E", "target": "source standard", "to": "B", "split": ";"}
+    ]
+  },
+  "property to group assignment": {
+    "checks": [{"from": "BC", "targets": [{"sheet": "tag class property", "columns": "BC"}, {"sheet": "equipment class property", "columns": "BC"}]}],
+    "key": "A",
+    "alternate": "BCDE",
+    "links": [
+      {"from": "B", "target": "tag or equipment class", "to": "C"},
+      {"from": "C", "target": "property", "to": "B"},
+      {"from": "DE", "target": "property group allowed purpose", "to": "BC"}
+    ]
+  },
+  "source standard": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"}
+    ]
+  },
+  "src standard doc and data req": {
+    "checks": [{"from": "KL", "targets": [{"sheet": "discipline document type", "columns": "CE"}]}],
+    "key": "A",
+    "alternate": "BC",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "B", "target": "source standard", "to": "B"},
+      {"from": "H", "target": "property picklist value", "to": "C", "where": {"B": "document and data requirement type"}},
+      {"from": "I", "target": "property picklist value", "to": "C", "where": {"B": "document and data requirement group"}},
+      {"from": "K", "target": "discipline", "to": "B"},
+      {"from": "L", "target": "document type", "to": "B"},
+      {"from": "Q", "target": "submission reference date", "to": "B"},
+      {"from": "S", "target": "submission reference date", "to": "B"},
+      {"from": "U", "target": "submission reference date", "to": "B"},
+      {"from": "V", "target": "property picklist value", "to": "C", "where": {"B": "engineering status code"}},
+      {"from": "X", "target": "property picklist value", "to": "C", "where": {"B": "deliverable format"}}
+    ]
+  },
+  "src stnd doc and data req cond": {
+    "key": "A",
+    "alternate": "BCD",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "BC", "target": "src standard doc and data req", "to": "BC"},
+      {"from": "D", "target": "application condition", "to": "B"}
+    ]
+  },
+  "stream class": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "C", "target": "stream class", "to": "B"}
+    ]
+  },
+  "submission reference date": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "D", "target": "unit of measure", "to": "C"},
+      {"from": "F", "target": "property picklist value", "to": "C", "where": {"B": "event type"}}
+    ]
+  },
+  "tag class": {
+    "key": "A",
+    "alternate": "B",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "AB", "target": "tag or equipment class", "to": "BC"}
+    ]
+  },
+  "tag class property": {
+    "key": "AC",
+    "alternate": "BC",
+    "links": [
+      {"from": "AB", "target": "tag class", "to": "AB"},
+      {"from": "C", "target": "property", "to": "B"},
+      {"from": "D", "target": "unit of measure", "to": "C"},
+      {"from": "E", "target": "unit of measure", "to": "C"}
+    ]
+  },
+  "tag equipment class relationshi": {
+    "key": "AB",
+    "links": [
+      {"from": "A", "target": "tag class", "to": "B"},
+      {"from": "B", "target": "equipment class", "to": "B"}
+    ]
+  },
+  "tag equip class prop src std": {
+    "checks": [{"from": "BC", "targets": [{"sheet": "tag class property", "columns": "BC"}, {"sheet": "equipment class property", "columns": "BC"}]}],
+    "key": "A",
+    "alternate": "BCDE",
+    "links": [
+      {"from": "B", "target": "tag or equipment class", "to": "C"},
+      {"from": "C", "target": "property", "to": "B"},
+      {"from": "D", "target": "source standard", "to": "B"}
+    ]
+  },
+  "tag or equip class src standard": {
+    "key": "AB",
+    "links": [
+      {"from": "A", "target": "source standard", "to": "B"},
+      {"from": "B", "target": "tag or equipment class", "to": "C"},
+      {"from": "C", "target": "application condition group", "to": "B"}
+    ]
+  },
+  "tag or equipment class": {
+    "key": "B",
+    "alternate": "C",
+    "links": [
+      {"from": "B", "target": "RDL master object", "to": "A"},
+      {"from": "D", "target": "tag or equipment class", "to": "C"}
+    ]
+  },
+  "tag or equipment synonym": {
+    "key": "A",
+    "links": [
+      {"from": "B", "target": "tag or equipment class", "to": "C"}
+    ]
+  },
+  "unit of measure": {
+    "key": "A",
+    "alternate": "C",
+    "links": [
+      {"from": "A", "target": "RDL master object", "to": "A"},
+      {"from": "E", "target": "RDL master object", "to": "B", "where": {"D": "unit of measure dimension"}, "split": ";"},
+      {"from": "F", "target": "property picklist value", "to": "C", "where": {"B": "measurement system"}}
+    ]
+  },
+  "unit of measure dimension app": {
+    "checks": [{"from": "BC", "targets": [{"sheet": "unit of measure", "columns": "CE", "split_last": ";"}]}],
+    "key": "A",
+    "alternate": "BC",
+    "links": [
+      {"from": "B", "target": "unit of measure", "to": "C"},
+      {"from": "C", "target": "RDL master object", "to": "B", "where": {"D": "unit of measure dimension"}}
+    ]
+  },
+  "unit of measure synonym": {
+    "key": "AB",
+    "links": [
+      {"from": "B", "target": "unit of measure", "to": "C"}
+    ]
+  }
+}

@@ -6,6 +6,7 @@ import hashlib
 from html import escape
 import io
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -19,7 +20,18 @@ from src.version import PORTABLE_VERSION
 
 PORTABLE = ROOT / "src/portable"
 SERVER = ROOT / "src/server"
-LOCAL = ROOT.parent / ".local/codex"
+
+
+def _default_packages():
+    explicit = os.environ.get("TECTUM_PACKAGES")
+    if explicit:
+        return Path(explicit)
+    for entry in os.environ.get("PYTHONPATH", "").split(os.pathsep):
+        if entry:
+            candidate = Path(entry)
+            if (candidate / "openpyxl" / "__init__.py").is_file():
+                return candidate
+    return ROOT / ".local/python-packages"
 PYODIDE_FILES = (
     "pyodide.js", "pyodide.asm.mjs", "pyodide.asm.wasm", "pyodide-lock.json", "python_stdlib.zip",
 )
@@ -45,7 +57,7 @@ def source_files(packages):
         r"^([\w-]+)==([\d.]+)", (ROOT / "requirements.txt").read_text("utf-8"), re.MULTILINE)}
     for name in ("LICENSE", "NOTICE"):
         yield Path(name), ROOT / name
-    for path in (source / "i18n.py", source / "ru_ui.py"):
+    for path in (source / "demo.py", source / "i18n.py", source / "ru_ui.py"):
         yield path.relative_to(ROOT), path
     for name in SOURCE_PACKAGES:
         for path in sorted((source / name).rglob("*.py")):
@@ -172,7 +184,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--pyodide", required=True, type=Path, help="Directory of the pinned local Pyodide runtime")
-    parser.add_argument("--packages", type=Path, default=LOCAL / "python-packages")
+    parser.add_argument("--packages", type=Path, default=_default_packages())
     parser.add_argument("--third-party-notices", type=Path, help="Verified notices for the distributed runtime")
     options = parser.parse_args()
     build(options.output, options.pyodide, options.packages, options.third_party_notices)

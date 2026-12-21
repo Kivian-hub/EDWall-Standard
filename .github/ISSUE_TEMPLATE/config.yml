@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/Kivian-hub/tectum-standard/blob/main/docs/PORTABLE.md
+    about: Setup, theme and shortcut notes, and Desktop history import.
+  - name: Security policy
+    url: https://github.com/Kivian-hub/tectum-standard/blob/main/SECURITY.md
+    about: Report security issues privately instead of opening a public issue.

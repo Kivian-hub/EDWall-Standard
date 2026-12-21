@@ -7,6 +7,22 @@ const labels = {editor:'[[t:Editor]]', reader:'[[t:Reader]]', reviewer:'[[t:Revi
 const capacityNames = {Reader:'[[t:Reader]]',Author:'[[t:Author]]',Creator:'[[t:Creator]]',Administrator:'[[t:Administrator]]'};
 const states = {review:'[[t:Submitted]]', approved:'[[t:Approved]]', returned:'[[t:Returned]]',
     published:'[[t:Published]]', edit:'[[t:Modification]]'};
+(function initTheme(){
+    const key='tectum.ui.theme';
+    const valid=v=>v==='light'||v==='dark'||v==='system';
+    const get=()=>{try{const v=localStorage.getItem(key);return valid(v)?v:'system';}catch{return 'system';}};
+    const resolve=v=>v==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v;
+    const apply=v=>{
+        const mode=valid(v)?v:'system';
+        document.documentElement.dataset.theme=resolve(mode);
+        document.documentElement.dataset.themePref=mode;
+        try{localStorage.setItem(key,mode);}catch{}
+        if(globalThis.standardPortable?.setTheme)globalThis.standardPortable.setTheme(mode);
+    };
+    globalThis.tectumTheme={get,apply,resolve};
+    apply(get());
+    try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(get()==='system')apply('system');});}catch{}
+})();
 let token, current, prepared;
 let availableProjects=[], canCreate=false;
 function warn(msg) {
@@ -78,6 +94,8 @@ async function refresh(preferred) {
     el('manageAccess').hidden=role!=='Administrator';
     canCreate=create;
     el('newProject').hidden = !create;
+    if (el('sampleProject')) el('sampleProject').hidden = !create;
+    if (el('openPalette')) el('openPalette').hidden = false;
     el('viewFile').hidden = !create&&!projects.some(p=>p.role!=='reviewer');
     el('projects').hidden = !projects.length;
     el('navigation').hidden = !projects.length;
@@ -190,11 +208,14 @@ if (resume && !location.hash) {
 });
 el('settings').onclick = () => {
     el('language').value = document.documentElement.lang;
+    if (el('theme')) el('theme').value = globalThis.tectumTheme.get();
     el('preferences').showModal();
 };
+if (el('theme')) el('theme').onchange = () => globalThis.tectumTheme.apply(el('theme').value);
 el('cancelLanguage').onclick = () => el('preferences').close();
 el('saveLanguage').onclick = run(async () => {
     const code = el('language').value;
+    if (el('theme')) globalThis.tectumTheme.apply(el('theme').value);
     el('preferences').close();
     if (code === document.documentElement.lang) return;
     if(current&&(discovery.dirty()||el('reason').value)&&!confirm('[[t:Discard unsaved changes?]]'))return;
@@ -211,6 +232,115 @@ el('saveLanguage').onclick = run(async () => {
     location.reload();
 });
 el('exit').onclick = () => globalThis.standardPortable ? standardPortable.close() : location.reload();
+if (el('sampleProject')) el('sampleProject').onclick = run(async () => {
+    const btn = el('sampleProject');
+    btn.disabled = true;
+    try {
+        const res = await api({op:'demo'});
+        resetStudio();
+        await refresh(res.id);
+    } finally {
+        btn.disabled = false;
+    }
+});
+(()=>{
+    const dlg=el('palette'), input=el('paletteInput'), list=el('paletteList');
+    if(!dlg||!input||!list)return;
+    let items=[], activeIndex=0;
+    function build(){
+        const out=[];
+        const isDark=document.documentElement.dataset.theme==='dark';
+        if(current&&typeof pages!=='undefined'){
+            for(const [id,label] of Object.entries(pages)){
+                if(id==='library'&&!current.reference&&typeof catalogData!=='undefined'&&!catalogData)continue;
+                out.push({kind:'[[t:Section]]',title:label,meta:'',run:()=>{
+                    if(typeof page!=='undefined'){page=id;if(typeof render==='function')render();if(typeof discovery!=='undefined')discovery.sync();}
+                }});
+            }
+            if(!current.reference){
+                out.push({kind:'[[t:Section]]',title:'[[t:Revisions]]',meta:'',run:()=>{document.querySelector('[data-page="revision"]')?.click();}});
+                out.push({kind:'[[t:Section]]',title:'[[t:Export]]',meta:'',run:()=>{document.querySelector('[data-page="export"]')?.click();}});
+            }
+            out.push({kind:'[[t:Action]]',title:'[[t:Validate model]]',meta:'F8',run:()=>{el('validate')?.click();}});
+        }
+        out.push({kind:'[[t:Action]]',title:'[[t:Hide panels]] / [[t:Show panels]]',meta:'Shift+F8',run:()=>{el('panels')?.click();}});
+        out.push({kind:'[[t:Action]]',title:'[[t:Toggle theme]]',meta:isDark?'[[t:Light]]':'[[t:Dark]]',run:()=>{globalThis.tectumTheme.apply(isDark?'light':'dark');}});
+        out.push({kind:'[[t:Action]]',title:'[[t:Settings]]',meta:'',run:()=>{el('settings')?.click();}});
+        if(canCreate){
+            out.push({kind:'[[t:Action]]',title:'[[t:Create sample model]]',meta:'DEMO-01',run:()=>{el('sampleProject')?.click();}});
+        }
+        if(current?.catalog?.classes){
+            for(const c of current.catalog.classes){
+                const name=c.change?.name||c.original_name||'';
+                out.push({kind:'[[t:Class]]',title:name,meta:c.code+' · '+c.role,run:()=>{
+                    if(typeof page!=='undefined'){page='classes';selected=c.id;if(typeof render==='function')render();if(typeof discovery!=='undefined')discovery.sync();}
+                }});
+            }
+        }
+        if(current?.attributes){
+            for(const [id,a] of Object.entries(current.attributes)){
+                out.push({kind:'[[t:Attribute]]',title:a.ru||a.en||a.code,meta:a.code,run:()=>{
+                    el('attribute').value=id;
+                    showAttribute();
+                    if(typeof page!=='undefined'){page='attributes';if(typeof render==='function')render();if(typeof discovery!=='undefined')discovery.sync();}
+                }});
+            }
+        }
+        return out;
+    }
+    function renderList(){
+        const q=input.value.trim().toLowerCase();
+        const all=build();
+        items=(q?all.filter(it=>(it.title+' '+it.meta+' '+it.kind).toLowerCase().includes(q)):all).slice(0,30);
+        activeIndex=Math.min(activeIndex,Math.max(0,items.length-1));
+        if(!items.length){
+            list.innerHTML='<p class="paletteEmpty">[[t:No matching commands]]</p>';
+            return;
+        }
+        list.replaceChildren(...items.map((it,idx)=>{
+            const b=document.createElement('button');
+            b.type='button';
+            b.className='paletteItem'+(idx===activeIndex?' active':'');
+            b.setAttribute('role','option');
+            b.setAttribute('aria-selected',String(idx===activeIndex));
+            const left=document.createElement('span');
+            left.className='paletteTitle';
+            left.textContent=it.title;
+            const badge=document.createElement('span');
+            badge.className='paletteKind';
+            badge.textContent=it.kind;
+            const right=document.createElement('span');
+            right.className='paletteMeta';
+            right.textContent=it.meta;
+            b.append(badge,left,right);
+            b.onclick=()=>{dlg.close();it.run();};
+            return b;
+        }));
+        list.children[activeIndex]?.scrollIntoView({block:'nearest'});
+    }
+    function open(){
+        if(el('workspace').hidden)return;
+        if(dlg.open){dlg.close();return;}
+        input.value='';
+        activeIndex=0;
+        renderList();
+        dlg.showModal();
+        input.focus();
+    }
+    if(el('openPalette'))el('openPalette').onclick=open;
+    input.oninput=()=>{activeIndex=0;renderList();};
+    input.onkeydown=e=>{
+        if(e.key==='ArrowDown'){e.preventDefault();if(items.length){activeIndex=(activeIndex+1)%items.length;renderList();}}
+        else if(e.key==='ArrowUp'){e.preventDefault();if(items.length){activeIndex=(activeIndex-1+items.length)%items.length;renderList();}}
+        else if(e.key==='Enter'){e.preventDefault();if(items[activeIndex]){dlg.close();items[activeIndex].run();}}
+    };
+    dlg.onclick=e=>{if(e.target===dlg)dlg.close();};
+    document.addEventListener('keydown',e=>{
+        if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){
+            if(!el('workspace').hidden){e.preventDefault();open();}
+        }
+    });
+})();
 el('refresh').onclick = run(() => refresh());
 el('projects').onchange = run(async () => { resetStudio(); await refresh(); });
 el('attribute').onchange = showAttribute;

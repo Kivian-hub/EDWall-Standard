@@ -1573,5 +1573,15 @@ MESSAGES = {
     "Tag attribute": "Атрибут тега",
     "Target class": "Целевой класс",
     "View source": "Посмотреть источник",
-    "Check the node, relationship type and depth. Refresh if the model changed.": "Проверьте узел, тип связи и глубину. Если модель изменилась, обновите страницу."
+    "Check the node, relationship type and depth. Refresh if the model changed.": "Проверьте узел, тип связи и глубину. Если модель изменилась, обновите страницу.",
+    "Sample model": "Пример модели",
+    "Theme": "Тема",
+    "Light": "Светлая",
+    "Dark": "Тёмная",
+    "Quick jump": "Быстрый переход",
+    "Search classes, attributes, actions…": "Поиск классов, атрибутов, действий…",
+    "No matching commands": "Подходящих команд не найдено",
+    "Toggle theme": "Переключить тему",
+    "Create sample model": "Создать пример модели",
+    "Navigate": "Навигация"
 }

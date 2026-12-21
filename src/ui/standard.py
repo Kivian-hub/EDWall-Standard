@@ -7,6 +7,7 @@ from dataclasses import fields
 from src.model.impact import impact
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QFormLayout, QHBoxLayout, QLineEdit, QListWidget,
     QPlainTextEdit, QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget,
@@ -42,7 +43,15 @@ class Editor(QDialog):
         super().__init__(parent)
         self.store, self.project = store, project
         self.setWindowTitle(tr('Project standard — ') + project.name)
-        self.resize(1000, 720)
+        screen = QGuiApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            width = min(1000, max(760, avail.width() - 40))
+            height = min(680, max(540, avail.height() - 48))
+        else:
+            width, height = 1000, 680
+        self.setMinimumSize(720, 500)
+        self.resize(width, height)
         self.setStyleSheet(STYLE + """
             QDialog, QTabWidget::pane { background:white; border:0; }
             QTabBar::tab { padding:10px 14px; color:#456080; }

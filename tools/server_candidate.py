@@ -30,9 +30,19 @@ def main():
             path = src / "build" / key
             path.mkdir(parents=True)
             env[key] = str(path)
-        env.pop("PYTHONPATH", None)
-        packages = ROOT.parent / ".local/codex/python-packages"
-        if (packages / "PyInstaller/__main__.py").is_file():
+        original_pythonpath = env.pop("PYTHONPATH", None)
+        packages = None
+        candidates = []
+        if os.environ.get("TECTUM_PACKAGES"):
+            candidates.append(Path(os.environ["TECTUM_PACKAGES"]))
+        if original_pythonpath:
+            candidates.extend(Path(entry) for entry in original_pythonpath.split(os.pathsep) if entry)
+        candidates.append(ROOT / ".local/python-packages")
+        for candidate in candidates:
+            if (candidate / "PyInstaller/__main__.py").is_file():
+                packages = candidate
+                break
+        if packages is not None:
             env["PYTHONPATH"] = str(packages)
         cmd = [sys.executable, "-B", "-m", "PyInstaller", "--onedir", "--console",
                "--name", "SomaServer", "--noupx", "--log-level", "WARN",
