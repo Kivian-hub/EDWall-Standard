@@ -28,7 +28,10 @@ def launch_browser(url, home, capture=False):
             "--disable-sync", "--disable-breakpad", "--disable-crash-reporter",
             "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]
     env = os.environ.copy()
-    for name in ("TEMP", "TMP", "TMPDIR", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME"):
+    keys = ("TEMP", "TMP", "TMPDIR")
+    if capture:
+        keys += ("APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME")
+    for name in keys:
         env[name] = str(home)
     # External Windows programs must not inherit PyInstaller's private DLL directory.
     ctypes.windll.kernel32.SetDllDirectoryW(None)
@@ -39,7 +42,9 @@ def launch_browser(url, home, capture=False):
                                env=env, cwd=home, stdout=output, stderr=subprocess.DEVNULL,
                                creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=40)
         else:
-            return subprocess.Popen([*args, "--disable-gpu", "--app=" + url], env=env, cwd=home)
+            # Keep Windows account folders available to the browser. The
+            # dedicated user-data-dir isolates the editor's browser state.
+            return subprocess.Popen([*args, "--disable-gpu", "--new-window", url], env=env, cwd=home)
     finally:
         if getattr(sys, "frozen", False):
             ctypes.windll.kernel32.SetDllDirectoryW(str(sys._MEIPASS))
