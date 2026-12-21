@@ -1,4 +1,4 @@
-# Tectum Standard · Инвентаризация связей и контракт проекции графа
+# EDWall-Standard · Инвентаризация связей и контракт проекции графа
 
 Карточка ST-02, редакция 1.3. Документ фиксирует фактическую инвентаризацию связей модели Soma 9fa9e3b, контракт `soma.graph/1` и эталонную реализацию проекции. Полная серверная поверхность и её подключение к интерфейсу и обмену выполняются в ST-03 и ST-04 на этом контракте. Код: [src/model/graph.py](../src/model/graph.py), схема: [schemas/graph/1.0.0/schema.json](../schemas/graph/1.0.0/schema.json), фикстуры: [tests/fixtures/release13/graph_project.json](../tests/fixtures/release13/graph_project.json), [tests/fixtures/release13/graph_expected.json](../tests/fixtures/release13/graph_expected.json), проверки: [tests/unit/test_graph.py](../tests/unit/test_graph.py).
 

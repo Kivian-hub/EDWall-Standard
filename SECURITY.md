@@ -1,25 +1,25 @@
 # Security policy
 
-**[Report a vulnerability privately](https://github.com/Kivian-hub/tectum-standard/security/advisories/new)** · [Русский](#russian)
+**[Report a vulnerability privately](https://github.com/Kivian-hub/EDWall-Standard/security/advisories/new)** · [Русский](#russian)
 
-Sign in to GitHub to send a private report to the maintainers. If the link does not open, go to [Security advisories](https://github.com/Kivian-hub/tectum-standard/security/advisories) and choose **Report a vulnerability**. Keep vulnerability details out of public issues, discussions and pull requests.
+Sign in to GitHub to send a private report to the maintainers. If the link does not open, go to [Security advisories](https://github.com/Kivian-hub/EDWall-Standard/security/advisories) and choose **Report a vulnerability**. Keep vulnerability details out of public issues, discussions and pull requests.
 
 Include the edition, release or commit, platform, impact and minimal steps with synthetic data. Remove access keys, certificates, private paths and project content. For ordinary setup problems see [Help and FAQ](SUPPORT.md).
 
 ## Verify a download
 
-1. On the [RC6 release page](https://github.com/Kivian-hub/tectum-standard/releases/tag/v1.3.0-rc.6), download the desired ZIP and the **separate** [SHA256SUMS.txt](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/SHA256SUMS.txt) file. Keep both in one directory.
+1. On the [RC7 release page](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.7), download the desired ZIP and the **separate** [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/SHA256SUMS.txt) file. Keep both in one directory.
 2. In that directory run the following PowerShell commands. Substitute the exact archive name for another download.
 
 ```powershell
-$file = '01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip'
+$file = '01-EDWall-Standard-1.3.0-rc.7-Portable-and-Source.zip'
 Get-FileHash -Algorithm SHA256 -LiteralPath $file
 Get-Content -LiteralPath .\SHA256SUMS.txt
 ```
 
 3. Compare all 64 hexadecimal characters with the entry for that filename, ignoring letter case. If the entry is absent or differs, stop before extracting or running anything. Download both files again from the release page. The checksums cover the listed attachments only.
 
-**Server RC6 is unsigned.** A matching hash checks file integrity against the published list. It does not authenticate the publisher. Read [WINDOWS-UNSIGNED.md](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/WINDOWS-UNSIGNED.md) and follow your organization's policy.
+**Server RC7 is unsigned.** A matching hash checks file integrity against the published list. It does not authenticate the publisher. Read [WINDOWS-UNSIGNED.md](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/WINDOWS-UNSIGNED.md) and follow your organization's policy.
 
 ## Deployment
 
@@ -30,8 +30,8 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 
 ## Русский
 
-**[Сообщить об уязвимости конфиденциально](https://github.com/Kivian-hub/tectum-standard/security/advisories/new)**. Войдите в GitHub. Можно также открыть [Security advisories](https://github.com/Kivian-hub/tectum-standard/security/advisories) и нажать **Report a vulnerability**. Опишите редакцию, версию, окружение, последствия и шаги на условных данных. Уберите ключи, пути, сертификаты и сведения о реальных проектах. Не размещайте детали в публичных обращениях.
+**[Сообщить об уязвимости конфиденциально](https://github.com/Kivian-hub/EDWall-Standard/security/advisories/new)**. Войдите в GitHub. Можно также открыть [Security advisories](https://github.com/Kivian-hub/EDWall-Standard/security/advisories) и нажать **Report a vulnerability**. Опишите редакцию, версию, окружение, последствия и шаги на условных данных. Уберите ключи, пути, сертификаты и сведения о реальных проектах. Не размещайте детали в публичных обращениях.
 
-На [странице RC6](https://github.com/Kivian-hub/tectum-standard/releases/tag/v1.3.0-rc.6) скачайте ZIP и отдельно [SHA256SUMS.txt](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/SHA256SUMS.txt). Выполните [команды PowerShell](#verify-a-download) для своего файла. До распаковки сравните все 64 символа SHA-256 со строкой для этого имени. Если строки нет или значения отличаются, остановитесь и заново скачайте оба файла.
+На [странице RC7](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.7) скачайте ZIP и отдельно [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/SHA256SUMS.txt). Выполните [команды PowerShell](#verify-a-download) для своего файла. До распаковки сравните все 64 символа SHA-256 со строкой для этого имени. Если строки нет или значения отличаются, остановитесь и заново скачайте оба файла.
 
-**В Server RC6 нет цифровой подписи.** Совпадение SHA-256 подтверждает соответствие опубликованной сумме. Подлинность издателя оно не устанавливает. Прочитайте [предупреждение для Windows](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/WINDOWS-UNSIGNED.md). Для работы команды используйте [HTTPS в частной сети](docs/STANDARD.md#team-access-ru) и личные ключи доступа.
+**В Server RC7 нет цифровой подписи.** Совпадение SHA-256 подтверждает соответствие опубликованной сумме. Подлинность издателя оно не устанавливает. Прочитайте [предупреждение для Windows](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/WINDOWS-UNSIGNED.md). Для работы команды используйте [HTTPS в частной сети](docs/STANDARD.md#team-access-ru) и личные ключи доступа.

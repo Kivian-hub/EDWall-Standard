@@ -1,4 +1,4 @@
-"""Soma Desktop project list and editor."""
+"""EDWall-Standard Desktop project list and editor."""
 from src.i18n import tr, LANGUAGES, preference, save_language
 
 import sqlite3
@@ -58,7 +58,7 @@ class Workspace(QMainWindow):
         self.browser = None
         self.project = None
         self.original = ("", "", "")
-        self.setWindowTitle("Tectum Standard")
+        self.setWindowTitle("EDWall-Standard")
         self.setWindowIcon(QIcon(mark(128)))
         self.resize(1030, 685)
         self.setMinimumSize(350, 480)
@@ -162,7 +162,7 @@ class Workspace(QMainWindow):
                 if failure:
                     raise OSError(failure)
         except (ProjectError, OSError, sqlite3.Error, ValueError) as exc:
-            QMessageBox.warning(self, "Soma", str(exc))
+            QMessageBox.warning(self, "EDWall-Standard", str(exc))
         self.reload_list()
         self.display(next((self.listing.item(i).data(Qt.UserRole) for i in range(self.listing.count())
                            if self.listing.item(i).data(Qt.UserRole).id == selected), None))
@@ -171,9 +171,9 @@ class Workspace(QMainWindow):
         try:
             save_language(self.store.folder.parent, code)
         except OSError as exc:
-            QMessageBox.warning(self, "Soma", str(exc))
+            QMessageBox.warning(self, "EDWall-Standard", str(exc))
             return
-        QMessageBox.information(self, "Soma", tr("Reopen Soma to apply the language change."))
+        QMessageBox.information(self, "EDWall-Standard", tr("Reopen EDWall-Standard to apply the language change."))
 
     def copy_project(self, restore):
         from src.adapters.backup import ExistingProject, transfer
@@ -185,7 +185,7 @@ class Workspace(QMainWindow):
         try:
             if restore:
                 source, _ = QFileDialog.getOpenFileName(
-                    self, tr('Open trusted backup'), str(backups), "Soma (*.soma.sqlite)",
+                    self, tr('Open trusted backup'), str(backups), "EDWall-Standard (*.soma.sqlite)",
                     options=QFileDialog.DontUseNativeDialog)
                 if not source:
                     return
@@ -221,7 +221,7 @@ class Workspace(QMainWindow):
         logo = QLabel()
         logo.setPixmap(QIcon(mark(144)).pixmap(36, 36))
         brand.addWidget(logo)
-        brand.addWidget(label("Tectum Standard", "brand"))
+        brand.addWidget(label("EDWall-Standard", "brand"))
         brand.addStretch()
         box.addLayout(brand)
         box.addSpacing(8)
@@ -423,7 +423,7 @@ class Workspace(QMainWindow):
                             tr('Saved') if self.project else "")
         self.status.setStyleSheet("color: #906008" if dirty else "color: #13705f")
         self.setWindowTitle(("* " if dirty else "") +
-                            (self.project.name if self.project else tr('New project')) + " — Tectum Standard")
+                            (self.project.name if self.project else tr('New project')) + " — EDWall-Standard")
 
     def display(self, project):
         self.project = project
@@ -470,7 +470,7 @@ class Workspace(QMainWindow):
     def can_leave(self):
         if self.original == self.values():
             return True
-        dialog = QMessageBox(QMessageBox.Question, "Soma", tr('Save project changes?'), parent=self)
+        dialog = QMessageBox(QMessageBox.Question, "EDWall-Standard", tr('Save project changes?'), parent=self)
         save = dialog.addButton(tr('Save'), QMessageBox.AcceptRole)
         discard = dialog.addButton(tr('Discard'), QMessageBox.DestructiveRole)
         cancel = dialog.addButton(tr('Cancel'), QMessageBox.RejectRole)
@@ -486,7 +486,7 @@ class Workspace(QMainWindow):
             event.accept()
 
     def reset(self):
-        dialog = QMessageBox(QMessageBox.Question, "Soma", tr('Discard unsaved changes?'), parent=self)
+        dialog = QMessageBox(QMessageBox.Question, "EDWall-Standard", tr('Discard unsaved changes?'), parent=self)
         discard = dialog.addButton(tr('Reset'), QMessageBox.DestructiveRole)
         dialog.setDefaultButton(dialog.addButton(tr('Cancel'), QMessageBox.RejectRole))
         dialog.exec()

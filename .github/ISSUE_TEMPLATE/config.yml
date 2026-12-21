@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Help and FAQ / Справка
-    url: https://github.com/Kivian-hub/tectum-standard/blob/main/SUPPORT.md
+    url: https://github.com/Kivian-hub/EDWall-Standard/blob/main/SUPPORT.md
     about: First steps, recovery, team access and export. Первые шаги, восстановление, доступ и выгрузка.
   - name: Private vulnerability report / Сообщить об уязвимости конфиденциально
-    url: https://github.com/Kivian-hub/tectum-standard/security/advisories/new
+    url: https://github.com/Kivian-hub/EDWall-Standard/security/advisories/new
     about: Send security details privately. Не публикуйте сведения об уязвимости в Issues.

@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         **This is a public issue.** Use synthetic examples. Remove keys, project data and private paths from screenshots and logs.
-        Send security issues through [private reporting](https://github.com/Kivian-hub/tectum-standard/security/advisories/new).
+        Send security issues through [private reporting](https://github.com/Kivian-hub/EDWall-Standard/security/advisories/new).
   - type: textarea
     id: problem
     attributes:

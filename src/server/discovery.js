@@ -383,7 +383,7 @@ const discovery=(()=>{
         const title=tools[mode]||'[[t:Where used]]';
         const scroll=keep?panel.scrollTop:0;
         panel.innerHTML='<div class="line"><h2>'+title+'</h2>'+action('×','hide')+'</div>'+
-            ({find:form,issues,stars,uses,help:()=>heading('Soma')+hint('[[t:Select a class in the tree. The star saves a personal shortcut. Relationships and usage shows the source, stage and related objects]].')+
+            ({find:form,issues,stars,uses,help:()=>heading('EDWall-Standard')+hint('[[t:Select a class in the tree. The star saves a personal shortcut. Relationships and usage shows the source, stage and related objects]].')+
                 entries(status).map(([k,v])=>'<p class="result" data-state="'+k+'">'+v+'</p>').join('')+
                 hint('[[t:A dashed line means read-only. A wavy line indicates an issue with an object or its relationships. Open Validation for details]].')+
                 hint('[[t:Click a table heading to sort. Right-click to select columns]].')})[mode]();

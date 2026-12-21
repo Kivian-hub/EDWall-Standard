@@ -1,4 +1,4 @@
-# Tectum Standard status
+# EDWall-Standard status
 
 **[ST-30](acceptance/ST-30.md) · 21 December 2026.** GitHub onboarding and support now distinguish Portable, Server and developer setup. The complete suite requires Node.js. Export comparisons cover data separately from container timestamps.
 

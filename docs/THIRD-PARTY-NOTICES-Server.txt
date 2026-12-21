@@ -1,4 +1,4 @@
-Tectum Standard / Server
+EDWall-Standard / Server
 Third-party notices
 
 These notices describe third-party components. Upstream references identify the projects.

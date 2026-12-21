@@ -1,4 +1,4 @@
-# Contributing to Tectum Standard
+# Contributing to EDWall-Standard
 
 For usage questions, start with [Help and FAQ](SUPPORT.md). For a vulnerability, use [private reporting](SECURITY.md).
 

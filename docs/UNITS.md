@@ -1,4 +1,4 @@
-# Tectum Standard · Модель единиц измерения
+# EDWall-Standard · Модель единиц измерения
 
 Карточка ST-02, редакция 1.3. Документ задаёт управляемые справочники величин и единиц, явное преобразование, версии, отказы и канонический обмен. Реализация: [src/model/units.py](../src/model/units.py), обмен: [src/exchange/units.py](../src/exchange/units.py), схема таблиц: [schemas/units/1.0.0/schema.json](../schemas/units/1.0.0/schema.json), фикстура: [tests/fixtures/release13/units_scenario.json](../tests/fixtures/release13/units_scenario.json), проверки: [tests/unit/test_units.py](../tests/unit/test_units.py). Подключение к `Standard.attributes`, UI и версионному обмену 3.x выполняется в ST-03.
 

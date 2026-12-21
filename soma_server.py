@@ -1,4 +1,4 @@
-"""Soma Server CLI and managed HTTPS worker."""
+"""EDWall-Standard Server CLI and managed HTTPS worker."""
 from src.i18n import tr, select_language, LANGUAGES
 import argparse
 from pathlib import Path
@@ -25,7 +25,7 @@ def main():
     options = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     options.add_argument("--language", choices=LANGUAGES, default="en")
     select_language(options.parse_known_args()[0].language)
-    parser = argparse.ArgumentParser(parents=[options], allow_abbrev=False, description=tr('Soma Server · local installation'))
+    parser = argparse.ArgumentParser(parents=[options], allow_abbrev=False, description=tr('EDWall-Standard Server · local installation'))
     parser.add_argument("root")
     commands = parser.add_subparsers(dest="command", required=True)
     for cmd, args in {"init": [], "check": [], "issue": ["name"], "rotate": ["name"],
@@ -97,4 +97,4 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, sqlite3.Error, ProjectError, ValueError, zipfile.BadZipFile) as exc:
-        sys.exit(tr('Error Soma Server · {0}').format(exc))
+        sys.exit(tr('Error EDWall-Standard Server · {0}').format(exc))

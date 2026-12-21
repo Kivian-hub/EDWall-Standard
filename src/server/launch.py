@@ -74,7 +74,7 @@ def running(root, seed=None, default_language=lambda: "en"):
     if seed is not None:
         prepare_demo(root, seed)
     if not (root / "access.sqlite").is_file() or not (root / "projects").is_dir():
-        raise ValueError(tr('Select the installation folder for Soma Server containing access.sqlite.'))
+        raise ValueError(tr('Select the installation folder for EDWall-Standard Server containing access.sqlite.'))
     try:
         with exclusive(root) as office:
             keys = check(office)

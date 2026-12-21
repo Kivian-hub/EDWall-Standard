@@ -1,4 +1,4 @@
-# Tectum Standard
+# EDWall-Standard
 
 ## Portable 1.3.0-rc.4 · release candidate
 
