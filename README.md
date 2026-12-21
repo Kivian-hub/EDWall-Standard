@@ -7,7 +7,9 @@
 
 <p><a href="https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip"><strong>Download Portable RC6 and source · Скачать Portable RC6 и исходники</strong></a></p>
 
-<p>Offline editor for engineering information standards (CFIHOS / RDL), class libraries, tagging rules, and CSV/XLSX exchange.</p>
+<p>Manage engineering information standards, class libraries (CFIHOS / RDL) and tagging rules. Exchange published revisions as CSV or XLSX.</p>
+
+<p><strong>Portable</strong> runs offline from a single HTML file. <strong>Server</strong> lets a team share projects over HTTPS on a private network. <a href="docs/STANDARD.md#team-access">Set up team access</a></p>
 
 <p>
   <a href="https://github.com/Kivian-hub/tectum-standard/actions/workflows/check.yml"><img alt="CI" src="https://github.com/Kivian-hub/tectum-standard/actions/workflows/check.yml/badge.svg"></a>
@@ -34,9 +36,10 @@
 
 ## Overview
 
-Tectum Standard stores an industrial project's class hierarchy, attributes, inheritance layers, physical units, document requirements, tagging masks, and revision history in local SQLite files. Keep the whole project folder together to preserve workspaces and history. It runs offline with no external services or telemetry.
+Tectum Standard stores an industrial project's class hierarchy, attributes, inheritance layers, physical units, document requirements, tagging masks, and revision history in local SQLite files. Keep the whole project folder together to preserve workspaces and history. Neither edition requires a cloud account or an internet connection. Team members need network access to the Server host.
 
-- **Single-file Portable HTML.** Runs directly from disk in Microsoft Edge or Google Chrome using Pyodide, SQLite, and the File System Access API with exclusive folder locking.
+- **Portable for individual work.** Double-click the HTML file in Edge or Chrome and select a writable folder. One operator edits, reviews and approves revisions. Use one browser profile per open project folder. The browser holds a write lock within that profile.
+- **Server for teams.** Run Server on one Windows x64 computer. By default only that computer can connect. With `--lan` and a TLS certificate, colleagues on the configured private IPv4 subnet can connect from their browsers over HTTPS. Give each person an individual key and grant project access as a reader, editor or reviewer.
 - **Class libraries and inheritance.** Functional positions, equipment, and documents with `base`, `corporate`, `customer`, and `project` override layers.
 - **Attributes, units, and value lists.** Decimal ranges with physical quantities, closed dictionaries, and per-stage requirements (`FEED`, `Detailed Design`, `Handover`).
 - **Tagging and validation.** Block-based tag masks, class bindings, regex checking, and model-wide validation.
@@ -101,6 +104,10 @@ Tectum Standard stores an industrial project's class hierarchy, attributes, inhe
 4. Choose **Compare R1 and R2**. At FEED the design temperature became mandatory for seal selection.
 5. Select **Prepare R2 export** and download **XLSX** or **CSV in ZIP**. The Synapse 1.0.0 package contains 22 tables, including 21 classes and 66 requirements.
 
+### Share a project with a team
+
+See [Server setup and HTTPS access](docs/STANDARD.md#team-access). Keep project data on the Server host. Colleagues use the browser interface and check out a project to edit it. They do not need to open the SQLite files on a shared drive.
+
 The separate [Server RC6 download](https://github.com/Kivian-hub/tectum-standard/releases/tag/v1.3.0-rc.6) is an unsigned Windows x64 build. Check SHA256SUMS.txt and read WINDOWS-UNSIGNED.md before extraction. Desktop binaries remain local.
 
 Before leaving an attribute, choose **Check changes** and **Save changes**. Pending fields are marked with a dot in the attribute list. **Go to unsaved attribute** takes you back to them. **Save now** and **Check in** wait until you confirm all pending edits. Unconfirmed fields only live in the current session. To discard them, choose **Refresh** and confirm.
@@ -135,7 +142,7 @@ git diff --check
 ```mermaid
 flowchart LR
     P["Portable HTML<br/>(Pyodide WASM + FS Access)"] --> E["Shared Python Core<br/>(model / exchange / revisions)"]
-    S["Local Server<br/>(HTTP + RBAC)"] --> E
+    S["Server with project roles<br/>Local HTTP or private LAN HTTPS"] --> E
     D["Desktop<br/>(PySide6 / Qt)"] --> E
     E --> DB[("Project .soma.sqlite<br/>immutable snapshots")]
     E --> CSV["CSV bundle (ZIP)"]
@@ -176,15 +183,21 @@ Contributions are welcome under [Apache-2.0](LICENSE). See [CONTRIBUTING.md](CON
 
 ## Русский
 
+**Portable** работает без сети на одном компьютере. **Server** позволяет команде работать с общими проектами через браузер по HTTPS в частной локальной сети. Доступ в интернет не требуется ни одной из этих редакций.
+
 [Скачать Portable RC6 и исходники](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip)
 
 Распакуйте архив и двойным щелчком откройте **Tectum Standard Portable.html** в Edge или Chrome. Выберите пустую папку с правом записи и нажмите **«Пример модели»**. Проверьте тег насоса, сравните требования FEED в R1 и R2, затем выгрузите стандарт Synapse в XLSX или CSV.
 
-Отдельная сборка Server RC6 для Windows x64 поставляется без цифровой подписи. До распаковки прочтите WINDOWS-UNSIGNED.md и сверьте архив с SHA256SUMS.txt.
+В Portable один пользователь редактирует, проверяет и утверждает изменения. Открывайте папку проекта только в одном профиле браузера.
+
+Для командной работы распакуйте [Server RC6](https://github.com/Kivian-hub/tectum-standard/releases/tag/v1.3.0-rc.6) на одном компьютере с Windows x64. По умолчанию доступ разрешён только с этого компьютера. Для подключения коллег из выбранной подсети IPv4 настройте [доступ по HTTPS](docs/STANDARD.md#team-access-ru). У каждого пользователя свой ключ и права на проект.
+
+Server RC6 поставляется без цифровой подписи. До распаковки прочтите WINDOWS-UNSIGNED.md и сверьте архив с SHA256SUMS.txt.
 
 Для каждого атрибута нажмите **«Проверить изменения»** и **«Сохранить изменения»**. Точкой в списке отмечены атрибуты с неподтверждёнными полями. К ним можно вернуться по кнопке **«Перейти к несохранённому атрибуту»**. «Сохранить сейчас» и «Принять правки» доступны после подтверждения всех полей. До подтверждения ввод хранится только в текущем сеансе. Чтобы сбросить все неподтверждённые правки, нажмите «Обновить» и подтвердите действие.
 
-**Tectum Standard** — офлайн-редактор стандартов инженерной информации с открытым кодом (`Apache-2.0`) для ведения библиотек классов (CFIHOS / RDL), связей, физических величин и единиц, правил тегирования, редакций (`R1 / R2`) и детерминированного экспорта в CSV / XLSX.
+**Tectum Standard** — редактор стандартов инженерной информации с открытым кодом (`Apache-2.0`) для ведения библиотек классов (CFIHOS / RDL), связей, физических величин и единиц, правил тегирования, редакций (`R1 / R2`) и детерминированного экспорта в CSV / XLSX.
 
 - **Portable HTML в одном файле** (Pyodide + SQLite + File System Access API): открывается с диска в Edge или Chrome без установки, облака и бэкенда.
 - **Демо-модель в один клик**: кнопка **«Пример модели»** (или `Ctrl+K`) создаёт проект `North Sea Separator Unit (DEMO-01)` с двумя опубликованными редакциями, иерархией классов, атрибутами, масками тегов и профилями экспорта.

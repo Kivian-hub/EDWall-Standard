@@ -16,7 +16,7 @@ git diff --check
 
 ## Ground rules
 
-- Keep runtime code offline-first. Do not add external CDN scripts, fonts, or network calls.
+- Keep Portable usable offline and Server usable on a private network without internet access. Keep scripts and fonts local. Do not add calls to external services.
 - Keep `src/server/index.html` free of inline `style="..."` attributes so the Content Security Policy stays strict.
 - Add Russian translations to `src/ru_ui.py` for every new `[[t:...]]` string in `src/server/`. Avoid `'`, `"`, `\`, `<`, `>`, and newlines inside translated literals.
 - Do not commit proprietary CFIHOS Extended data, real project databases, local credentials, or build artifacts.
