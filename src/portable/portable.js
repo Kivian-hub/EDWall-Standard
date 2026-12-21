@@ -6,6 +6,11 @@
             title: 'Tectum Standard', edition: 'Portable',
             open: 'Open or create a project folder', opening: 'Opening project folder…',
             close: 'Close project folder', language: 'Interface language',
+            importHistory: 'Import Desktop history',
+            importingHistory: 'Importing Desktop history…',
+            historySaved: 'Desktop history imported.',
+            historyError: 'Select the closed Desktop standard-editor folder containing access.sqlite.',
+            historyEdits: 'Save or discard the current form edits before importing Desktop history.',
             licenses: 'Licenses and source code',
             noFolder: 'Choose a local folder. To start a new project, choose an empty folder.',
             review: 'Review and approval in Portable are performed by the same local operator.',
@@ -25,6 +30,11 @@
             title: 'Tectum Standard', edition: 'Portable',
             open: 'Открыть или создать папку проекта', opening: 'Открывается папка проекта…',
             close: 'Закрыть папку проекта', language: 'Язык интерфейса',
+            importHistory: 'Перенести историю Desktop',
+            importingHistory: 'Переносится история Desktop…',
+            historySaved: 'История Desktop перенесена.',
+            historyError: 'Закройте Desktop и выберите папку standard-editor с файлом access.sqlite.',
+            historyEdits: 'Сохраните или отмените изменения в текущей форме перед переносом истории Desktop.',
             licenses: 'Лицензии и исходный код',
             noFolder: 'Выберите локальную папку. Для нового проекта выберите пустую папку.',
             review: 'Проверку и утверждение в Portable выполняет тот же локальный пользователь.',
@@ -47,6 +57,7 @@
     } catch { /* Folder access does not require browser preferences. */ }
     let session = null;
     let opening = false;
+    let importing = false;
     let status = '';
     let details = '';
     let activeRequest = Promise.resolve();
@@ -119,7 +130,9 @@
     review.id = 'portable-review';
     const closeButton = document.createElement('button');
     closeButton.type = 'button';
-    toolbar.append(folderName, review, closeButton);
+    const importButton = document.createElement('button');
+    importButton.type = 'button';
+    toolbar.append(folderName, review, importButton, closeButton);
     wrapper.append(home, toolbar);
     document.body.append(wrapper);
 
@@ -138,6 +151,8 @@
         home.hidden = !!session;
         wrapper.classList.toggle('active', !!session);
         closeButton.textContent = labels.close;
+        importButton.disabled = importing || !!session?.stopped;
+        importButton.textContent = importing ? labels.importingHistory : labels.importHistory;
         review.textContent = labels.review;
         folderName.textContent = session?.name || '';
         notice.textContent = [labels[status], details].filter(Boolean).join(' ');
@@ -216,6 +231,60 @@
         return new Response(JSON.stringify(body), {status: code, headers: {'Content-Type': 'application/json'}});
     }
 
+    async function chooseDesktopHistory() {
+        const active = session;
+        if (!active || active.stopped || importing) return;
+        if (frame?.contentWindow?.hasPendingEdits?.()) {
+            status = 'historyEdits';
+            details = '';
+            update();
+            return;
+        }
+        status = details = '';
+        importing = true;
+        update();
+        try {
+            const directory = await window.showDirectoryPicker({mode: 'read', id: 'tectum-desktop-history'});
+            if (session !== active) return;
+            for await (const entry of directory.values()) {
+                if (/^access\.sqlite-(journal|wal|shm)$/i.test(entry.name)) throw Error('historyError');
+            }
+            const file = await (await directory.getFileHandle('access.sqlite')).getFile();
+            const database = portableEncode(new Uint8Array(await file.arrayBuffer()));
+            const saved = await enqueue(async () => {
+                if (session !== active || active.stopped) return false;
+                if (frame?.contentWindow?.hasPendingEdits?.()) {
+                    status = 'historyEdits';
+                    return false;
+                }
+                const result = await active.engine({command: 'importDesktopHistory', database, language});
+                if (result.status !== 200) {
+                    details = result.body?.error || '';
+                    if (!details) status = 'historyError';
+                    return false;
+                }
+                try {
+                    await active.folder.commit(result.files, true);
+                } catch (error) {
+                    status = errorCode(error, 'save');
+                    active.stopped = true;
+                    return false;
+                }
+                status = 'historySaved';
+                return true;
+            });
+            if (saved && session === active && !frame?.contentWindow?.hasPendingEdits?.()) {
+                const editor = frame.contentWindow;
+                await editor.refresh(active.project).catch(error => editor.warn(error.message));
+            }
+        } catch (error) {
+            if (error.name !== 'AbortError') status = errorCode(error, 'historyError');
+        } finally {
+            importing = false;
+            update();
+        }
+    }
+
     function request(path, options) {
         return enqueue(async () => {
             if (!session || session.stopped) return reply({error: text[language][status || 'save']}, 409);
@@ -254,7 +323,7 @@
     }
 
     window.addEventListener('beforeunload', event => {
-        if (pending || opening || frame?.contentWindow?.hasPendingEdits?.()) {
+        if (pending || opening || importing || frame?.contentWindow?.hasPendingEdits?.()) {
             event.preventDefault();
             event.returnValue = true;
         }
@@ -270,6 +339,7 @@
         },
     };
     openButton.addEventListener('click', choose);
+    importButton.addEventListener('click', chooseDesktopHistory);
     closeButton.addEventListener('click', close);
     languageSelect.addEventListener('change', () => changeLanguage(languageSelect.value));
     update();

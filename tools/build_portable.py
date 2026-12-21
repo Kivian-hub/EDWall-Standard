@@ -15,7 +15,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.i18n import tr, using_language
-from src.version import VERSION
+from src.version import PORTABLE_VERSION
 
 PORTABLE = ROOT / "src/portable"
 SERVER = ROOT / "src/server"
@@ -151,7 +151,7 @@ def build(output, pyodide, packages, third_party_notices=None):
             html.write(f'<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
                        f'<meta http-equiv="Content-Security-Policy" content="{CSP}">\n'
                        '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
-                       f'<meta name="version" content="{VERSION}">\n'
+                       f'<meta name="version" content="{PORTABLE_VERSION}">\n'
                        '<title>Tectum Standard Portable</title>\n</head>\n<body>\n')
             html.write('<template id="portable-licenses">' + escape("\n\n".join(notices)) + '</template>\n')
             for name in (*PYODIDE_FILES, "LICENSE"):

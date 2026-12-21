@@ -14,6 +14,7 @@ from src.adapters.backup import verify
 from src.adapters.projects import ProjectError
 from src.adapters.revisions import events_for, status as revision_status
 from src.i18n import tr, using_language
+from src.portable.desktop_history import import_history
 from src.server.access import Denied, exclusive
 from src.server.service import Conflict, Service, allowed
 
@@ -225,6 +226,11 @@ def command(message):
         _workspace = Workspace({})
     if _workspace is None:
         raise ValueError(tr("Select a local folder or file."))
+    if mode == "importDesktopHistory":
+        database = base64.b64decode(message["database"], validate=True)
+        project_ids = (name.removesuffix(".soma.sqlite") for name in _workspace.projects)
+        result = import_history(_workspace.office, project_ids, database)
+        return envelope(200, result, files=_workspace.changes())
     if mode == "new":
         data = dict(op="create", name=message["name"], code=message.get("code", ""),
                     description=message.get("description", ""))

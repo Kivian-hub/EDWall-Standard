@@ -36,6 +36,7 @@ def install(db):
         CREATE TABLE IF NOT EXISTS operations(seq INTEGER PRIMARY KEY, project TEXT, name TEXT,
             operation TEXT, changed TEXT, note TEXT);
         CREATE INDEX IF NOT EXISTS operation_order ON operations(project,seq);
+        CREATE INDEX IF NOT EXISTS operation_time_order ON operations(project,changed,seq);
         CREATE TABLE IF NOT EXISTS work(project TEXT PRIMARY KEY, owner TEXT, base INTEGER,
             generation INTEGER, body BLOB, previous BLOB, started TEXT, saved TEXT);
         CREATE TABLE IF NOT EXISTS work_steps(seq INTEGER PRIMARY KEY,

@@ -7,6 +7,8 @@ from src.i18n import tr
 from src.server import catalogue, editor, work
 from src.server.access import Denied
 
+RELEASE_NUMBER = re.compile(r"(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}")
+
 
 def retired(db, key):
     return bool(db.execute("SELECT 1 FROM retired WHERE project=?", (key,)).fetchone())
@@ -24,15 +26,27 @@ def number(latest, generation):
     return f"{prefix}.{generation - base}"
 
 
-def page(db, project, admin, events, before=9223372036854775807, remaining=None):
+FIRST_PAGE = 9223372036854775807
+
+
+def page(db, project, admin, events, before=FIRST_PAGE, remaining=None):
     if remaining is None:
         remaining = len(events)
-    if (type(before) is not int or not 0 < before <= 9223372036854775807 or
+    if (type(before) is not int or not 0 < before <= FIRST_PAGE or
             type(remaining) is not int or not 0 <= remaining <= len(events)):
         raise ValueError(tr("Project changed. Refresh before comparing."))
+    # Imported operations can be older than rows already saved in Portable.
+    anchor = None
+    if before != FIRST_PAGE:
+        anchor = db.execute("SELECT changed FROM operations WHERE project=? AND seq=?",
+                            (project.id, before)).fetchone()
+        if anchor is None:
+            raise ValueError(tr("Project changed. Refresh before comparing."))
+        anchor = anchor[0]
     rows = db.execute("""SELECT seq,name,operation,changed,note FROM operations
-                         WHERE project=? AND seq<? ORDER BY seq DESC LIMIT 201""",
-                      (project.id, before)).fetchall()
+                         WHERE project=? AND (? IS NULL OR (changed,seq) < (?,?))
+                         ORDER BY changed DESC,seq DESC LIMIT 201""",
+                      (project.id, anchor, anchor, before)).fetchall()
     actions = [(a, op, t, note if admin or op != "recover" else "") for _, a, op, t, note in rows]
     merged = [(dict(author=a, state=op, time=t, reason=note, revision=""), row[0])
               for row, (a, op, t, note) in zip(rows, actions)]
@@ -116,7 +130,7 @@ def change(office, key, user, data, admin):
             rows = tags(db, key)
             latest = rows[0] if rows else None
             note = data["version"]
-            if not re.fullmatch(r"(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}", note):
+            if not RELEASE_NUMBER.fullmatch(note):
                 raise ValueError(tr("Enter Major.Minor.Revision using whole numbers."))
             current = number(latest, p.generation)
             if ((latest and latest["generation"] >= p.generation) or

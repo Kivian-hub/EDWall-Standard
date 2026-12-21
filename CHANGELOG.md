@@ -1,5 +1,9 @@
 # Tectum Standard
 
+## Portable 1.3.0-rc.4 · release candidate
+
+- Import Desktop release numbers and the project operation history into a Portable folder. Existing publications and project files keep their original identities and content.
+
 ## 1.3.0-rc.3 · release candidate
 
 - License the original application code under Apache-2.0 and include application and dependency notices.

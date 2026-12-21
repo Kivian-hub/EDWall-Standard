@@ -12,8 +12,11 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from src.adapters.projects import ProjectStore
+from src.demo import publish, station
 from src.exchange.viewer import read_upload
 from src.portable.engine import dispatch, SIDECAR
+from src.server import catalogue, versions
+from src.server.access import exclusive
 
 
 class PortableTest(unittest.TestCase):
@@ -147,3 +150,64 @@ class PortableTest(unittest.TestCase):
         self.reopen()
         self.send("api", data=accept)
         self.assertEqual(self.api("open", project=key)["name"], "Draft")
+
+    def desktop_history_fixture(self, *, corrupt=False):
+        home = self.scratch / "desktop"
+        home.mkdir()
+        with exclusive(home) as desktop:
+            first = publish(desktop.store, station(desktop.store))
+            key = first.id
+            desktop.issue("desktop")
+            versions.change(desktop, key, "desktop",
+                            dict(op="tagRelease", generation=first.generation, version="1.0.0"), False)
+            with desktop.db as db:
+                for index in range(205):
+                    catalogue.log(db, key, "desktop", "saveWork", f"Older note {index}")
+                catalogue.log(db, "another-project", "desktop", "discard", "Other project's history")
+            second = publish(desktop.store, desktop.store.save(first, "Second release", "001", ""))
+            versions.change(desktop, key, "desktop",
+                            dict(op="tagRelease", generation=second.generation, version="2.0.0"), False)
+            expected_tags = versions.tags(desktop.db, key)
+            if corrupt:
+                with desktop.db as db:
+                    db.execute("UPDATE releases SET checksum='invalid' WHERE version='2.0.0'")
+        model = home / "projects" / f"{key}.soma.sqlite"
+        data = b64encode((home / "access.sqlite").read_bytes()).decode("ascii")
+        self.files[model.name] = dict(name=model.name, bytes=b64encode(model.read_bytes()).decode("ascii"))
+        self.reopen()
+        return key, model, data, expected_tags
+
+    def test_desktop_import_preserves_release_tags_and_paginated_operation_history(self):
+        key, model, database, expected_tags = self.desktop_history_fixture()
+        self.api("take", project=key, generation=self.api("open", project=key)["generation"])
+        before = self.api("open", project=key)
+        self.assertEqual(before["versions"]["tags"], [])
+        imported = self.send("importDesktopHistory", database=database)
+        self.assertEqual(imported["body"], dict(projects=1, releases=2, operations=207))
+        self.assertEqual([change["name"] for change in imported["files"]], [SIDECAR])
+        repeated = self.send("importDesktopHistory", database=database)
+        self.assertEqual(repeated["body"], dict(projects=1, releases=0, operations=0))
+        self.assertEqual(repeated["files"], [])
+        self.assertEqual(self.reopen(), key)
+        after = self.api("open", project=key)
+        self.assertEqual(after["versions"]["tags"], expected_tags)
+        self.assertEqual(after["events"], before["events"])
+        self.assertEqual(after["catalog"], before["catalog"])
+        self.assertEqual(after["lock"], before["lock"])
+        self.assertEqual(b64decode(self.files[model.name]["bytes"]), model.read_bytes())
+        page = after["versions"]
+        history = list(page["history"])
+        while page["cursor"]:
+            page = self.api("historyPage", generation=after["generation"], project=key, **page["cursor"])
+            history.extend(page["history"])
+        self.assertEqual((history[0]["author"], history[0]["state"]), ("portable", "take"))
+        self.assertEqual([row["reason"] for row in history if row["state"] == "saveWork"],
+                         [f"Older note {index}" for index in reversed(range(205))])
+        self.assertNotIn("Other project's history", {row["reason"] for row in history})
+
+    def test_desktop_import_rejects_inconsistent_release_without_partial_history(self):
+        key, _, database, _ = self.desktop_history_fixture(corrupt=True)
+        before = self.api("open", project=key)
+        self.assertNotIn("files", self.send("importDesktopHistory", 422, database=database))
+        after = self.api("open", project=key)
+        self.assertEqual(after["versions"], before["versions"])

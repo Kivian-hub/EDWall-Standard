@@ -123,9 +123,14 @@ async function openPortableFolder(directory) {
         await directory.removeEntry(portableJournalFile);
     }
 
-    async function commit(files) {
+    async function commit(files, verifyProjects = false) {
         if (!files?.length) return;
         await checkSqliteFiles();
+        if (verifyProjects) {
+            for (const [name, digest] of expected) {
+                if (portableProjectFile.test(name) && await fileDigest(name) !== digest) throw Error('changed');
+            }
+        }
         if (interrupted || await read(portableJournalFile)) throw Error('journal');
         const entries = [];
         const names = new Set();

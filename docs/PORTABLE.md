@@ -4,6 +4,12 @@ Open the distributed HTML file directly from disk in Microsoft Edge or Google Ch
 
 Keep the whole project folder when transferring it. Each model is stored in its original ID-named .soma.sqlite file. The .tectum-portable.sqlite file holds local workspaces and checkouts so an unfinished change set survives closing the browser. A copy of a committed project file can be opened in Desktop. Close the folder before copying it or editing it with another application.
 
+## Move from Desktop
+
+Check in any Desktop edits you want to move and close Desktop. Copy the ID-named `.soma.sqlite` files from Desktop's `.local/projects` into a separate Portable project folder. Open that folder in Portable, choose **Import Desktop history**, then select Desktop's `.local/standard-editor` folder containing `access.sqlite`. Portable reads the catalogue file locally and saves release numbers and operation history for matching projects alongside the existing decisions and model changes. Use **Revisions** to check the original authors, timestamps and notes. Repeat the import if needed after copying another project.
+
+Keep Desktop's full workspace backup for private checkouts and archived drafts. The import reads the release and operation records and uses Portable's own local identities and permissions.
+
 Portable holds an exclusive write lock in the browser profile. Use one browser profile at a time for each project folder. Each save checks the file versions on disk. If a previously started save was interrupted, reopening the folder completes it when the files still match the recorded before or after states. Keep the .tectum-portable.pending.json file when recovery reports a conflict. It contains the staged save.
 
 ## Offline build
