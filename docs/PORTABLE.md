@@ -1,6 +1,6 @@
 # Tectum Standard Portable
 
-Open the distributed HTML file directly from disk in Microsoft Edge or Google Chrome (Chromium browsers with File System Access writable handles; Firefox and Safari are not supported). Choose **Open or create a project folder** and grant read and write access. Choose an empty folder for a new workspace and then use **New model** — or click **Sample model** (also available via `Ctrl+K`) to load a rich synthetic project (`DEMO-01`) with published `R1` and `R2` revisions immediately. Portable keeps the Standard interface (with **Light / Dark / System** themes under **Settings** and a `Ctrl+K` command palette) and the existing engineering model, revision workflow, and Synapse CSV/XLSX exports. Review and approval in this edition are local actions performed by the same operator.
+Open the distributed HTML file directly from disk in Microsoft Edge or Google Chrome (Chromium browsers with File System Access writable handles. Firefox and Safari are not supported). Choose **Open or create a project folder** and grant read and write access. Choose an empty folder for a new workspace and then use **New model** — or click **Sample model** (also available via `Ctrl+K`) to load a rich synthetic project (`DEMO-01`) with published `R1` and `R2` revisions immediately. Portable keeps the Standard interface (with **Light / Dark / System** themes under **Settings** and a `Ctrl+K` command palette) and the existing engineering model, revision workflow, and Synapse CSV/XLSX exports. Review and approval in this edition are local actions performed by the same operator.
 
 ## Guided sample
 
@@ -22,10 +22,12 @@ Keep Desktop's full workspace backup for private checkouts and archived drafts. 
 
 Portable holds an exclusive write lock in the browser profile. Use one browser profile at a time for each project folder. Each save checks the file versions on disk. If a previously started save was interrupted, reopening the folder completes it when the files still match the recorded before or after states. Keep the .tectum-portable.pending.json file when recovery reports a conflict. It contains the staged save.
 
+## More help
+
+- [Folder permissions, interrupted saves and recovery](../SUPPORT.md#portable)
+- [Compare two exports](EXPORT.md#compare-exports)
+- [Справка на русском](../SUPPORT.md#russian)
+
 ## Offline build
 
-Build from a Standard checkout with the pinned local Pyodide input and the pure-Python packages from requirements.txt installed in the project’s local package directory.
-
-    python -B tools/build_portable.py --pyodide PATH_TO_PINNED_RUNTIME --third-party-notices THIRD-PARTY-NOTICES-Portable.txt --output "Tectum Standard Portable.html"
-
-The output embeds the worker, Python runtime, engineering code, schemas, UI, and export libraries. Folder access requires the browser to support exclusive writable file handles. The artefact is designed for the local file URL and does not look up remote libraries at runtime.
+Follow the [Portable build instructions](../BUILD-FROM-SOURCE.md#portable-html) for the pinned runtime, notices, packages and offline commands. The resulting HTML embeds the worker, the Python runtime, the model, schemas, user interface and export libraries. It loads directly from disk.

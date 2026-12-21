@@ -3,6 +3,11 @@ description: Suggest an improvement to the model, UI, or exchange formats
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        **This is a public issue.** Use synthetic examples. Remove keys, project data and private paths from screenshots and logs.
+        Send security issues through [private reporting](https://github.com/Kivian-hub/tectum-standard/security/advisories/new).
   - type: textarea
     id: problem
     attributes:

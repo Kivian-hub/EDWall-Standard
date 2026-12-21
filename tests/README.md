@@ -6,10 +6,12 @@
   - [Release 1.3 graph & unit fixtures](fixtures/release13/README.md)
 - `integration/workbook.py` — XLSX reader helper shared by exchange round-trip tests.
 
-Run the full unit test suite from the repository root:
+The full suite requires **Node.js** on PATH for the browser code. CI uses Node.js 24. Check with `node --version`. Follow [the setup instructions](../CONTRIBUTING.md) first. A successful run has zero skipped tests.
+
+From the repository root run the following command.
 
 ```powershell
 python -B -m unittest discover -s tests/unit -v
 ```
 
-Tests run offline on synthetic data only and create temporary directories automatically under `.local/tmp`.
+Tests run offline on synthetic data only and create temporary directories for test data.

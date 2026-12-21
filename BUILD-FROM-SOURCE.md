@@ -1,22 +1,48 @@
-# Build Tectum Standard 1.3.0-rc.6
+# Build Tectum Standard 1.3 RC6
 
-**VERSION.txt** records the development revision used for this snapshot. The archive contains the original application code and public build scripts. The pinned upstream runtime is described in **docs/PORTABLE.md** and **src/portable/pyodide.sha256**. Original CFIHOS Extended data and import profiles are supplied separately on their applicable terms.
+For a ready-to-use HTML file, [download Portable](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip) and [verify it](SECURITY.md#verify-a-download). These steps are for contributors who want to build from the application source.
 
-The verification used Python 3.14.7 x64, Pyodide 314.0.7 and the pinned pure-Python packages listed in **requirements.txt**. Prepare the six Pyodide runtime files listed in **src/portable/pyodide.sha256**, and locally install openpyxl, XlsxWriter and et_xmlfile from the pinned wheels into a directory named PACKAGES. Take **THIRD-PARTY-NOTICES-Portable.txt** from the main release archive.
+Use a clean checkout of [the RC6 tag](https://github.com/Kivian-hub/tectum-standard/tree/v1.3.0-rc.6) for the published application or `main` for development. Run the commands below in PowerShell from its root with 64-bit Python 3.14. [VERSION.txt](VERSION.txt) identifies the original development snapshot. The [CFIHOS mapping profile and keys](schemas/README.md) are present in the source. The proprietary Extended database is excluded.
+
+## Portable HTML
+
+### Collect the inputs
+
+1. Download the upstream [Pyodide core 314.0.7 archive](https://github.com/pyodide/pyodide/releases/download/314.0.7/pyodide-core-314.0.7.tar.bz2) and the [LICENSE at the same tag](https://raw.githubusercontent.com/pyodide/pyodide/314.0.7/LICENSE). Save them in a new `.local/inputs` folder as `pyodide-core-314.0.7.tar.bz2` and `LICENSE`. Preserve the raw license bytes.
+2. Copy `THIRD-PARTY-NOTICES-Portable.txt` from the verified [main RC6 ZIP](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip) into that folder. The separate [third-party sources](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/Portable-third-party-sources.zip) provide corresponding source code. They are not required as runtime input.
+3. On a connected build machine, download the three pinned pure-Python wheels. To build offline, transfer the inputs and wheels together.
 
 ```powershell
-python -B tools/build_portable.py --pyodide RUNTIME --packages PACKAGES --third-party-notices THIRD-PARTY-NOTICES-Portable.txt --output "Tectum Standard Portable.html"
+python -m pip download --only-binary=:all: --no-deps --dest .local/inputs/wheels -c requirements.txt openpyxl XlsxWriter et_xmlfile
 ```
 
-Replace RUNTIME and PACKAGES with the corresponding local directory paths. Open the resulting HTML directly from disk. The browser runtime's corresponding upstream source is distributed separately in **Portable-third-party-sources.zip**.
+### Build offline
+
+Start with fresh `.local/runtime` and `.local/packages` paths. The archive provides the five runtime files. The separate LICENSE is the sixth file in [the pinned SHA-256 list](src/portable/pyodide.sha256).
+
+```powershell
+$archive = '.local/inputs/pyodide-core-314.0.7.tar.bz2'
+$expected = '2abdcc2e35208af406e07724cffa85bc582ced97e9028383ecf5462541393f95'
+if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) { throw 'Unexpected Pyodide archive' }
+New-Item -ItemType Directory -Path .local/runtime -ErrorAction Stop
+python -m tarfile -e $archive .local/runtime
+if ($LASTEXITCODE) { throw 'Extraction failed' }
+Copy-Item -LiteralPath .local/inputs/LICENSE -Destination .local/runtime/pyodide/LICENSE
+python -m pip install --no-index --find-links .local/inputs/wheels --no-deps --target .local/packages -c requirements.txt openpyxl XlsxWriter et_xmlfile
+if ($LASTEXITCODE) { throw 'Check your wheel directory' }
+python -B tools/build_portable.py --pyodide .local/runtime/pyodide --packages .local/packages --third-party-notices .local/inputs/THIRD-PARTY-NOTICES-Portable.txt --output ".local/Tectum Standard Portable.html"
+```
+
+The builder checks all six file hashes and the package versions. Open the resulting HTML directly from disk in Edge or Chrome and run [the sample](README.md#quickstart). Compare the [expected results](README.md#sample-results) before using a real project.
 
 ## Server for Windows x64
 
-The same source snapshot builds both editions. Use a clean Git checkout of the release tag. The Server build reads tracked files with `git archive` and stamps the checkout commit into VERSION.txt. If you start from the source ZIP, initialize a local repository and commit the extracted tree first. The resulting version file will record your local commit.
+The same source snapshot builds both editions. Use a clean Git checkout of the release tag for a release build. The Server build reads tracked files with `git archive` and stamps the checkout commit into VERSION.txt. If you start from the source ZIP, initialize a local repository and commit the extracted tree first. The resulting version file will record your local commit.
 
-The verified build uses 64-bit Python 3.14.7, PyInstaller 6.22.3, pyinstaller-hooks-contrib 2026.11, the pinned packages from requirements.txt and the Microsoft Visual C++ Redistributable v14 for x64. Install these dependencies in your build environment, then run the following in PowerShell from the checkout root.
+The verified build uses 64-bit Python 3.14.7, PyInstaller 6.22.3, pyinstaller-hooks-contrib 2026.11, the pinned packages from requirements.txt and the Microsoft Visual C++ Redistributable v14 for x64. Create a clean environment as described in [Contributing](CONTRIBUTING.md#local-setup). Install the dependencies and run the build from the checkout root.
 
 ```powershell
+python -m pip install -r requirements.txt PyInstaller==6.22.3 pyinstaller-hooks-contrib==2026.11
 python -B tools/server_candidate.py
 ```
 

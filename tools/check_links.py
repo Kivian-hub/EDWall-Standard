@@ -1,22 +1,50 @@
-"""Check relative links and embedded images in the release documentation."""
+"""Check local GitHub document links, heading fragments and embedded images offline."""
 
+from functools import cache
 from pathlib import Path
 import re
+from urllib.parse import unquote, urlsplit
 
-root = Path(__file__).resolve().parents[1]
-targets = re.compile(r'\]\(([^)]+)\)|(?:src|srcset|href)="([^"]+)"')
-missing = []
-for document in sorted(root.rglob("*.md")):
-    if ".local" in document.parts:
-        continue
-    for markdown, html in targets.findall(document.read_text(encoding="utf-8")):
-        target = (markdown or html).split("#", 1)[0]
-        if not target or target.startswith(("http://", "https://")):
-            continue
-        path = (document.parent / target).resolve()
-        if not path.is_relative_to(root) or not path.is_file():
-            missing.append(f"{document.relative_to(root)} -> {target}")
+ROOT = Path(__file__).resolve().parents[1]
+LINK = re.compile(r'\]\(([^)]+)\)|(?:src|srcset|href)="([^"]+)"')
+SKIP = {".git", ".local", ".venv", "venv", "node_modules", "artifacts", "dist", "build"}
 
-if missing:
-    raise SystemExit("\n".join(missing))
-print("Documentation links and images verified.")
+
+@cache
+def anchors(path):
+    """Handle the simple headings and explicit anchors used by these guides."""
+    text = path.read_text(encoding="utf-8")
+    ids = set(re.findall(r'<a\b[^>]*\b(?:id|name)="([^"]+)"', text))
+    for heading in re.findall(r"^#{1,6} +(.+)$", text, re.MULTILINE):
+        slug = re.sub(r"[^\w -]", "", heading.strip().lower()).replace(" ", "-")
+        ids.add(slug)
+    return ids
+
+
+def check():
+    errors = []
+    count = 0
+    for folder, directories, files in ROOT.walk():
+        directories[:] = sorted(set(directories) - SKIP)
+        for filename in sorted(files):
+            if not filename.endswith(".md"):
+                continue
+            document = folder / filename
+            for markdown, html in LINK.findall(document.read_text(encoding="utf-8")):
+                target = markdown or html
+                link = urlsplit(target)
+                if link.scheme in {"https", "http", "mailto"}:
+                    continue
+                path = (document.parent / unquote(link.path)).resolve() if link.path else document
+                count += 1
+                if not path.is_relative_to(ROOT) or not path.is_file():
+                    errors.append(f"{document.relative_to(ROOT)} -> missing file {target}")
+                elif link.fragment and path.suffix == ".md" and unquote(link.fragment) not in anchors(path):
+                    errors.append(f"{document.relative_to(ROOT)} -> missing section {target}")
+    if errors:
+        raise SystemExit("\n".join(errors))
+    print(f"Verified {count} local links, sections and images.")
+
+
+if __name__ == "__main__":
+    check()

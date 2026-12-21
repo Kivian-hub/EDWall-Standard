@@ -2,50 +2,73 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
-  <img alt="Tectum Standard" src="docs/images/banner-light.svg" width="100%">
+  <img alt="Tectum Standard · Engineering information standards for individuals and teams" src="docs/images/banner-light.svg" width="100%">
 </picture>
 
-<p><a href="https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip"><strong>Download Portable RC6 and source · Скачать Portable RC6 и исходники</strong></a></p>
+<p><strong>Define what data each equipment class needs, test tag rules and publish a versioned project standard.</strong></p>
 
-<p>Manage engineering information standards, class libraries (CFIHOS / RDL) and tagging rules. Exchange published revisions as CSV or XLSX.</p>
-
-<p><strong>Portable</strong> runs offline from a single HTML file. <strong>Server</strong> lets a team share projects over HTTPS on a private network. <a href="docs/STANDARD.md#team-access">Set up team access</a></p>
+<p><a href="https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip"><strong>Download Portable RC6 + source</strong></a> · <a href="#server">Server for teams</a> · <a href="SUPPORT.md">Help &amp; FAQ</a> · <a href="#russian">Русский</a></p>
 
 <p>
-  <a href="https://github.com/Kivian-hub/tectum-standard/actions/workflows/check.yml"><img alt="CI" src="https://github.com/Kivian-hub/tectum-standard/actions/workflows/check.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
-  <img alt="Python 3.14" src="https://img.shields.io/badge/python-3.14-3776ab.svg">
-</p>
-
-<p>
-  <a href="#overview">Overview</a> ·
-  <a href="#screenshots">Screenshots</a> ·
-  <a href="#quickstart">Quickstart</a> ·
-  <a href="#architecture">Architecture</a> ·
-  <a href="#sample-results">Sample results</a> ·
-  <a href="#russian">Русский</a>
+  <a href="https://github.com/Kivian-hub/tectum-standard/releases/tag/v1.3.0-rc.6"><img alt="Pre-release 1.3 RC6" src="https://img.shields.io/badge/pre--release-1.3%20RC6-805500"></a>
+  <a href="https://github.com/Kivian-hub/tectum-standard/actions/workflows/check.yml"><img alt="Repository checks" src="https://github.com/Kivian-hub/tectum-standard/actions/workflows/check.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
 </p>
 
 </div>
 
-<p align="center">
-  <img src="docs/images/demo-walkthrough.gif" alt="Tectum Standard walkthrough: class card, Ctrl+K palette, matrix, schema graph, tagging, revisions, dark mode, Russian UI" width="960">
-  <br>
-  <sub>Class card, <code>Ctrl+K</code> palette, requirements matrix, schema graph, tagging rules, revision diff, dark mode, and Russian UI.</sub>
-</p>
+Engineers and information managers can trace a requirement back to its source, compare revisions and hand over the approved rules as CSV or XLSX. Use **Portable** on one computer or **Server** with individual accounts over HTTPS on a private network. Neither edition needs an internet connection.
+
+## Quickstart
+
+**Try the pump example.** See which requirement changed between two published revisions and why.
+
+1. [Download the Portable ZIP](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip), [verify it](SECURITY.md#verify-a-download) and extract it. Double-click **Tectum Standard Portable.html** in Edge or Chrome. No installation or Python required.
+2. Allow read and write access to an empty folder. Choose **Sample model** to open *North Sea Separator Unit*.
+3. Select **Check pump tag**. Try `2100-P-001`, then replace `P` with `X`. The rule flags character 6.
+4. Choose **Compare R1 and R2**, then **Prepare R2 export**. Download **XLSX** or **CSV in ZIP**.
+
+[Sample results](#sample-results) · [Screenshots](#screenshots) · [Guides](#documentation) · [Architecture](#architecture) · [Contribute](#development)
+
+## Sample results
+
+The synthetic `DEMO-01` project has two published revisions. The CSV and XLSX exports of R2 for Synapse 1.0.0 each contain **22 tables, 21 classes and 66 requirements**.
+
+| FEED requirement | R1 | R2 | Engineering decision |
+| --- | --- | --- | --- |
+| Centrifugal pump · Design temperature | Optional | Required | Select the seal |
+| Three-phase separator · Fluid service | Undetermined | Required | Sour service confirmed |
+
+Compare the **data** for the same revision, schema and export settings. ZIP and XLSX timestamps can change file hashes. See [how to compare exports](docs/EXPORT.md#compare-exports).
+
+## Choose an edition
+
+| | Portable | Server |
+| --- | --- | --- |
+| Best for | One operator or a local trial | A team with separate permissions |
+| Start | Open the HTML in Edge or Chrome | Run the Windows x64 host, then connect by browser |
+| Storage | A folder you choose | The host's data directory |
+| Review | The same person edits, reviews and approves | Individual keys and project roles |
+| Network | Works offline | Local HTTP by default, HTTPS on a private LAN with `--lan` |
+
+Keep one browser profile per open Portable folder. Close it before moving the **whole folder**. The project file alone leaves out local workspaces and the Portable activity log. [Move from Desktop](docs/PORTABLE.md#move-from-desktop) if you have an earlier installation.
+
+### Server
+
+The [separate Server RC6 download](https://github.com/Kivian-hub/tectum-standard/releases/tag/v1.3.0-rc.6) contains an **unsigned Windows x64 executable**. Read [the Windows warning](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/WINDOWS-UNSIGNED.md) and [check SHA-256](SECURITY.md#verify-a-download) before extracting it. The host requires Microsoft Visual C++ v14 x64.
+
+Follow the [first launch](docs/STANDARD.md#english) and [team access instructions](docs/STANDARD.md#team-access). Each colleague signs in through a browser. An editor checks out a project before changing it. Keep the database on the host.
 
 ## Overview
 
-Tectum Standard stores an industrial project's class hierarchy, attributes, inheritance layers, physical units, document requirements, tagging masks, and revision history in local SQLite files. Keep the whole project folder together to preserve workspaces and history. Neither edition requires a cloud account or an internet connection. Team members need network access to the Server host.
+- **Class library** · Link functional positions, equipment and documents. Trace inherited rules through base, corporate, customer and project layers.
+- **Requirements** · Set stage-specific obligations, permitted values, units and ranges. Explore dependencies in the relationship graph.
+- **Tags** · Build masks from reusable blocks, bind them to classes and test examples.
+- **Revisions** · Check out a draft, save changes, check it in, review, approve and compare published revisions.
+- **Exchange** · Export Synapse CSV or XLSX. Use the separate local archive for unit definitions. The editor does not deploy a SQL database.
+- **Interface** · Switch between English and Russian, choose a theme and use `Ctrl+K` to find classes and actions.
 
-- **Portable for individual work.** Double-click the HTML file in Edge or Chrome and select a writable folder. One operator edits, reviews and approves revisions. Use one browser profile per open project folder. The browser holds a write lock within that profile.
-- **Server for teams.** Run Server on one Windows x64 computer. By default only that computer can connect. With `--lan` and a TLS certificate, colleagues on the configured private IPv4 subnet can connect from their browsers over HTTPS. Give each person an individual key and grant project access as a reader, editor or reviewer.
-- **Class libraries and inheritance.** Functional positions, equipment, and documents with `base`, `corporate`, `customer`, and `project` override layers.
-- **Attributes, units, and value lists.** Decimal ranges with physical quantities, closed dictionaries, and per-stage requirements (`FEED`, `Detailed Design`, `Handover`).
-- **Tagging and validation.** Block-based tag masks, class bindings, regex checking, and model-wide validation.
-- **Controlled revisions.** Draft check-out/check-in, review and approval steps, immutable `R1 / R2` snapshots, side-by-side comparison, and Desktop history import.
-- **Deterministic exchange.** Portable exports published revisions to Synapse as CSV (ZIP) and XLSX. SQL mappings belong to the model. The Portable export menu offers Synapse. Server can use a separately provisioned, authorized CFIHOS library. No proprietary CFIHOS Extended data is bundled.
-- **Bilingual UI (EN / RU).** Light, dark, and system themes, plus `Ctrl+K` navigation across classes, attributes, sections, and actions.
+**Scope.** Tectum Standard manages the rules for a project. Supplier registers and bulk inspection of delivered equipment records are outside its scope. The release includes mapping definitions for CFIHOS / RDL. A CFIHOS Extended database requires separate rights and is not included.
 
 ## Screenshots
 
@@ -78,7 +101,7 @@ Tectum Standard stores an industrial project's class hierarchy, attributes, inhe
 </table>
 
 <details>
-<summary>More screenshots: Command palette and Russian UI</summary>
+<summary>Command palette and Russian interface</summary>
 <br>
 <table>
   <tr>
@@ -88,96 +111,60 @@ Tectum Standard stores an industrial project's class hierarchy, attributes, inhe
     </td>
     <td width="50%" align="center">
       <img src="docs/images/editor-ru.png" alt="Russian interface" width="100%">
-      <br><sub><b>Russian UI</b> (1280×720 single-row layout)</sub>
+      <br><sub><b>Russian UI</b></sub>
     </td>
   </tr>
 </table>
 </details>
 
-## Quickstart
+<details>
+<summary>Watch the guided walkthrough (GIF)</summary>
 
-### Try the guided sample
+<p align="center">
+  <img src="docs/images/demo-walkthrough.gif" alt="Tectum Standard walkthrough showing class card, Ctrl+K palette, matrix, schema graph, tagging, revisions, dark mode, Russian UI" width="960">
+  <br>
+  <sub>Class card, <code>Ctrl+K</code> palette, requirements matrix, schema graph, tagging rules, revision diff, dark mode, and Russian UI.</sub>
+</p>
 
-1. [Download Portable RC6 and the application source](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip). Extract the ZIP and double-click **Tectum Standard Portable.html** in Edge or Chrome.
-2. Choose an empty writable folder and click **Sample model**. Use the same button to reopen the example.
-3. In **North Sea Separator Unit**, inspect the pump requirements. Select **Check pump tag** and change P to X in 2100-P-001 to see the validation result.
-4. Choose **Compare R1 and R2**. At FEED the design temperature became mandatory for seal selection.
-5. Select **Prepare R2 export** and download **XLSX** or **CSV in ZIP**. The Synapse 1.0.0 package contains 22 tables, including 21 classes and 66 requirements.
+</details>
 
-### Share a project with a team
+## Documentation
 
-See [Server setup and HTTPS access](docs/STANDARD.md#team-access). Keep project data on the Server host. Colleagues use the browser interface and check out a project to edit it. They do not need to open the SQLite files on a shared drive.
+| I want to… | Start here |
+| --- | --- |
+| Open a folder, move from Desktop or recover a save | [Portable guide](docs/PORTABLE.md) · [Help and FAQ](SUPPORT.md) |
+| Set permissions, share a project or restore a backup | [Server guide](docs/STANDARD.md) · [Team access](docs/STANDARD.md#team-access) |
+| Choose the right exchange format | [Export guide](docs/EXPORT.md) · [Schemas and examples](schemas/README.md) |
+| Check how tag rules change between revisions | [Tagging scenarios in Russian](docs/TAGGING.md) |
+| Build, test or review changes | [Build from source](BUILD-FROM-SOURCE.md) · [Tests](tests/README.md) · [Contributing](CONTRIBUTING.md) |
 
-The separate [Server RC6 download](https://github.com/Kivian-hub/tectum-standard/releases/tag/v1.3.0-rc.6) is an unsigned Windows x64 build. Check SHA256SUMS.txt and read WINDOWS-UNSIGNED.md before extraction. Desktop binaries remain local.
-
-Before leaving an attribute, choose **Check changes** and **Save changes**. Pending fields are marked with a dot in the attribute list. **Go to unsaved attribute** takes you back to them. **Save now** and **Check in** wait until you confirm all pending edits. Unconfirmed fields only live in the current session. To discard them, choose **Refresh** and confirm.
-
-To generate the same `.soma.sqlite` sample folder from the command line:
-
-```powershell
-python -B tools/create_demo.py --output ./demo-standard
-```
-
-### Browser support (Portable HTML)
-
-| Browser | Status | Notes |
-| --- | --- | --- |
-| Microsoft Edge | Supported | Full folder read/write and exclusive locking |
-| Google Chrome | Supported | Full folder read/write and exclusive locking |
-| Firefox / Safari | Unsupported | No writable File System Access handles |
-
-### Development checks
-
-Requires Git, Python 3.14 (tested on 3.14), SQLite 3.37+, and packages from `requirements.txt`:
-
-```powershell
-python -m pip install -r requirements.txt
-python -B -m unittest discover -s tests/unit
-git diff --check
-```
-
-The same suite runs in [GitHub Actions](.github/workflows/check.yml).
+[Ask a question](https://github.com/Kivian-hub/tectum-standard/issues/new?template=question.yml) · [Report a bug](https://github.com/Kivian-hub/tectum-standard/issues/new?template=bug_report.yml) · [Report a vulnerability privately](SECURITY.md)
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    P["Portable HTML<br/>(Pyodide WASM + FS Access)"] --> E["Shared Python Core<br/>(model / exchange / revisions)"]
-    S["Server with project roles<br/>Local HTTP or private LAN HTTPS"] --> E
-    D["Desktop<br/>(PySide6 / Qt)"] --> E
-    E --> DB[("Project .soma.sqlite<br/>immutable snapshots")]
-    E --> CSV["CSV bundle (ZIP)"]
+    P["Portable HTML<br/>Pyodide in the browser"] --> E["Shared Python core<br/>Rules and revisions"]
+    S["Server for Windows<br/>Local HTTP or LAN HTTPS"] --> E
+    E --> DB[("SQLite projects")]
+    E --> CSV["CSV in ZIP"]
     E --> XLSX["XLSX workbook"]
 ```
 
-All three editions read and write the same `.soma.sqlite` format and share the same export engine, validation logic, and translation catalog.
+The [source tree](src/README.md) also contains the desktop editor for existing installations. `SomaServer.exe`, the `soma*.py` launchers and the `.soma.sqlite` extension retain their original names for compatibility. RC6 distributes Portable and Server.
 
-## Sample results
+## Development
 
-| FEED requirement | R1 | R2 | Reason for the change |
-| --- | --- | --- | --- |
-| Centrifugal Pump · Design temperature | Optional | Required | Required for seal selection |
-| Three-Phase Separator · Fluid service | Undetermined | Required | Confirmed sour service |
+Use Git, Python 3.14 with SQLite 3.37+ and **Node.js 24** for the full browser checks. Follow [the setup guide](CONTRIBUTING.md#local-setup) to create a virtual environment and install the dependencies.
 
-## Documentation
+```sh
+node --version
+python -B tools/check_links.py
+python -B -m unittest discover -s tests/unit
+git diff --check
+```
 
-| File | Contents |
-| --- | --- |
-| [docs/PORTABLE.md](docs/PORTABLE.md) | Portable HTML setup, themes, `Ctrl+K`, and Desktop history import |
-| [docs/STANDARD.md](docs/STANDARD.md) | Windows Server/Desktop distribution, backups, and recovery |
-| [BUILD-FROM-SOURCE.md](BUILD-FROM-SOURCE.md) | Offline Portable HTML build instructions |
-| [src/README.md](src/README.md) | Source tree layout and module boundaries |
-| [schemas/README.md](schemas/README.md) | Exchange schema versions |
-| [tests/README.md](tests/README.md) | Test layout |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Contributor setup and guidelines |
-| [SECURITY.md](SECURITY.md) | Security model and reporting |
-| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Community guidelines |
-| [LICENSE](LICENSE) | Apache-2.0 license |
-| [NOTICE](NOTICE) | Third-party boundary notice |
-
-## Contributing and Security
-
-Contributions are welcome under [Apache-2.0](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), and [NOTICE](NOTICE).
+Expect zero skipped tests. [GitHub Actions](.github/workflows/check.yml) checks Windows and Ubuntu. The original code is licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE), [community guidelines](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md).
 
 ---
 
@@ -185,24 +172,24 @@ Contributions are welcome under [Apache-2.0](LICENSE). See [CONTRIBUTING.md](CON
 
 ## Русский
 
-**Portable** работает без сети на одном компьютере. **Server** позволяет команде работать с общими проектами через браузер по HTTPS в частной локальной сети. Доступ в интернет не требуется ни одной из этих редакций.
+**Tectum Standard** помогает инженерам определить требования к данным об оборудовании, проверить правила тегирования и выпустить стандарт проекта. Например, можно узнать, в какой редакции расчётная температура насоса стала обязательной и почему.
 
-[Скачать Portable RC6 и исходники](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip)
+**[Скачать Portable RC6 и исходники](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/01-Tectum-Standard-1.3.0-rc.6-Portable-and-Source.zip)** · [Комплект RC6](https://github.com/Kivian-hub/tectum-standard/releases/tag/v1.3.0-rc.6) · [Справка и частые вопросы](SUPPORT.md#russian)
 
-Распакуйте архив и двойным щелчком откройте **Tectum Standard Portable.html** в Edge или Chrome. Выберите пустую папку с правом записи и нажмите **«Пример модели»**. Проверьте тег насоса, сравните требования FEED в R1 и R2, затем выгрузите стандарт Synapse в XLSX или CSV.
+### Первый запуск
 
-В Portable один пользователь редактирует, проверяет и утверждает изменения. Открывайте папку проекта только в одном профиле браузера.
+1. [Сверьте SHA-256](SECURITY.md#russian), распакуйте архив и двойным щелчком откройте **Tectum Standard Portable.html** в Edge или Chrome. Установка и Python не требуются.
+2. Выберите русский язык в настройках. Разрешите запись в пустую папку и нажмите **«Пример модели»**.
+3. Нажмите **«Проверить тег насоса»**. В теге `2100-P-001` замените `P` на `X`. Проверка укажет ошибку в шестой позиции.
+4. Нажмите **«Сравнить R1 и R2»**. В R2 на стадии FEED расчётная температура насоса стала обязательной для подбора уплотнения.
+5. Нажмите **«Подготовить выгрузку R2»**, выберите XLSX или CSV в ZIP. В примере Synapse 1.0.0 получится 22 таблицы, 21 класс и 66 требований. При повторной выгрузке сравнивайте данные. Время создания файла может изменить его контрольную сумму.
 
-Для командной работы распакуйте [Server RC6](https://github.com/Kivian-hub/tectum-standard/releases/tag/v1.3.0-rc.6) на одном компьютере с Windows x64. По умолчанию доступ разрешён только с этого компьютера. Для подключения коллег из выбранной подсети IPv4 настройте [доступ по HTTPS](docs/STANDARD.md#team-access-ru). У каждого пользователя свой ключ и права на проект.
+### Работа одному и в команде
 
-Server RC6 поставляется без цифровой подписи. До распаковки прочтите WINDOWS-UNSIGNED.md и сверьте архив с SHA256SUMS.txt.
+**Portable** работает без сети. Один оператор редактирует, проверяет и утверждает изменения. Открывайте проект в одном профиле браузера. Перед переносом закройте проект и скопируйте папку целиком, включая скрытые файлы.
 
-Для каждого атрибута нажмите **«Проверить изменения»** и **«Сохранить изменения»**. Точкой в списке отмечены атрибуты с неподтверждёнными полями. К ним можно вернуться по кнопке **«Перейти к несохранённому атрибуту»**. «Сохранить сейчас» и «Принять правки» доступны после подтверждения всех полей. До подтверждения ввод хранится только в текущем сеансе. Чтобы сбросить все неподтверждённые правки, нажмите «Обновить» и подтвердите действие.
+**Server** запускается на одном компьютере с Windows x64. По умолчанию подключиться можно только с него. Для работы коллег через браузер [настройте HTTPS в частной сети](docs/STANDARD.md#team-access-ru). У каждого пользователя свой ключ и права на проект. Обе редакции работают без интернета.
 
-**Tectum Standard** — редактор стандартов инженерной информации с открытым кодом (`Apache-2.0`) для ведения библиотек классов (CFIHOS / RDL), связей, физических величин и единиц, правил тегирования, редакций (`R1 / R2`) и детерминированного экспорта в CSV / XLSX.
+**Server RC6 поставляется без цифровой подписи.** До распаковки прочитайте [предупреждение](https://github.com/Kivian-hub/tectum-standard/releases/download/v1.3.0-rc.6/WINDOWS-UNSIGNED.md). База CFIHOS Extended в комплект не входит.
 
-- **Portable HTML в одном файле** (Pyodide + SQLite + File System Access API): открывается с диска в Edge или Chrome без установки, облака и бэкенда.
-- **Демо-модель в один клик**: кнопка **«Пример модели»** (или `Ctrl+K`) создаёт проект `North Sea Separator Unit (DEMO-01)` с двумя опубликованными редакциями, иерархией классов, атрибутами, масками тегов и профилями экспорта.
-- **Двуязычный интерфейс EN / RU**: светлая, тёмная и системная темы, командная палитра `Ctrl+K`, компактные однострочные панели.
-- **Проверка репозитория**: `python -B -m unittest discover -s tests/unit` и `git diff --check`.
-- **Документация**: [Portable](docs/PORTABLE.md) · [Server и восстановление](docs/STANDARD.md) · [Участие](CONTRIBUTING.md) · [Лицензия](LICENSE).
+[Выгрузка стандарта](docs/EXPORT.md#russian) · [Правила тегирования](docs/TAGGING.md) · [Резервные копии и восстановление](SUPPORT.md#russian) · [Задать вопрос](https://github.com/Kivian-hub/tectum-standard/issues/new?template=question.yml) · [Сообщить об уязвимости конфиденциально](SECURITY.md#russian)

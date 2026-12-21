@@ -2,6 +2,8 @@
 
 ## English
 
+[First steps and FAQ](../SUPPORT.md) · [Verify a download](../SECURITY.md#verify-a-download) · [Team access](#team-access)
+
 **Server RC6 for Windows x64 is unsigned.** Follow your organization’s software policy. The public release includes Portable and Server. Desktop instructions apply only to existing local installations.
 
 Check the file with Get-FileHash -Algorithm SHA256 against SHA256SUMS.txt. For Desktop or Server, extract the entire ZIP to a new writable directory on Windows x64. VERSION.txt identifies the source commit. The no-rdl builds omit CFIHOS Extended data and class translations.
@@ -53,7 +55,11 @@ Use Relationships to explore the selected class. Reference data → Measure unit
 
 Rollback — keep the original binaries and data separate. Before changes run SomaServer.exe DATA backup backup.zip and record the printed SHA-256. Restore with SomaServer.exe NEW restore backup.zip SHA256 into a new directory, then run SomaServer.exe NEW check. For Desktop preserve the closed .local folder with its matching version and reopen that copy.
 
+<a id="russian"></a>
+
 ## Русский
+
+[Частые вопросы](../SUPPORT.md#russian) · [Проверка загрузки](../SECURITY.md#russian) · [Работа в команде](#team-access-ru)
 
 **Server RC6 для Windows x64 распространяется без цифровой подписи.** Соблюдайте правила установки ПО вашей организации. В комплекте есть Portable и Server. Инструкции Desktop относятся к ранее установленным локальным копиям.
 
