@@ -70,8 +70,9 @@ if ($RunFolder) {
     }
     $projectFolder = Join-Path $target 'Soma\.local\projects'
     $null = [IO.Directory]::CreateDirectory($projectFolder)
-    $seed = Get-ChildItem -LiteralPath (Join-Path $kit.FullName 'samples\seed') -File
-    Copy-Item -LiteralPath $seed.FullName -Destination $projectFolder
+    $seedFiles = @(Get-ChildItem -LiteralPath (Join-Path $kit.FullName 'samples\seed') -File)
+    if ($seedFiles.Count -ne 1) { throw "Expected exactly one seed project file, got $($seedFiles.Count)." }
+    Copy-Item -LiteralPath $seedFiles[0].FullName -Destination $projectFolder
     $stamp = [ordered]@{
         os = [Environment]::OSVersion.VersionString
         os64Bit = [Environment]::Is64BitOperatingSystem

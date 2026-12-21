@@ -1,14 +1,15 @@
-## Изменение
+## Summary / Изменение
 
-Этап плана, цель и затронутые требования конституции.
+Describe what changed and why. / Опишите изменение и его цель.
 
-## Проверка
+## Checklist / Проверка
 
-- [ ] Проверены критерии этапа и сценарий отказа.
-- [ ] Указаны команды, результаты и ограничения. Проверки файлов отделены от испытаний у получателя.
-- [ ] Описано влияние на существующие редакции, схему обмена и откат.
-- [ ] В изменениях отсутствуют локальные данные, секреты и сборки.
+- [ ] `python -B tools/check.py` passes.
+- [ ] `git diff --check` is clean.
+- [ ] New `[[t:...]]` strings have Russian translations in `src/ru_ui.py` (no `'`, `"`, `\`, `<`, `>`, newlines).
+- [ ] No external CDN links, inline `style="..."` in `index.html`, secrets, local databases, or proprietary RDL data.
+- [ ] Impact on existing revisions, exchange schemas, and rollback is noted.
 
-## Документация
+## Notes / Документация
 
-Ссылка на отчёт приёмки, актуальный статус и существенные изменения для пользователя.
+Link relevant docs or test evidence if applicable. / Ссылка на документацию или результаты проверки, если применимо.

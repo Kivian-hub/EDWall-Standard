@@ -8,9 +8,29 @@ $kit = $PSScriptRoot
 
 function Assert-Offline {
     $links = @([Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object {
-        $_.OperationalStatus -eq 'Up' -and $_.NetworkInterfaceType -ne 'Loopback'
+        if ($_.OperationalStatus -ne 'Up') { return $false }
+        if ($_.NetworkInterfaceType -in 'Loopback','Tunnel') { return $false }
+        $props = $_.GetIPProperties()
+        $hasGateway = @($props.GatewayAddresses | Where-Object {
+            $addr = $_.Address.ToString()
+            $addr -and $addr -ne '0.0.0.0' -and $addr -ne '::'
+        }).Count -gt 0
+        if ($hasGateway) { return $true }
+        $label = "$($_.Name) $($_.Description)"
+        if ($label -match 'Loopback|vEthernet|Hyper-V|WSL|Bluetooth|VirtualBox|VMware|TAP-|TUN') {
+            return $false
+        }
+        $hasRoutable = @($props.UnicastAddresses | Where-Object {
+            $ip = $_.Address
+            -not $ip.IsIPv6LinkLocal -and -not [Net.IPAddress]::IsLoopback($ip) -and
+                -not $ip.ToString().StartsWith('169.254.')
+        }).Count -gt 0
+        return $hasRoutable
     })
-    if ($links.Count) { throw "Disconnect external interfaces on the test host: $($links.Name -join ', ')" }
+    if ($links.Count) {
+        $summary = ($links | ForEach-Object { "$($_.Name) ($($_.NetworkInterfaceType))" }) -join ', '
+        throw "Disconnect external interfaces on the test host: $summary"
+    }
 }
 
 function Start-Candidate([string]$Exe, [string[]]$Arguments, [string]$Profile, [switch]$Desktop) {
@@ -133,6 +153,7 @@ function Invoke-ServerStage([string]$Data, [string]$Stage, [scriptblock]$Work) {
     $process = Start-Candidate $server @($Data,'serve','--stdin') (Join-Path $run 'profiles\server')
     $stdout = $null
     $origin = $null
+    $primaryFailed = $false
     try {
         $stderr = $process.StandardError.ReadToEndAsync()
         $originLine = $process.StandardOutput.ReadLineAsync()
@@ -144,6 +165,9 @@ function Invoke-ServerStage([string]$Data, [string]$Stage, [scriptblock]$Work) {
         }
         $origin | Set-Content -LiteralPath (Join-Path $stageFolder 'origin.txt') -Encoding ascii
         & $Work
+    } catch {
+        $primaryFailed = $true
+        throw
     } finally {
         try {
             if (-not $process.HasExited) { $process.StandardInput.WriteLine() }
@@ -158,8 +182,10 @@ function Invoke-ServerStage([string]$Data, [string]$Stage, [scriptblock]$Work) {
             $origin, $tail | Set-Content -LiteralPath (Join-Path $stageFolder 'stdout.log') -Encoding utf8
             Read-ProcessLog $stderr | Set-Content -LiteralPath (Join-Path $stageFolder 'stderr.log') -Encoding utf8
             "exit=$code shutdownTimeout=$timedOut" | Set-Content -LiteralPath (Join-Path $stageFolder 'exit.txt') -Encoding ascii
-            if ($timedOut) { throw "Server shutdown timed out: $Stage" }
-            if ($code -ne 0) { throw "Server exited with ${code}: $Stage" }
+            if (-not $primaryFailed) {
+                if ($timedOut) { throw "Server shutdown timed out: $Stage" }
+                if ($code -ne 0) { throw "Server exited with ${code}: $Stage" }
+            }
         } finally { $process.Dispose() }
     }
 }
@@ -196,7 +222,9 @@ Assert-Offline
 if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Run in 64-bit Windows PowerShell on Windows x64.' }
 & (Join-Path $kit 'Verify-Kit.ps1') -RunFolder $RunFolder
 $run = (Get-Item -LiteralPath $RunFolder).FullName
-$seed = Get-ChildItem -LiteralPath (Join-Path $kit 'samples\seed') -File
+$seedFiles = @(Get-ChildItem -LiteralPath (Join-Path $kit 'samples\seed') -File)
+if ($seedFiles.Count -ne 1) { throw "Expected exactly one seed project file, got $($seedFiles.Count)." }
+$seed = $seedFiles[0]
 $project = $seed.Name.Split('.')[0]
 $revisions = @('R1','R2','R1')
 $desktop = Join-Path $run 'Soma\Soma.exe'
@@ -208,10 +236,21 @@ $diagnosticsProject = Join-Path (Join-Path $diagnostics 'projects') $seed.Name
 Copy-Item -LiteralPath $seed.FullName -Destination $diagnosticsProject
 foreach ($language in 'en','ru') {
     $language | Set-Content -LiteralPath (Join-Path $local 'language.txt') -Encoding ascii -NoNewline
-    $null = Invoke-Candidate $desktop @('--diagnostics') (Join-Path $run "desktop-$language.log") -Timeout 180000 -Desktop
+    $desktopLog = Join-Path $run "desktop-$language.log"
+    try {
+        $null = Invoke-Candidate $desktop @('--diagnostics') $desktopLog -Timeout 180000 -Desktop
+    } catch {
+        $diagError = Join-Path $local 'tmp\diagnostics-error.txt'
+        if (Test-Path -LiteralPath $diagError) {
+            Copy-Item -LiteralPath $diagError -Destination (Join-Path $run "desktop-$language-diagnostics-error.txt") -Force
+            "`ndiagnostics-error.txt:`n" + (Get-Content -LiteralPath $diagError -Raw -Encoding utf8) |
+                Add-Content -LiteralPath $desktopLog -Encoding utf8
+        }
+        throw
+    }
     $metrics = Get-Content -LiteralPath (Join-Path $diagnostics 'metrics.json') -Raw -Encoding utf8 | ConvertFrom-Json
     if (-not (Test-Path -LiteralPath (Join-Path $diagnostics 'ready')) -or
-        $metrics.exports.Count -ne 6 -or (Get-Digest $diagnosticsProject) -cne (Get-Digest $seed.FullName)) {
+        @($metrics.exports).Count -ne 6 -or (Get-Digest $diagnosticsProject) -cne (Get-Digest $seed.FullName)) {
         throw "Desktop diagnostics failed: $language"
     }
     for ($index = 0; $index -lt 6; $index++) {
@@ -245,7 +284,7 @@ Invoke-ServerStage $data 'first' {
     foreach ($kind in 'CSV','XLSX') {
         $fields = @{files=@(Get-Uploads $fixtures[$kind]); mode='new'}
         $preview = Invoke-ServerCall 'ismPreview' $fields "$kind-preview.json"
-        if ($preview.counts.add -ne 7 -or $preview.errors.Count -or $preview.warnings.Count) {
+        if ($preview.counts.add -ne 7 -or @($preview.errors).Count -or @($preview.warnings).Count) {
             throw "Unexpected library preview: $kind"
         }
         $apply = $fields + @{name="ST09 $kind"; fingerprint=$badHash}

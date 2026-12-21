@@ -16,15 +16,27 @@
 <strong><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#709ffb" d="M1 22l15-7 15 7-15 7z"/><path fill="#b6dbff" stroke="#14294a" d="M1 16l15-7 15 7-15 7z"/><path fill="white" stroke="#14294a" d="M1 10l15-7 15 7-15 7z"/></svg>Tectum Standard</strong>
 <select aria-label="[[t:Model]]" id="projects" hidden></select>
 <button id="newProject" hidden>＋ [[t:New model]]</button>
+<button id="sampleProject" hidden>[[t:Sample model]]</button>
 <button id="viewFile" hidden>[[t:Open file]]</button>
-<button id="manageAccess" hidden>[[t:Access]]</button><button id="favTop" hidden></button><span id="identity"></span><button id="exit" hidden>[[t:Sign out]]</button>
+<button id="manageAccess" hidden>[[t:Access]]</button><button id="favTop" hidden></button>
+<button id="openPalette" type="button" hidden aria-label="[[t:Quick jump]]" title="[[t:Quick jump]] (Ctrl+K)"><span class="kbdHint">Ctrl+K</span></button>
+<span id="identity"></span><button id="exit" hidden>[[t:Sign out]]</button>
 <button id="settings" aria-label="[[t:Settings]]" title="[[t:Settings]]">⚙ [[t:Settings]]</button>
 </header>
 <dialog id="preferences" aria-labelledby="settingsTitle">
 <h2 id="settingsTitle">[[t:Settings]]</h2>
 <label>[[t:Interface language]]<select id="language"><option value="en">English</option><option value="ru">Русский</option></select></label>
+<label>[[t:Theme]]<select id="theme"><option value="system">[[t:System]]</option><option value="light">[[t:Light]]</option><option value="dark">[[t:Dark]]</option></select></label>
 <p>[[t:Changing language reloads the editor. Save edits first.]]</p>
 <div class="line"><button id="cancelLanguage">[[t:Cancel]]</button><button class="primary" id="saveLanguage">[[t:Save]]</button></div>
+</dialog>
+<dialog id="palette" aria-labelledby="paletteTitle">
+<div class="paletteHead">
+<h2 id="paletteTitle" class="srOnly">[[t:Quick jump]]</h2>
+<input id="paletteInput" type="search" autocomplete="off" placeholder="[[t:Search classes, attributes, actions…]]">
+</div>
+<div id="paletteList" role="listbox" aria-label="[[t:Quick jump]]"></div>
+<div class="paletteFoot"><span>↑↓ [[t:Navigate]]</span><span>Enter [[t:Open]]</span><span>Esc [[t:Close]]</span></div>
 </dialog>
 <dialog id="accessDialog"></dialog>
 <main>

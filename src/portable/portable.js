@@ -71,25 +71,42 @@
         return next;
     }
 
+    const themeKey = 'tectum.ui.theme';
+    function resolveTheme(pref) {
+        if (pref === 'light' || pref === 'dark') return pref;
+        try { return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch { return 'light'; }
+    }
+    function applyTheme(pref) {
+        const mode = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'system';
+        document.documentElement.dataset.theme = resolveTheme(mode);
+        try { localStorage.setItem(themeKey, mode); } catch { /* Optional preference only. */ }
+        if (frame?.contentWindow?.document?.documentElement) {
+            frame.contentWindow.document.documentElement.dataset.theme = resolveTheme(mode);
+        }
+    }
+    try { applyTheme(localStorage.getItem(themeKey) || 'system'); } catch { applyTheme('system'); }
     const css = document.createElement('style');
     css.textContent = [
-        ':root{color-scheme:light;font:15px system-ui,sans-serif;color:#14294a;background:#eef3fa}',
-        '*{box-sizing:border-box} body{margin:0}',
-        '#portable{min-height:100vh;min-height:100dvh;display:grid;align-content:center;justify-items:center;padding:24px}',
+        ':root{color-scheme:light;font:14px "Inter","Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:#142033;background:#f4f6fa;--p-surface:#fff;--p-bar:#f8fafc;--p-border:#dbe2ec;--p-muted:#55657d;--p-accent:#2563eb;--p-accent-hover:#1d4ed8;--p-warn-bg:#fff5ed;--p-warn-fg:#803011}',
+        ':root[data-theme="dark"]{color-scheme:dark;color:#e5edf7;background:#0b1220;--p-surface:#111a2e;--p-bar:#0f172a;--p-border:#253349;--p-muted:#94a3b8;--p-accent:#3b82f6;--p-accent-hover:#2563eb;--p-warn-bg:#2a1d14;--p-warn-fg:#fdba74}',
+        '*{box-sizing:border-box} body{margin:0;background:var(--p-surface);color:inherit}',
+        '#portable{min-height:100vh;min-height:100dvh;display:grid;align-content:center;justify-items:center;padding:24px;background:var(--p-bar)}',
         '#portable.active{height:100dvh;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);align-content:stretch;justify-items:stretch;padding:0}',
-        '#portable-home{width:min(460px,100%);padding:36px;background:white;border:1px solid #c7d4e6;border-radius:18px;box-shadow:0 14px 40px #14294a12}',
-        '#portable h1{font-size:30px;line-height:1.15;margin:.2rem 0 .75rem}',
-        '#portable p{line-height:1.55;margin:.6rem 0 1.1rem;color:#405674}',
+        '#portable-home{width:min(460px,100%);padding:36px;background:var(--p-surface);border:1px solid var(--p-border);border-radius:16px;box-shadow:0 16px 40px #0f172a18}',
+        '#portable h1{font-size:28px;line-height:1.15;margin:.2rem 0 .75rem;letter-spacing:-.02em}',
+        '#portable p{line-height:1.55;margin:.6rem 0 1.1rem;color:var(--p-muted)}',
         '#portable .controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px}',
-        '#portable button,#portable select{font:inherit;border:1px solid #a9bad4;border-radius:8px;padding:9px 12px;min-height:40px;background:white;color:inherit}',
-        '#portable button{cursor:pointer}#portable button.primary{background:#2456c6;color:white;border-color:#2456c6}',
-        '#portable button:disabled{cursor:wait;opacity:.65}#portable :focus-visible{outline:3px solid #5089ff;outline-offset:2px}',
+        '#portable button,#portable select{font:inherit;border:1px solid var(--p-border);border-radius:7px;padding:7px 12px;min-height:36px;background:var(--p-surface);color:inherit}',
+        '#portable button{cursor:pointer}#portable button:hover{background:var(--p-bar)}#portable button.primary{background:var(--p-accent);color:white;border-color:var(--p-accent)}#portable button.primary:hover{background:var(--p-accent-hover)}',
+        '#portable button:disabled{cursor:wait;opacity:.65}#portable :focus-visible{outline:2px solid var(--p-accent);outline-offset:2px}',
         '#portable label{display:flex;align-items:center;gap:8px}',
-        '#portable-toolbar{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;justify-content:space-between;background:#e5edf9;border-bottom:1px solid #c7d4e6;padding:7px 14px}',
-        '#portable-review{color:#405674;font-size:.86em}',
-        '#portable-status{margin:0;padding:10px 14px;color:#803011;background:#fff5ed;overflow-wrap:anywhere}',
+        '#portable-toolbar{display:flex;gap:8px 12px;align-items:center;flex-wrap:nowrap;justify-content:space-between;background:var(--p-bar);border-bottom:1px solid var(--p-border);padding:4px 14px;min-height:34px;font-size:12.5px}',
+        '#portable-toolbar button{min-height:26px;padding:3px 10px;font-size:12px;white-space:nowrap;flex-shrink:0}',
+        '#portable-toolbar strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}',
+        '#portable-review{color:var(--p-muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:auto}',
+        '#portable-status{margin:0;padding:8px 14px;color:var(--p-warn-fg);background:var(--p-warn-bg);overflow-wrap:anywhere;font-size:12.5px}',
         '#portable-home #portable-status{border-radius:8px;margin-top:14px}',
-        '#portable-home details{margin-top:16px}#portable-home summary{cursor:pointer}',
+        '#portable-home details{margin-top:16px}#portable-home summary{cursor:pointer;color:var(--p-muted)}',
         '#portable-home pre{max-height:34vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}',
         '#portable iframe{border:0;width:100%;height:100%;min-height:0}',
         '#portable [hidden]{display:none!important}',
@@ -330,9 +347,10 @@
     });
 
     globalThis.standardPortable = {
-        request, changeLanguage, close,
+        request, changeLanguage, close, setTheme: applyTheme,
         attach(editor) {
             if (!session || frame?.contentWindow !== editor) return;
+            try { editor.document.documentElement.dataset.theme = resolveTheme(localStorage.getItem(themeKey) || 'system'); } catch {}
             editor.document.getElementById('login').hidden = true;
             editor.document.getElementById('exit').style.display = 'none';
             editor.refresh(session.project).catch(error => editor.warn(error.message));

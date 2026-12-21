@@ -1,0 +1,48 @@
+name: Bug report
+description: Report a reproducible bug in Portable, Server, or Desktop
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition
+      options:
+        - Portable HTML
+        - Server (Windows)
+        - Desktop (Windows)
+        - Source / CLI tools
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: "e.g. 1.3.0-rc.4 or git commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS and browser
+      placeholder: "e.g. Windows 11 24H2, Edge 159"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use synthetic data only. Do not paste tokens or real project files.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output or screenshots
+      render: text

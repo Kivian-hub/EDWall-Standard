@@ -275,6 +275,27 @@ class Service:
                         raise ValueError(tr("Select a Synapse package."))
                     return encode(self.office, rows, data["format"])
                 return editor.create(self.office, user, data, package=rows)
+            if op == "demo":
+                if not readable or not create:
+                    raise Denied
+                from tempfile import TemporaryDirectory
+                from src.adapters.projects import ProjectStore
+                from src.demo import sample_plant
+                with TemporaryDirectory(dir=self.office.root) as tmp:
+                    stage = ProjectStore(tmp)
+                    created = sample_plant(stage)
+                    dest = store.path(created.id)
+                    self.office.install_project(stage.path(created.id), dest)
+                    try:
+                        grants_rows = [(created.id, user, "editor")]
+                        if getattr(self.office, "teaching", False):
+                            grants_rows += [(created.id, role, role) for role in ("reviewer", "reader")]
+                        with self.office.db as gdb:
+                            gdb.executemany("INSERT INTO grants VALUES(?,?,?)", grants_rows)
+                    except Exception:
+                        dest.unlink(missing_ok=True)
+                        raise
+                return dict(id=created.id)
             if op in ("create", "library", "card"):
                 if not readable or (op == "create" and not create):
                     raise Denied
