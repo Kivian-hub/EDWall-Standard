@@ -4,6 +4,7 @@ from base64 import b64decode, b64encode
 from functools import partial
 from io import BytesIO
 import json
+import sqlite3
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -107,3 +108,42 @@ class PortableTest(unittest.TestCase):
         reply = self.send("open", 422, files=[dict(name=store.path(other.id).name, bytes=contents)])
         self.assertNotIn("files", reply)
         self.assertEqual([row["id"] for row in self.api("list")["projects"]], [original.id])
+
+    def test_moving_one_file_preserves_remaining_models_and_returning_checkout(self):
+        first = self.send("new", name="Moved")["body"]["id"]
+        second = self.send("new", name="Other")["body"]["id"]
+        self.api("take", project=first, generation=self.api("open", project=first)["generation"])
+        name = f"{first}.soma.sqlite"
+        moved = self.files.pop(name)
+        self.assertEqual(self.reopen(), second)
+        self.api("open", project=second)
+        self.files[name] = moved
+        self.reopen()
+        self.assertEqual(self.api("open", project=first)["lock"]["owner"], "portable")
+
+    def test_divergent_same_generation_copy_rejects_check_in_after_restart(self):
+        key = self.send("new", name="Original")["body"]["id"]
+        self.api("take", project=key, generation=self.api("open", project=key)["generation"])
+        draft = self.api("open", project=key)
+        self.api("apply", project=key, generation=draft["generation"], started=draft["lock"]["started"],
+                 action="metadata", name="Draft", code="", description="", reason="Edit")
+        name = f"{key}.soma.sqlite"
+        original = self.files[name]
+        path = self.scratch / name
+        path.write_bytes(b64decode(original["bytes"]))
+        db = sqlite3.connect(path)
+        try:
+            with db:
+                db.execute("UPDATE project SET name='Divergent copy'")
+        finally:
+            db.close()
+        self.files[name] = dict(name=name, bytes=b64encode(path.read_bytes()).decode("ascii"))
+        self.reopen()
+        draft = self.api("open", project=key)
+        accept = dict(op="accept", project=key, generation=draft["generation"], reason="Check in")
+        self.send("api", 409, data=accept)
+        self.assertEqual(b64decode(self.files[name]["bytes"]), path.read_bytes())
+        self.files[name] = original
+        self.reopen()
+        self.send("api", data=accept)
+        self.assertEqual(self.api("open", project=key)["name"], "Draft")

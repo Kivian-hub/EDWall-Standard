@@ -1,4 +1,10 @@
-# Soma
+# Tectum Standard
+
+**1.3.0-rc.2** · [Start and recover Desktop, Server or Portable](docs/STANDARD.md) · [Portable offline build](docs/PORTABLE.md) · [Release checks](docs/acceptance/ST-13.md)
+
+Open the standalone Portable HTML from disk in Edge. Choose a project folder and grant write access. For a new project, choose an empty folder and select **New model**. The native editions retain the executable names Soma.exe and SomaServer.exe for compatibility.
+
+## Earlier Soma builds
 
 **Windows installation.** Run the private [Soma Setup](docs/SETUP.md) executable to install Desktop, Server or both. Choose a local folder and launch Soma.exe there. Server runs as a Windows service with HTTPS on a selected LAN. [Setup acceptance](docs/acceptance/setup.md) covers the local Windows build.
 

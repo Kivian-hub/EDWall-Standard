@@ -1,8 +1,10 @@
-# Tectum Standard 1.3.0-rc.1 · local trial / локальная проверка
+# Tectum Standard 1.3.0-rc.2 · Release candidate / Кандидат на выпуск
 
 ## English
 
-Verify the ZIP against SHA256SUMS.txt. Extract to a new writable directory on local Windows x64. Keep the entire directory together. VERSION.txt pins the source commit. The archives named `-no-rdl.zip` run without the CFIHOS Extended 2.0.0 library or its class translations. The original pilot archives include the library. Both variants are for local trials only.
+Check the file with Get-FileHash -Algorithm SHA256 against SHA256SUMS.txt. For Desktop or Server, extract the entire ZIP to a new writable directory on Windows x64. VERSION.txt identifies the source commit. The no-rdl builds omit CFIHOS Extended data and class translations.
+
+Portable — double-click Tectum Standard Portable.html in Microsoft Edge. Choose Open or create a project folder, grant write access, then choose New model in an empty folder. Use one browser profile at a time. The same local operator reviews and approves revisions. Close the folder before copying it. Back up the complete folder, including .tectum-portable.sqlite (drafts and history) and any pending recovery file. For rollback open a copy of that backup with the matching HTML. To transfer a committed model to Desktop, copy its ID-named .soma.sqlite file into the closed Desktop projects directory. If a save conflicts, keep both copies and restore the original checkout base before checking in.
 
 Desktop — run Soma.exe. Projects live under .local/projects beside the executable. Close other copies before copying a test project there. Choose Full editor or Viewer for the browser workspace. A local Chrome or Edge installation is required. Use Settings for Russian. Restart the native window after changing language.
 
@@ -21,7 +23,9 @@ Rollback — keep the original binaries and data separate. Before changes run So
 
 ## Русский
 
-Сверьте SHA-256 архива с SHA256SUMS.txt. Распакуйте целиком в новую локальную папку Windows x64 с правом записи. Версия и коммит указаны в VERSION.txt. Архивы `-no-rdl.zip` запускаются без библиотеки CFIHOS Extended 2.0.0 и переводов её классов. Библиотека встроена в исходные пилотные архивы. Оба варианта предназначены только для локальных испытаний.
+Сверьте SHA-256 файла с SHA256SUMS.txt командой Get-FileHash -Algorithm SHA256. Для Desktop или Server распакуйте весь ZIP в новую локальную папку Windows x64 с правом записи. Версия и коммит указаны в VERSION.txt. Варианты no-rdl поставляются без справочника CFIHOS Extended и переводов его классов.
+
+Portable — откройте Tectum Standard Portable.html двойным щелчком в Microsoft Edge. Выберите русский язык, откройте папку проекта и разрешите запись. В пустой папке нажмите «Новая модель». Работайте с папкой в одном профиле браузера. Проверку и утверждение выполняет тот же локальный пользователь. Перед копированием закройте папку. Сохраняйте её целиком, включая .tectum-portable.sqlite с черновиками и историей и файл незавершённой записи, если он есть. Для отката откройте копию резервной папки в соответствующей версии HTML. Для передачи сохранённой модели в Desktop скопируйте файл .soma.sqlite с исходным именем в папку проектов при закрытом Desktop. При конфликте сохраните обе копии и восстановите исходную модель перед сдачей правок.
 
 Desktop — запустите Soma.exe. Проекты находятся в .local/projects рядом с программой. Копируйте тестовый проект при закрытом приложении. Полный редактор и просмотр открываются в локальном Chrome или Edge. Выберите русский в Settings и перезапустите окно Desktop.
 

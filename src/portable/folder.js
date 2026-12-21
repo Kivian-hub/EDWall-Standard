@@ -49,6 +49,13 @@ async function openPortableFolder(directory) {
         return file === null ? null : portableDigest(await file.arrayBuffer());
     }
 
+    async function checkSqliteFiles() {
+        for await (const handle of directory.values()) {
+            const match = /^(.*\.sqlite)-(wal|shm|journal)$/i.exec(handle.name);
+            if (match && portableDataFile(match[1].toLowerCase())) throw Error('busy');
+        }
+    }
+
     async function replace(name, bytes, before) {
         if (await fileDigest(name) !== before) throw Error('changed');
         const handle = await directory.getFileHandle(name, {create: true});
@@ -118,6 +125,7 @@ async function openPortableFolder(directory) {
 
     async function commit(files) {
         if (!files?.length) return;
+        await checkSqliteFiles();
         if (interrupted || await read(portableJournalFile)) throw Error('journal');
         const entries = [];
         const names = new Set();
@@ -157,6 +165,7 @@ async function openPortableFolder(directory) {
             await probe.abort();
             throw Error('exclusive');
         }
+        await checkSqliteFiles();
         const pending = await read(portableJournalFile);
         if (pending?.size) await recover(pending);
         else if (pending) await directory.removeEntry(portableJournalFile);

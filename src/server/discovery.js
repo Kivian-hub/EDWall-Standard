@@ -205,7 +205,7 @@ const discovery=(()=>{
         }
         const keys=new Set(rows.map(r=>r[0]));
         el('hits').textContent='[[t:Search]]…';
-        worker=new Worker('/search.js');
+        worker=globalThis.standardPortable ? createPortableSearchWorker() : new Worker('/search.js');
         const failure=msg=>{stop();if(el('hits'))el('hits').textContent=msg;};
         worker.onerror=()=>failure('[[t:Search failed]].');
         worker.onmessage=({data})=>{

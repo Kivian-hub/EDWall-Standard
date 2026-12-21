@@ -1,6 +1,7 @@
 """Russian translations of Soma interface messages."""
 
 MESSAGES = {
+    "Checkout base changed. Restore the original model copy before check-in.": "Исходная модель изменилась. Перед сдачей правок восстановите исходную копию модели.",
     "Choose a folder on a local fixed drive.": "Выберите папку на локальном жёстком диске или SSD.",
     "Choose a shorter local folder below the drive root.": "Выберите папку с более коротким путём вне корня диска.",
     "Setup could not finish. Check the folder and server settings.": "Установка прервана. Проверьте папку и параметры сервера.",

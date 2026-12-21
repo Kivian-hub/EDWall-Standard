@@ -1,4 +1,11 @@
-# Изменения Soma
+# Tectum Standard
+
+## 1.3.0-rc.2 · release candidate
+
+- Launch Portable from one local HTML file. Model search now uses an embedded worker in both languages. Folder close checks for pending edits.
+- Preserve other models when a file is moved. Check the original checkout digest before applying changes after a restart. Refuse active SQLite journal files.
+- Preserve international project names in Server output redirected to files and pipes using UTF-8.
+- Distribute the three editions without bundled CFIHOS Extended data. See the [bilingual guide](docs/STANDARD.md) and [acceptance scope](docs/acceptance/ST-13.md).
 
 ## Tectum Standard 1.3.0-rc.1 · local candidate
 

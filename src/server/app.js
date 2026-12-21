@@ -256,7 +256,8 @@ async function downloadFile(path,request,name){
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href),30000);
 }
-setInterval(async () => {
+// Portable has one private service. It checks disk versions when saving.
+if (!globalThis.standardPortable) setInterval(async () => {
     const p = current;
     if (!p) return;
     try {

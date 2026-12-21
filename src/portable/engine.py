@@ -67,6 +67,12 @@ class Workspace:
                         raise ValueError(tr("Project database integrity failure."))
             self.office = self.lifecycle.enter_context(exclusive(self.root))
             self.office.db.execute("PRAGMA trusted_schema=OFF")
+            with self.office.db as db:
+                # The folder is authoritative. A moved model can return with its history.
+                db.execute("DELETE FROM grants")
+                db.execute("""CREATE TABLE IF NOT EXISTS portable_bases(
+                    project TEXT PRIMARY KEY REFERENCES work(project) ON DELETE CASCADE,
+                    digest BLOB NOT NULL) STRICT""")
             self.office.desktop = True
             self.office.install_project = install_virtual_project
             self.service = Service(self.office)
@@ -84,6 +90,7 @@ class Workspace:
                     verify(self.office.store, key)
                     self.add_grants(key)
                     self.projects[name] = sha256(body).digest()
+                    self.remember_legacy_base(key, self.projects[name])
             # Reopening rotates the internal identities only in memory. The browser
             # must not rewrite an otherwise unchanged project folder on open.
             self.last_access = sha256(self.access.read_bytes()).digest()
@@ -101,6 +108,21 @@ class Workspace:
         self.office.grant(key, "portable", "editor")
         self.office.grant(key, "portable-reviewer", "reviewer")
 
+    def remember_legacy_base(self, key, digest):
+        # ST-12 saved the checkout base in the oldest undo step or in previous.
+        with self.office.db as db:
+            row = db.execute("""SELECT COALESCE(
+                (SELECT body FROM work_steps WHERE project=? AND direction='undo' ORDER BY seq LIMIT 1),
+                previous,body), base, generation, previous IS NULL
+                FROM work WHERE project=? AND NOT EXISTS(
+                    SELECT 1 FROM portable_bases WHERE project=?)""", (key, key, key)).fetchone()
+            if row:
+                original, base, generation, no_previous = row
+                # A full undo rewrote the working generation and timestamp.
+                if not no_previous or generation == base:
+                    digest = sha256(original).digest()
+                db.execute("INSERT INTO portable_bases VALUES(?,?)", (key, digest))
+
     def request(self, data):
         if not isinstance(data, dict) or any(
                 type(value) is not (int if key == "generation" else str)
@@ -109,10 +131,21 @@ class Workspace:
                 for key, value in data.items()):
             raise TypeError("Invalid request fields.")
         op = data["op"]
+        if op == "accept":
+            key = data["project"]
+            saved = self.office.db.execute(
+                "SELECT digest FROM portable_bases WHERE project=?", (key,)).fetchone()
+            if saved and saved[0] != self.projects.get(f"{key}.soma.sqlite"):
+                raise Conflict(tr("Checkout base changed. Restore the original model copy before check-in."))
         # One operator performs both steps explicitly in Portable. Preserve the
         # standard's workflow and reviewer/author audit identities.
         identity = "portable-reviewer" if op in ("approved", "returned") else "portable"
         result = self.service.request(self.tokens[identity], data)
+        if op == "take":
+            key = data["project"]
+            with self.office.db as db:
+                db.execute("INSERT INTO portable_bases VALUES(?,?)",
+                           (key, self.projects[f"{key}.soma.sqlite"]))
         for path in self.office.store.folder.glob("*.soma.sqlite"):
             if path.name not in self.projects:
                 self.add_grants(PROJECT_FILE.fullmatch(path.name)[1])

@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -13,6 +14,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.i18n import tr, using_language
+from src.version import VERSION
 
 PORTABLE = ROOT / "src/portable"
 SERVER = ROOT / "src/server"
@@ -22,6 +24,7 @@ PYODIDE_FILES = (
 )
 DEPENDENCIES = ("openpyxl", "xlsxwriter", "et_xmlfile")
 SOURCE_PACKAGES = ("adapters", "exchange", "model", "portable", "server")
+EXCLUDED = {"model/ru.py", "server/browser.py", "server/http.py", "server/launch.py", "adapters/postgres.py"}
 SCRIPT_REF = re.compile(r'<script defer src="/([a-z0-9_.-]+)"></script>')
 STYLE_REF = re.compile(r'<link rel="stylesheet" href="/([a-z0-9_.-]+)">')
 TRANSLATION = re.compile(r"\[\[t:([^\]]+)\]\]")
@@ -34,11 +37,13 @@ CSP = (
 
 def source_files(packages):
     source = ROOT / "src"
-    for path in sorted(source.glob("*.py")):
+    versions = {name.lower(): version for name, version in re.findall(
+        r"^([\w-]+)==([\d.]+)", (ROOT / "requirements.txt").read_text("utf-8"), re.MULTILINE)}
+    for path in (source / "i18n.py", source / "ru_ui.py"):
         yield path.relative_to(ROOT), path
     for name in SOURCE_PACKAGES:
         for path in sorted((source / name).rglob("*.py")):
-            if path == source / "model/ru.py":
+            if path.relative_to(source).as_posix() in EXCLUDED:
                 continue
             yield path.relative_to(ROOT), path
     for path in sorted((ROOT / "schemas").rglob("*.json")):
@@ -48,12 +53,12 @@ def source_files(packages):
         metadata = sorted(packages.glob(f"{name}-*.dist-info"))
         if not (package / "__init__.py").is_file() or len(metadata) != 1:
             raise FileNotFoundError(f"Install the offline {name} package under {packages}")
-        for directory in (package, metadata[0]):
-            for path in sorted(directory.rglob("*")):
-                if not path.is_file() or "__pycache__" in path.parts or path.suffix == ".pyc":
-                    continue
-                if path.suffix in {".pyd", ".so", ".dll"}:
-                    raise ValueError(f"Portable dependency contains native code: {path}")
+        if metadata[0].name != f"{name}-{versions[name]}.dist-info":
+            raise ValueError(f"Unexpected version of {name}")
+        for path in sorted(package.rglob("*.py")):
+            yield path.relative_to(packages), path
+        for path in sorted(metadata[0].rglob("*")):
+            if path.is_file() and path.name.startswith(("LICEN", "COPYING", "AUTHORS")):
                 yield path.relative_to(packages), path
 
 
@@ -93,10 +98,17 @@ def localized_interface(locale):
     closing = re.search(r"</html>\s*$", template)
     if closing is None:
         raise ValueError("The Standard web shell is missing its closing tag.")
-    scripts = ["globalThis.standardPortable = parent.standardPortable;"]
+    search = json.dumps(translate((SERVER / "search.js").read_text(encoding="utf-8"), locale))
+    scripts = [f"""globalThis.standardPortable = parent.standardPortable;
+function createPortableSearchWorker() {{
+    const url = URL.createObjectURL(new Blob([{search}], {{type: 'text/javascript'}}));
+    try {{ return new Worker(url); }} finally {{ URL.revokeObjectURL(url); }}
+}}"""]
     for name in referenced:
         scripts.append(translate((SERVER / name).read_text(encoding="utf-8"), locale))
-    scripts.append("standardPortable.attach(window);")
+    scripts.append("""standardPortable.attach(window);
+globalThis.hasPendingEdits = () => discovery.dirty() || !!el('reason').value ||
+    (el('dialog').open && !el('submit').hidden);""")
     return translate(template[:closing.start()], locale) + "\n" + "\n".join(map(inline_script, scripts)) + "\n</html>"
 
 
@@ -113,6 +125,10 @@ def runtime_file(path):
 
 
 def build(output, pyodide, packages):
+    for line in (PORTABLE / "pyodide.sha256").read_text("ascii").splitlines():
+        expected, name = line.split()
+        if hashlib.sha256((pyodide / name).read_bytes()).hexdigest() != expected:
+            raise ValueError(f"Unexpected offline runtime input: {name}")
     locales = json.dumps({locale: localized_interface(locale) for locale in ("en", "ru")}, ensure_ascii=False)
     locales = locales.replace("<", r"\u003c")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -123,6 +139,7 @@ def build(output, pyodide, packages):
             html.write(f'<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
                        f'<meta http-equiv="Content-Security-Policy" content="{CSP}">\n'
                        '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+                       f'<meta name="version" content="{VERSION}">\n'
                        '<title>Tectum Standard Portable</title>\n</head>\n<body>\n')
             for name in (*PYODIDE_FILES, "LICENSE"):
                 html.write(data_tag(name, runtime_file(pyodide / name)) + "\n")

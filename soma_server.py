@@ -90,6 +90,10 @@ def main():
 
 
 if __name__ == "__main__":
+    # Redirected Windows output otherwise uses the machine's legacy code page.
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and not stream.isatty():
+            stream.reconfigure(encoding="utf-8")
     try:
         main()
     except (OSError, sqlite3.Error, ProjectError, ValueError, zipfile.BadZipFile) as exc:

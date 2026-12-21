@@ -10,7 +10,8 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "1.3.0-rc.1"
+sys.path.insert(0, str(ROOT))
+from src.version import VERSION
 
 
 def git(*args):

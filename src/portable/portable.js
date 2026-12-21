@@ -13,6 +13,8 @@
             lock: 'This folder is already open for editing. Close the other Portable window and try again.',
             exclusive: 'This browser cannot lock the project folder for exclusive writing.',
             permission: 'Allow the browser to read and write to the selected project folder.',
+            busy: 'Close the application using these SQLite files, then reopen the project folder.',
+            discard: 'Close the project folder and discard unsaved form edits?',
             changed: 'Project files changed on disk. Close and reopen the folder to reload the current files.',
             journal: 'The folder contains an unfinished or damaged save. Keep the recovery file and reopen the folder.',
             save: 'The project could not be saved. Close and reopen the folder before working further.',
@@ -29,6 +31,8 @@
             lock: 'Папка уже открыта для редактирования. Закройте другое окно Portable и повторите.',
             exclusive: 'Этот браузер не поддерживает исключительную блокировку папки проекта.',
             permission: 'Разрешите браузеру чтение и запись в выбранной папке проекта.',
+            busy: 'Закройте приложение, работающее с этими файлами SQLite, и снова откройте папку проекта.',
+            discard: 'Закрыть папку проекта и сбросить несохранённые изменения в форме?',
             changed: 'Файлы проекта изменились на диске. Закройте и снова откройте папку, чтобы загрузить актуальные файлы.',
             journal: 'В папке есть незавершённое или повреждённое сохранение. Сохраните файл восстановления и снова откройте папку.',
             save: 'Не удалось сохранить проект. Закройте и снова откройте папку перед продолжением работы.',
@@ -44,10 +48,12 @@
     let status = '';
     let details = '';
     let activeRequest = Promise.resolve();
+    let pending = 0;
     let frame;
 
     function enqueue(operation) {
-        const next = activeRequest.then(operation);
+        pending++;
+        const next = activeRequest.then(operation).finally(() => { pending--; });
         activeRequest = next.catch(() => {});
         return next;
     }
@@ -154,7 +160,7 @@
 
     function errorCode(error, fallback) {
         if (error.name === 'NotAllowedError') return 'permission';
-        return ['lock', 'exclusive', 'journal', 'changed'].includes(error.message) ? error.message : fallback;
+        return ['lock', 'exclusive', 'journal', 'changed', 'busy'].includes(error.message) ? error.message : fallback;
     }
 
     async function choose() {
@@ -226,6 +232,7 @@
     function close() {
         return enqueue(async () => {
             if (!session) return;
+            if (frame?.contentWindow?.hasPendingEdits?.() && !confirm(text[language].discard)) return;
             const active = session;
             session = null;
             await active.engine({command: 'close'}).catch(() => {});
@@ -235,6 +242,13 @@
             renderEditor();
         });
     }
+
+    window.addEventListener('beforeunload', event => {
+        if (pending || opening || frame?.contentWindow?.hasPendingEdits?.()) {
+            event.preventDefault();
+            event.returnValue = true;
+        }
+    });
 
     globalThis.standardPortable = {
         request, changeLanguage, close,

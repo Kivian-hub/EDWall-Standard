@@ -1,4 +1,6 @@
-# Состояние Soma
+# Tectum Standard status
+
+**[ST-13](acceptance/ST-13.md) · 21 December 2026.** The release audit covers Desktop, Server and the single-file Portable edition. The acceptance receipt identifies the exact 1.3.0-rc.2 artifacts and remaining publication decisions.
 
 **[Tectum Standard ST-07](acceptance/ST-07.md) · 21 December 2026.** The separate local Desktop and Server candidates omit CFIHOS Extended reference data and class translations. Authorized copies of the verified library can be added separately.
 

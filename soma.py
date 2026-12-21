@@ -1,5 +1,6 @@
 """Windows Desktop entry point for the local development build."""
 from src.i18n import tr
+from src.version import VERSION
 
 import os
 import sys
@@ -30,7 +31,7 @@ def main():
     from src.adapters.library import LIBRARY
 
     app = QApplication(sys.argv)
-    app.setApplicationVersion("1.3.0-rc.1")
+    app.setApplicationVersion(VERSION)
     app.setApplicationName("Soma")
     configure_app(app)
     try:
