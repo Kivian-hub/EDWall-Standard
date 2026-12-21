@@ -1,0 +1,346 @@
+'use strict';
+
+(() => {
+    const text = {
+        en: {
+            title: 'Tectum Standard', edition: 'Portable',
+            open: 'Open or create a project folder', opening: 'Opening project folder…',
+            close: 'Close project folder', language: 'Interface language',
+            importHistory: 'Import Desktop history',
+            importingHistory: 'Importing Desktop history…',
+            historySaved: 'Desktop history imported.',
+            historyError: 'Select the closed Desktop standard-editor folder containing access.sqlite.',
+            historyEdits: 'Save or discard the current form edits before importing Desktop history.',
+            licenses: 'Licenses and source code',
+            noFolder: 'Choose a local folder. To start a new project, choose an empty folder.',
+            review: 'Review and approval in Portable are performed by the same local operator.',
+            recovered: 'An interrupted save was recovered.',
+            unsupported: 'Open this file directly in a current version of Microsoft Edge or Google Chrome to write to a local folder.',
+            lock: 'This folder is already open for editing. Close the other Portable window and try again.',
+            exclusive: 'This browser cannot lock the project folder for exclusive writing.',
+            permission: 'Allow the browser to read and write to the selected project folder.',
+            busy: 'Close the application using these SQLite files, then reopen the project folder.',
+            discard: 'Close the project folder and discard unsaved form edits?',
+            changed: 'Project files changed on disk. Close and reopen the folder to reload the current files.',
+            journal: 'The folder contains an unfinished or damaged save. Keep the recovery file and reopen the folder.',
+            save: 'The project could not be saved. Close and reopen the folder before working further.',
+            error: 'The project folder could not be opened.',
+        },
+        ru: {
+            title: 'Tectum Standard', edition: 'Portable',
+            open: 'Открыть или создать папку проекта', opening: 'Открывается папка проекта…',
+            close: 'Закрыть папку проекта', language: 'Язык интерфейса',
+            importHistory: 'Перенести историю Desktop',
+            importingHistory: 'Переносится история Desktop…',
+            historySaved: 'История Desktop перенесена.',
+            historyError: 'Закройте Desktop и выберите папку standard-editor с файлом access.sqlite.',
+            historyEdits: 'Сохраните или отмените изменения в текущей форме перед переносом истории Desktop.',
+            licenses: 'Лицензии и исходный код',
+            noFolder: 'Выберите локальную папку. Для нового проекта выберите пустую папку.',
+            review: 'Проверку и утверждение в Portable выполняет тот же локальный пользователь.',
+            recovered: 'Прерванное сохранение восстановлено.',
+            unsupported: 'Откройте этот файл напрямую в актуальной версии Microsoft Edge или Google Chrome для записи в локальную папку.',
+            lock: 'Папка уже открыта для редактирования. Закройте другое окно Portable и повторите.',
+            exclusive: 'Этот браузер не поддерживает исключительную блокировку папки проекта.',
+            permission: 'Разрешите браузеру чтение и запись в выбранной папке проекта.',
+            busy: 'Закройте приложение, работающее с этими файлами SQLite, и снова откройте папку проекта.',
+            discard: 'Закрыть папку проекта и сбросить несохранённые изменения в форме?',
+            changed: 'Файлы проекта изменились на диске. Закройте и снова откройте папку, чтобы загрузить актуальные файлы.',
+            journal: 'В папке есть незавершённое или повреждённое сохранение. Сохраните файл восстановления и снова откройте папку.',
+            save: 'Не удалось сохранить проект. Закройте и снова откройте папку перед продолжением работы.',
+            error: 'Не удалось открыть папку проекта.',
+        },
+    };
+    let language = 'en';
+    try {
+        if (localStorage.getItem('tectum.portable.language') === 'ru') language = 'ru';
+    } catch { /* Folder access does not require browser preferences. */ }
+    let session = null;
+    let opening = false;
+    let importing = false;
+    let status = '';
+    let details = '';
+    let activeRequest = Promise.resolve();
+    let pending = 0;
+    let frame;
+
+    function enqueue(operation) {
+        pending++;
+        const next = activeRequest.then(operation).finally(() => { pending--; });
+        activeRequest = next.catch(() => {});
+        return next;
+    }
+
+    const css = document.createElement('style');
+    css.textContent = [
+        ':root{color-scheme:light;font:15px system-ui,sans-serif;color:#14294a;background:#eef3fa}',
+        '*{box-sizing:border-box} body{margin:0}',
+        '#portable{min-height:100vh;min-height:100dvh;display:grid;align-content:center;justify-items:center;padding:24px}',
+        '#portable.active{height:100dvh;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr);align-content:stretch;justify-items:stretch;padding:0}',
+        '#portable-home{width:min(460px,100%);padding:36px;background:white;border:1px solid #c7d4e6;border-radius:18px;box-shadow:0 14px 40px #14294a12}',
+        '#portable h1{font-size:30px;line-height:1.15;margin:.2rem 0 .75rem}',
+        '#portable p{line-height:1.55;margin:.6rem 0 1.1rem;color:#405674}',
+        '#portable .controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px}',
+        '#portable button,#portable select{font:inherit;border:1px solid #a9bad4;border-radius:8px;padding:9px 12px;min-height:40px;background:white;color:inherit}',
+        '#portable button{cursor:pointer}#portable button.primary{background:#2456c6;color:white;border-color:#2456c6}',
+        '#portable button:disabled{cursor:wait;opacity:.65}#portable :focus-visible{outline:3px solid #5089ff;outline-offset:2px}',
+        '#portable label{display:flex;align-items:center;gap:8px}',
+        '#portable-toolbar{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;justify-content:space-between;background:#e5edf9;border-bottom:1px solid #c7d4e6;padding:7px 14px}',
+        '#portable-review{color:#405674;font-size:.86em}',
+        '#portable-status{margin:0;padding:10px 14px;color:#803011;background:#fff5ed;overflow-wrap:anywhere}',
+        '#portable-home #portable-status{border-radius:8px;margin-top:14px}',
+        '#portable-home details{margin-top:16px}#portable-home summary{cursor:pointer}',
+        '#portable-home pre{max-height:34vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}',
+        '#portable iframe{border:0;width:100%;height:100%;min-height:0}',
+        '#portable [hidden]{display:none!important}',
+    ].join('\n');
+    document.head.append(css);
+
+    const wrapper = document.createElement('div');
+    wrapper.id = 'portable';
+    const home = document.createElement('main');
+    home.id = 'portable-home';
+    const title = document.createElement('h1');
+    const instructions = document.createElement('p');
+    const actions = document.createElement('div');
+    actions.className = 'controls';
+    const openButton = document.createElement('button');
+    openButton.type = 'button';
+    openButton.className = 'primary';
+    const languageLabel = document.createElement('label');
+    const languageText = document.createElement('span');
+    const languageSelect = document.createElement('select');
+    languageSelect.add(new Option('English', 'en'));
+    languageSelect.add(new Option('Русский', 'ru'));
+    languageLabel.append(languageText, languageSelect);
+    actions.append(openButton, languageLabel);
+    const notice = document.createElement('div');
+    notice.id = 'portable-status';
+    notice.setAttribute('role', 'status');
+    const licenses = document.createElement('details');
+    const licensesLabel = document.createElement('summary');
+    const licensesText = document.createElement('pre');
+    licensesText.textContent = document.getElementById('portable-licenses').content.textContent;
+    licenses.append(licensesLabel, licensesText);
+    home.append(title, instructions, actions, notice, licenses);
+    const toolbar = document.createElement('div');
+    toolbar.id = 'portable-toolbar';
+    const folderName = document.createElement('strong');
+    const review = document.createElement('span');
+    review.id = 'portable-review';
+    const closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    const importButton = document.createElement('button');
+    importButton.type = 'button';
+    toolbar.append(folderName, review, importButton, closeButton);
+    wrapper.append(home, toolbar);
+    document.body.append(wrapper);
+
+    function update() {
+        const labels = text[language];
+        document.documentElement.lang = language;
+        document.title = labels.title + ' · ' + labels.edition;
+        title.textContent = document.title;
+        instructions.textContent = labels.noFolder;
+        languageText.textContent = labels.language;
+        licensesLabel.textContent = labels.licenses;
+        languageSelect.value = language;
+        openButton.disabled = opening;
+        openButton.textContent = opening ? labels.opening : labels.open;
+        toolbar.hidden = !session;
+        home.hidden = !!session;
+        wrapper.classList.toggle('active', !!session);
+        closeButton.textContent = labels.close;
+        importButton.disabled = importing || !!session?.stopped;
+        importButton.textContent = importing ? labels.importingHistory : labels.importHistory;
+        review.textContent = labels.review;
+        folderName.textContent = session?.name || '';
+        notice.textContent = [labels[status], details].filter(Boolean).join(' ');
+        notice.hidden = !notice.textContent;
+        if (session) toolbar.after(notice);
+        else home.append(notice);
+    }
+
+    function renderEditor() {
+        if (frame) frame.remove();
+        frame = null;
+        if (session) {
+            const editor = document.createElement('iframe');
+            editor.title = text[language].title;
+            frame = editor;
+            wrapper.append(editor);
+            editor.srcdoc = portableAssets[language];
+        }
+        update();
+    }
+
+    function changeLanguage(next) {
+        if (!Object.hasOwn(text, next) || language === next) return;
+        language = next;
+        try {
+            localStorage.setItem('tectum.portable.language', next);
+        } catch { /* Optional preference only. */ }
+        renderEditor();
+    }
+
+    function errorCode(error, fallback) {
+        if (error.name === 'NotAllowedError') return 'permission';
+        return ['lock', 'exclusive', 'journal', 'changed', 'busy'].includes(error.message) ? error.message : fallback;
+    }
+
+    async function choose() {
+        if (opening || session) return;
+        status = details = '';
+        if (location.protocol !== 'file:' || !window.showDirectoryPicker || !window.isSecureContext) {
+            status = 'unsupported';
+            update();
+            return;
+        }
+        opening = true;
+        update();
+        let folder;
+        let engine;
+        try {
+            const directory = await window.showDirectoryPicker({mode: 'readwrite', id: 'tectum-standard-project'});
+            folder = await openPortableFolder(directory);
+            engine = await createPortableEngine();
+            const result = await engine({command: 'open', files: folder.files, language});
+            if (result.status !== 200) {
+                details = result.body?.error || '';
+                throw Error('open');
+            }
+            await folder.commit(result.files);
+            // The worker and the checksums retain the state, not the input snapshots.
+            folder.files.length = 0;
+            session = {name: directory.name, folder, engine, project: result.body?.project, stopped: false};
+            if (folder.recovered) status = 'recovered';
+        } catch (error) {
+            if (engine) {
+                await engine({command: 'close'}).catch(() => {});
+                engine.dispose?.();
+            }
+            if (folder) await folder.close().catch(() => {});
+            if (error.name !== 'AbortError') status = errorCode(error, 'error');
+        } finally {
+            opening = false;
+            renderEditor();
+        }
+    }
+
+    function reply(body, code) {
+        return new Response(JSON.stringify(body), {status: code, headers: {'Content-Type': 'application/json'}});
+    }
+
+    async function chooseDesktopHistory() {
+        const active = session;
+        if (!active || active.stopped || importing) return;
+        if (frame?.contentWindow?.hasPendingEdits?.()) {
+            status = 'historyEdits';
+            details = '';
+            update();
+            return;
+        }
+        status = details = '';
+        importing = true;
+        update();
+        try {
+            const directory = await window.showDirectoryPicker({mode: 'read', id: 'tectum-desktop-history'});
+            if (session !== active) return;
+            for await (const entry of directory.values()) {
+                if (/^access\.sqlite-(journal|wal|shm)$/i.test(entry.name)) throw Error('historyError');
+            }
+            const file = await (await directory.getFileHandle('access.sqlite')).getFile();
+            const database = portableEncode(new Uint8Array(await file.arrayBuffer()));
+            const saved = await enqueue(async () => {
+                if (session !== active || active.stopped) return false;
+                if (frame?.contentWindow?.hasPendingEdits?.()) {
+                    status = 'historyEdits';
+                    return false;
+                }
+                const result = await active.engine({command: 'importDesktopHistory', database, language});
+                if (result.status !== 200) {
+                    details = result.body?.error || '';
+                    if (!details) status = 'historyError';
+                    return false;
+                }
+                try {
+                    await active.folder.commit(result.files, true);
+                } catch (error) {
+                    status = errorCode(error, 'save');
+                    active.stopped = true;
+                    return false;
+                }
+                status = 'historySaved';
+                return true;
+            });
+            if (saved && session === active && !frame?.contentWindow?.hasPendingEdits?.()) {
+                const editor = frame.contentWindow;
+                await editor.refresh(active.project).catch(error => editor.warn(error.message));
+            }
+        } catch (error) {
+            if (error.name !== 'AbortError') status = errorCode(error, 'historyError');
+        } finally {
+            importing = false;
+            update();
+        }
+    }
+
+    function request(path, options) {
+        return enqueue(async () => {
+            if (!session || session.stopped) return reply({error: text[language][status || 'save']}, 409);
+            if (options.method !== 'POST' || (path !== '/api' && path !== '/files')) {
+                return reply({error: 'Unsupported request'}, 400);
+            }
+            const data = JSON.parse(options.body);
+            const active = session;
+            try {
+                const result = await active.engine({command: 'api', data, language});
+                await active.folder.commit(result.files);
+                if (result.status === 200 && data.op === 'open') active.project = result.body.id;
+                if (result.binary) return new Response(portableDecode(result.body), {status: result.status});
+                return reply(result.body, result.status);
+            } catch (error) {
+                status = errorCode(error, 'save');
+                active.stopped = true;
+                update();
+                return reply({error: text[language][status]}, 409);
+            }
+        });
+    }
+
+    function close() {
+        return enqueue(async () => {
+            if (!session) return;
+            if (frame?.contentWindow?.hasPendingEdits?.() && !confirm(text[language].discard)) return;
+            const active = session;
+            session = null;
+            await active.engine({command: 'close'}).catch(() => {});
+            active.engine.dispose?.();
+            await active.folder.close().catch(() => {});
+            status = details = '';
+            renderEditor();
+        });
+    }
+
+    window.addEventListener('beforeunload', event => {
+        if (pending || opening || importing || frame?.contentWindow?.hasPendingEdits?.()) {
+            event.preventDefault();
+            event.returnValue = true;
+        }
+    });
+
+    globalThis.standardPortable = {
+        request, changeLanguage, close,
+        attach(editor) {
+            if (!session || frame?.contentWindow !== editor) return;
+            editor.document.getElementById('login').hidden = true;
+            editor.document.getElementById('exit').style.display = 'none';
+            editor.refresh(session.project).catch(error => editor.warn(error.message));
+        },
+    };
+    openButton.addEventListener('click', choose);
+    importButton.addEventListener('click', chooseDesktopHistory);
+    closeButton.addEventListener('click', close);
+    languageSelect.addEventListener('change', () => changeLanguage(languageSelect.value));
+    update();
+})();

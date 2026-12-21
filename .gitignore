@@ -1,0 +1,9 @@
+.local/
+artifacts/
+__pycache__/
+*.py[cod]
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+.tectum-portable.pending.json

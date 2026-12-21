@@ -1,0 +1,109 @@
+﻿<!doctype html>
+<html lang="[[language]]">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tectum Standard · [[t:Data standards]]</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+<script defer src="/studio.js"></script>
+<script defer src="/forms.js"></script>
+<script defer src="/registers.js"></script>
+<script defer src="/dependencies.js"></script>
+<script defer src="/relationships.js"></script>
+<script defer src="/management.js"></script>
+<script defer src="/discovery.js"></script>
+<header>
+<strong><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="#709ffb" d="M1 22l15-7 15 7-15 7z"/><path fill="#b6dbff" stroke="#14294a" d="M1 16l15-7 15 7-15 7z"/><path fill="white" stroke="#14294a" d="M1 10l15-7 15 7-15 7z"/></svg>Tectum Standard</strong>
+<select aria-label="[[t:Model]]" id="projects" hidden></select>
+<button id="newProject" hidden>＋ [[t:New model]]</button>
+<button id="viewFile" hidden>[[t:Open file]]</button>
+<button id="manageAccess" hidden>[[t:Access]]</button><button id="favTop" hidden></button><span id="identity"></span><button id="exit" hidden>[[t:Sign out]]</button>
+<button id="settings" aria-label="[[t:Settings]]" title="[[t:Settings]]">⚙ [[t:Settings]]</button>
+</header>
+<dialog id="preferences" aria-labelledby="settingsTitle">
+<h2 id="settingsTitle">[[t:Settings]]</h2>
+<label>[[t:Interface language]]<select id="language"><option value="en">English</option><option value="ru">Русский</option></select></label>
+<p>[[t:Changing language reloads the editor. Save edits first.]]</p>
+<div class="line"><button id="cancelLanguage">[[t:Cancel]]</button><button class="primary" id="saveLanguage">[[t:Save]]</button></div>
+</dialog>
+<dialog id="accessDialog"></dialog>
+<main>
+<form id="login">
+<h1>[[t:Data standards]]</h1>
+<label>[[t:Personal key]]<input id="token" type="password" autocomplete="off" required></label>
+<button class="primary">[[t:Sign in]]</button>
+</form>
+<div id="message" role="alert" hidden></div>
+<section id="workspace" hidden>
+<nav id="navigation" aria-label="[[t:Model sections]]"></nav>
+<div id="bar"><b id="title"></b><span id="context"></span><strong id="saveState" role="status" hidden></strong>
+<button id="usePart" hidden>[[t:Select subset]]</button>
+<button id="useAll" class="primary" hidden>[[t:Use entire standard]]</button>
+<button id="panels" aria-controls="tree inspector discovery catalogue" aria-expanded="true" aria-keyshortcuts="Shift+F8" title="Shift+F8">[[t:Hide panels]]</button>
+<button id="refresh">[[t:Refresh]]</button>
+<button id="validate" aria-keyshortcuts="F8" title="F8">[[t:Validate model]]</button>
+<button data-page="revision">[[t:Revisions]]</button>
+<button data-page="export" class="primary">[[t:Export]]</button></div>
+<div id="work" class="line" hidden></div>
+<div id="opened" hidden></div>
+<article hidden>
+<aside id="catalogue" hidden></aside>
+<div id="rail" aria-label="[[t:Standard panels]]"></div>
+<aside id="discovery" hidden></aside>
+<aside id="tree"></aside>
+<section id="canvas"></section>
+<aside id="inspector">
+<div id="propertyPanel">
+<h2>[[t:Property]]</h2>
+<label>[[t:Model attribute]]<select id="attribute"></select></label>
+<div id="origin"></div>
+<fieldset id="fields">
+<label>[[t:Name]] RU<input id="name"></label>
+<label>[[t:Definition]] RU<textarea id="definition" rows="3"></textarea></label>
+<div class="pair"><label>[[t:Length]]<input id="length"></label><label>[[t:Example]]<input id="example"></label></div>
+</fieldset>
+<p id="format"></p>
+<div id="fieldIssues" aria-live="polite"></div>
+<div class="line"><button id="more">[[t:All parameters]]</button><button id="uses">[[t:Where used]]</button></div>
+<hr>
+</div>
+<div id="workflow">
+<p id="assignment"></p>
+<label id="basis">[[t:Decision rationale]]<textarea id="reason" rows="2"></textarea></label>
+<p id="publishSummary" hidden></p>
+<div id="actions"></div>
+<pre id="impact" hidden></pre>
+<button class="primary" id="commit" hidden>[[t:Save changes]]</button>
+</div>
+</aside>
+<section id="historyPanel" hidden><h1>[[t:Model revisions]]</h1><div id="versions"></div><div id="comparison"></div><h2>[[t:Decision history]]</h2><ol id="events"></ol></section>
+<section id="exchange" hidden>
+<h1>[[t:Full standard]]</h1>
+<div class="pair">
+<label>[[t:Publication]]<select id="edition"></select></label>
+<label>[[t:Destination]]<select id="destination"><option>Synapse</option></select></label>
+<label>[[t:Exchange schema]]<select id="schemaVersion"><option value="1.0.0">[[t:Installed · 1.0.0]]</option><option value="2.0.0">[[t:Isolated copy · 2.0.0]]</option></select></label>
+</div>
+<button id="inventory">[[t:Check inventory]]</button>
+<div id="downloads" hidden>
+<pre id="manifest"></pre>
+<button id="csv">CSV [[t:in]] ZIP</button>
+<button id="xlsx">XLSX</button>
+<span id="unitDownloads">[[t:Local archive with units]] · 3.0.0
+<button id="bundleCSV">CSV + ZIP</button>
+<button id="bundleXLSX">XLSX + ZIP</button></span>
+</div>
+</section>
+</article>
+</section>
+</main>
+<dialog id="viewer" aria-labelledby="viewerTitle"></dialog>
+<dialog id="dialog"><form id="editForm">
+<div class="line"><h2 id="dialogTitle"></h2><button type="button" id="close" aria-label="[[t:Close]]">×</button></div>
+<div id="controls"></div>
+<label id="why">[[t:Reason for change]]<input name="reason" required></label>
+<pre id="plan" hidden></pre><div id="problem" role="alert"></div>
+<footer><button type="button" id="cancel">[[t:Cancel]]</button><button hidden id="again">[[t:Add]]</button><button id="submit" class="primary">[[t:Save]]</button></footer>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+</html>

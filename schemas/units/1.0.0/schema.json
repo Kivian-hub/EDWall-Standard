@@ -1,0 +1,90 @@
+{
+  "version": "1.0.0",
+  "tables": {
+    "QuantityKinds": {
+      "primary": ["id"],
+      "columns": {
+        "id": "key",
+        "code": "key",
+        "name_en": "key",
+        "name_ru": "key",
+        "dimension": "key",
+        "base_unit_id": "key",
+        "semantic": "text?",
+        "scope": "key",
+        "origin": "key",
+        "version": "key",
+        "status": "status"
+      }
+    },
+    "Units": {
+      "primary": ["id"],
+      "columns": {
+        "id": "key",
+        "code": "key",
+        "symbol": "key",
+        "name_en": "key",
+        "name_ru": "key",
+        "quantity_kind_id": "key",
+        "dimension": "key",
+        "scale": "key",
+        "offset": "key",
+        "semantic": "text?",
+        "scope": "key",
+        "origin": "key",
+        "version": "key",
+        "status": "status"
+      }
+    },
+    "UnitAliases": {
+      "primary": ["id"],
+      "columns": {
+        "id": "key",
+        "alias": "key",
+        "unit_id": "key",
+        "scope": "key"
+      }
+    },
+    "PropertyUnitSpecs": {
+      "primary": ["id"],
+      "columns": {
+        "id": "key",
+        "attribute_code": "key",
+        "quantity_kind_id": "key",
+        "allowed_units": "key",
+        "preferred_unit_id": "key",
+        "minimum": "decimal?",
+        "maximum": "decimal?",
+        "precision": "count?",
+        "rounding": "text?",
+        "conversion_version": "key",
+        "exception_reason": "text?"
+      }
+    },
+    "UnitValues": {
+      "primary": ["id"],
+      "columns": {
+        "id": "key",
+        "attribute_code": "key",
+        "original_value": "decimal",
+        "original_unit_id": "key",
+        "normalized_value": "key",
+        "normalized_unit_id": "key",
+        "formula": "text",
+        "conversion_version": "key",
+        "rounded": "boolean"
+      }
+    },
+    "UnitExceptions": {
+      "primary": ["id"],
+      "columns": {
+        "id": "key",
+        "from_kind": "key",
+        "to_kind": "key",
+        "reason": "key",
+        "author": "text?",
+        "registry_version": "key"
+      }
+    }
+  }
+}

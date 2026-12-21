@@ -1,0 +1,285 @@
+'use strict';
+const el = id => document.getElementById(id);
+const article = document.querySelector('article');
+const labels = {editor:'[[t:Editor]]', reader:'[[t:Reader]]', reviewer:'[[t:Reviewer]]',
+    review:'[[t:Submit for review]]', returned:'[[t:Return]]', approved:'[[t:Approve]]',
+    published:'[[t:Publish]]', edit:'[[t:Check changes]]'};
+const capacityNames = {Reader:'[[t:Reader]]',Author:'[[t:Author]]',Creator:'[[t:Creator]]',Administrator:'[[t:Administrator]]'};
+const states = {review:'[[t:Submitted]]', approved:'[[t:Approved]]', returned:'[[t:Returned]]',
+    published:'[[t:Published]]', edit:'[[t:Modification]]'};
+let token, current, prepared;
+let availableProjects=[], canCreate=false;
+function warn(msg) {
+    el('message').textContent = msg;
+    el('message').hidden = !msg;
+}
+function cancel() {
+    prepared = null;
+    el('commit').hidden = el('impact').hidden = true;
+}
+function conflict() {
+    if (el('dialog').open) {
+        el('problem').textContent = '[[t:Version conflict. Copy your changes and refresh the model]].';
+        el('submit').disabled = true;
+    }
+    cancel();
+    for (const b of el('actions').children) b.disabled = true;
+    warn('[[t:Conflict. The project has changed. Copy your edits and click «Refresh]]».');
+}
+function send(path, options) {
+    return globalThis.standardPortable ? standardPortable.request(path, options) : fetch(path, options);
+}
+async function api(data, path='/api') {
+    const res = await send(path, {method:'POST', headers:{
+        'X-Soma-Language':document.documentElement.lang, 'Content-Type':'application/json', Authorization:'Bearer ' + token
+    }, body:JSON.stringify(data)});
+    const value = await res.json();
+    if (res.status === 409) conflict();
+    if (!res.ok) throw Object.assign(Error(value.error),{status:res.status});
+    return value;
+}
+const run = fn => async event => {
+    event?.preventDefault();
+    try { await fn(); } catch (e) { warn(e.message); }
+};
+function showAttribute() {
+    cancel();
+    const a = current.attributes[el('attribute').value];
+    el('name').value = a?.ru || '';
+    for (const k of ['definition','length','example']) el(k).value = a?.[k] || '';
+    el('fields').disabled = !a || !current.actions.includes('edit');
+    el('length').disabled = !['text','asciiDigits'].includes(a?.kind);
+    el('format').textContent = a ? [current.kinds[a.kind],a.unit,a.low,a.high].filter(Boolean).join(' · ') : '[[t:No attributes]]';
+    el('more').hidden = !a;
+    const edit=el('actions').querySelector('[data-op=edit]');
+    if(edit)edit.hidden=!a;
+    el('origin').textContent = a ? originName(el('attribute').value) : '';
+    markSelection();
+    el('uses').hidden=!a;
+    if(typeof discovery!=='undefined')discovery.attribute();
+}
+function details(title, value) {
+    const d = document.createElement('details'), summary = document.createElement('summary');
+    summary.textContent = title;
+    const body = document.createElement('pre');
+    body.textContent = JSON.stringify(value, null, 2);
+    d.append(summary, body);
+    return d;
+}
+async function refresh(preferred) {
+    const previous = preferred || el('projects').value, prior=current?.id, attr = el('attribute').value;
+    discovery.clear();
+    current = null;
+    el('work').hidden=true;
+    article.hidden = true;
+    const {user, projects, create, teaching, reference, capacity:role} = await api({op:'list'});
+    availableProjects=projects;
+    capacity=role;
+    el('manageAccess').hidden=role!=='Administrator';
+    canCreate=create;
+    el('newProject').hidden = !create;
+    el('viewFile').hidden = !create&&!projects.some(p=>p.role!=='reviewer');
+    el('projects').hidden = !projects.length;
+    el('navigation').hidden = !projects.length;
+    for (const field of el('bar').children) field.hidden = !projects.length && field.id !== 'refresh';
+    document.body.dataset.demo = teaching ? 'yes' : '';
+    warn('');
+    el('login').hidden = true;
+    el('token').value = '';
+    el('workspace').hidden = el('exit').hidden = false;
+    el('identity').textContent = user;
+    const items=projects.map(p => new Option(p.name + ' · ' + p.revision, p.id));
+    if(reference)items.unshift(new Option('CFIHOS Extended 2.0.0 · [[t:Reference]]',reference));
+    el('projects').replaceChildren(...items);
+    if (!projects.length) return warn('[[t:No projects or revisions available]].');
+    el('projects').value = items.some(p => p.value === previous) ? previous : projects[0].id;
+    let project = el('projects').value, p;
+    try {
+        if(project===reference)el('title').textContent='[[t:Opening]] CFIHOS Extended…';
+        p = await api({op:'open', project});
+    } catch(error) {
+        if(project!==reference || project!==el('projects').value)throw error;
+        warn(error.message);
+        project=el('projects').value=projects[0].id;
+        resetStudio();
+        p=await api({op:'open',project});
+    }
+    if (project !== el('projects').value) return;
+    current = p;
+    management.work(p);
+    el('usePart').hidden=el('useAll').hidden=!p.reference||!create;
+    for(const button of el('bar').querySelectorAll('[data-page]'))button.hidden=!!p.reference;
+    el('workflow').hidden=!!p.reference;
+    const editions = p.events.filter(e => e.state === 'published').map(e => e.revision);
+    el('inventory').disabled = p.role === 'reviewer' || !editions.length;
+    el('edition').replaceChildren(...editions.reverse().map(r => new Option(r,r)));
+    initComparison(editions);
+    el('downloads').hidden = true;
+    el('saveState').hidden=true;
+    el('title').textContent = p.name + ' / ' + p.revision + ' · ' + p.state;
+    el('context').textContent = labels[p.role] + (p.role==='reviewer'?'':' · '+(capacityNames[capacity]||capacity)) + ' · [[t:version]] ' + p.generation + (teaching ? ' · [[t:Training installation]]' : '');
+    if(p.reference)el('context').textContent='[[t:Read only]] · '+p.catalog.classes.length+' [[t:classes]] · '+Object.keys(p.attributes).length+' [[t:attributes]]';
+    if(!p.reference){
+        el('saveState').hidden=false;
+        el('saveState').textContent=p.actions.includes('edit')?'[[t:Saved]]':'[[t:Read only]]';
+    }
+    el('assignment').textContent = '[[t:Reviewer]] · ' + (p.reviewer || '[[t:unassigned]]');
+    el('attribute').replaceChildren(...Object.entries(p.attributes).map(([id,a]) => new Option(a.code + ' · ' + a.ru,id)));
+    if (p.id===prior && p.attributes[attr]) el('attribute').value = attr;
+    showAttribute();
+    el('reason').value = '';
+    el('basis').hidden = !p.actions.length;
+    el('events').replaceChildren(...p.events.slice().reverse().map(e => {
+        const li = document.createElement('li');
+        li.textContent = [e.revision, states[e.state], e.author].join(' · ') + '\n' + e.time + '\n' + e.reason;
+        if (e.changes) li.append(details('[[t:Before and after]]', e.changes));
+        return li;
+    }));
+    el('publishSummary').hidden=!p.actions.includes('published');
+    el('publishSummary').textContent=[p.name,p.revision,'[[t:Classes]] '+p.catalog.classes.length,
+        '[[t:Attributes]] '+Object.keys(p.attributes).length,'[[t:Profiles]] '+Object.keys(p.model.profiles||{}).join(', ')].join(' · ');
+    el('actions').replaceChildren(...p.actions.map(op => {
+        const b = document.createElement('button');
+        b.textContent = labels[op];
+        b.dataset.op = op;
+        if (op === 'edit' && !Object.keys(p.attributes).length) b.hidden = true;
+        b.onclick = run(async () => {
+            const data = {op, project, generation:p.generation, reason:el('reason').value};
+            if (op !== 'edit') return save(data);
+            for (const k of ['attribute','name','definition','length','example']) data[k] = el(k).value;
+            const result = await api({...data, op:'preview'});
+            if (current !== p || Object.keys(data).some(k => el(k) && el(k).value !== data[k])) return;
+            warn('');
+            prepared = data;
+            el('impact').textContent = result.impact || '[[t:No mask changes]].';
+            el('impact').hidden = el('commit').hidden = false;
+        });
+        return b;
+    }));
+    article.hidden = false;
+    initStudio();
+    management.versions(p);
+    discovery.init();
+}
+async function save(data) {
+    await api(data);
+    await refresh();
+}
+el('login').onsubmit = run(async () => { token = el('token').value.trim(); await refresh(); });
+document.addEventListener('DOMContentLoaded', () => {
+if (globalThis.standardPortable) return;
+const resume = sessionStorage.getItem('soma.resume');
+sessionStorage.removeItem('soma.resume');
+if (resume && !location.hash) {
+    run(async () => {
+        const {ticket, project, view, generation} = JSON.parse(resume);
+        token = ticket;
+        token = (await api({op:'resume'})).token;
+        await refresh(project);
+        if(view&&current?.id===project&&generation===current.generation)relationships.resume(view);
+    })();
+} else if (location.hash.startsWith('#open=')) {
+    token = location.hash.slice(6);
+    history.replaceState(null, '', '/');
+    run(async () => {
+        const login=await api({op:'redeem'});
+        token=login.token;
+        await refresh(login.project);
+    })();
+}
+});
+el('settings').onclick = () => {
+    el('language').value = document.documentElement.lang;
+    el('preferences').showModal();
+};
+el('cancelLanguage').onclick = () => el('preferences').close();
+el('saveLanguage').onclick = run(async () => {
+    const code = el('language').value;
+    el('preferences').close();
+    if (code === document.documentElement.lang) return;
+    if(current&&(discovery.dirty()||el('reason').value)&&!confirm('[[t:Discard unsaved changes?]]'))return;
+    if(globalThis.standardPortable) {
+        standardPortable.changeLanguage(code);
+        return;
+    }
+    if (!el('login').hidden) token = null;
+    if (token) {
+        const {ticket} = await api({op:'switchLanguage'});
+        sessionStorage.setItem('soma.resume',JSON.stringify({ticket,project:current?.id,generation:current?.generation,view:current?relationships.save():null}));
+    }
+    document.cookie = 'soma_ui='+code+'; Path=/; Max-Age=31536000; SameSite=Strict';
+    location.reload();
+});
+el('exit').onclick = () => globalThis.standardPortable ? standardPortable.close() : location.reload();
+el('refresh').onclick = run(() => refresh());
+el('projects').onchange = run(async () => { resetStudio(); await refresh(); });
+el('attribute').onchange = showAttribute;
+article.oninput = e=>{
+    cancel();
+    if(e.target.closest('#fields')||e.target.id==='reason'){
+        el('saveState').hidden=false;
+        el('saveState').textContent='[[t:Unsaved changes]]';
+    }
+};
+el('commit').onclick = run(() => save(prepared));
+el('exchange').onchange = () => { el('downloads').hidden = true; };
+function selection() {
+    return {project:current.id, revision:el('edition').value, destination:el('destination').value, schemaVersion:el('schemaVersion').value};
+}
+el('inventory').onclick = run(async () => {
+    const data = selection();
+    el('downloads').hidden=true;
+    const result = await api({...data,op:'inventory'});
+    if (!current || JSON.stringify(data) !== JSON.stringify(selection())) return;
+    el('manifest').textContent = result.description;
+    el('downloads').hidden = false;
+    el('unitDownloads').hidden=el('csv').hidden=el('xlsx').hidden=!!result.blocked;
+    warn('');
+});
+for (const fmt of ['csv','xlsx']) el(fmt).onclick = run(async () => {
+    const data = selection();
+    await downloadFile('/api',{...data,op:'export',format:fmt.toUpperCase()},data.destination+'-'+data.revision+(data.schemaVersion==='2.0.0'?'-lab-v2':''));
+});
+for (const format of ['CSV','XLSX']) el('bundle'+format).onclick=run(async()=>{
+    const data=selection();
+    await downloadFile('/api',{...data,op:'export',format,bundle:'3.0.0'},
+        'Standard-'+data.revision+'-'+format+'-3.0.0');
+});
+async function downloadFile(path,request,name){
+    const res = await send(path,{method:'POST',headers:{
+        'X-Soma-Language':document.documentElement.lang, 'Content-Type':'application/json', Authorization:'Bearer ' + token
+    },body:JSON.stringify(request)});
+    if (!res.ok) throw Error((await res.json()).error);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(await res.blob());
+    link.download = name + (request.bundle ? '.zip' : request.format === 'CSV' ? (['selectionReport','matrixReport'].includes(request.op)?'.csv':'.zip') : '.xlsx');
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href),30000);
+}
+// Portable has one private service. It checks disk versions when saving.
+if (!globalThis.standardPortable) setInterval(async () => {
+    const p = current;
+    if (!p) return;
+    try {
+        const result = await api({op:'version',project:p.id});
+        if(current!==p)return;
+        if(!p.reference&&(p.role!==result.role||p.profile!==result.profile||p.versions?.retired!==result.retired||p.lock?.started!==result.lock?.started)){
+            el('dialog').close();await refresh(p.id);return;
+        }
+        if(p.generation!==result.generation)conflict();
+    } catch (e) {
+        if(current!==p)return;
+        for(const d of document.querySelectorAll('dialog[open]'))d.close();
+        discovery.clear();
+        current=null;article.hidden=true;
+        el('work').hidden=true;resetStudio();warn(e.message);
+        if(e.status===403){
+            // Drop all closures, menus and cached records from the revoked session.
+            el('workspace').hidden=el('projects').hidden=true;
+            try{
+                const {ticket}=await api({op:'switchLanguage'});
+                sessionStorage.setItem('soma.resume',JSON.stringify({ticket}));
+            }finally{location.reload();}
+        }
+    }
+}, 1500);
