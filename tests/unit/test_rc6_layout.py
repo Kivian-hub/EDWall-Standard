@@ -16,3 +16,17 @@ class PortableLayout(unittest.TestCase):
                 for sheet in styles:
                     self.assertFalse(sheet.lstrip().startswith("\ufeff"))
                 self.assertRegex("\n".join(styles), r"\*\s*\{\s*box-sizing:\s*border-box")
+
+    def test_search_and_package_controls_have_localized_names(self):
+        for locale, first, second in (
+            ("en", "First package", "Second package"),
+            ("ru", "Первый комплект", "Второй комплект"),
+        ):
+            with self.subTest(locale=locale):
+                html = localized_interface(locale)
+                for key in ("paletteInput", "registerSearch", "fileSearch", "netQuery"):
+                    tag = re.search(r'<input [^>]*id="' + key + r'"[^>]*>', html)
+                    self.assertIsNotNone(tag, key)
+                    self.assertRegex(tag[0], r'aria-label="[^"]+"')
+                for key, label in (("fileA", first), ("fileB", second)):
+                    self.assertTrue(f"input('{key}','{label}')" in html, key)

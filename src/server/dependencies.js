@@ -199,7 +199,7 @@ function exploreNetwork(root,nodes,favourites,results,jump,toggle,check){
     dialog.id='networkDialog';
     dialog.innerHTML='<div class="line"><button id="netBack">← [[t:Back]]</button><h2 id="netTitle"></h2>'+
         '<button id="netClose">[[t:Close]]</button></div><div class="line">'+
-        '<input id="netQuery" type="search" placeholder="[[t:Code or name]]">'+
+        '<input id="netQuery" type="search" aria-label="[[t:Find node]]" placeholder="[[t:Code or name]]">'+
         pick('netFilter','[[t:Filter]]',{'':'[[t:All]]',stars:'[[t:Favourites]]',results:'[[t:Search results]]'})+
         '<label>[[t:Depth]] '+pick('netDepth','[[t:Depth]]',{1:1,2:2,3:3,4:4},'2')+'</label>'+
         '<button id="netMode"></button><span id="netCount"></span></div>'+

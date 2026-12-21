@@ -175,6 +175,8 @@ const discovery=(()=>{
         }else if(element.dataset.severity){
             delete element.dataset.note;delete element.dataset.severity;element.removeAttribute('title');
         }
+        if(element.dataset.do==='tab')
+            element.title=element.textContent+(rows.length?'\n'+element.title:'');
     }
     function mark(){
         if(!graph)return;
