@@ -26,8 +26,11 @@ function conflict() {
     for (const b of el('actions').children) b.disabled = true;
     warn('[[t:Conflict. The project has changed. Copy your edits and click «Refresh]]».');
 }
+function send(path, options) {
+    return globalThis.standardPortable ? standardPortable.request(path, options) : fetch(path, options);
+}
 async function api(data, path='/api') {
-    const res = await fetch(path, {method:'POST', headers:{
+    const res = await send(path, {method:'POST', headers:{
         'X-Soma-Language':document.documentElement.lang, 'Content-Type':'application/json', Authorization:'Bearer ' + token
     }, body:JSON.stringify(data)});
     const value = await res.json();
@@ -164,6 +167,7 @@ async function save(data) {
 }
 el('login').onsubmit = run(async () => { token = el('token').value.trim(); await refresh(); });
 document.addEventListener('DOMContentLoaded', () => {
+if (globalThis.standardPortable) return;
 const resume = sessionStorage.getItem('soma.resume');
 sessionStorage.removeItem('soma.resume');
 if (resume && !location.hash) {
@@ -194,6 +198,10 @@ el('saveLanguage').onclick = run(async () => {
     el('preferences').close();
     if (code === document.documentElement.lang) return;
     if(current&&(discovery.dirty()||el('reason').value)&&!confirm('[[t:Discard unsaved changes?]]'))return;
+    if(globalThis.standardPortable) {
+        standardPortable.changeLanguage(code);
+        return;
+    }
     if (!el('login').hidden) token = null;
     if (token) {
         const {ticket} = await api({op:'switchLanguage'});
@@ -202,7 +210,7 @@ el('saveLanguage').onclick = run(async () => {
     document.cookie = 'soma_ui='+code+'; Path=/; Max-Age=31536000; SameSite=Strict';
     location.reload();
 });
-el('exit').onclick = () => location.reload();
+el('exit').onclick = () => globalThis.standardPortable ? standardPortable.close() : location.reload();
 el('refresh').onclick = run(() => refresh());
 el('projects').onchange = run(async () => { resetStudio(); await refresh(); });
 el('attribute').onchange = showAttribute;
@@ -238,7 +246,7 @@ for (const format of ['CSV','XLSX']) el('bundle'+format).onclick=run(async()=>{
         'Standard-'+data.revision+'-'+format+'-3.0.0');
 });
 async function downloadFile(path,request,name){
-    const res = await fetch(path,{method:'POST',headers:{
+    const res = await send(path,{method:'POST',headers:{
         'X-Soma-Language':document.documentElement.lang, 'Content-Type':'application/json', Authorization:'Bearer ' + token
     },body:JSON.stringify(request)});
     if (!res.ok) throw Error((await res.json()).error);

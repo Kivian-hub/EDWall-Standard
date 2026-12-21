@@ -1,6 +1,7 @@
 """Only offline administrator commands can change identities and grants."""
 from src.i18n import tr
 import hashlib
+import os
 import re
 import secrets
 import sqlite3
@@ -43,6 +44,9 @@ class Office:
     def __init__(self, root, db):
         self.root, self.db = root, db
         self.store = ProjectStore(root / "projects")
+
+    def install_project(self, source, target):
+        os.link(source, target)
 
     def issue(self, name, rotate=False):
         if not re.fullmatch(r"[a-z][a-z0-9_-]{1,39}", name):

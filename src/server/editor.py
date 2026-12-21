@@ -2,7 +2,6 @@
 from src.i18n import tr
 from dataclasses import asdict
 import json
-import os
 from tempfile import TemporaryDirectory
 
 from src.adapters import classes
@@ -92,7 +91,7 @@ def create(office, user, data, package=None, definitions=None, source=None, comp
                 rdl.inherit(writer, model, data.get("selection",""), data.get("attributes",""),
                             data.get("method","inherit"), user)
         dest = office.store.path(p.id)
-        os.link(stage.path(p.id), dest)
+        office.install_project(stage.path(p.id), dest)
         try:
             grants = [(p.id, user, "editor")]
             if getattr(office, "teaching", False):
