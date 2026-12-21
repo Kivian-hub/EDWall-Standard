@@ -22,13 +22,19 @@ def matches(patterns, samples):
 
 
 def node(source, data):
+    executable = shutil.which("node")
+    if not executable:
+        raise RuntimeError(
+            "Node.js is required for browser tests. Install Node.js 24, add node to PATH "
+            "and rerun the suite. See CONTRIBUTING.md."
+        )
     root = ROOT / ".local/tmp"
     root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=root) as tmp:
         script, payload = Path(tmp) / "check.cjs", Path(tmp) / "data.json"
         script.write_text(source, encoding="utf-8")
         payload.write_text(json.dumps(data), encoding="utf-8")
-        done = subprocess.run(["node", str(script), str(payload)], cwd=ROOT,
+        done = subprocess.run([executable, str(script), str(payload)], cwd=ROOT,
                               capture_output=True, check=True)
     return json.loads(done.stdout.decode("utf-8"))
 
@@ -70,7 +76,6 @@ def exporter(pack, group, classes):
     return result
 
 
-@unittest.skipUnless(shutil.which("node"), "Node.js is required to run the browser code")
 class Inheritance(unittest.TestCase):
     def setUp(self):
         root = ROOT / ".local/tmp"
@@ -126,7 +131,6 @@ class Expressions(unittest.TestCase):
     SAMPLES = ("1140", "01140", "абв", "ГД", "١١٤٠", "abc", "A1_", " ", "\t", "\n",
                "a\nb", "A", "", "P+", "PP", "1F", "ab", "12", "x y", "001A", "001AA", "001А")
 
-    @unittest.skipUnless(shutil.which("node"), "Node.js is required to run the browser code")
     def test_exported_forms_agree(self):
         patterns = [Fragment(p).expression for p in self.PATTERNS]
         self.assertFalse(any(re.search(r"\\[dDwWsS]", p.replace(UNIVERSAL, "")) for p in patterns))

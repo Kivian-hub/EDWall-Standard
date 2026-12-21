@@ -1,7 +1,6 @@
 """Run the actual browser form handlers against a small deterministic DOM fixture."""
 
 from pathlib import Path
-import shutil
 import unittest
 
 from tests.unit.test_parity import node
@@ -14,7 +13,6 @@ def span(filename, start, stop):
     return source[source.index(start):source.index(stop, source.index(start))]
 
 
-@unittest.skipUnless(shutil.which("node"), "Node.js is required to run the browser code")
 class AttributeDraftTests(unittest.TestCase):
     def setUp(self):
         self.forms = """

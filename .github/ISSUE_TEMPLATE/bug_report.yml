@@ -1,8 +1,13 @@
 name: Bug report
-description: Report a reproducible bug in Portable, Server, or Desktop
+description: Report a reproducible bug in Portable, Server, Desktop or source tools
 title: "[Bug]: "
 labels: ["bug"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        **This is a public issue.** Use synthetic examples. Remove keys, project data and private paths from screenshots and logs.
+        Send security issues through [private reporting](https://github.com/Kivian-hub/tectum-standard/security/advisories/new).
   - type: dropdown
     id: edition
     attributes:
@@ -18,7 +23,7 @@ body:
     id: version
     attributes:
       label: Version or commit
-      placeholder: "e.g. 1.3.0-rc.4 or git commit SHA"
+      placeholder: "e.g. 1.3.0-rc.6 or git commit SHA"
     validations:
       required: true
   - type: input

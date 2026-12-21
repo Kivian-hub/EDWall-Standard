@@ -1,4 +1,41 @@
-# Soma · Полный экспорт стандарта
+# Export a published standard
+
+[Русский](#russian) · [Sample results](../README.md#sample-results) · [Schema files](../schemas/README.md)
+
+Choose a published revision and confirm the recipient's schema. Use one XLSX workbook or the entire CSV set. Keep identifiers such as `001` as text when importing CSV into a spreadsheet. Draft changes are outside the published snapshot.
+
+| Destination | Profile | Deliverable |
+| --- | --- | --- |
+| Standard Synapse receiver | [1.0.0](../schemas/exchange/1.0.0/README.md) | 22 tables, the default profile |
+| Separate test receiver | [2.0.0](../schemas/exchange/2.0.0/README.md) | 27 tables, select **Isolated copy** |
+| Local inspection with units | [3.0.0](../schemas/exchange/3.0.0.md) | Archive with standard, unit definitions and manifest |
+
+The local archive is a separate format. The editor exports files. It does not deploy to SQL or verify acceptance by a particular external system. Validate an import with your recipient before using it in a live project.
+
+## Compare exports
+
+1. Match the project, published revision, schema version and export settings. Compare the same table set.
+2. Match rows by their schema keys. Compare values and references, keeping leading zeros, units and requirement states intact.
+3. For the built-in `DEMO-01` sample, compare R2 in both formats using Synapse 1.0.0. Expect 21 classes and 66 requirements. The pump's design temperature at FEED is required.
+
+Repeated exports preserve table content for the same inputs. Archive timestamps and workbook metadata can change the SHA-256 of ZIP and XLSX files. For exact file verification, retain the original export and its digest. To compare two exports, use the data checks above.
+
+<a id="russian"></a>
+
+## Русский
+
+Выберите опубликованную редакцию и согласуйте схему с получателем. Для обычного обмена Synapse 1.0.0 передайте книгу XLSX или весь комплект CSV из 22 таблиц. Схема 2.0.0 с 27 таблицами предназначена для отдельной тестовой копии. Архив 3.0.0 с единицами и манифестом служит для локальной проверки. Прямое развёртывание в SQL в этот сценарий не входит.
+
+Для сравнения повторных выгрузок сверьте проект, редакцию, схему и настройки. Сопоставьте таблицы и строки по ключам, затем значения, ссылки и единицы. Сохраняйте коды вроде `001` как текст. В примере R2 для схемы 1.0.0 ожидается 21 класс и 66 требований. На стадии FEED расчётная температура насоса обязательна.
+
+Метки времени в ZIP и свойства книги XLSX могут изменить SHA-256 при совпадении данных. Для проверки точной копии сохраните исходный файл и его контрольную сумму.
+
+---
+
+<details>
+<summary>Исторические требования и сценарии приёмки, включая отложенный маршрут SQL</summary>
+
+Этот раздел описывает проектные требования и контрольные примеры. Доступные в RC6 форматы перечислены в таблице выше.
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
 
@@ -59,3 +96,5 @@
 | XLSX → Synapse | Повторить проверку с книгой, сопоставить результат с CSV. Для насоса тег `1140-UP-001` соответствует R1, а `1140-EM-001` не соответствует этому классу |
 
 Для каждого маршрута повторить загрузку R1, перейти на R2 и убедиться, что применилось требование пяти цифр. Затем проверить повторную выгрузку R1 и отказ при отсутствии таблицы `ClassRules`. Зафиксировать отдельно результаты чтения файлов, загрузки, применения требований и сохранности предыдущей редакции. Поддержка каждого маршрута подтверждается испытанием в соответствующей системе.
+
+</details>

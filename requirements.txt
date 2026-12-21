@@ -1,5 +1,4 @@
-# Runtime dependencies of Soma Desktop and Server. Python 3.14 x64.
-# Versions match the verified environment in docs/ENVIRONMENT.md.
+# Python 3.14 x64 dependencies for Tectum Standard. See CONTRIBUTING.md for Node.js and test setup.
 PySide6-Essentials==6.11.3
 shiboken6==6.11.3
 XlsxWriter==3.2.9

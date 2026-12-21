@@ -1,5 +1,7 @@
 # Tectum Standard status
 
+**[ST-30](acceptance/ST-30.md) · 21 December 2026.** GitHub onboarding and support now distinguish Portable, Server and developer setup. The complete suite requires Node.js. Export comparisons cover data separately from container timestamps.
+
 **[ST-25](acceptance/ST-25.md) · 21 December 2026.** Portable and Server RC6 share the editor and protect pending attribute edits. Distribution checks and independent acceptance are tracked separately in ST-26.
 
 **[ST-13](acceptance/ST-13.md) · 21 December 2026.** The release audit covers Desktop, Server and the single-file Portable edition. The acceptance receipt identifies the exact 1.3.0-rc.2 artifacts and remaining publication decisions.

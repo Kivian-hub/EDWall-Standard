@@ -1,0 +1,38 @@
+name: Usage question / Вопрос о работе
+description: Ask about a project, revision or export in English or Russian
+title: "[Question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This is a public issue.** Use synthetic examples. Remove keys, project data and private paths from screenshots and logs.
+        Send security issues through [private reporting](https://github.com/Kivian-hub/tectum-standard/security/advisories/new).
+  - type: markdown
+    attributes:
+      value: |
+        [Help / Справка](https://github.com/Kivian-hub/tectum-standard/blob/main/SUPPORT.md) · English and Russian are welcome.
+        Вопрос будет виден всем. Используйте условный пример. Уберите ключи, названия проектов и пути к файлам.
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition / Редакция
+      options:
+        - Portable HTML
+        - Server
+        - Source or build / Исходники и сборка
+        - Other / Другое
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and environment / Версия и окружение
+      placeholder: "1.3.0-rc.6, Windows 11, Edge"
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do? / Что вы хотите сделать?
+      description: Describe the step that is unclear and what you tried. На каком шаге возник вопрос?
+    validations:
+      required: true

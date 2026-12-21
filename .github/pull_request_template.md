@@ -4,7 +4,7 @@ Describe what changed and why. / Опишите изменение и его ц�
 
 ## Checklist / Проверка
 
-- [ ] `python -B tools/check.py` passes.
+- [ ] The full suite passed with Node.js on PATH and zero skipped tests. See [CONTRIBUTING.md](https://github.com/Kivian-hub/tectum-standard/blob/main/CONTRIBUTING.md).
 - [ ] `git diff --check` is clean.
 - [ ] New `[[t:...]]` strings have Russian translations in `src/ru_ui.py` (no `'`, `"`, `\`, `<`, `>`, newlines).
 - [ ] No external CDN links, inline `style="..."` in `index.html`, secrets, local databases, or proprietary RDL data.
