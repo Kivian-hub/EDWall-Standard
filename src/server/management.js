@@ -248,11 +248,12 @@ const management=(()=>{
         host.append(panel);
         const choices={file:'[[t:Second package]]','':'[[t:Current]]'};
         for(const e of p.events)if(e.state==='published')choices[e.revision]=e.revision;
-        const input=id=>'<input type="file" multiple accept=".xlsx,.csv" id="'+id+'">';
+        const input=(id,label)=>'<input type="file" multiple accept=".xlsx,.csv" id="'+id+
+            '" aria-label="'+esc(label)+'" title="'+esc(label)+'">';
         panel.innerHTML='<summary>[[t:Compare packages]] · Excel / CSV</summary>'+
             hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 / 27 [[t:CSV files]] · Soma 1.0.0 / 2.0.0')+
-            '<div class="line">'+input('fileA')+pick('otherSource','[[t:Compare to]]',choices,'file')+
-            input('fileB')+'<button id="comparePackages">[[t:Compare]]</button></div><div id="fileDelta"></div>';
+            '<div class="line">'+input('fileA','[[t:First package]]')+pick('otherSource','[[t:Compare to]]',choices,'file')+
+            input('fileB','[[t:Second package]]')+'<button id="comparePackages">[[t:Compare]]</button></div><div id="fileDelta"></div>';
         const out=el('fileDelta'), a=el('fileA'), b=el('fileB'), select=el('otherSource');
         let sequence=0;
         a.onchange=b.onchange=select.onchange=()=>{
@@ -278,7 +279,7 @@ const management=(()=>{
                     rename:'[[t:Renamed]]',role:'[[t:Role changed]]',homonym:'[[t:Same name, different IDs]]'};
                 out.innerHTML=hint(result.sources.map(s=>s.project+' · '+s.revision+' · '+s.profile).join(' → '))+
                     pick('fileFlag','[[t:Changes]]',{'':'[[t:All changes]]',...flags})+
-                    '<input id="fileSearch" type="search" placeholder="[[t:Code, field or value]]"><div id="fileChanges"></div>';
+                    '<input id="fileSearch" type="search" aria-label="[[t:Search changes]]" placeholder="[[t:Code, field or value]]"><div id="fileChanges"></div>';
                 function show(limit=100){
                     const flag=el('fileFlag').value,query=el('fileSearch').value.toLowerCase();
                     const filtered=result.rows.filter(r=>(!flag||r.flags.includes(flag))&&JSON.stringify(r).toLowerCase().includes(query));

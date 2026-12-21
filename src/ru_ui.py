@@ -370,6 +370,7 @@ MESSAGES = {
     "Sort order": "Порядок сортировки",
     "Enter a non-negative sort order.": "Укажите неотрицательный порядок сортировки.",
     "General classes require an extended schema.": "Для общих классов нужна расширенная схема.",
+    "First package": "Первый комплект",
     "Second package": "Второй комплект",
     "Compare packages": "Сравнить комплекты",
     "Renamed": "Переименовано",

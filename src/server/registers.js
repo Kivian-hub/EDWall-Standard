@@ -240,7 +240,7 @@ function registerView(canvas){
         r.Role&&roleNames[r.Role],r.Separator].filter(Boolean);
     canvas.innerHTML=heading('[[t:Reference data]]',pick('registerGroup','[[t:Section]]',registerNames,group)+
         add(registerNames[group],'register'))+
-        '<input type="search" id="registerSearch" placeholder="[[t:Code or name]]"><div id="registerRows"></div>'+
+        '<input type="search" id="registerSearch" aria-label="[[t:Code or name]]" placeholder="[[t:Code or name]]"><div id="registerRows"></div>'+
         (key?'<div class="line"><h2>'+esc(registerTitle(key))+'</h2>'+btn('[[t:Details]]','register',key)+'</div>'+
             hint(other.join(' · '))+'<div class="line">'+details.join(' ')+'</div>'+
             (links.length?'<h3>[[t:Referenced by]]</h3><div class="line">'+links.map(registerLink).join(' ')+'</div>':''):'');
