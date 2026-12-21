@@ -5,7 +5,13 @@ import json
 from dataclasses import dataclass
 
 from src.model.classes import ClassIndex, LibraryClass
-from src.model.ru import NAMES
+try:
+    from src.model.ru import DEFINITIONS, NAMES
+except ModuleNotFoundError as exc:
+    if exc.name != "src.model.ru":
+        raise
+    # The candidate without a bundled reference also omits its class translations.
+    DEFINITIONS, NAMES = {}, {}
 
 COMMON = "tag or equipment class"
 ASSIGN = "tag or equip class src standard"

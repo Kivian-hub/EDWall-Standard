@@ -8,6 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import sqlite3
+import sys
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
@@ -18,7 +19,13 @@ from src.model.standard import Attribute
 
 LOCAL = Path(__file__).resolve().parents[2] / ".local"
 BUNDLED = Path(__file__).resolve().with_name("cfihos-2.0.0.sqlite")
-LIBRARY = BUNDLED if BUNDLED.is_file() else LOCAL / "library" / BUNDLED.name
+LIBRARY = LOCAL / "library" / BUNDLED.name
+if BUNDLED.is_file():
+    LIBRARY = BUNDLED
+elif getattr(sys, "frozen", False):
+    external = Path(sys.executable).resolve().parent / ".local/library" / BUNDLED.name
+    if external.is_file() or not LIBRARY.is_file():
+        LIBRARY = external
 HASH = "32bc1e20d6396429f79ca0f1ff25795d0a15bf8bda468aaae54f42c3893c8318"
 VERSION = "2.0.0"
 STAGE = "CFIHOS · без стадии"

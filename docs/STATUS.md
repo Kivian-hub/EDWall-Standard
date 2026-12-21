@@ -1,5 +1,7 @@
 # Состояние Soma
 
+**[Tectum Standard ST-07](acceptance/ST-07.md) · 21 December 2026.** The separate local Desktop and Server candidates omit CFIHOS Extended reference data and class translations. Authorized copies of the verified library can be added separately.
+
 **[Tectum Standard ST-05](acceptance/ST-05.md) · 21 December 2026.** Integrated stable unit links, explicit conversion previews and local [3.0 archives](../schemas/exchange/3.0.0.md). Candidate only, pending independent verification.
 
 **[Tectum Standard ST-04](acceptance/ST-04.md) · 21 December 2026.** The isolated release branch adds bilingual relationship navigation, matrix provenance and a compact Desktop launcher. Source scenarios passed on synthetic projects. ST-05 will integrate the model changes and build the candidates.

@@ -46,37 +46,21 @@ class ProcessGroup:
             self.api.CloseHandle(self.job)
 
 
-def measure(app, root):
-    def offline(event, args):
-        if event.startswith("socket."):
-            raise RuntimeError("Network access during diagnostics")
-
-    sys.addaudithook(offline)
-    data = root / "diagnostics"
+def measure_library(app, path):
     result = {}
-    group = ProcessGroup()
-    store = ProjectStore(data / "projects")
-    (project,), errors = store.catalog()
-    if errors:
-        raise ValueError(errors)
-    from src.ui.workspace import Workspace
-    project_window = Workspace(store)
-    project_window.setAttribute(Qt.WA_DontShowOnScreen)
-    project_window.show()
-    app.processEvents()
-    assert project_window.project.id == project.id and not project_window.grab().isNull()
-    window = Browser(project_window.library_path)
+    window = Browser(path)
     window.setAttribute(Qt.WA_DontShowOnScreen)
     window.show()
     app.processEvents()
     assert window.current and not window.grab().isNull()
-    (data / "ready").touch()
     app.sendEvent(window.search, QKeyEvent(QEvent.KeyPress, Qt.Key_Return, Qt.NoModifier))
     assert window.current
     window.role.setCurrentIndex(window.role.findData("tag"))
     names = ("centrifugal pump", "electric motor", "pump", "heat exchanger", "compressor", "valve")
     classes = [window.index.find(name, "tag")[0] for name in names]
     for field in ("code", "name", "ru", "select"):
+        if field == "ru" and not all(item.ru for item in classes):
+            continue
         window.search.clear()
         times = []
         for n in range(31):
@@ -100,6 +84,35 @@ def measure(app, root):
 
         result[field] = sorted(times)[28]
     window.close()
+    return result
+
+
+def measure(app, root):
+    def offline(event, args):
+        if event.startswith("socket."):
+            raise RuntimeError("Network access during diagnostics")
+
+    sys.addaudithook(offline)
+    data = root / "diagnostics"
+    result = {}
+    group = ProcessGroup()
+    store = ProjectStore(data / "projects")
+    (project,), errors = store.catalog()
+    if errors:
+        raise ValueError(errors)
+    from src.server.rdl import LIBRARY
+    from src.ui.workspace import Workspace
+    project_window = Workspace(store)
+    project_window.setAttribute(Qt.WA_DontShowOnScreen)
+    project_window.show()
+    app.processEvents()
+    assert project_window.project.id == project.id and not project_window.grab().isNull()
+    (data / "ready").touch()
+    library = project_window.library_path
+    if not library.is_file():
+        library = LIBRARY
+    if library.is_file():
+        result.update(measure_library(app, library))
     project_window.close()
     times = []
     for i in range(31):

@@ -2,6 +2,7 @@ from src.i18n import tr, labels
 import sqlite3
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from queue import SimpleQueue
 from threading import Event
 
@@ -112,7 +113,7 @@ class Export(QWidget):
         try:
             bar.show()
             with ThreadPoolExecutor(max_workers=1) as executor:
-                task = executor.submit(save, self.data, path, fmt, progress)
+                task = executor.submit(copy_context().run, save, self.data, path, fmt, progress)
                 timer.timeout.connect(refresh)
                 timer.start(15)
                 loop.exec()

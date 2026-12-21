@@ -9,16 +9,17 @@ import sys
 import tempfile
 import zipfile
 
-from candidate import git, ROOT, local_reference
-
-VERSION = "1.3.0-rc.1"
+from candidate import git, ROOT, VERSION, reference_args, reference_options
 
 
 def main():
+    include_reference = reference_options()
     if git("status", "--porcelain") or sys.platform != "win32":
         raise SystemExit("Clean Windows checkout required")
     revision = git("rev-parse", "HEAD").decode().strip()
     out = ROOT / "artifacts/server" / revision[:10]
+    if not include_reference:
+        out /= "no-rdl"
     with tempfile.TemporaryDirectory(dir=ROOT / ".local/tmp", prefix="server-") as directory:
         src = Path(directory)
         with zipfile.ZipFile(io.BytesIO(git("archive", "--format=zip", revision))) as archive:
@@ -36,13 +37,14 @@ def main():
         for file in ("index.html", "style.css", "app.js", "studio.js", "forms.js", "registers.js", "dependencies.js", "relationships.js", "discovery.js", "management.js", "search.js"):
             cmd.extend(["--add-data", "src/server/" + file + ";src/server"])
         cmd.extend(["--add-data", "schemas/units/1.0.0/schema.json;schemas/units/1.0.0"])
-        local_reference(cmd, src)
+        cmd.extend(reference_args(src, include_reference))
         subprocess.run(cmd + ["soma_server.py"], cwd=src, env=env, check=True)
         folder = src / "dist/SomaServer"
         shutil.copyfile(src / "docs/STANDARD.md", folder / "README.md")
         (folder / "VERSION.txt").write_text(VERSION + "\n" + revision + "\n", "ascii")
         out.mkdir(parents=True, exist_ok=True)
-        path = Path(shutil.make_archive(str(out / f"SomaServer-{VERSION}-win64"),
+        name = f"SomaServer-{VERSION}-win64" + ("" if include_reference else "-no-rdl")
+        path = Path(shutil.make_archive(str(out / name),
                                         "zip", folder.parent, folder.name))
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         (out / "SHA256SUMS.txt").write_text(digest + "  " + path.name + "\n", "ascii")

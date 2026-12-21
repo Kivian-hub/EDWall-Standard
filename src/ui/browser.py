@@ -9,10 +9,9 @@ from PySide6.QtWidgets import (
     QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from src.adapters.catalog import ROLES, read_card, read_index
+from src.adapters.catalog import DEFINITIONS, ROLES, read_card, read_index
 from src.adapters.library import open_library
 from src.model.classes import search_text
-from src.model.ru import DEFINITIONS
 from src.ui.appearance import BLUE, MUTED, STYLE, mark
 
 STYLE_BROWSER = STYLE + """
