@@ -1,8 +1,12 @@
-# Tectum Standard 1.3.0-rc.2 · Release candidate / Кандидат на выпуск
+# Tectum Standard 1.3.0-rc.3 · Release candidate / Кандидат на выпуск
 
 ## English
 
 Check the file with Get-FileHash -Algorithm SHA256 against SHA256SUMS.txt. For Desktop or Server, extract the entire ZIP to a new writable directory on Windows x64. VERSION.txt identifies the source commit. The no-rdl builds omit CFIHOS Extended data and class translations.
+
+Desktop and Server require the Microsoft Visual C++ v14 Redistributable for x64. Install the current supported version directly from Microsoft before launching them. On an offline computer, transfer that installer separately from a connected computer. Windows supplies the Universal CRT. [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/)
+
+The original application code is under Apache-2.0. Consult LICENSE, NOTICE and the edition's third-party notices. Portable shows its notices and upstream source information under **Licenses and source code**.
 
 Portable — double-click Tectum Standard Portable.html in Microsoft Edge. Choose Open or create a project folder, grant write access, then choose New model in an empty folder. Use one browser profile at a time. The same local operator reviews and approves revisions. Close the folder before copying it. Back up the complete folder, including .tectum-portable.sqlite (drafts and history) and any pending recovery file. For rollback open a copy of that backup with the matching HTML. To transfer a committed model to Desktop, copy its ID-named .soma.sqlite file into the closed Desktop projects directory. If a save conflicts, keep both copies and restore the original checkout base before checking in.
 
@@ -24,6 +28,10 @@ Rollback — keep the original binaries and data separate. Before changes run So
 ## Русский
 
 Сверьте SHA-256 файла с SHA256SUMS.txt командой Get-FileHash -Algorithm SHA256. Для Desktop или Server распакуйте весь ZIP в новую локальную папку Windows x64 с правом записи. Версия и коммит указаны в VERSION.txt. Варианты no-rdl поставляются без справочника CFIHOS Extended и переводов его классов.
+
+Desktop и Server требуют Microsoft Visual C++ Redistributable v14 для x64. Установите актуальную поддерживаемую версию от Microsoft. Для компьютера без сети перенесите установщик отдельно. Universal CRT входит в Windows. [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/)
+
+Оригинальный код приложения распространяется по Apache-2.0. Условия указаны в LICENSE, NOTICE и уведомлениях для соответствующей редакции. В Portable сведения об исходниках и лицензиях доступны в пункте «Лицензии и исходный код».
 
 Portable — откройте Tectum Standard Portable.html двойным щелчком в Microsoft Edge. Выберите русский язык, откройте папку проекта и разрешите запись. В пустой папке нажмите «Новая модель». Работайте с папкой в одном профиле браузера. Проверку и утверждение выполняет тот же локальный пользователь. Перед копированием закройте папку. Сохраняйте её целиком, включая .tectum-portable.sqlite с черновиками и историей и файл незавершённой записи, если он есть. Для отката откройте копию резервной папки в соответствующей версии HTML. Для передачи сохранённой модели в Desktop скопируйте файл .soma.sqlite с исходным именем в папку проектов при закрытом Desktop. При конфликте сохраните обе копии и восстановите исходную модель перед сдачей правок.
 

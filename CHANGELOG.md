@@ -1,5 +1,11 @@
 # Tectum Standard
 
+## 1.3.0-rc.3 · release candidate
+
+- License the original application code under Apache-2.0 and include application and dependency notices.
+- Use the Microsoft-provided Visual C++ runtime as a Windows prerequisite. Include the offline license and source notice in the single-file Portable edition.
+- Keep CFIHOS reference workbooks, class translations and source import maps outside the Portable distribution.
+
 ## 1.3.0-rc.2 · release candidate
 
 - Launch Portable from one local HTML file. Model search now uses an embedded worker in both languages. Folder close checks for pending edits.

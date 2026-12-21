@@ -6,6 +6,7 @@
             title: 'Tectum Standard', edition: 'Portable',
             open: 'Open or create a project folder', opening: 'Opening project folder…',
             close: 'Close project folder', language: 'Interface language',
+            licenses: 'Licenses and source code',
             noFolder: 'Choose a local folder. To start a new project, choose an empty folder.',
             review: 'Review and approval in Portable are performed by the same local operator.',
             recovered: 'An interrupted save was recovered.',
@@ -24,6 +25,7 @@
             title: 'Tectum Standard', edition: 'Portable',
             open: 'Открыть или создать папку проекта', opening: 'Открывается папка проекта…',
             close: 'Закрыть папку проекта', language: 'Язык интерфейса',
+            licenses: 'Лицензии и исходный код',
             noFolder: 'Выберите локальную папку. Для нового проекта выберите пустую папку.',
             review: 'Проверку и утверждение в Portable выполняет тот же локальный пользователь.',
             recovered: 'Прерванное сохранение восстановлено.',
@@ -76,6 +78,8 @@
         '#portable-review{color:#405674;font-size:.86em}',
         '#portable-status{margin:0;padding:10px 14px;color:#803011;background:#fff5ed;overflow-wrap:anywhere}',
         '#portable-home #portable-status{border-radius:8px;margin-top:14px}',
+        '#portable-home details{margin-top:16px}#portable-home summary{cursor:pointer}',
+        '#portable-home pre{max-height:34vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}',
         '#portable iframe{border:0;width:100%;height:100%;min-height:0}',
         '#portable [hidden]{display:none!important}',
     ].join('\n');
@@ -102,7 +106,12 @@
     const notice = document.createElement('div');
     notice.id = 'portable-status';
     notice.setAttribute('role', 'status');
-    home.append(title, instructions, actions, notice);
+    const licenses = document.createElement('details');
+    const licensesLabel = document.createElement('summary');
+    const licensesText = document.createElement('pre');
+    licensesText.textContent = document.getElementById('portable-licenses').content.textContent;
+    licenses.append(licensesLabel, licensesText);
+    home.append(title, instructions, actions, notice, licenses);
     const toolbar = document.createElement('div');
     toolbar.id = 'portable-toolbar';
     const folderName = document.createElement('strong');
@@ -121,6 +130,7 @@
         title.textContent = document.title;
         instructions.textContent = labels.noFolder;
         languageText.textContent = labels.language;
+        licensesLabel.textContent = labels.licenses;
         languageSelect.value = language;
         openButton.disabled = opening;
         openButton.textContent = opening ? labels.opening : labels.open;

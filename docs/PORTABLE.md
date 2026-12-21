@@ -10,6 +10,6 @@ Portable holds an exclusive write lock in the browser profile. Use one browser p
 
 Build from a Standard checkout with the pinned local Pyodide input and the pure-Python packages from requirements.txt installed in the project’s local package directory.
 
-    python -B tools/build_portable.py --pyodide PATH_TO_PINNED_RUNTIME --output "Tectum Standard Portable.html"
+    python -B tools/build_portable.py --pyodide PATH_TO_PINNED_RUNTIME --third-party-notices THIRD-PARTY-NOTICES.txt --output "Tectum Standard Portable.html"
 
 The output embeds the worker, Python runtime, engineering code, schemas, UI, and export libraries. Folder access requires the browser to support exclusive writable file handles. The artefact is designed for the local file URL and does not look up remote libraries at runtime.

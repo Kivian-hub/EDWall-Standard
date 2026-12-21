@@ -9,7 +9,7 @@ import sys
 import tempfile
 import zipfile
 
-from candidate import git, ROOT, VERSION, reference_args, reference_options
+from candidate import git, ROOT, VERSION, reference_args, reference_options, write_distribution_metadata
 
 
 def main():
@@ -43,8 +43,7 @@ def main():
         cmd.extend(reference_args(src, include_reference))
         subprocess.run(cmd + ["soma_server.py"], cwd=src, env=env, check=True)
         folder = src / "dist/SomaServer"
-        shutil.copyfile(src / "docs/STANDARD.md", folder / "README.md")
-        (folder / "VERSION.txt").write_text(VERSION + "\n" + revision + "\n", "ascii")
+        write_distribution_metadata(src, folder, revision, include_reference)
         out.mkdir(parents=True, exist_ok=True)
         name = f"SomaServer-{VERSION}-win64" + ("" if include_reference else "-no-rdl")
         path = Path(shutil.make_archive(str(out / name),

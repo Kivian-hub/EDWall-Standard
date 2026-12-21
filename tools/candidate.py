@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import io
+import re
 import shutil
 import subprocess
 import sys
@@ -38,6 +39,20 @@ def reference_args(src, include_reference):
     return ["--add-data", str(LIBRARY) + ";src/server"]
 
 
+def write_distribution_metadata(src, folder, revision, include_reference):
+    for name in ("LICENSE", "NOTICE"):
+        shutil.copyfile(src / name, folder / name)
+    shutil.copyfile(src / "docs/STANDARD.md", folder / "README.md")
+    (folder / "VERSION.txt").write_text(VERSION + "\n" + revision + "\n", "ascii")
+    if not include_reference:
+        # Windows supplies UCRT. Users install the official Microsoft VC++ runtime.
+        for path in folder.rglob("*.dll"):
+            name = path.name.lower()
+            if name in {"ucrtbase.dll", "opengl32sw.dll"} or re.fullmatch(
+                    r"(?:api-ms-win-.+|(?:msvcp|vcruntime|concrt|vcomp|vcamp)140(?:_.+)?)\.dll", name):
+                path.unlink()
+
+
 def main():
     include_reference = reference_options()
     if git("status", "--porcelain"):
@@ -53,8 +68,7 @@ def main():
         cmd = reference_args(src, include_reference)
         subprocess.run([sys.executable, "-B", "tools/build_desktop.py", *cmd], cwd=src, check=True)
         folder = src / ".local/desktop-rc/Soma"
-        shutil.copyfile(src / "docs/STANDARD.md", folder / "README.md")
-        (folder / "VERSION.txt").write_text(VERSION + "\n" + revision + "\n", "ascii")
+        write_distribution_metadata(src, folder, revision, include_reference)
         out.mkdir(parents=True, exist_ok=True)
         name = f"Soma-{VERSION}-win64" + ("" if include_reference else "-no-rdl")
         archive = Path(shutil.make_archive(str(out / name),

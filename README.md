@@ -1,6 +1,6 @@
 # Tectum Standard
 
-**1.3.0-rc.2** · [Start and recover Desktop, Server or Portable](docs/STANDARD.md) · [Portable offline build](docs/PORTABLE.md) · [Release checks](docs/acceptance/ST-13.md)
+**1.3.0-rc.3** · [Start and recover Desktop, Server or Portable](docs/STANDARD.md) · [Portable offline build](docs/PORTABLE.md) · [Application license](LICENSE)
 
 Open the standalone Portable HTML from disk in Edge. Choose a project folder and grant write access. For a new project, choose an empty folder and select **New model**. The native editions retain the executable names Soma.exe and SomaServer.exe for compatibility.
 

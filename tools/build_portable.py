@@ -3,6 +3,7 @@
 import argparse
 import base64
 import hashlib
+from html import escape
 import io
 import json
 from pathlib import Path
@@ -24,7 +25,10 @@ PYODIDE_FILES = (
 )
 DEPENDENCIES = ("openpyxl", "xlsxwriter", "et_xmlfile")
 SOURCE_PACKAGES = ("adapters", "exchange", "model", "portable", "server")
-EXCLUDED = {"model/ru.py", "server/browser.py", "server/http.py", "server/launch.py", "adapters/postgres.py"}
+EXCLUDED = {
+    "model/ru.py", "server/browser.py", "server/http.py", "server/launch.py",
+    "adapters/cfihos.py", "adapters/library.py", "adapters/postgres.py",
+}
 SCRIPT_REF = re.compile(r'<script defer src="/([a-z0-9_.-]+)"></script>')
 STYLE_REF = re.compile(r'<link rel="stylesheet" href="/([a-z0-9_.-]+)">')
 TRANSLATION = re.compile(r"\[\[t:([^\]]+)\]\]")
@@ -39,6 +43,8 @@ def source_files(packages):
     source = ROOT / "src"
     versions = {name.lower(): version for name, version in re.findall(
         r"^([\w-]+)==([\d.]+)", (ROOT / "requirements.txt").read_text("utf-8"), re.MULTILINE)}
+    for name in ("LICENSE", "NOTICE"):
+        yield Path(name), ROOT / name
     for path in (source / "i18n.py", source / "ru_ui.py"):
         yield path.relative_to(ROOT), path
     for name in SOURCE_PACKAGES:
@@ -47,7 +53,8 @@ def source_files(packages):
                 continue
             yield path.relative_to(ROOT), path
     for path in sorted((ROOT / "schemas").rglob("*.json")):
-        yield path.relative_to(ROOT), path
+        if path.relative_to(ROOT / "schemas").parts[0] != "cfihos":
+            yield path.relative_to(ROOT), path
     for name in DEPENDENCIES:
         package = packages / name
         metadata = sorted(packages.glob(f"{name}-*.dist-info"))
@@ -124,13 +131,18 @@ def runtime_file(path):
     return value
 
 
-def build(output, pyodide, packages):
+def build(output, pyodide, packages, third_party_notices=None):
     for line in (PORTABLE / "pyodide.sha256").read_text("ascii").splitlines():
         expected, name = line.split()
         if hashlib.sha256((pyodide / name).read_bytes()).hexdigest() != expected:
             raise ValueError(f"Unexpected offline runtime input: {name}")
     locales = json.dumps({locale: localized_interface(locale) for locale in ("en", "ru")}, ensure_ascii=False)
     locales = locales.replace("<", r"\u003c")
+    notices = [(ROOT / name).read_text("utf-8") for name in ("NOTICE", "LICENSE")]
+    notices.append("Pyodide 314.0.7 source (MPL-2.0)\nhttps://github.com/pyodide/pyodide/tree/314.0.7")
+    notices.append((pyodide / "LICENSE").read_text("utf-8"))
+    if third_party_notices:
+        notices.append(third_party_notices.read_text("utf-8"))
     output.parent.mkdir(parents=True, exist_ok=True)
     scratch = NamedTemporaryFile("w", encoding="utf-8", newline="\n", dir=output.parent, delete=False)
     pending = Path(scratch.name)
@@ -141,6 +153,7 @@ def build(output, pyodide, packages):
                        '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
                        f'<meta name="version" content="{VERSION}">\n'
                        '<title>Tectum Standard Portable</title>\n</head>\n<body>\n')
+            html.write('<template id="portable-licenses">' + escape("\n\n".join(notices)) + '</template>\n')
             for name in (*PYODIDE_FILES, "LICENSE"):
                 html.write(data_tag(name, runtime_file(pyodide / name)) + "\n")
             html.write(data_tag("worker.js", (PORTABLE / "worker.js").read_bytes()) + "\n")
@@ -160,5 +173,6 @@ if __name__ == "__main__":
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--pyodide", required=True, type=Path, help="Directory of the pinned local Pyodide runtime")
     parser.add_argument("--packages", type=Path, default=LOCAL / "python-packages")
+    parser.add_argument("--third-party-notices", type=Path, help="Verified notices for the distributed runtime")
     options = parser.parse_args()
-    build(options.output, options.pyodide, options.packages)
+    build(options.output, options.pyodide, options.packages, options.third_party_notices)
