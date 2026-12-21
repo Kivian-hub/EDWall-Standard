@@ -61,6 +61,7 @@ const run = fn => async event => {
 function showAttribute() {
     cancel();
     const a = current.attributes[el('attribute').value];
+    if(current.actions.includes('edit'))el('reason').value='';
     el('name').value = a?.ru || '';
     for (const k of ['definition','length','example']) el(k).value = a?.[k] || '';
     el('fields').disabled = !a || !current.actions.includes('edit');
@@ -82,14 +83,13 @@ function details(title, value) {
     d.append(summary, body);
     return d;
 }
-async function refresh(preferred) {
-    const previous = preferred || el('projects').value, prior=current?.id, attr = el('attribute').value;
-    el('sampleGuide').hidden = true;
-    discovery.clear();
-    current = null;
-    el('work').hidden=true;
-    article.hidden = true;
+let refreshSerial=0;
+async function refresh(preferred,{discard=false,applied=null}={}) {
+    const serial=++refreshSerial;
+    const previous = preferred || el('projects').value, prior=current, attr = el('attribute').value;
     const {user, projects, create, teaching, reference, capacity:role} = await api({op:'list'});
+    if(serial!==refreshSerial)return;
+    el('sampleGuide').hidden = true;
     availableProjects=projects;
     capacity=role;
     el('manageAccess').hidden=role!=='Administrator';
@@ -120,7 +120,13 @@ async function refresh(preferred) {
     });
     if(reference)items.unshift(new Option('CFIHOS Extended 2.0.0 · [[t:Reference]]',reference));
     el('projects').replaceChildren(...items);
-    if (!projects.length) return warn('[[t:No projects or revisions available]].');
+    if (!projects.length) {
+        discovery.clear();
+        current=null;
+        el('work').hidden=article.hidden=true;
+        el('reason').value='';
+        return warn('[[t:No projects or revisions available]].');
+    }
     el('projects').value = items.some(p => p.value === previous) ? previous : projects[0].id;
     let project = el('projects').value, p;
     try {
@@ -133,7 +139,12 @@ async function refresh(preferred) {
         resetStudio();
         p=await api({op:'open',project});
     }
-    if (project !== el('projects').value) return;
+    if (serial!==refreshSerial || project !== el('projects').value) return;
+    const keep=!discard && p.id===prior?.id && p.actions.includes('edit') &&
+        p.lock?.started===prior.lock?.started && p.lock?.owner===prior.lock?.owner;
+    // Keep the old form intact until the write and both readbacks have succeeded.
+    if(keep && applied?.op==='edit')discovery.saved(applied);
+    discovery.clear(keep);
     current = p;
     management.work(p);
     el('usePart').hidden=el('useAll').hidden=!p.reference||!create;
@@ -144,17 +155,13 @@ async function refresh(preferred) {
     el('edition').replaceChildren(...editions.reverse().map(r => new Option(r,r)));
     initComparison(editions);
     el('downloads').hidden = true;
-    el('saveState').hidden=true;
     el('title').textContent = p.name + ' / ' + p.revision + ' · ' + p.state;
     el('context').textContent = labels[p.role] + (p.role==='reviewer'?'':' · '+(capacityNames[capacity]||capacity)) + ' · [[t:version]] ' + p.generation + (teaching ? ' · [[t:Training installation]]' : '');
     if(p.reference)el('context').textContent='[[t:Read only]] · '+p.catalog.classes.length+' [[t:classes]] · '+Object.keys(p.attributes).length+' [[t:attributes]]';
-    if(!p.reference){
-        el('saveState').hidden=false;
-        el('saveState').textContent=p.actions.includes('edit')?'[[t:Saved]]':'[[t:Read only]]';
-    }
     el('assignment').textContent = '[[t:Reviewer]] · ' + (p.reviewer || '[[t:unassigned]]');
     el('attribute').replaceChildren(...Object.entries(p.attributes).map(([id,a]) => new Option(a.code + ' · ' + a.ru,id)));
-    if (p.id===prior && p.attributes[attr]) el('attribute').value = attr;
+    if(discovery.dirty())for(const option of el('attribute').options)discovery.markPending(option);
+    if (p.id===prior?.id && p.attributes[attr]) el('attribute').value = attr;
     showAttribute();
     el('reason').value = '';
     el('basis').hidden = !p.actions.length;
@@ -189,10 +196,43 @@ async function refresh(preferred) {
     initStudio();
     management.versions(p);
     discovery.init();
+    updateSaveState();
 }
+function updateSaveState(){
+    const status=el('saveState'), count=discovery.pendingCount();
+    const pending=count>0||!!el('reason').value;
+    status.hidden=!current||current.reference;
+    status.toggleAttribute('data-unsaved',pending);
+    status.textContent=pending?'[[t:Unsaved changes]]'+(count>1?' · '+count:''):
+        current?.actions.includes('edit')?'[[t:Saved]]':'[[t:Read only]]';
+    el('pendingAttribute').hidden=!count;
+}
+el('pendingAttribute').onclick=()=>discovery.focusPending();
+function canLeaveForm(){
+    if(!current||(!discovery.dirty()&&!el('reason').value))return true;
+    warn(discovery.dirty()?'[[t:Unsaved edits remain. Use Check changes and Save changes for each marked attribute before continuing.]]':'[[t:A form is still open. Save or discard the current edits first.]]');
+    if(discovery.dirty()){
+        if(el('fields').getClientRects().length && discovery.isPending(el('attribute').value))el('name').focus();
+        else discovery.focusPending();
+    }
+    else el('reason').focus();
+    return false;
+}
+let saving=false, leaving=false;
 async function save(data) {
-    await api(data);
-    await refresh();
+    if(!data||saving||!current||data.project!==current.id)return;
+    if(data.op!=='edit'&&discovery.dirty())return canLeaveForm();
+    saving=true;
+    el('commit').disabled=true;
+    for(const button of el('work').querySelectorAll('button'))button.disabled=true;
+    try{
+        await api(data);
+        if(current?.id===data.project)await refresh(data.project,{applied:data});
+    }finally{
+        saving=false;
+        el('commit').disabled=false;
+        for(const button of el('work').querySelectorAll('button'))button.disabled=false;
+    }
 }
 el('login').onsubmit = run(async () => { token = el('token').value.trim(); await refresh(); });
 document.addEventListener('DOMContentLoaded', () => {
@@ -238,11 +278,13 @@ el('saveLanguage').onclick = run(async () => {
         const {ticket} = await api({op:'switchLanguage'});
         sessionStorage.setItem('soma.resume',JSON.stringify({ticket,project:current?.id,generation:current?.generation,view:current?relationships.save():null}));
     }
+    leaving=true;
     document.cookie = 'soma_ui='+code+'; Path=/; Max-Age=31536000; SameSite=Strict';
     location.reload();
 });
 el('exit').onclick = () => globalThis.standardPortable ? standardPortable.close() : location.reload();
 function confirmLeaveModel() {
+    if(saving)return false;
     return !current || (!discovery.dirty() && !el('reason').value) ||
         confirm('[[t:Discard unsaved changes?]]');
 }
@@ -253,7 +295,7 @@ async function switchModel(id) {
         return;
     }
     resetStudio();
-    await refresh(id);
+    await refresh(id,{discard:true});
 }
 
 function startSampleGuide() {
@@ -314,7 +356,7 @@ el('sampleProject').onclick = run(async () => {
         const sample = availableProjects.find(p => p.sample && !p.retired && p.role === 'editor');
         const res = sample || await api({op:'demo'});
         resetStudio();
-        await refresh(res.id);
+        await refresh(res.id,{discard:true});
         if (current?.id === res.id && ['R1','R2'].every(rev =>
             current.events.some(e => e.state === 'published' && e.revision === rev))) {
             startSampleGuide();
@@ -332,7 +374,7 @@ el('sampleProject').onclick = run(async () => {
         const isDark=document.documentElement.dataset.theme==='dark';
         if(current&&typeof pages!=='undefined'){
             for(const [id,label] of Object.entries(pages)){
-                if(id==='library'&&!current.reference&&typeof catalogData!=='undefined'&&!catalogData)continue;
+                if(!el('navigation').querySelector('[data-page="'+id+'"]'))continue;
                 out.push({kind:'[[t:Section]]',title:label,meta:'',run:()=>{
                     if(typeof page!=='undefined'){page=id;if(typeof render==='function')render();if(typeof discovery!=='undefined')discovery.sync();}
                 }});
@@ -352,7 +394,7 @@ el('sampleProject').onclick = run(async () => {
         if(current?.catalog?.classes){
             for(const c of current.catalog.classes){
                 const name=c.change?.name||c.original_name||'';
-                out.push({kind:'[[t:Class]]',title:name,meta:c.code+' · '+c.role,run:()=>{
+                out.push({kind:'[[t:Class]]',title:name,meta:c.code+' · '+(roleNames[c.role]||c.role),run:()=>{
                     if(typeof page!=='undefined'){page='classes';selected=c.id;if(typeof render==='function')render();if(typeof discovery!=='undefined')discovery.sync();}
                 }});
             }
@@ -410,25 +452,25 @@ el('sampleProject').onclick = run(async () => {
     if(el('openPalette'))el('openPalette').onclick=open;
     input.oninput=()=>{activeIndex=0;renderList();};
     input.onkeydown=e=>{
-        if(e.key==='ArrowDown'){e.preventDefault();if(items.length){activeIndex=(activeIndex+1)%items.length;renderList();}}
+        if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dlg.close();}
+        else if(e.key==='ArrowDown'){e.preventDefault();if(items.length){activeIndex=(activeIndex+1)%items.length;renderList();}}
         else if(e.key==='ArrowUp'){e.preventDefault();if(items.length){activeIndex=(activeIndex-1+items.length)%items.length;renderList();}}
         else if(e.key==='Enter'){e.preventDefault();if(items[activeIndex]){dlg.close();items[activeIndex].run();}}
     };
     dlg.onclick=e=>{if(e.target===dlg)dlg.close();};
     document.addEventListener('keydown',e=>{
-        if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){
+        if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.code==='KeyK'||e.key.toLowerCase()==='k')){
             if(!el('workspace').hidden){e.preventDefault();open();}
         }
     });
 })();
-el('refresh').onclick = run(() => { if (confirmLeaveModel()) return refresh(); });
+el('refresh').onclick = run(() => { if (confirmLeaveModel()) return refresh(undefined,{discard:true}); });
 el('projects').onchange = run(() => switchModel(el('projects').value));
 el('attribute').onchange = showAttribute;
 article.oninput = e=>{
     cancel();
     if(e.target.closest('#fields')||e.target.id==='reason'){
-        el('saveState').hidden=false;
-        el('saveState').textContent='[[t:Unsaved changes]]';
+        updateSaveState();
     }
 };
 el('commit').onclick = run(() => save(prepared));
@@ -467,9 +509,15 @@ async function downloadFile(path,request,name){
     setTimeout(() => URL.revokeObjectURL(link.href),30000);
 }
 // Portable has one private service. It checks disk versions when saving.
+if (!globalThis.standardPortable) window.addEventListener('beforeunload',event=>{
+    if(!leaving&&current&&(saving||discovery.dirty()||el('reason').value)){
+        event.preventDefault();
+        event.returnValue=true;
+    }
+});
 if (!globalThis.standardPortable) setInterval(async () => {
     const p = current;
-    if (!p) return;
+    if (!p||saving) return;
     try {
         const result = await api({op:'version',project:p.id});
         if(current!==p)return;
@@ -479,6 +527,8 @@ if (!globalThis.standardPortable) setInterval(async () => {
         if(p.generation!==result.generation)conflict();
     } catch (e) {
         if(current!==p)return;
+        if(e.status!==403){warn(e.message);return;}
+        ++refreshSerial;
         for(const d of document.querySelectorAll('dialog[open]'))d.close();
         discovery.clear();
         current=null;article.hidden=true;

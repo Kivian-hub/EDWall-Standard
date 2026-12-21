@@ -319,7 +319,9 @@ function attributes(canvas) {
     filtering(()=>{
         const rows=entries(M.attributes).filter(([k,a])=>(a.code+' '+a.ru+' '+a.en).toLowerCase().includes(search.toLowerCase()) &&
             (!onlyIssues || issue(k,a))).map(([k,a])=>[
-                code(a.code),link(a.ru,'focus',k)+link('[[t:Network]]','network','attributes/'+k)+'<small>'+esc(M.definitions?.['attribute/'+k]?.group)+'</small>',esc(M.definitions?.['attribute/'+k]?.type||current.kinds[a.kind]),esc(a.unit || a.length || '—'),
+                code(a.code),'<div class="line">'+link(a.ru,'focus',k)+link('[[t:Network]]','network','attributes/'+k)+'</div>'+
+                '<small>'+esc(M.definitions?.['attribute/'+k]?.group)+'</small>',
+                esc(M.definitions?.['attribute/'+k]?.type||current.kinds[a.kind]),esc(a.unit || a.length || '—'),
                 esc(originName(k)),btn(editable()?'[[t:Edit]]':'[[t:Open]]','attribute',k)+
                 (current.reference?'':btn('[[t:Constraints]]','constraints',k))+(current.reference&&canCreate?link('[[t:To project]]','create','@'+k):'')]);
         sliceRows(rows,['[[t:Code]]','[[t:Name]]','[[t:Type]]','[[t:Unit / length]]','[[t:Source]]','[[t:Parameters]]']);
@@ -546,9 +548,26 @@ async function library() {
 }
 async function libraryView(canvas) {
     canvas.innerHTML=hint('[[t:Opening local library]]…');
-    const data=await library();
-    if(page!=='library') return;
-    canvas.innerHTML=heading('CFIHOS Extended · 2.0.0',editBtn('[[t:Add classes]]','inherit'))+
+    const loading=canvas.firstElementChild;
+    const active=()=>page==='library' && canvas.firstElementChild===loading;
+    const title='CFIHOS Extended · 2.0.0';
+    let data;
+    try {
+        data=await library();
+    } catch(error) {
+        if(!active())return;
+        canvas.innerHTML=heading(title);
+        if(error.status===422){
+            const guidance=globalThis.standardPortable
+                ? '[[t:Portable can edit models without this library. To use a licensed copy, ask your administrator to set it up in Server.]]'
+                : '[[t:Ask your administrator to install the verified library file in .local/library and restart the application.]]';
+            canvas.innerHTML+=hint(guidance)+(globalThis.standardPortable?'':code('.local/library/cfihos-2.0.0.sqlite'));
+        }
+        warn(error.message);
+        return;
+    }
+    if(!active())return;
+    canvas.innerHTML=heading(title,editBtn('[[t:Add classes]]','inherit'))+
         '<div class="line">'+searchBox()+pick('roleFilter','[[t:Role]]',{'':'[[t:All roles]]',...roleNames},roleFilter)+'</div><div id="rows"></div>';
     el('roleFilter').onchange=e=>{roleFilter=e.target.value;render();};
     filtering(()=>sliceRows(data.items.filter(c=>matches(c,search)&&(!roleFilter||roleFilter===c.role)).map(c=>[
