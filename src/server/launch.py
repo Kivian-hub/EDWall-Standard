@@ -33,10 +33,11 @@ def prepare_demo(root, seed):
 
 class LocalLogin:
     """Exchange a short-lived, single-use fragment for a key kept in page memory."""
-    def __init__(self, service, office, roles=ROLES, project=None):
+    def __init__(self, service, office, roles=ROLES, project=None, opened=None):
         self.service = service
         self.tokens = {role: office.issue(role, rotate=True) for role in roles}
         self.project = project
+        self.opened = opened
         self.single = project is not None or len(roles) == 1
         self.pending = {}
 
@@ -50,7 +51,13 @@ class LocalLogin:
         if data["op"] != "redeem":
             if self.single and token not in self.tokens.values():
                 raise Denied
-            return self.service.request(token, data)
+            result = self.service.request(token, data)
+            if self.opened is not None and (
+                (self.project is None and data["op"] == "list")
+                or (data["op"] == "open" and data.get("project") == self.project)
+            ):
+                self.opened.set()
+            return result
         with self.service.lock:
             for role, (nonce, deadline) in list(self.pending.items()):
                 if nonce == token and time.monotonic() < deadline:
@@ -102,7 +109,7 @@ def running(root, seed=None, default_language=lambda: "en"):
 
 
 @contextmanager
-def desktop_session(store, language, project=None, reader=False):
+def desktop_session(store, language, project=None, reader=False, *, opened=None):
     """Serve only the local Desktop store. No Server credentials or demo access."""
     home = store.folder.parent
     root = home / "standard-editor"
@@ -124,7 +131,7 @@ def desktop_session(store, language, project=None, reader=False):
                            [(key,role,"reader" if reader else "editor") for key in keys])
         office.desktop = True
         with listen(office, language) as server:
-            login = LocalLogin(server.service, office, [role], project)
+            login = LocalLogin(server.service, office, [role], project, opened)
             server.service = login
             thread = threading.Thread(target=server.serve_forever, args=(0.1,))
             thread.start()

@@ -1,5 +1,6 @@
 from pathlib import Path
 import tempfile
+from threading import Event
 import unittest
 from src.i18n import using_language
 
@@ -27,9 +28,14 @@ class Launcher(unittest.TestCase):
             request(port,ticket,"redeem",403)
             return port, auth["token"]
 
-        with desktop_session(store, lambda:"en", p.id) as link:
+        opened = Event()
+        with desktop_session(store, lambda:"en", p.id, opened=opened) as link:
             port, first = enter(link)
+            self.assertFalse(opened.is_set())
+            request(port,"invalid","open",403,project=p.id)
+            self.assertFalse(opened.is_set())
             initial = request(port,first,"open",project=p.id)
+            self.assertTrue(opened.is_set())
             self.assertTrue(initial["profile"])
             request(port,first,"take",project=p.id,generation=p.generation)
             request(port,first,"edit",**edit(initial,"Site 19"))

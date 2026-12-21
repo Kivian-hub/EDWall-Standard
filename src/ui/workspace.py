@@ -3,8 +3,10 @@ from src.i18n import tr, LANGUAGES, preference, save_language
 
 import sqlite3
 from datetime import datetime
+from threading import Event
+from time import monotonic
 
-from PySide6.QtCore import Qt, QSize, QSignalBlocker
+from PySide6.QtCore import Qt, QSize, QSignalBlocker, QTimer
 from PySide6.QtGui import QIcon, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
@@ -125,15 +127,40 @@ class Workspace(QMainWindow):
             return
         home = self.store.folder.parent
         selected = self.project.id if self.project else None
+        opened = Event()
         try:
-            with desktop_session(self.store, lambda: preference(home), selected, reader) as url:
-                launch_browser(url, home / "standard-editor")
+            with desktop_session(self.store, lambda: preference(home), selected, reader, opened=opened) as url:
+                browser = launch_browser(url, home / "standard-editor")
                 box = QMessageBox(self)
                 box.setWindowTitle(tr("Full editor"))
-                box.setText(tr("The local editor is open in a private browser window."))
-                box.setInformativeText(tr("Check in changes to see them in Desktop. Unfinished work remains available when you reopen the full editor."))
+                box.setText(tr("Waiting for the local editor to open…"))
                 box.addButton(tr("End session"), QMessageBox.AcceptRole)
+                timer = QTimer(box)
+                deadline = monotonic() + 20
+                failure = None
+                announced = False
+
+                def observe_start():
+                    nonlocal failure, announced
+                    code = browser.poll()
+                    if code not in (None, 0):
+                        failure = tr("The browser closed with exit code {0}. Open the editor again.").format(code)
+                    elif opened.is_set():
+                        if not announced:
+                            announced = True
+                            box.setText(tr("The local editor is open in a private browser window."))
+                            box.setInformativeText(tr("Check in changes to see them in Desktop. Unfinished work remains available when you reopen the full editor."))
+                    elif monotonic() >= deadline:
+                        failure = tr("The local editor did not open. Close the private browser window and try again.")
+                    if failure:
+                        box.reject()
+
+                timer.timeout.connect(observe_start)
+                timer.start(100)
                 box.exec()
+                timer.stop()
+                if failure:
+                    raise OSError(failure)
         except (ProjectError, OSError, sqlite3.Error, ValueError) as exc:
             QMessageBox.warning(self, "Soma", str(exc))
         self.reload_list()

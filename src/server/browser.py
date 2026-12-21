@@ -39,7 +39,7 @@ def launch_browser(url, home, capture=False):
                                env=env, cwd=home, stdout=output, stderr=subprocess.DEVNULL,
                                creationflags=subprocess.CREATE_NO_WINDOW, check=True, timeout=40)
         else:
-            subprocess.Popen([*args, "--app=" + url], env=env, cwd=home)
+            return subprocess.Popen([*args, "--disable-gpu", "--app=" + url], env=env, cwd=home)
     finally:
         if getattr(sys, "frozen", False):
             ctypes.windll.kernel32.SetDllDirectoryW(str(sys._MEIPASS))
