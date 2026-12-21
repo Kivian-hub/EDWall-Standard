@@ -31,6 +31,9 @@ def main():
             path.mkdir(parents=True)
             env[key] = str(path)
         env.pop("PYTHONPATH", None)
+        packages = ROOT.parent / ".local/codex/python-packages"
+        if (packages / "PyInstaller/__main__.py").is_file():
+            env["PYTHONPATH"] = str(packages)
         cmd = [sys.executable, "-B", "-m", "PyInstaller", "--onedir", "--console",
                "--name", "SomaServer", "--noupx", "--log-level", "WARN",
                "--add-data", "schemas/exchange/1.0.0/schema.json;schemas/exchange/1.0.0"]
