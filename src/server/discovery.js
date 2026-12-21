@@ -421,7 +421,7 @@ const discovery=(()=>{
                 label.tabIndex=-1;label.focus();
             }else field.focus();
         }
-        if(op==='project'){el('projects').value=k;resetStudio();await refresh();}
+        if(op==='project') await switchModel(k);
         if(op==='hide')show('');
         if(op==='jump'||op==='tab')await jump(k,op==='tab');
         if(op==='close'){

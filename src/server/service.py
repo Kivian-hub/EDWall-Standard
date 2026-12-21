@@ -174,7 +174,10 @@ class Service:
                 projects = []
                 for key, role in grants.items():
                     try:
-                        item = describe(store, key, role)[2]
+                        project, _, item = describe(store, key, role)
+                        item["sample"] = (project.code == "DEMO-01" and
+                                          project.name == "North Sea Separator Unit" and
+                                          project.description == "Synthetic offshore processing unit standard")
                         lock = work.status(self.office, key)
                         if lock or catalogue.capacity(db,user):
                             if lock and lock["owner"]==user and role=="editor":

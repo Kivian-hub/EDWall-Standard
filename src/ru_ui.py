@@ -1583,5 +1583,13 @@ MESSAGES = {
     "No matching commands": "Подходящих команд не найдено",
     "Toggle theme": "Переключить тему",
     "Create sample model": "Создать пример модели",
+    "Try changing P to X in the pump tag. Then compare the two published revisions.": "Замените P на X в теге насоса. Затем сравните две опубликованные редакции.",
+    "Compare R1 and R2": "Сравнить R1 и R2",
+    "Find the change in design temperature for the pump at FEED. Export R2 to see the complete standard.": "Найдите изменение требования к расчётной температуре насоса на стадии FEED. Выгрузите весь стандарт R2.",
+    "Prepare R2 export": "Подготовить выгрузку R2",
+    "Review the inventory, then choose XLSX or CSV in ZIP to download the standard.": "Проверьте состав выгрузки и выберите XLSX или CSV в ZIP для скачивания стандарта.",
+    "Finish tour": "Завершить знакомство",
+    "Compare the pump requirements across FEED, detailed design and handover.": "Сравните требования к насосу на стадиях FEED, детального проектирования и передачи в эксплуатацию.",
+    "Check pump tag": "Проверить тег насоса",
     "Navigate": "Навигация"
 }

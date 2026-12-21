@@ -12,7 +12,7 @@
             historyError: 'Select the closed Desktop standard-editor folder containing access.sqlite.',
             historyEdits: 'Save or discard the current form edits before importing Desktop history.',
             licenses: 'Licenses and source code',
-            noFolder: 'Choose a local folder. To start a new project, choose an empty folder.',
+            noFolder: 'Choose a folder to open your models. To try the guided sample, choose an empty folder and select Sample model.',
             review: 'Review and approval in Portable are performed by the same local operator.',
             recovered: 'An interrupted save was recovered.',
             unsupported: 'Open this file directly in a current version of Microsoft Edge or Google Chrome to write to a local folder.',
@@ -36,7 +36,7 @@
             historyError: 'Закройте Desktop и выберите папку standard-editor с файлом access.sqlite.',
             historyEdits: 'Сохраните или отмените изменения в текущей форме перед переносом истории Desktop.',
             licenses: 'Лицензии и исходный код',
-            noFolder: 'Выберите локальную папку. Для нового проекта выберите пустую папку.',
+            noFolder: 'Выберите папку с моделями. Для знакомства с редактором откройте пустую папку и нажмите «Пример модели».',
             review: 'Проверку и утверждение в Portable выполняет тот же локальный пользователь.',
             recovered: 'Прерванное сохранение восстановлено.',
             unsupported: 'Откройте этот файл напрямую в актуальной версии Microsoft Edge или Google Chrome для записи в локальную папку.',
@@ -108,7 +108,7 @@
         '#portable-home #portable-status{border-radius:8px;margin-top:14px}',
         '#portable-home details{margin-top:16px}#portable-home summary{cursor:pointer;color:var(--p-muted)}',
         '#portable-home pre{max-height:34vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}',
-        '#portable iframe{border:0;width:100%;height:100%;min-height:0}',
+        '#portable iframe{grid-row:3;border:0;width:100%;height:100%;min-height:0}',
         '#portable [hidden]{display:none!important}',
     ].join('\n');
     document.head.append(css);
