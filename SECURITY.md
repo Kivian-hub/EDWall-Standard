@@ -2,10 +2,10 @@
 
 ## Scope and threat model
 
-Tectum Standard is designed to run offline on local project folders or on a private loopback/LAN Server.
+Portable works offline in a local project folder. Server supports local access and team access over HTTPS within a private network.
 
 - Portable HTML enforces a strict Content Security Policy (`connect-src 'none'`, no external scripts or styles) and writes only to the folder explicitly selected by the user.
-- Local Server binds to loopback by default and verifies per-request tokens and project grants.
+- Server defaults to HTTP on loopback. [LAN mode](docs/STANDARD.md#team-access) uses HTTPS and filters connections by interface and subnet. Server checks access tokens and project grants.
 - Release archives include `SHA256SUMS.txt`. Verify hashes before extracting or running binaries.
 
 ```powershell

@@ -21,6 +21,30 @@ Server — in PowerShell run the commands below from the extracted directory. Re
     .\SomaServer.exe DATA role engineer Creator
     .\SomaServer.exe DATA serve
 
+### Team access
+
+The plain `serve` command above starts HTTP on the host's loopback address. For team access, stop that instance and run the following **instead of** the plain `serve` command. Keep DATA on the server computer. Each user needs an individual access key and the appropriate project permissions.
+
+```powershell
+.\SomaServer.exe DATA serve --lan 192.168.5.16/24 8743 .\server-cert.pem .\server-key.pem
+```
+
+Replace the example with the server's private IPv4 address and subnet prefix, a port from 1024 to 65535, and paths to its TLS certificate chain and private key. Use a certificate trusted by clients and valid for the server address they open. Keep the private key on the server.
+
+In this example, colleagues in the same subnet open `https://192.168.5.16:8743/` in a browser and sign in with their own access keys. The console prints a loopback address with `127.0.0.1` for the host computer. Other computers need the server address instead. The LAN mode accepts clients in the selected subnet on the specified interface and local loopback connections. It is intended for private networks.
+
+**Give a colleague read access.** Once you have a project, stop Server before changing permissions. Use `check` to find the project ID. Replace `PROJECT_ID` with that ID and `alex` with a new username. Run `issue` once per new user and give the printed key only to that person.
+
+```powershell
+.\SomaServer.exe DATA check
+.\SomaServer.exe DATA issue alex
+.\SomaServer.exe DATA grant PROJECT_ID alex reader
+```
+
+Run `check` again to verify the grant, then restart Server with the same `--lan` command. If you import an existing model, keep its original `<project-id>.soma.sqlite` filename.
+
+### Reference library and backups
+
 A verified CFIHOS Extended 2.0.0 database requires separate access rights. With Server stopped, place the authorized file named `cfihos-2.0.0.sqlite` in `.local/library` beside SomaServer.exe and restart. Back up the library separately. Standard project files and the guided sample work without it.
 
 Before leaving an attribute, choose **Check changes** and **Save changes**. Pending fields are marked with a dot in the attribute list. **Go to unsaved attribute** takes you back to them. **Save now** and **Check in** wait until you confirm all pending edits. Unconfirmed fields only live in the current session. To discard them, choose **Refresh** and confirm.
@@ -44,6 +68,32 @@ Portable — откройте Tectum Standard Portable.html двойным ще�
 Desktop — запустите Soma.exe. Проекты находятся в .local/projects рядом с программой. Копируйте тестовый проект при закрытом приложении. Полный редактор и просмотр открываются в локальном Chrome или Edge. Выберите русский в Settings и перезапустите окно Desktop.
 
 Server — выполните команды выше в PowerShell из папки программы. Вместо DATA укажите новую локальную папку. Сохраните ключ в тайне и введите его на странице по локальному адресу из консоли. Перед администрированием и резервным копированием остановите сервер.
+
+<a id="team-access-ru"></a>
+
+### Доступ для команды
+
+Команда `serve` без дополнительных параметров запускает HTTP только на компьютере с Server. Для командной работы остановите этот экземпляр и выполните следующую команду вместо обычного запуска. Папку DATA храните на сервере. Выдайте каждому пользователю отдельный ключ доступа и назначьте права на проект.
+
+```powershell
+.\SomaServer.exe DATA serve --lan 192.168.5.16/24 8743 .\server-cert.pem .\server-key.pem
+```
+
+Замените значения в примере на частный IPv4-адрес сервера с длиной префикса подсети, порт от 1024 до 65535 и пути к файлам цепочки сертификатов TLS и закрытого ключа. Сертификат должен быть действителен для адреса, который открывают пользователи, и пользоваться доверием на их компьютерах. Закрытый ключ остаётся на сервере.
+
+В этом примере коллеги из той же подсети открывают в браузере `https://192.168.5.16:8743/` и вводят личные ключи доступа. Консоль показывает адрес с `127.0.0.1` для самого сервера. На других компьютерах нужен сетевой адрес сервера. В режиме LAN доступны подключения из выбранной подсети через указанный интерфейс и с самого сервера. Режим предназначен для частной сети.
+
+**Как открыть коллеге доступ на чтение.** Когда проект создан, остановите Server перед настройкой прав. Команда `check` покажет идентификатор проекта. Подставьте его вместо `PROJECT_ID`, а вместо `alex` укажите имя нового пользователя. Выполните `issue` один раз для каждого нового пользователя. Передайте выведенный ключ только его владельцу.
+
+```powershell
+.\SomaServer.exe DATA check
+.\SomaServer.exe DATA issue alex
+.\SomaServer.exe DATA grant PROJECT_ID alex reader
+```
+
+Ещё раз выполните `check`, чтобы проверить назначенные права, и запустите Server той же командой с `--lan`. При импорте существующей модели сохраняйте исходное имя файла `<идентификатор-проекта>.soma.sqlite`.
+
+### Библиотека и резервные копии
 
 Для подключения проверенной базы CFIHOS Extended 2.0.0 требуются отдельные права. При остановленном Server поместите разрешённый файл `cfihos-2.0.0.sqlite` в папку `.local/library` рядом с SomaServer.exe и перезапустите приложение. Сохраняйте резервную копию библиотеки отдельно. Проекты и пример модели доступны без неё.
 
