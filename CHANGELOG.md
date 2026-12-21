@@ -1,5 +1,10 @@
 # EDWall-Standard
 
+## EDWall-Standard 1.3.0-rc.7 · release candidate
+
+- Introduce the document wall logo, new screenshots and bilingual onboarding.
+- Use EDWall-Standard-Server.exe for Windows. Keep project files and previous release archives intact.
+
 ## Portable 1.3.0-rc.4 · release candidate
 
 - Import Desktop release numbers and the project operation history into a Portable folder. Existing publications and project files keep their original identities and content.
