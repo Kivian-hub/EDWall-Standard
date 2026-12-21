@@ -1,4 +1,4 @@
-"""ST-02 units model: conversion, rounding, versions, refusals and exchange."""
+"""Units model: conversion, rounding, versions, refusals and exchange."""
 import copy
 import json
 from pathlib import Path

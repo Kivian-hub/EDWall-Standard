@@ -16,7 +16,9 @@ class Launcher(unittest.TestCase):
     def test_private_desktop(self):
         from src.server.launch import desktop_session
         from urllib.parse import urlsplit
-        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path(".local/tmp").resolve())))
+        tmp = Path(__file__).resolve().parents[2] / ".local/tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=tmp)))
         store = ProjectStore(root / "projects")
         p = station(store)
 

@@ -1,4 +1,4 @@
-"""ST-03 migration of legacy ``Attribute.unit``/``Attribute.quantity`` strings to stable unit IDs.
+"""Migration of legacy ``Attribute.unit``/``Attribute.quantity`` strings to stable unit IDs.
 
 The migration never changes the model: legacy strings stay the stored source of truth and
 the registry is a derived, deterministic layer. Re-running on the same or a later revision

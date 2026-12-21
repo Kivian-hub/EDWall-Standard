@@ -63,7 +63,9 @@ def files(fmt):
 
 class Registers(unittest.TestCase):
     def setUp(self):
-        folder = self.enterContext(tempfile.TemporaryDirectory(dir=Path(__file__).parents[2]/".local/tmp"))
+        tmp = Path(__file__).resolve().parents[2] / ".local/tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        folder = self.enterContext(tempfile.TemporaryDirectory(dir=tmp))
         self.store = ProjectStore(Path(folder))
         project = self.store.create("Synthetic")
         self.key = project.id

@@ -98,7 +98,7 @@ RELATIONS = {
     "attribute_unit_symbol": _r("attribute_unit_symbol", "dictionaries_units",
                                 "model.attributes.unit legacy symbol", "Legacy unit symbol",
                                 "Legacy attributes", "attribute", "unit_symbol", ("many", "many"),
-                                note="legacy display string retained until the ST-03 stable ID migration"),
+                                note="legacy display string retained for compatibility with migrated unit IDs"),
     "measure_unit": _r("measure_unit", "dictionaries_units", "definitions allowed",
                        "Allowed unit", "Quantity", "measure", "unit", ("many", "many")),
     "attribute_dictionary": _r("attribute_dictionary", "dictionaries_units",
@@ -272,7 +272,7 @@ class _Builder:
         return self.add_node(_node(kind, key, **fields))
 
     def link_stable_unit(self, key, attribute):
-        """Connect a legacy attribute to its stable unit and quantity IDs (ST-03)."""
+        """Connect a legacy attribute to its stable unit and quantity IDs."""
         spec = self.registry.properties_by_attribute.get(attribute.code) if self.registry else None
         if spec is None or spec.preferred_unit_id not in self.registry.units:
             return

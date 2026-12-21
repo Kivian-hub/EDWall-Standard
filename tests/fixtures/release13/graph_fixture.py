@@ -1,4 +1,4 @@
-"""Build the deterministic ST-02 graph fixture without touching a project store."""
+"""Build the deterministic graph fixture without touching a project store."""
 import json
 from pathlib import Path
 

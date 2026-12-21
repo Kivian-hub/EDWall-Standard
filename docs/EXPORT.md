@@ -4,9 +4,9 @@
 
 **Extended exchange · 16 December 2026.** Extended exchange runs on a separate Synapse copy. [Schema 2.0.0](../schemas/exchange/2.0.0/README.md) adds five tables for the lab while version 1.0.0 remains the default.
 
-Приложение к [конституции 1.1](CONCEPT.md) · 15 декабря 2026 года
+Приложение · 15 декабря 2026 года
 
-Здесь заданы требования к обмену и сценарии будущей приёмки. Таблицы и правила передачи значений определяет [схема 1.0.0](../schemas/exchange/1.0.0/README.md). Для первой реализации на [этапе 01](ENVIRONMENT.md) выбраны PostgreSQL 17 с клиентским загрузчиком и Synapse Desktop 2.1.0 для пробной передачи. [Готовность маршрутов](STATUS.md) проверяется отдельно.
+Здесь заданы требования к обмену и сценарии приёмки. Таблицы и правила передачи значений определяет [схема 1.0.0](../schemas/exchange/1.0.0/README.md). Для первой реализации выбраны PostgreSQL 17 с клиентским загрузчиком и Synapse Desktop 2.1.0 для пробной передачи.
 
 ## 1. Что выбирает инженер
 

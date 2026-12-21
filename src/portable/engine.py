@@ -110,7 +110,7 @@ class Workspace:
         self.office.grant(key, "portable-reviewer", "reviewer")
 
     def remember_legacy_base(self, key, digest):
-        # ST-12 saved the checkout base in the oldest undo step or in previous.
+        # Legacy checkout workspaces saved the base in the oldest undo step or previous.
         with self.office.db as db:
             row = db.execute("""SELECT COALESCE(
                 (SELECT body FROM work_steps WHERE project=? AND direction='undo' ORDER BY seq LIMIT 1),

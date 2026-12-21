@@ -1,4 +1,4 @@
-"""ST-02 graph projection contract, queries, versions, permissions and refusals."""
+"""Graph projection contract, queries, versions, permissions and refusals."""
 import hashlib
 import json
 from pathlib import Path

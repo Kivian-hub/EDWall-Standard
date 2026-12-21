@@ -27,8 +27,8 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
-      - name: Prepare temp directory
-        run: python -c "from pathlib import Path; Path('.local/tmp').mkdir(parents=True, exist_ok=True)"
+      - name: Check markdown and image links
+        run: python -c "import re, sys; from pathlib import Path; r=Path('.'); bad=[(m.as_posix(),t) for m in sorted(r.rglob('*.md')) for txt in [m.read_text('utf-8')] for t in re.findall(r'\]\(([^)]+)\)',txt)+re.findall(r'(?:src|srcset)=\x22([^\x22]+)\x22',txt) if not t.startswith(('http://','https://','#')) and not (m.parent/t.split('#')[0]).resolve().exists()]; print(f'Broken links: {len(bad)}', *bad, sep='\n'); sys.exit(1 if bad else 0)"
       - name: Run unit tests
         run: python -B -m unittest discover -s tests/unit
       - name: Check tracked whitespace

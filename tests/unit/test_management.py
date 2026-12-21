@@ -13,7 +13,9 @@ from tests.unit.test_server import edit
 
 class Management(unittest.TestCase):
     def setUp(self):
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path(".local/tmp").resolve())))
+        tmp = Path(__file__).resolve().parents[2] / ".local/tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=tmp)))
         self.office = self.enterContext(exclusive(self.root))
         self.key = station(self.office.store).id
         self.tokens = {}

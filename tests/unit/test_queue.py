@@ -86,7 +86,9 @@ class Queue(unittest.TestCase):
         self.assertEqual(merge(raw,values)[0],values)
 
     def test_reconcile(self):
-        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path(".local/tmp").resolve())))
+        tmp = Path(__file__).resolve().parents[2] / ".local/tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=tmp)))
         office = self.enterContext(exclusive(root))
         user = office.issue("test")
         office.set_role("test","Creator")
@@ -137,7 +139,9 @@ class Queue(unittest.TestCase):
         self.assertEqual(len(r["errors"]),2)
 
     def test_atomic(self):
-        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path(".local/tmp").resolve())))
+        tmp = Path(__file__).resolve().parents[2] / ".local/tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=tmp)))
         office = self.enterContext(exclusive(root))
         p = station(office.store)
         service = Service(office)

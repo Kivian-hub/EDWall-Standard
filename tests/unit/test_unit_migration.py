@@ -1,4 +1,4 @@
-"""ST-03: legacy unit strings -> stable IDs, graph links, revisions and unit exchange."""
+"""Legacy unit strings -> stable IDs, graph links, revisions and unit exchange."""
 import copy
 import tempfile
 import unittest

@@ -1,7 +1,13 @@
-# Схемы Soma
+# Schemas
 
-Для чтения исходной библиотеки служит [профиль CFIHOS 2.0.0 Extended](cfihos/2.0.0/profile.json). [Карта ключей и ссылок](cfihos/2.0.0/keys.json) описана в [руководстве по импорту](../docs/LIBRARY.md). [Правила проверки и преобразования](../docs/CFIHOS.md) относятся к исходной книге до импорта.
+Versioned machine-readable schemas for reference library mapping and standard exchange.
 
-Для [полного экспорта](../docs/EXPORT.md) определена [схема 1.0.0](exchange/1.0.0/README.md). [Машиночитаемая спецификация](exchange/1.0.0/schema.json) задаёт 22 таблицы, поля, типы, ключи, ссылки и правила пустых значений для CSV и XLSX.
+- **Reference library mapping** (CFIHOS 2.0.0 Extended import profile, supplied separately without proprietary data):
+  - [cfihos/2.0.0/profile.json](cfihos/2.0.0/profile.json)
+  - [cfihos/2.0.0/keys.json](cfihos/2.0.0/keys.json)
+- **Standard exchange**:
+  - [1.0.0](exchange/1.0.0/README.md) ([schema.json](exchange/1.0.0/schema.json)) — 22 core tables for CSV and XLSX packages ([export overview](../docs/EXPORT.md))
+  - [2.0.0](exchange/2.0.0/README.md) ([schema.json](exchange/2.0.0/schema.json)) — extended Synapse copy (27 tables)
+  - [3.0.0](exchange/3.0.0.md) — local archive bundle with stable unit definitions
 
-Для несовместимого изменения выпускаем новую версию схемы с описанием перехода. Опубликованную предыдущую схему сохраняем для воспроизведения выгрузок. Версия схемы, редакция проекта, выпуск CFIHOS и версия приложения независимы.
+Incompatible format changes introduce a new schema version while keeping previous versions intact so published revisions remain reproducible.

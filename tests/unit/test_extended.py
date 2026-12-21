@@ -75,7 +75,9 @@ def plant(store, large=False, limited=False):
 
 class Extended(unittest.TestCase):
     def setUp(self):
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=Path(".local/tmp").resolve())))
+        tmp = Path(__file__).resolve().parents[2] / ".local/tmp"
+        tmp.mkdir(parents=True, exist_ok=True)
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(dir=tmp)))
         self.office = self.enterContext(exclusive(self.root))
         self.token = self.office.issue("owner")
         self.office.set_role("owner", "Creator")

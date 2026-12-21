@@ -1,14 +1,17 @@
-# Исходный код Soma
+# Source Code Layout
 
-Разделение модулей для этапов [плана](../docs/ROADMAP.md). Подкаталоги создаём вместе с первой реализацией. Для Desktop выбраны Python 3.14, PySide6 и SQLite. [Основания выбора и границы проверки](../docs/ENVIRONMENT.md).
+All application editions (`Portable HTML`, `Server`, and `Desktop`) share the same Python domain core and SQLite storage format.
 
-| Путь | За что отвечает модуль | Как проверить через его интерфейс |
-|---|---|---|
-| `model/` | [Идентичность класса, происхождение, связь с оборудованием и поиск в дереве](model/classes.py). Позже — свойства, наследование и расчёт требований | [Проверить роли, ссылки и переименование](../docs/IDENTITY.md) |
-| `tagging/` | Блоки, расчёт выражения по ограничениям класса и диалекту | Передать маску и контекст. Проверить результат или точную причину отказа на примерах TAGGING |
-| `publication/` | Изменения, согласование, фиксация состава и зависимостей | Воспроизвести R1 после выпуска R2 |
-| `exchange/` | [Проверка схемы и логических строк](exchange/contract.py). Позже — формирование пакета опубликованной редакции и адаптеры CSV/XLSX | Проверить данные в памяти. После реализации адаптеров прочитать оба формата независимым средством и сравнить по ключам и значениям |
-| `adapters/` | [Проекты SQLite](adapters/projects.py), [хранение классов](adapters/classes.py) и [пробная загрузка в PostgreSQL](adapters/postgres.py). [Проверка Extended RDL](adapters/cfihos.py). [Импорт библиотеки](adapters/library.py), [чтение карточек](adapters/catalog.py) и [ключи, преобразования и связи](model/rdl.py). Позже — полные профили SQL и Synapse, серверное хранение | Пропустить один набор через реальные средства хранения или реальные получатели |
-| `ui/` | [Список и карточка проекта](ui/workspace.py), [редактор проектных классов](ui/draft.py), [окно библиотеки](ui/browser.py) и [рабочий перевод](model/ru.py). Позже — матрица, конструктор, согласование и экспорт | [Создать и переоткрыть два проекта](../docs/DESKTOP.md) |
+| Directory / File | Responsibility |
+| --- | --- |
+| `model/` | Domain model: classes, inheritance layers, physical units, tagging masks, relationships, graph projection, validation, and profiles |
+| `adapters/` | SQLite project store, revision snapshots, backup/transfer, class catalog, and RDL import adapters |
+| `exchange/` | Exchange schema contract (`1.0.0` / `2.0.0` / `3.0.0`), CSV/XLSX readers and writers, package viewer, and Synapse mapping |
+| `server/` | Loopback/LAN HTTP server, access control, service layer, and the bilingual web UI (`index.html`, `style.css`, JS modules) |
+| `portable/` | Browser worker engine (Pyodide), File System Access folder wrapper, and Desktop history import |
+| `ui/` | Native PySide6 Desktop workspace and standard editor |
+| `demo.py` | Synthetic sample projects including the built-in `DEMO-01` unit |
+| `i18n.py` | Thread/context-local language selection (`en` / `ru`) |
+| `ru_ui.py` | Russian UI translation catalog |
 
-Расчёт требований и масок не зависит от интерфейса пользователя, конкретной СУБД и формата файла. Оба экспортёра получают одну и ту же зафиксированную редакцию. Конкретный получатель задаёт сопоставления и диалект. Локальная база редактора и целевая SQL-база для передачи стандарта имеют разные задачи. Код Synapse сопровождается в его собственном проекте.
+Model evaluation, validation rules, and exchange assembly do not depend on the UI framework, browser, or database backend. All editions read and write the same `.soma.sqlite` project files.
