@@ -24,7 +24,7 @@ Engineers and information managers can trace a requirement back to its source, c
 **Try the pump example.** See which requirement changed between two published revisions and why.
 
 1. [Download the Portable ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.9/01-EDWall-Standard-1.3.0-rc.9-Portable-and-Source.zip) and extract it. Double-click **EDWall-Standard Portable.html** in Edge or Chrome. No installation or Python required.
-2. Allow read and write access to an empty folder. Choose **Sample model** to open *North Sea Separator Unit*.
+2. Select **Open or create a project folder**, grant read and write access to an empty folder, and choose **Sample model** to open *North Sea Separator Unit*.
 3. Select **Check pump tag**. Try `2100-P-001`, then replace `P` with `X`. The rule flags character 6.
 4. Choose **Compare R1 and R2**, then **Prepare R2 export**. Download **XLSX** or **CSV in ZIP**.
 
@@ -55,26 +55,28 @@ Keep one browser profile per open Portable folder. Close it before moving the **
 
 ### Server
 
-The [separate Server RC9 download](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.9) contains an **unsigned Windows x64 executable**. Read [the Windows warning](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.9/WINDOWS-UNSIGNED.md) and [check SHA-256](SECURITY.md#verify-a-download) before extracting it. The host requires Microsoft Visual C++ v14 x64.
+The [Server RC9 ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.9/EDWall-Standard-Server-1.3.0-rc.9-win64-no-rdl.zip) contains an **unsigned Windows x64 executable**. Read [the Windows warning](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.9/WINDOWS-UNSIGNED.md) and [check SHA-256](SECURITY.md#verify-a-download) before extracting it. The host requires Microsoft Visual C++ v14 x64.
 
 Follow the [first launch](docs/STANDARD.md#english) and [team access instructions](docs/STANDARD.md#team-access). Each colleague signs in through a browser. An editor checks out a project before changing it. Keep the database on the host.
 
 ## Overview
 
-- **Class library** · Link functional positions, equipment and documents. Trace inherited rules through base, corporate, customer and project layers.
-- **Requirements** · Set stage-specific obligations, permitted values, units and ranges. Explore dependencies in the relationship graph.
+- **Classes and relationships** · Link functional positions, equipment and documents. Trace requirements to their source and open **Network** on a class card to inspect the relationship graph with zoom, depth and list controls.
+- **Requirements** · Use **Matrix** for stage-specific obligations. Define permitted values, units and ranges.
 - **Tags** · Build masks from reusable blocks, bind them to classes and test examples.
-- **Revisions** · Check out a draft, save changes, check it in, review, approve and compare published revisions.
-- **Exchange** · Export Synapse CSV or XLSX. Use the separate local archive for unit definitions. The editor does not deploy a SQL database.
-- **Interface** · Switch between English and Russian, choose a theme and use `Ctrl+K` to find classes and actions.
+- **Revisions** · Use **Check out**, **Save now** and **Check in** to work on a draft. Review, approve and compare published revisions.
+- **Exchange** · Use **Import definitions** for a preview of Excel or CSV input and **Open file** to inspect an exchange package. Export a published revision as Synapse CSV or XLSX. The separate local archive includes unit definitions.
+- **Interface** · Switch between English and Russian, choose a theme, and use **Search and commands** (`Ctrl+K`) to find classes and actions.
 
 **Scope.** EDWall-Standard manages the rules for a project. Supplier registers and bulk inspection of delivered equipment records are outside its scope. The release includes mapping definitions for CFIHOS / RDL. A CFIHOS Extended database requires separate rights and is not included.
 
 ## Screenshots
 
+Captured from the RC9 downloads using the synthetic **North Sea Separator Unit** sample. The screenshots show Portable and the Server editor with a demo account.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
-  <img alt="EDWall-Standard main editor" src="docs/images/editor-light.png" width="100%">
+  <img alt="Portable RC9 showing the pump class card, project hierarchy and published R2 requirements" src="docs/images/editor-light.png" width="100%">
 </picture>
 
 <table>
@@ -84,34 +86,44 @@ Follow the [first launch](docs/STANDARD.md#english) and [team access instruction
       <br><sub><b>Requirements matrix</b> — per-stage obligations across classes</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/images/feature-graph.png" alt="Class schema and relationship network" width="100%">
-      <br><sub><b>Schema view</b> — parent, equipment, and required documents</sub>
+      <img src="docs/images/feature-graph.png" alt="Relationship graph window with Depth selector, list view and zoom controls" width="100%">
+      <br><sub><b>Relationship graph</b> — follow links, adjust depth and zoom with the wheel or + and −</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/images/feature-tagging.png" alt="Tagging masks and class bindings" width="100%">
+      <img src="docs/images/feature-tagging.png" alt="Pump tag validation showing the mask and the incorrect sixth character" width="100%">
       <br><sub><b>Tagging rules</b> — reusable blocks and class assignments</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/images/feature-revisions.png" alt="Published revisions and side-by-side comparison" width="100%">
-      <br><sub><b>Revisions and diff</b> — immutable snapshots and field-level comparison</sub>
+      <img src="docs/images/feature-revisions.png" alt="Published R1 and R2 compared field by field" width="100%">
+      <br><sub><b>Revisions and comparison</b> — field-level changes between R1 and R2</sub>
     </td>
   </tr>
 </table>
 
 <details>
-<summary>Command palette and Russian interface</summary>
+<summary>Search and commands, import, and the Russian interface</summary>
 <br>
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/images/editor-palette.png" alt="Command palette in dark mode" width="100%">
-      <br><sub><b>Command palette</b> (<code>Ctrl+K</code>)</sub>
+      <img src="docs/images/editor-palette.png" alt="Search and commands with model actions in dark mode" width="100%">
+      <br><sub><b>Search and commands</b> (<code>Ctrl+K</code>)</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/images/editor-ru.png" alt="Russian interface" width="100%">
-      <br><sub><b>Russian UI</b></sub>
+      <br><sub><b>Portable in Russian</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/feature-import.png" alt="Definition import dialog in Russian showing a synthetic CSV record and its proposed changes" width="100%">
+      <br><sub><b>Import definitions</b> — preview changes before applying them</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/server-ru.png" alt="Server editor in Russian signed in with a synthetic Creator account" width="100%">
+      <br><sub><b>Server in Russian</b> — project actions for a signed-in demo account</sub>
     </td>
   </tr>
 </table>
@@ -121,9 +133,9 @@ Follow the [first launch](docs/STANDARD.md#english) and [team access instruction
 <summary>Watch the guided walkthrough (GIF)</summary>
 
 <p align="center">
-  <img src="docs/images/demo-walkthrough.gif" alt="EDWall-Standard walkthrough showing class card, Ctrl+K palette, matrix, schema graph, tagging, revisions, dark mode, Russian UI" width="960">
+  <img src="docs/images/demo-walkthrough.gif" alt="Portable RC9 guided sample showing the pump class, a tag validation error, the R1/R2 comparison and R2 export" width="960">
   <br>
-  <sub>Class card, <code>Ctrl+K</code> palette, requirements matrix, schema graph, tagging rules, revision diff, dark mode, and Russian UI.</sub>
+  <sub>Open the sample, check the pump tag, compare R1 and R2, and prepare the R2 export.</sub>
 </p>
 
 </details>
@@ -181,7 +193,7 @@ Expect zero skipped tests. [GitHub Actions](.github/workflows/check.yml) checks 
 ### Первый запуск
 
 1. Распакуйте архив и двойным щелчком откройте **EDWall-Standard Portable.html** в Edge или Chrome. Установка и Python не требуются.
-2. Выберите русский язык в настройках. Разрешите запись в пустую папку и нажмите **«Пример модели»**.
+2. Выберите русский язык в настройках. Нажмите **«Открыть или создать папку проекта»**, разрешите запись в пустую папку и выберите **«Пример модели»**.
 3. Нажмите **«Проверить тег насоса»**. В теге `2100-P-001` замените `P` на `X`. Проверка укажет ошибку в шестой позиции.
 4. Нажмите **«Сравнить R1 и R2»**. В R2 на стадии FEED расчётная температура насоса стала обязательной для подбора уплотнения.
 5. Нажмите **«Подготовить выгрузку R2»**, выберите XLSX или CSV в ZIP. В примере Synapse 1.0.0 получится 22 таблицы, 21 класс и 66 требований. При повторной выгрузке сравнивайте данные. Время создания файла может изменить его контрольную сумму.
@@ -194,4 +206,4 @@ Expect zero skipped tests. [GitHub Actions](.github/workflows/check.yml) checks 
 
 **Server RC9 поставляется без цифровой подписи.** До распаковки прочитайте [предупреждение](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.9/WINDOWS-UNSIGNED.md). База CFIHOS Extended в комплект не входит.
 
-[Выгрузка стандарта](docs/EXPORT.md#russian) · [Правила тегирования](docs/TAGGING.md) · [Резервные копии и восстановление](SUPPORT.md#russian) · [Задать вопрос](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=question.yml) · [Сообщить об уязвимости конфиденциально](SECURITY.md#russian)
+[Скриншоты RC9](#screenshots) · [Выгрузка стандарта](docs/EXPORT.md#russian) · [Правила тегирования](docs/TAGGING.md) · [Резервные копии и восстановление](SUPPORT.md#russian) · [Задать вопрос](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=question.yml) · [Сообщить об уязвимости конфиденциально](SECURITY.md#russian)

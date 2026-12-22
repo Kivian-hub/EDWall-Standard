@@ -1,6 +1,6 @@
 # Проверки Soma
 
-The full suite requires **Node.js** on PATH for the browser code. CI uses Node.js 24. Check with `node --version`. Follow [the setup instructions](../CONTRIBUTING.md) first. A successful run has zero skipped tests.
+The unit checks require **Node.js** on PATH for the JavaScript tests. CI uses Node.js 24. Check with `node --version`. Follow [the setup instructions](../CONTRIBUTING.md) first. A successful unit run has zero skipped tests.
 
 - `fixtures/` — только обезличенные синтетические примеры с известным ожидаемым результатом. Подготовлен [контрольный проект DEMO-02](fixtures/control/README.md) с редакциями R1 и R2 из [TAGGING](../docs/TAGGING.md) и [EXPORT](../docs/EXPORT.md).
 - `unit/` — проверка правил через интерфейсы модулей. [Тесты схемы 1.0.0](unit/test_exchange.py), [локальной записи в SQLite](unit/test_projects.py) и [идентичности классов](unit/test_identity.py) выполняются командой `python -B -m unittest discover -s tests/unit -v` и входят в общую проверку.
