@@ -8,7 +8,7 @@ Use **Sample model** to create or reopen the example in your folder. Follow the 
 
 ## Commands and import
 
-Use **Search and commands** or Ctrl+K to find model sections and the actions available for the current project. **Import definitions** in the header opens the Excel and CSV import preview. **Open file** lets you inspect an exchange package. In a class card's **Schema** view, use the mouse wheel over the diagram or the **+** and **−** buttons to change its scale.
+Use **Search and commands** or Ctrl+K to find model sections and the actions available for the current project. **Import definitions** in the header opens the Excel and CSV import preview. **Open file** lets you inspect an exchange package. Open **Network** from a class card to inspect the relationship graph in a separate window. Use the mouse wheel over the graph or the **+** and **−** buttons to change its scale.
 
 ## Attribute edits
 

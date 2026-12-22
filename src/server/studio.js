@@ -29,7 +29,7 @@ let M, C, parents, selected, page='classes', tab='properties', filter='', stage=
     tagPage='rules', search='', onlyIssues=false, catalogData, timer, focusAttr='', roleFilter='', visible=120;
 const editable = () => current?.actions.includes('edit');
 let across=true, offset=0;
-let pathBack=[], limits={}, schemaScale=100;
+let pathBack=[], limits={};
 let propertyTrail=[];
 let gridMode=false,gridOffset=0,gridGroup='',gridBranch=false;
 const titleOf = k => C[k]?.change?.name || C[k]?.original_name || '';
@@ -74,7 +74,7 @@ function notify(text) {
 function resetStudio() {
     relationships.reset();
     propertyTrail=[];
-    pathBack=[];limits={};schemaScale=100;
+    pathBack=[];limits={};
     gridMode=gridBranch=false;gridGroup='';gridOffset=0;
     selected=stage=filter=search=focusAttr=roleFilter='';
     tab='properties'; page='classes'; onlyIssues=false;offset=0;
@@ -458,49 +458,12 @@ function network(sub,attrs) {
     sub.innerHTML='<div class="line"><h2>[[t:Relationships for class]]</h2>'+
         (C[last]?btn('← [[t:Back]] · '+titleOf(last),'backNet'):'')+
         (!isDoc?editBtn('＋ [[t:Relationship]]','connect'):'')+editBtn('＋ [[t:Document]]','document')+'</div>'+
-        '<div class="line" id="schemaZoom" role="group" aria-label="[[t:Schema zoom]]">'+
-        '<button type="button" id="schemaZoomOut" aria-label="[[t:Zoom out]]" title="[[t:Zoom out]]">−</button>'+
-        '<output id="schemaScale" aria-live="polite"></output>'+
-        '<button type="button" id="schemaZoomIn" aria-label="[[t:Zoom in]]" title="[[t:Zoom in]]">+</button></div>'+
-        '<div id="schemaViewport" tabindex="0" role="region" aria-label="[[t:Schema]]">'+
         '<div class="network"><div class="wing left">'+left+'</div><section class="hub">'+
         '<small>'+roleNames[obj.role]+'</small><h2>'+esc(titleOf(selected))+'</h2>'+
         '<code>'+esc(obj.code)+'</code>'+btn('[[t:Properties]] · '+attrs.size,'tab','properties')+
         (obj.role==='tag'&&!current.reference?btn(rule?'[[t:Mask]] · '+rule.name:'[[t:No mask assigned]]','tab','tags'):'')+
-        '</section><div class="wing right">'+right+'</div></div></div>'+
+        '</section><div class="wing right">'+right+'</div></div>'+
         hint(left||right?'[[t:Select a related class to open it]].':'[[t:This class has no links to other classes yet]].');
-    mountSchemaZoom();
-}
-function mountSchemaZoom(){
-    const view=el('schemaViewport'), graph=view.firstElementChild;
-    const out=el('schemaZoomOut'), plus=el('schemaZoomIn');
-    const min=50, max=200, step=10;
-    function paint(){
-        graph.style.zoom=String(schemaScale/100);
-        el('schemaScale').textContent=schemaScale+'%';
-        out.disabled=schemaScale===min;
-        plus.disabled=schemaScale===max;
-    }
-    function zoom(direction,x=view.clientWidth/2,y=view.clientHeight/2){
-        const next=Math.min(max,Math.max(min,schemaScale+direction*step));
-        if(next===schemaScale)return false;
-        const ratio=next/schemaScale;
-        const left=(view.scrollLeft+x)*ratio-x;
-        const top=(view.scrollTop+y)*ratio-y;
-        schemaScale=next;
-        paint();
-        view.scrollTo(left,top);
-        return true;
-    }
-    out.onclick=()=>zoom(-1);
-    plus.onclick=()=>zoom(1);
-    view.addEventListener('wheel',event=>{
-        if(event.ctrlKey||event.metaKey||event.shiftKey||!event.deltaY||
-           Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
-        const box=view.getBoundingClientRect();
-        if(zoom(-Math.sign(event.deltaY),event.clientX-box.left,event.clientY-box.top))event.preventDefault();
-    },{passive:false});
-    paint();
 }
 function relations() {
     const rows=current.catalog.installations.filter(i=>[i.tag_id,i.equipment_id].includes(selected));

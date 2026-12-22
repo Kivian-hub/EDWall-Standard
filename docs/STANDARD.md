@@ -1,4 +1,4 @@
-# EDWall-Standard 1.3.0-rc.8 · Release candidate / Кандидат на выпуск
+# EDWall-Standard 1.3.0-rc.9 · Release candidate / Кандидат на выпуск
 
 ## English
 
@@ -6,7 +6,7 @@ Use **Search and commands** (Ctrl+K) for the actions your project role allows. *
 
 [First steps and FAQ](../SUPPORT.md) · [Verify a download](../SECURITY.md#verify-a-download) · [Team access](#team-access)
 
-**Server RC8 for Windows x64 is unsigned.** Follow your organization’s software policy. The public release includes Portable and Server. Desktop instructions apply only to existing local installations.
+**Server RC9 for Windows x64 is unsigned.** Follow your organization’s software policy. The public release includes Portable and Server. Desktop instructions apply only to existing local installations.
 
 For Desktop or Server, check SHA256SUMS.txt with Get-FileHash -Algorithm SHA256 and extract the entire ZIP to a new writable directory on Windows x64. VERSION.txt identifies the source commit. The no-rdl builds omit CFIHOS Extended data and class translations.
 
@@ -65,7 +65,7 @@ Rollback — keep the original binaries and data separate. Before changes run ED
 
 [Частые вопросы](../SUPPORT.md#russian) · [Проверка загрузки](../SECURITY.md#russian) · [Работа в команде](#team-access-ru)
 
-**Server RC8 для Windows x64 распространяется без цифровой подписи.** Соблюдайте правила установки ПО вашей организации. В комплекте есть Portable и Server. Инструкции Desktop относятся к ранее установленным локальным копиям.
+**Server RC9 для Windows x64 распространяется без цифровой подписи.** Соблюдайте правила установки ПО вашей организации. В комплекте есть Portable и Server. Инструкции Desktop относятся к ранее установленным локальным копиям.
 
 Для Desktop или Server сверьте SHA-256 файла с SHA256SUMS.txt командой Get-FileHash -Algorithm SHA256 и распакуйте весь ZIP в новую локальную папку Windows x64 с правом записи. Версия и коммит указаны в VERSION.txt. Варианты no-rdl поставляются без справочника CFIHOS Extended и переводов его классов.
 
