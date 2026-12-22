@@ -461,6 +461,11 @@ article[data-page="matrix"] .byClass thead tr:nth-child(2) th:first-child{positi
     #delta td:nth-child(4)::before{content:'[[t:After]]'}
     article[data-page="matrix"] .byClass tr>:first-child{min-width:126px;max-width:42vw;overflow-wrap:anywhere}
 }
+#schemaZoom{margin:8px 0}
+#schemaZoom button{min-width:36px;font-size:16px}
+#schemaScale{min-width:4ch;text-align:center;font-variant-numeric:tabular-nums}
+#schemaViewport{container-type:inline-size;max-height:60dvh;overflow:auto;border-radius:10px}
+#schemaViewport .network{width:100cqw}
 .network{
     display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:34px;
     min-height:320px;padding:22px;border:1px solid var(--border);border-radius:10px;
