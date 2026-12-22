@@ -6,9 +6,13 @@ Open the distributed HTML file directly from disk in Microsoft Edge or Google Ch
 
 Use **Sample model** to create or reopen the example in your folder. Follow the guide above the class card to check the pump tag, compare published revisions, and prepare the R2 inventory. Choose XLSX or CSV in ZIP to save the Synapse export. Close the guide at any time to explore on your own.
 
+## Commands and import
+
+Use **Search and commands** or Ctrl+K to find model sections and the actions available for the current project. **Import definitions** in the header opens the Excel and CSV import preview. **Open file** lets you inspect an exchange package.
+
 ## Attribute edits
 
-Before leaving an attribute, choose **Check changes** and **Save changes**. Pending fields are marked with a dot in the attribute list. **Go to unsaved attribute** takes you back to them. **Save now** and **Check in** wait until you confirm all pending edits. Unconfirmed fields only live in the current session. To discard them, choose **Refresh** and confirm.
+Before leaving an attribute, choose **Check changes** and **Save changes**. Pending fields are marked with a dot in the attribute list. **Go to unsaved attribute** takes you back to them. **Save now** and **Check in** stay available as you scroll through the model. They wait until you confirm all pending edits. Unconfirmed fields only live in the current session. To discard them, choose **Refresh** and confirm.
 
 ## Project files
 

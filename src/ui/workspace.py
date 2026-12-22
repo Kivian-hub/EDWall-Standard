@@ -68,7 +68,12 @@ class Workspace(QMainWindow):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(surface)
-        self.setCentralWidget(scroll)
+        shell = QWidget()
+        shell_layout = QVBoxLayout(shell)
+        shell_layout.setContentsMargins(0, 0, 0, 0)
+        shell_layout.setSpacing(0)
+        shell_layout.addWidget(scroll, 1)
+        self.setCentralWidget(shell)
         layout = QHBoxLayout(surface)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -91,6 +96,7 @@ class Workspace(QMainWindow):
         self.card = self.editor()
         layout.addWidget(self.rail)
         layout.addWidget(self.card, 1)
+        shell_layout.addWidget(self.project_actions())
         self.compact = False
         self.switch_panel = self.menuBar().addAction(tr("Projects"), self.toggle_panel)
         self.switch_panel.setVisible(False)
@@ -115,6 +121,7 @@ class Workspace(QMainWindow):
     def show_panel(self, projects):
         self.rail.setVisible(not self.compact or projects)
         self.card.setVisible(not self.compact or not projects)
+        self.commit.parentWidget().setVisible(not self.compact or not projects)
         self.switch_panel.setText(tr("Project card") if projects else tr("Projects"))
 
     def toggle_panel(self):
@@ -392,8 +399,13 @@ class Workspace(QMainWindow):
         self.error.setMinimumHeight(24)
         self.error.hide()
         box.addWidget(self.error)
-        box.addSpacing(22)
-        footer = QHBoxLayout()
+        return body
+
+    def project_actions(self):
+        panel = QWidget()
+        panel.setObjectName("body")
+        footer = QHBoxLayout(panel)
+        footer.setContentsMargins(18, 8, 18, 12)
         footer.setSpacing(10)
         self.status = label("", "saved")
         self.status.setWordWrap(True)
@@ -403,8 +415,7 @@ class Workspace(QMainWindow):
         self.commit = button("", self.save, "primary")
         self.commit.setToolTip(tr('Save  ·  Ctrl+S'))
         footer.addWidget(self.commit)
-        box.addLayout(footer)
-        return body
+        return panel
 
     def values(self):
         return self.name.text(), self.code.text(), self.notes.toPlainText()

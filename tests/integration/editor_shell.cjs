@@ -1,0 +1,191 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {execFileSync, spawn} = require('node:child_process');
+const {mkdtempSync, mkdirSync} = require('node:fs');
+const path = require('node:path');
+const {createInterface} = require('node:readline');
+const {once} = require('node:events');
+const {chromium} = require('playwright-core');
+
+const text = {
+    en: {search:'Search and commands', create:'New model', save:'Save now',
+         accept:'Check in', import:'Import definitions', validate:'Validate model'},
+    ru: {search:'Поиск и команды', create:'Новая модель', save:'Сохранить сейчас',
+         accept:'Принять правки', import:'Импорт определений', validate:'Проверить модель'},
+};
+
+async function setAppearance(page, frame, lang, theme, mode) {
+    await frame.locator('#settings').click();
+    await frame.locator('#language').selectOption(lang);
+    await frame.locator('#theme').selectOption(theme);
+    await frame.locator('#saveLanguage').click();
+    const selector='html[lang='+lang+'][data-theme='+theme+'] #navigation button';
+    await (mode==='portable'?page.frameLocator('iframe'):frame).locator(selector).first().waitFor();
+    return mode==='portable'?page.frames()[1]:frame;
+}
+
+async function palette(frame, query, available=true) {
+    await frame.locator('#openPalette').focus();
+    await frame.locator('#openPalette').press('Control+k');
+    const input=frame.locator('#paletteInput');
+    await input.waitFor();
+    await input.fill(query);
+    const option=frame.locator('#paletteList [role=option]').filter({hasText:query}).first();
+    assert.equal(await option.isVisible(),available,query);
+    if(available)assert.ok(await input.getAttribute('aria-activedescendant'));
+    await input.press('Escape');
+}
+
+async function buttonsInView(frame) {
+    return frame.evaluate(()=>{
+        return ['saveWork','accept'].map(command=>{
+            const button=document.querySelector('[data-command='+command+']');
+            const r=button.getBoundingClientRect();
+            return r.top>=0 && r.bottom<=innerHeight && r.left>=0 && r.right<=innerWidth &&
+                button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        });
+    });
+}
+
+async function checkContrast(frame) {
+    const ratio=await frame.locator('#bar [data-page=export]').evaluate(button=>{
+        function luminance(color){
+            return color.match(/\d+/g).slice(0,3).map(s=>Number(s)/255)
+                .map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4)
+                .reduce((l,n,i)=>l+n*[.2126,.7152,.0722][i],0);
+        }
+        const css=getComputedStyle(button);
+        const levels=[luminance(css.color),luminance(css.backgroundColor)].sort((a,b)=>b-a);
+        return (levels[0]+.05)/(levels[1]+.05);
+    });
+    assert.ok(ratio>=4.5, 'Export button contrast '+ratio);
+    return ratio.toFixed(2);
+}
+
+async function exercise(page, frame, mode, output) {
+    const snap=async name=>{if(output)await page.screenshot({path:path.join(output,mode+'-'+name+'.png')});};
+    await frame.locator('#emptySample').waitFor();
+    await frame.locator('#emptySample').click();
+    await frame.locator('#sampleNext').waitFor();
+    await frame.locator('#sampleDismiss').click();
+    await frame.locator('#newProject').click();
+    await frame.locator('#projectFields [name=name]').fill('Shell audit model');
+    await frame.locator('#submit').click();
+    await frame.locator('#title').filter({hasText:'Shell audit model'}).waitFor();
+
+    await palette(frame,text.en.save,false);
+    await frame.locator('[data-command=take]').click();
+    await frame.locator('[data-command=saveWork]').waitFor();
+    await frame.locator('#tree [data-act=class]').click();
+    await frame.locator('#editForm [name=name]').fill('Synthetic pump');
+    await frame.locator('#editForm [name=code]').fill('UX-PUMP');
+    await frame.locator('#editForm [name=reason]').fill('Synthetic release test');
+    await frame.locator('#submit').click();
+    await frame.locator('#plan:visible').waitFor();
+    await frame.locator('#submit').click();
+    await frame.locator('#nodes').getByText('Synthetic pump',{exact:true}).waitFor();
+    await frame.locator('[data-command=accept]').waitFor();
+
+    for(const lang of ['en','ru']){
+        frame=await setAppearance(page,frame,lang,lang==='ru'?'dark':'light',mode);
+        for(const width of [1366,390]){
+            const narrow=width===390;
+            const variant=lang+'-'+width;
+            await page.setViewportSize({width,height:narrow?844:768});
+            const section=frame.locator('#navigation [data-page=classes]');
+            await section.focus();
+            await section.press('Enter');
+            assert.equal(await section.getAttribute('aria-current'),'page');
+            assert.equal(await frame.evaluate(()=>document.activeElement.dataset.page),'classes');
+            for(const action of ['create','save','accept','import','validate']){
+                await palette(frame,text[lang][action]);
+            }
+            assert.equal((await frame.locator('#openPalette').innerText()).includes(text[lang].search),true);
+            const firstContrast=await checkContrast(frame);
+            await frame.locator('#importDefinitions').click();
+            const importer=frame.getByRole('dialog',{name:text[lang].import});
+            await importer.waitFor();
+            assert.equal(await frame.locator('#previewQueue').isDisabled(),true);
+            await snap(variant+'-import');
+            await frame.locator('#dismiss').click();
+            await frame.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+            assert.deepEqual(await buttonsInView(frame),[true,true],variant);
+            const sizes=await frame.evaluate(()=>[scrollY,document.documentElement.scrollWidth,innerWidth]);
+            assert.ok(sizes[1]<=sizes[2],variant+' horizontal overflow: '+sizes);
+            if(narrow)assert.ok(sizes[0]>0,variant+' did not scroll');
+            await snap(variant+'-edit');
+            console.log(mode,variant,'focus, import, commands and scroll OK. Contrast',firstContrast);
+        }
+    }
+
+    await frame.locator('[data-command=saveWork]').click();
+    await frame.waitForFunction(()=>!document.getElementById('workspace').inert);
+    await frame.locator('[data-command=accept]').click();
+    await frame.locator('[data-command=take]').waitFor();
+    assert.match(await frame.locator('#nodes').innerText(),/Synthetic pump/);
+    await palette(frame,text.ru.save,false);
+    const next=frame.locator('#workCommands [data-command=workflow]');
+    await next.click();
+    assert.equal(await frame.evaluate(()=>document.activeElement.id),'reason');
+    assert.equal(await frame.locator('article').getAttribute('data-page'),'revision');
+    await snap('ru-390-review');
+    await frame.locator('#navigation [data-page=classes]').click();
+    assert.match(await frame.locator('#nodes').innerText(),/Synthetic pump/);
+    console.log(mode,'saved, checked in and opened review');
+}
+
+async function runServer(executable) {
+    const scratch=mkdtempSync(path.join(process.env.EDWALL_TEST_ROOT,'server-ui-'));
+    const data=path.join(scratch,'data');
+    const run=(...args)=>execFileSync(executable,[data,...args],{encoding:'utf8',cwd:scratch}).trim();
+    run('init');
+    const key=run('issue','shelltest');
+    run('role','shelltest','Creator');
+
+    const server=spawn(executable,[data,'serve','--stdin'],{cwd:scratch,stdio:['pipe','pipe','inherit']});
+    const terminated=once(server,'exit');
+    const reader=createInterface({input:server.stdout});
+    let browser, timer;
+    try {
+        const [url]=await Promise.race([once(reader,'line'),terminated.then(([code])=>{
+            throw Error('Server exited during startup: '+code);
+        }),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Server start timed out')),20000);})]);
+        clearTimeout(timer);
+        const origin=new URL(url).origin;
+        assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/);
+        browser=await chromium.launch({executablePath:process.env.EDWALL_BROWSER,headless:true,
+            args:['--no-proxy-server','--disable-background-networking',
+                  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
+        const page=await browser.newPage({viewport:{width:1366,height:768},serviceWorkers:'block'});
+        page.setDefaultTimeout(10000);
+        const errors=[];
+        page.on('pageerror',error=>errors.push(error.message));
+        await page.route(/^https?:/,route=>{
+            if(new URL(route.request().url()).origin===origin)return route.continue();
+            errors.push('External request: '+route.request().url());
+            return route.abort();
+        });
+        await page.goto(url);
+        await page.locator('#token').fill(key);
+        await page.locator('#token').press('Enter');
+        const screens=path.join(scratch,'screens');
+        mkdirSync(screens);
+        await exercise(page,page.mainFrame(),'server',screens);
+        assert.deepEqual(errors,[]);
+        console.log('Packaged Server screenshots saved to',screens);
+    } finally {
+        clearTimeout(timer);
+        if(browser)await browser.close();
+        if(server.exitCode===null)server.stdin.end('\n');
+        const [code]=await terminated;
+        reader.close();
+        assert.equal(code,0);
+    }
+}
+
+module.exports={exercise};
+if(require.main===module)runServer(path.resolve(process.argv[2])).catch(error=>{
+    console.error(error);
+    process.exitCode=1;
+});

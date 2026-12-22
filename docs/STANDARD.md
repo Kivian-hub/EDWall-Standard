@@ -1,10 +1,12 @@
-# EDWall-Standard 1.3.0-rc.7 · Release candidate / Кандидат на выпуск
+# EDWall-Standard 1.3.0-rc.8 · Release candidate / Кандидат на выпуск
 
 ## English
 
+Use **Search and commands** (Ctrl+K) for the actions your project role allows. **Import definitions** opens the preview for Excel and CSV. **Save now** and **Check in** stay in view while editing in a narrow window.
+
 [First steps and FAQ](../SUPPORT.md) · [Verify a download](../SECURITY.md#verify-a-download) · [Team access](#team-access)
 
-**Server RC7 for Windows x64 is unsigned.** Follow your organization’s software policy. The public release includes Portable and Server. Desktop instructions apply only to existing local installations.
+**Server RC8 for Windows x64 is unsigned.** Follow your organization’s software policy. The public release includes Portable and Server. Desktop instructions apply only to existing local installations.
 
 Check the file with Get-FileHash -Algorithm SHA256 against SHA256SUMS.txt. For Desktop or Server, extract the entire ZIP to a new writable directory on Windows x64. VERSION.txt identifies the source commit. The no-rdl builds omit CFIHOS Extended data and class translations.
 
@@ -59,9 +61,11 @@ Rollback — keep the original binaries and data separate. Before changes run ED
 
 ## Русский
 
+«Поиск и команды» (Ctrl+K) показывает действия, доступные вашей роли в проекте. «Импорт определений» открывает предпросмотр Excel и CSV. «Сохранить сейчас» и «Принять правки» остаются видимыми при прокрутке в узком окне.
+
 [Частые вопросы](../SUPPORT.md#russian) · [Проверка загрузки](../SECURITY.md#russian) · [Работа в команде](#team-access-ru)
 
-**Server RC7 для Windows x64 распространяется без цифровой подписи.** Соблюдайте правила установки ПО вашей организации. В комплекте есть Portable и Server. Инструкции Desktop относятся к ранее установленным локальным копиям.
+**Server RC8 для Windows x64 распространяется без цифровой подписи.** Соблюдайте правила установки ПО вашей организации. В комплекте есть Portable и Server. Инструкции Desktop относятся к ранее установленным локальным копиям.
 
 Сверьте SHA-256 файла с SHA256SUMS.txt командой Get-FileHash -Algorithm SHA256. Для Desktop или Server распакуйте весь ZIP в новую локальную папку Windows x64 с правом записи. Версия и коммит указаны в VERSION.txt. Варианты no-rdl поставляются без справочника CFIHOS Extended и переводов его классов.
 

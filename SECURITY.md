@@ -8,18 +8,18 @@ Include the edition, release or commit, platform, impact and minimal steps with 
 
 ## Verify a download
 
-1. On the [RC7 release page](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.7), download the desired ZIP and the **separate** [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/SHA256SUMS.txt) file. Keep both in one directory.
+1. On the [RC8 release page](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.8), download the desired ZIP and the **separate** [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.8/SHA256SUMS.txt) file. Keep both in one directory.
 2. In that directory run the following PowerShell commands. Substitute the exact archive name for another download.
 
 ```powershell
-$file = '01-EDWall-Standard-1.3.0-rc.7-Portable-and-Source.zip'
+$file = '01-EDWall-Standard-1.3.0-rc.8-Portable-and-Source.zip'
 Get-FileHash -Algorithm SHA256 -LiteralPath $file
 Get-Content -LiteralPath .\SHA256SUMS.txt
 ```
 
 3. Compare all 64 hexadecimal characters with the entry for that filename, ignoring letter case. If the entry is absent or differs, stop before extracting or running anything. Download both files again from the release page. The checksums cover the listed attachments only.
 
-**Server RC7 is unsigned.** A matching hash checks file integrity against the published list. It does not authenticate the publisher. Read [WINDOWS-UNSIGNED.md](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/WINDOWS-UNSIGNED.md) and follow your organization's policy.
+**Server RC8 is unsigned.** A matching hash checks file integrity against the published list. It does not authenticate the publisher. Read [WINDOWS-UNSIGNED.md](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.8/WINDOWS-UNSIGNED.md) and follow your organization's policy.
 
 ## Deployment
 
@@ -32,6 +32,6 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 
 **[Сообщить об уязвимости конфиденциально](https://github.com/Kivian-hub/EDWall-Standard/security/advisories/new)**. Войдите в GitHub. Можно также открыть [Security advisories](https://github.com/Kivian-hub/EDWall-Standard/security/advisories) и нажать **Report a vulnerability**. Опишите редакцию, версию, окружение, последствия и шаги на условных данных. Уберите ключи, пути, сертификаты и сведения о реальных проектах. Не размещайте детали в публичных обращениях.
 
-На [странице RC7](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.7) скачайте ZIP и отдельно [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/SHA256SUMS.txt). Выполните [команды PowerShell](#verify-a-download) для своего файла. До распаковки сравните все 64 символа SHA-256 со строкой для этого имени. Если строки нет или значения отличаются, остановитесь и заново скачайте оба файла.
+На [странице RC8](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.8) скачайте ZIP и отдельно [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.8/SHA256SUMS.txt). Выполните [команды PowerShell](#verify-a-download) для своего файла. До распаковки сравните все 64 символа SHA-256 со строкой для этого имени. Если строки нет или значения отличаются, остановитесь и заново скачайте оба файла.
 
-**В Server RC7 нет цифровой подписи.** Совпадение SHA-256 подтверждает соответствие опубликованной сумме. Подлинность издателя оно не устанавливает. Прочитайте [предупреждение для Windows](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.7/WINDOWS-UNSIGNED.md). Для работы команды используйте [HTTPS в частной сети](docs/STANDARD.md#team-access-ru) и личные ключи доступа.
+**В Server RC8 нет цифровой подписи.** Совпадение SHA-256 подтверждает соответствие опубликованной сумме. Подлинность издателя оно не устанавливает. Прочитайте [предупреждение для Windows](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.8/WINDOWS-UNSIGNED.md). Для работы команды используйте [HTTPS в частной сети](docs/STANDARD.md#team-access-ru) и личные ключи доступа.

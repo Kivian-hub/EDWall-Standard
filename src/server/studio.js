@@ -118,7 +118,10 @@ function render() {
 function renderContent() {
     if (!current) return;
     const views=current.reference?{classes:'[[t:Classes]]',attributes:'[[t:Attributes]]',matrix:'[[t:Matrix]]',relations:'[[t:Relationships]]',library:'[[t:Source cards]]'}:pages;
-    el('navigation').innerHTML=entries(views).filter(([k])=>(k!=='library'||current.role!=='reviewer')&&(k!=='definitions'||M.definitions?.ism)).map(([k,name])=>'<button data-page="'+k+'" class="'+(page===k?'active':'')+'">'+name+'</button>').join('');
+    const nav=el('navigation'), focusSection=nav.contains(document.activeElement);
+    nav.innerHTML=entries(views).filter(([k])=>(k!=='library'||current.role!=='reviewer')&&(k!=='definitions'||M.definitions?.ism))
+        .map(([k,name])=>'<button data-page="'+k+'"'+(page===k?' class="active" aria-current="page"':'')+'>'+name+'</button>').join('');
+    if(focusSection)(nav.querySelector('[aria-current="page"]')||nav.querySelector('button'))?.focus({preventScroll:true});
     article.dataset.page=page;
     el('tree').hidden=!['classes','matrix','tags','documents','relations'].includes(page);
     el('inspector').hidden=!['classes','attributes','revision'].includes(page) || (page==='classes' && tab==='network');

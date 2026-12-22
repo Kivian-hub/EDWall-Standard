@@ -26,7 +26,8 @@
     --text:#17253b;
     --sub:#51627a;
     --blue:#2563eb;
-    --blue-hover:#1d4ed8;
+    --primary-fill:#2563eb;
+    --primary-hover:#1d4ed8;
     --pale:#eff5ff;
     --pale-strong:#dbeafe;
     --danger:#b91c1c;
@@ -71,8 +72,9 @@
     --ink:#f1f5f9;
     --text:#e2e8f0;
     --sub:#94a3b8;
-    --blue:#3b82f6;
-    --blue-hover:#2563eb;
+    --blue:#76aeff;
+    --primary-fill:#1d4ed8;
+    --primary-hover:#2563eb;
     --pale:#172744;
     --pale-strong:#1e3a66;
     --danger:#f87171;
@@ -112,11 +114,11 @@ button{
     transition:background .12s,border-color .12s,color .12s;
 }
 button:hover,summary:hover{background:var(--pale);color:var(--blue)}
-button.primary,#commit,#actions [data-op=edit]{
-    background:var(--blue);color:#fff;border-color:var(--blue);font-weight:560;
+button.primary,#commit,#actions [data-op=edit],#work [data-command=accept]{
+    background:var(--primary-fill);color:#fff;border-color:var(--primary-fill);font-weight:560;
 }
-button.primary:hover,#commit:hover,#actions [data-op=edit]:hover{
-    background:var(--blue-hover);border-color:var(--blue-hover);color:#fff;
+button.primary:hover,#commit:hover,#actions [data-op=edit]:hover,#work [data-command=accept]:hover{
+    background:var(--primary-hover);border-color:var(--primary-hover);color:#fff;
 }
 button:disabled{opacity:.55;cursor:default}
 button.danger,#problem{color:var(--danger)}
@@ -157,7 +159,7 @@ header select,header button{
 }
 header button:hover{background:#27446f;border-color:#5b7bb0;color:#fff}
 header select{
-    width:clamp(150px,17vw,240px);font-weight:560;padding-right:22px;
+    width:clamp(150px,14vw,240px);font-weight:560;padding-right:22px;
     text-overflow:ellipsis;flex-shrink:1;
 }
 header #identity{
@@ -173,9 +175,10 @@ header #exit:hover{background:var(--header-btn);color:#fff}
     letter-spacing:.01em;
 }
 #openPalette{padding:4px 8px;border-color:var(--header-border)}
-@media(min-width:1000px){
-    header{flex-wrap:nowrap}
-}
+#emptyWorkspace{margin:32px auto;padding:22px;width:min(450px,calc(100% - 28px));background:var(--surface);border:1px solid var(--border);border-radius:12px}
+#emptyWorkspace :is(p,.line){margin-top:12px}
+@media(max-width:1400px){#openPalette .kbdHint{display:none}}
+
 
 #sampleGuide{
     display:flex;align-items:center;gap:10px;padding:6px 14px;flex-wrap:wrap;
@@ -338,7 +341,7 @@ footer{bottom:0;justify-content:end;border-top:1px solid var(--border)}
 #palette{width:min(580px,94vw);padding:0;overflow:hidden;border-radius:14px}
 .paletteHead{padding:10px 12px;border-bottom:1px solid var(--border);background:var(--surface-elevated)}
 #paletteInput{border:0;background:transparent;font-size:15px;padding:6px 4px;min-height:36px;outline:none}
-#paletteInput:focus-visible{outline:none}
+#paletteInput:focus-visible{outline-offset:-2px}
 #paletteList{max-height:52dvh;overflow:auto;padding:6px}
 .paletteItem{
     display:flex;align-items:center;gap:10px;width:100%;text-align:left;
@@ -349,7 +352,7 @@ footer{bottom:0;justify-content:end;border-top:1px solid var(--border)}
     font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;
     background:var(--surface-3);color:var(--sub);flex:none;white-space:nowrap;
 }
-.paletteItem.active .paletteKind{background:var(--blue);color:#fff}
+.paletteItem.active .paletteKind{background:var(--primary-fill);color:#fff}
 .paletteTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .paletteMeta{font:11.5px/1.2 var(--font-mono);color:var(--sub);flex:none;white-space:nowrap}
 .paletteEmpty{padding:22px 12px;text-align:center;color:var(--sub);font-size:13px}
@@ -593,6 +596,17 @@ th[aria-sort=descending]::after{content:" ↓"}
 
 #work{background:var(--pale);padding:4px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap;font-size:12.5px}
 #work small{color:var(--sub)}
+#workCommands,#workSecondary{flex-wrap:wrap}
+#workMore{display:none}
+#saveControls,#workSaveControls{display:contents}
+@media(max-width:1099px){
+    #work{position:sticky;top:0;z-index:6;gap:6px;scroll-margin-top:0}
+    #work button{min-height:32px}
+    #work small{display:none}
+    #workMore{display:inline-block}
+    #workMore[aria-expanded="false"] + #workSecondary{display:none}
+    #workspace:has(#work:not([hidden])) :focus{scroll-margin-top:125px}
+}
 #work button{min-height:26px;padding:3px 9px;font-size:12px}
 #catalogue details{padding:5px 0 3px 6px}
 #catalogue summary{cursor:pointer;font-size:13px;color:var(--header-muted);line-height:1.6}

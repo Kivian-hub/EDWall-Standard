@@ -1,5 +1,12 @@
 # EDWall-Standard
 
+## EDWall-Standard 1.3.0-rc.8 · release candidate
+
+- Keep Save now, Check in and the next review step in reach while scrolling a narrow editor.
+- Keep keyboard focus when changing sections and improve button contrast in dark mode.
+- Open definition import from the header and find project actions through Search and commands (Ctrl+K).
+- Keep Desktop card actions visible and repair links in the distribution guides.
+
 ## EDWall-Standard 1.3.0-rc.7 · release candidate
 
 - Introduce the document wall logo, new screenshots and bilingual onboarding.

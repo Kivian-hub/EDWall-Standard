@@ -61,7 +61,7 @@ let calls=0,warnings=0,saving=false;
 const warn=()=>warnings++, api=async()=>calls++,refresh=async()=>calls++;
 el('fields').getClientRects=()=>[];
 """ + span("app.js", "function canLeaveForm()", "let saving=")
-        code += span("management.js", "    async function execute(op)", "    el('work').onclick")
+        code += span("management.js", "    async function execute(op)", "    el('workCommands').onclick")
         data = node(code + """
 (async()=>{
     choose('A','Do not erase','Reason');
