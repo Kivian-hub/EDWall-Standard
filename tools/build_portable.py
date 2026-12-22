@@ -125,9 +125,7 @@ function createPortableSearchWorker() {{
 }}"""]
     for name in referenced:
         scripts.append(translate((SERVER / name).read_text(encoding="utf-8"), locale))
-    scripts.append("""standardPortable.attach(window);
-globalThis.hasPendingEdits = () => discovery.dirty() || !!el('reason').value ||
-    (el('dialog').open && !el('submit').hidden);""")
+    scripts.append("standardPortable.attach(window);")
     return translate(template[:closing.start()], locale) + "\n" + "\n".join(map(inline_script, scripts)) + "\n</html>"
 
 

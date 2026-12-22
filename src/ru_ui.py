@@ -1,6 +1,8 @@
 """Russian translations of EDWall-Standard interface messages."""
 
 MESSAGES = {
+    "Everyone": "Все пользователи",
+    "Negated shorthand inside a class is not portable: {0}.": "Отрицательное сокращение внутри класса символов несовместимо с форматом обмена: {0}.",
     "Unsaved edits remain. Use Check changes and Save changes for each marked attribute before continuing.": "Есть несохранённые правки. Для каждого отмеченного атрибута нажмите «Проверить изменения», затем «Сохранить изменения».",
     "A form is still open. Save or discard the current edits first.": "Форма ещё открыта. Сначала сохраните или отмените правки.",
     "Portable can edit models without this library. To use a licensed copy, ask your administrator to set it up in Server.": "В Portable можно редактировать модели без этой библиотеки. Для работы с разрешённой копией попросите администратора подключить её в Server.",

@@ -608,11 +608,11 @@ el('viewFile').onclick=()=>{
     if(!canLeaveForm())return;
     const dialog=el('viewer');
     dialog.innerHTML='<div class="line"><h1 id="viewerTitle">[[t:View standard]]</h1><button id="closeViewer">[[t:Close]]</button></div>'+
-        '<button id="ismWizard">[[t:Import definitions]]</button>'+
-        hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 / 27 [[t:CSV files]] [[t:in package]] 1.0.0 / 2.0.0. [[t:Data stays outside the catalogue until you save a copy]].')+
+        (Object.keys(ismModes(current)).length?'<button id="ismWizard">[[t:Import definitions]]</button>':'')+
+        hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 / 23 / 27 [[t:CSV files]] [[t:in package]] 1.0.0 / 1.1.0 / 2.0.0. [[t:Data stays outside the catalogue until you save a copy]].')+
         '<input type="file" id="fileInput" multiple accept=".xlsx,.csv"><p id="fileError" role="alert"></p><section id="filePreview"></section>';
     dialog.showModal();
-    el('ismWizard').onclick=()=>ismWizard(dialog);
+    if(el('ismWizard'))el('ismWizard').onclick=()=>ismWizard(dialog);
     const input=el('fileInput'),area=el('filePreview'),error=el('fileError');
     el('closeViewer').onclick=()=>dialog.close();
     const encode=file=>new Promise((resolve,reject)=>{
@@ -739,19 +739,22 @@ el('importDefinitions').onclick=()=>{
     dialog.showModal();
     el('queueInput').focus();
 };
-function ismWizard(dialog){
-    const p=current, queue=[];
-    let decisions={};
-    const modes={new:'[[t:New standard]]'};
+function ismModes(p){
+    const modes=canCreate?{new:'[[t:New standard]]'}:{};
     if(p&&!p.reference&&p.role!=='reviewer'){
         if(canCreate)modes.copy='[[t:Into a copy of this project]]';
         if(p.lock&&editable())modes.active='[[t:Into my change set]]';
     }
+    return modes;
+}
+function ismWizard(dialog){
+    const p=current, queue=[], modes=ismModes(p);
+    let decisions={};
     dialog.innerHTML='<div class="line"><h1 id="viewerTitle">[[t:Import definitions]]</h1><button id="dismiss">[[t:Close]]</button></div>'+
         hint('[[t:Add sources in order. Resolve competing values before applying. Check out the current standard before changing it]].')+
         hint('[[t:Classes and permissible attributes appear on cards. Original sheets remain under Definitions]]. [[t:Export version]] 1.0.0 [[t:does not support this section]].')+
         '<input id="queueInput" aria-label="[[t:Import definitions]]" type="file" multiple accept=".csv,.xlsx"><div id="queue"></div>'+
-        pair(pick('applyTo','[[t:Assignment]]',modes,'new'),'<label id="importName">[[t:Project name]]<input id="newTitle" value="[[t:Import]]"></label>')+
+        pair(pick('applyTo','[[t:Assignment]]',modes,Object.keys(modes)[0]),'<label id="importName">[[t:Project name]]<input id="newTitle" value="[[t:Import]]"></label>')+
         '<div class="line"><button id="previewQueue" class="primary">[[t:Validate queue]]</button><button id="applyQueue" hidden>[[t:Apply entire queue]]</button></div>'+
         '<p id="queueError" role="alert"></p><div id="queueReport"></div>';
     el('dismiss').onclick=()=>dialog.close();

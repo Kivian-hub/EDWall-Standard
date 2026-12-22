@@ -160,7 +160,7 @@ function registerForm(key){
         if(current.registers.aspects[aspect]||r[field]||['measure','unit'].includes(g))
             body+=aspectField(field,aspectTitles[field],aspect,r[field]);
     }
-    if(g==='field'&&current.registers.aspects.SchemaInstancePropertyBackingList){
+    if(g==='field'&&editable()&&current.registers.aspects.SchemaInstancePropertyBackingList){
         const id=current.registers.aspects.SchemaInstancePropertyBackingList;
         body+='<button type="button" id="useBacking">[[t:Use backing list]] · '+esc(registerTitle(id))+'</button>';
         afterOpen=()=>{el('useBacking').onclick=()=>{control('List').value=id;control('List').focus();};};

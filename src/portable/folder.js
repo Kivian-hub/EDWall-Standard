@@ -182,7 +182,7 @@ async function openPortableFolder(directory) {
             expected.set(handle.name, await portableDigest(bytes));
             files.push({name: handle.name, bytes: portableEncode(bytes)});
         }
-        return {files, commit, recovered: pending !== null, close: () => lease.abort()};
+        return {files, commit, recovered: Boolean(pending?.size), close: () => lease.abort()};
     } catch (error) {
         if (lease) await lease.abort().catch(() => {});
         throw error;
