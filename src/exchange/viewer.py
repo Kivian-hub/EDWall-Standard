@@ -28,8 +28,11 @@ def read_upload(raw, root):
             if len(items) == 1 and name.lower().endswith(".xlsx"):
                 try:
                     with zipfile.ZipFile(io.BytesIO(content)) as book:
-                        if len(book.infolist()) > 1000 or sum(x.file_size for x in book.infolist()) > 192*1024**2:
+                        entries = book.infolist()
+                        if len(entries) > 1000 or sum(x.file_size for x in entries) > 192*1024**2:
                             raise ValueError(tr('Workbook too large.'))
+                        if any(x.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) for x in entries):
+                            raise ValueError(tr('Corrupt workbook Excel.'))
                 except zipfile.BadZipFile as exc:
                     raise ValueError(tr('Corrupt workbook Excel.')) from exc
                 target = target / "input.xlsx"
@@ -56,7 +59,7 @@ def restore_attributes(model, rows):
     for r in rows["Attributes"]:
         fmt = json.loads(r["format"])
         en = english.get(r["id"], {})
-        quantity = units.get(r["unit_id"], "")
+        quantity = fmt.get("quantity", units.get(r["unit_id"], ""))
         if fmt["kind"]=="decimal" and not quantity and "cfihos" in fmt:
             quantity = "CFIHOS · " + (fmt["cfihos"].get("dimension") or "Number")
         model.attributes[r["id"]] = Attribute(fmt["code"],r["name"],r["definition"],

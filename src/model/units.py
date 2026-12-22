@@ -65,11 +65,13 @@ def dimension(text):
 def rational(text):
     if isinstance(text, Fraction):
         return text
-    if isinstance(text, int):
+    if isinstance(text, int) and not isinstance(text, bool):
         return Fraction(text)
     if isinstance(text, Decimal):
         if not text.is_finite():
             raise UnitError("NONFINITE_VALUE", str(text))
+        if abs(text.as_tuple().exponent) > 1000:
+            raise UnitError("INVALID_VALUE", "decimal exponent exceeds 1000")
         return Fraction(text)
     if not isinstance(text, str) or not text.strip():
         raise UnitError("INVALID_VALUE", repr(text))
@@ -82,7 +84,7 @@ def rational(text):
             if int(den) == 0:
                 raise ValueError
             return Fraction(int(num), int(den))
-        return Fraction(Decimal(value))
+        return rational(Decimal(value))
     except (ValueError, InvalidOperation, ZeroDivisionError):
         raise UnitError("INVALID_VALUE", repr(text)) from None
 
@@ -401,7 +403,10 @@ class UnitRegistry:
         key = _alias_key(alias)
         if not key:
             raise UnitError("INVALID_TEXT", "empty alias")
-        for other_id in self.aliases.get(key, ()):
+        competing = set(self.aliases.get(key, ()))
+        competing.update(other.id for other in self.units.values()
+                         if key in (other.code, other.symbol))
+        for other_id in sorted(competing):
             other = self.units[other_id]
             if other.id != unit.id and other.status == "active" \
                     and other.quantity_kind_id == unit.quantity_kind_id:
@@ -479,33 +484,39 @@ class UnitRegistry:
             raise UnitError("UNKNOWN_QUANTITY", str(reference))
         return kind
 
-    def resolve_unit(self, reference, quantity_kind=None):
+    def _exception(self, source_kind, target_kind):
+        return source_kind.dimension == target_kind.dimension and any(
+            e["from_kind"] == source_kind.id and e["to_kind"] == target_kind.id
+            and e["reason"].strip() and e["registry_version"] == self.version
+            for e in self.exceptions)
+
+    def resolve_unit(self, reference, quantity_kind=None, *, outbound=False):
         if not isinstance(reference, str) or not reference.strip():
             raise UnitError("UNKNOWN_UNIT", repr(reference))
         kind = self._kind(quantity_kind) if quantity_kind is not None else None
+
+        def matches(unit):
+            if kind is None or unit.quantity_kind_id == kind.id:
+                return True
+            other = self.kinds[unit.quantity_kind_id]
+            return self._exception(kind, other) if outbound else self._exception(other, kind)
+
         if reference in self.units:
             unit = self.units[reference]
             if unit.status != "active":
                 raise UnitError("UNIT_RETIRED", reference)
-            if kind is not None and unit.quantity_kind_id != kind.id:
-                other = self.kinds.get(unit.quantity_kind_id)
-                allowed = other is not None and other.dimension == kind.dimension and any(
-                    e["from_kind"] == kind.id and e["to_kind"] == other.id
-                    and e["reason"].strip() and e["registry_version"] == self.version
-                    for e in self.exceptions)
-                if not allowed:
-                    raise UnitError("INCOMPATIBLE_QUANTITY",
-                                    f"{unit.id} is not a {kind.id} unit")
+            if not matches(unit):
+                raise UnitError("INCOMPATIBLE_QUANTITY", f"{unit.id} is not a {kind.id} unit")
             return unit
         key = _alias_key(reference)
         candidates = set(self.aliases.get(key, ()))
         for unit in self.units.values():
             if unit.status == "active" and (unit.code == key or unit.symbol == key):
                 candidates.add(unit.id)
+        active = [unit for uid in candidates if (unit := self.units[uid]).status == "active"]
         if kind is not None:
-            candidates = {uid for uid in candidates
-                          if self.units[uid].quantity_kind_id == kind.id}
-        active = [self.units[uid] for uid in candidates if self.units[uid].status == "active"]
+            local = [unit for unit in active if unit.quantity_kind_id == kind.id]
+            active = local or [unit for unit in active if matches(unit)]
         if not active:
             raise UnitError("UNKNOWN_UNIT", reference)
         if len(active) > 1:
@@ -526,10 +537,7 @@ class UnitRegistry:
             code = "INCOMPATIBLE_SEMANTIC"
         else:
             code = "INCOMPATIBLE_QUANTITY"
-        allowed = any(e["from_kind"] == source_kind.id and e["to_kind"] == target_kind.id
-                      and e["reason"].strip() and e["registry_version"] == self.version
-                      for e in self.exceptions)
-        if not allowed:
+        if not self._exception(source_kind, target_kind):
             raise UnitError(code, f"{source_kind.id} -> {target_kind.id} without explicit exception")
 
     def convert(self, value, from_ref, to_ref, *, quantity_kind=None,
@@ -538,7 +546,7 @@ class UnitRegistry:
             raise UnitError("CONVERSION_VERSION_MISMATCH",
                             f"{conversion_version} != {self.version}")
         source = self.resolve_unit(from_ref, quantity_kind)
-        target = self.resolve_unit(to_ref, quantity_kind)
+        target = self.resolve_unit(to_ref, quantity_kind, outbound=True)
         self._compatible(source, target)
         if isinstance(value, str):
             value_text = value
@@ -712,6 +720,6 @@ class UnitRegistry:
         return format_display(record.normalized_value, locale)
 
     @classmethod
-    def from_rows(cls, tables):
+    def from_rows(cls, tables, *, encoded=False):
         from src.exchange.units import import_rows
-        return import_rows(tables)
+        return import_rows(tables, encoded=encoded)

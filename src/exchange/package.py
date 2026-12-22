@@ -107,7 +107,7 @@ class Package:
                         code, source, "project", row["author"], "Independent copy from CFIHOS")
 
     def attributes(self):
-        units = set()
+        units = {}
         for key, a in self.model.attributes.items():
             chain = self.model.layers.get(key, {})
             layer = "project"
@@ -131,18 +131,23 @@ class Package:
                 previous, layer = current, level
             if a.unit and a.unit not in units:
                 self.add("Units", id=a.unit, symbol=a.unit, name=a.quantity, layer_id=layer)
-                units.add(a.unit)
+                units[a.unit] = a.quantity
             if a.values:
                 self.add("Lists", id=key, name=a.code, closed=True, layer_id=layer)
                 for code, title in a.values.items():
                     self.add("ListValues", id=value_id(key, code), list_id=key, code=code,
                              name=title, status="active", layer_id=layer)
-            fmt = compact(dict(code=a.code, kind=a.kind, example=a.example))
-            self.copied("Attributes", key, fmt)
+            fmt = dict(code=a.code, kind=a.kind, example=a.example)
+            self.copied("Attributes", key, compact(fmt))
             if "datatype" in chain.get("base", {}):
                 native = {k: chain["base"][k] for k in ("datatype", "width", "dimension", "picklist")}
-                fmt = compact(dict(code=a.code, kind=a.kind, example=a.example, cfihos=native))
-            self.add("Attributes", id=key, name=a.ru, definition=a.definition, format=fmt,
+                fmt["cfihos"] = native
+            restored_quantity = units.get(a.unit, "")
+            if not restored_quantity and "cfihos" in fmt:
+                restored_quantity = "CFIHOS · " + (fmt["cfihos"]["dimension"] or "Number")
+            if self.version != VERSION and a.kind == "decimal" and a.quantity != restored_quantity:
+                fmt["quantity"] = a.quantity
+            self.add("Attributes", id=key, name=a.ru, definition=a.definition, format=compact(fmt),
                      data_type="decimal" if a.kind == "decimal" else "text",
                      length=int(a.length) if a.length else None, minimum=bound(a.low),
                      maximum=bound(a.high), unit_id=a.unit or None, list_id=key if a.values else None,

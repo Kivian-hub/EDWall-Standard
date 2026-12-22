@@ -9,7 +9,7 @@ from io import BytesIO, StringIO
 import json
 import re
 from urllib.parse import unquote
-from zipfile import ZipFile, BadZipFile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, BadZipFile
 from xml.etree.ElementTree import ParseError
 
 from src.model.profiles import digest
@@ -83,13 +83,18 @@ def sources(raw):
             stream = BytesIO(base64.b64decode(item["data"], validate=True))
             if name.lower().endswith(".csv"):
                 size += stream.getbuffer().nbytes
+                if size > 192*1024**2:
+                    raise ValueError(tr('Workbook size limit exceeded.'))
                 rows = csv.reader(StringIO(stream.getvalue().decode("utf-8-sig"),newline=""),strict=True)
                 yield label,unquote(name[:-4],errors="strict"),rows
             elif name.lower().endswith(".xlsx"):
                 with ZipFile(stream) as z:
-                    size += sum(f.file_size for f in z.infolist())
-                    if size>192*1024**2 or len(z.infolist())>1500:
+                    entries = z.infolist()
+                    size += sum(f.file_size for f in entries)
+                    if size>192*1024**2 or len(entries)>1500:
                         raise ValueError(tr('Workbook size limit exceeded.'))
+                    if any(f.compress_type not in (ZIP_STORED, ZIP_DEFLATED) for f in entries):
+                        raise ValueError(tr('Corrupt workbook Excel.'))
                 book = load_workbook(stream,read_only=True,data_only=False,keep_links=False)
                 try:
                     for sheet in book.worksheets:
@@ -284,6 +289,19 @@ def validate(tables, positions):
     ids = {name:{r.get("Id") for r in rows} for name,rows in tables.items()}
     for name,rows in tables.items():
         fields = SCHEMA.get(name,SCHEMA["ISM Extensions"])[0]
+        if name.endswith(" Classes") and "Id" in fields:
+            parents = {row["Id"]: row.get("Extends") for row in rows}
+            checked = set()
+            for start in parents:
+                chain = set()
+                current = start
+                while current in parents and current not in checked:
+                    if current in chain:
+                        yield tr('Hierarchy cycle: ') + name + " · " + current
+                        break
+                    chain.add(current)
+                    current = parents[current]
+                checked.update(chain)
         for row in rows:
             key = tuple(row[k] for k in fields)
             place = positions.get((name,key),name+" · "+"/".join(key))

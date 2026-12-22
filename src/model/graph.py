@@ -636,8 +636,7 @@ class _Builder:
                 while current in parents and parents[current] not in chain:
                     current = parents[current]
                     chain.append(current)
-                direct_suffixes = {key.split("/", 1)[1] for key in direct_requirements
-                                   if key.startswith(c.id + "/")}
+                direct_suffixes = by_owner_req.get(c.id, {})
                 seen_req = set()
                 for ancestor in chain[1:]:
                     for suffix, row in sorted(by_owner_req.get(ancestor, {}).items()):
@@ -651,8 +650,7 @@ class _Builder:
                             self.add_edge("requirement", class_id, attr_id, source_name="PROJECT",
                                           inherited=True, direct=False, stage=stage,
                                           value=row["state"], owner=f"class/{_quote(ancestor)}")
-                direct_suffixes = {key.split("/", 1)[1] for key in direct_documents
-                                   if key.startswith(c.id + "/")}
+                direct_suffixes = by_owner_doc.get(c.id, {})
                 seen_doc = set()
                 for ancestor in chain[1:]:
                     for suffix, row in sorted(by_owner_doc.get(ancestor, {}).items()):
@@ -846,7 +844,7 @@ def find_path(graph, source, target, *, types=None, directed=True, max_depth=12)
     seen = {source}
     while queue:
         path_nodes, path_edges = queue.popleft()
-        if len(path_edges) > max_depth:
+        if len(path_edges) >= max_depth:
             continue
         for nxt, edge_id in adjacency.get(path_nodes[-1], ()):
             if nxt in seen:
@@ -854,7 +852,7 @@ def find_path(graph, source, target, *, types=None, directed=True, max_depth=12)
             if nxt == target:
                 return {"nodes": [*path_nodes, nxt], "edges": [*path_edges, edge_id],
                         "length": len(path_edges) + 1}
-            if len(path_edges) < max_depth:
+            if len(path_edges) + 1 < max_depth:
                 seen.add(nxt)
                 queue.append(([*path_nodes, nxt], [*path_edges, edge_id]))
     return None
