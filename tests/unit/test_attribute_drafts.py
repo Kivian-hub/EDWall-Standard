@@ -60,7 +60,7 @@ const discovery={dirty:()=>dirty.size>0,focusPending:()=>{},isPending:k=>dirty.h
 let calls=0,warnings=0,saving=false;
 const warn=()=>warnings++, api=async()=>calls++,refresh=async()=>calls++;
 el('fields').getClientRects=()=>[];
-""" + span("app.js", "function canLeaveForm()", "let saving=")
+""" + span("app.js", "function hasPendingEdits()", "let saving=")
         code += span("management.js", "    async function execute(op)", "    el('workCommands').onclick")
         data = node(code + """
 (async()=>{
