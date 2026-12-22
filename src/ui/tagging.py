@@ -110,12 +110,15 @@ class Tags(QWidget):
         right.addWidget(caption(tr('Class and assignment')))
         self.obj = combo({})
         right.addWidget(self.obj)
+        self.linked = combo({})
+        self.linked.setAccessibleName(tr('Linked masks'))
+        right.addWidget(self.linked)
         self.origin = caption("", "muted")
         right.addWidget(self.origin)
         self.reason = QLineEdit(placeholderText=tr('Assignment rationale'))
         right.addWidget(self.reason)
-        self.assign = action(tr('Assign'), self.nominate, True)
-        self.reset = action(tr('Revert'), self.unassign)
+        self.assign = action('＋ ' + tr('Link mask'), self.nominate, True)
+        self.reset = action(tr('Unlink mask'), self.unassign)
         self.follow = action(tr('Open'), self.follow_rule)
         row(right, self.assign, self.reset, self.follow)
         right.addWidget(caption(tr('Tagging attribute')))
@@ -137,6 +140,7 @@ class Tags(QWidget):
         self.trial.textChanged.connect(self.preview)
         self.regex.textChanged.connect(self.check_fragment)
         self.obj.currentIndexChanged.connect(self.context)
+        self.linked.currentIndexChanged.connect(self.assignment_info)
         self.attr.currentIndexChanged.connect(self.load_binding)
         self.library.currentRowChanged.connect(self.buttons)
         self.library.itemDoubleClicked.connect(self.append_block)
@@ -204,19 +208,28 @@ class Tags(QWidget):
 
     def context(self):
         obj = self.obj.currentData()
-        key, owner = self.model.effective(self.editor.catalog, obj)
-        self.reset.setEnabled(obj is not None and obj == owner)
-        self.follow.setEnabled(bool(key))
-        self.assign.setEnabled(bool(obj and self.current))
+        entries, _ = self.model.effective_masks(self.editor.catalog, obj)
+        fill(self.linked, {entry["rule"]: self.model.rules[entry["rule"]]["name"] for entry in entries})
+        if self.linked.findData(self.current) >= 0:
+            choose(self.linked, self.current)
+        self.assign.setEnabled(bool(obj and self.current) and all(
+            self.current != entry["rule"] for entry in self.model.local_masks(obj)))
         self.reason.clear()
-        if key:
-            reason = self.model.nominations[owner]["reason"]
-            source = tr('Project') if obj == owner else tr('From ') + self.labels[owner]
-            self.origin.setText(f"{self.model.rules[key]['name']} · {source} · {reason}")
-        else:
-            self.origin.setText(tr('No mask assigned'))
+        self.assignment_info()
         self.load_binding()
         self.preview()
+
+    def assignment_info(self):
+        obj, key = self.obj.currentData(), self.linked.currentData()
+        entries, owner = self.model.effective_masks(self.editor.catalog, obj)
+        entry = next((row for row in entries if row["rule"] == key), None)
+        self.reset.setEnabled(bool(entry) and obj == owner)
+        self.follow.setEnabled(bool(entry))
+        if entry:
+            source = tr('Project') if obj == owner else tr('From ') + self.labels[owner]
+            self.origin.setText(f"{self.model.rules[key]['name']} · {source} · {entry['reason']}")
+        else:
+            self.origin.setText(tr('No mask assigned'))
 
     def check_fragment(self):
         if self.source.currentData() or not self.regex.text():
@@ -245,7 +258,7 @@ class Tags(QWidget):
             self.result.setText(str(exc))
 
     def follow_rule(self):
-        key, owner = self.model.effective(self.editor.catalog, self.obj.currentData())
+        key = self.linked.currentData()
         if key:
             choose(self.rule, key)
 
@@ -265,11 +278,11 @@ class Tags(QWidget):
 
     def nominate(self):
         if self.current:
-            self.editor.commit(lambda m: m.nominate(self.editor.catalog, self.obj.currentData(),
-                                                   self.current, self.reason.text()))
+            self.editor.commit(lambda m: m.attach_mask(self.editor.catalog, self.obj.currentData(),
+                                                      self.current, self.reason.text()))
 
     def unassign(self):
-        self.editor.commit(lambda m: m.nominate(self.editor.catalog, self.obj.currentData(), None, ""))
+        self.editor.commit(lambda m: m.detach_mask(self.obj.currentData(), self.linked.currentData()))
 
     def buttons(self):
         i = self.order.currentRow()
@@ -475,8 +488,8 @@ class References(QWidget):
                     else:
                         add(tr('{0} · Block · {1} · {2}').format(i, b.name, b.regex), "block", block)
                 for obj, label in self.editor.tags.labels.items():
-                    rule, owner = m.effective(self.editor.catalog, obj)
-                    if rule == key:
+                    entries, owner = m.effective_masks(self.editor.catalog, obj)
+                    if any(entry["rule"] == key for entry in entries):
                         add(label + (tr(' · inherited') if obj != owner else tr(' · assigned')), "obj", obj)
             else:
                 for rule, pos in m.uses(**{"attribute" if kind == "attr" else "block": key}):

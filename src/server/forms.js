@@ -427,7 +427,29 @@ function buildForm(action,key) {
                 area('codes','[[t:One code per line. Leave blank for attribute format]]',(item.codes||[]).join('\n'))+del('bindings');
         }
         case 'nominate':return opt('obj','[[t:Class]]',objOpts,selected)+select('rule','[[t:Mask]]',{'':'[[t:Remove assignment and inherit]]',
-            ...Object.fromEntries(entries(M.rules).map(([k,r])=>[k,r.name]))},M.nominations[selected]?.rule);
+            ...Object.fromEntries(entries(M.rules).map(([k,r])=>[k,r.name]))},localMasks(selected)[0]?.rule);
+        case 'attachMask':{
+            if(key){
+                draft.rule=key;
+                return hint(M.rules[key].name)+opt('obj','[[t:Class]]',
+                    Object.fromEntries(entries(objOpts).filter(([obj])=>!localMasks(obj).some(row=>row.rule===key))),selected);
+            }
+            draft.obj=selected;
+            const available=Object.fromEntries(entries(M.rules).filter(([rule])=>
+                !localMasks(selected).some(row=>row.rule===rule)).map(([rule,row])=>[rule,row.name]));
+            const inherits=!localMasks(selected).length&&lineage(selected).slice(1).some(obj=>localMasks(obj).length);
+            if(!count(available))afterOpen=()=>{el('why').hidden=el('submit').hidden=true;};
+            return hint(cls(selected))+(inherits?hint('[[t:The first local mask replaces inherited masks.]]'):'')+
+                (count(available)?opt('rule','[[t:Mask]]',available):hint('[[t:No other masks are available.]]'))+
+                editBtn('＋ [[t:Create mask]]','rule');
+        }
+        case 'detachMask':{
+            draft.obj=selected;
+            draft.rule=key;
+            const inherits=localMasks(selected).length===1&&lineage(selected).slice(1).some(obj=>localMasks(obj).length);
+            return hint(M.rules[key].name+' · '+cls(selected))+
+                (inherits?hint('[[t:Removing the last local mask restores inherited masks.]]'):'');
+        }
         case 'block':{
             const block=M.blocks[key]||{};
             return input('name','[[t:Block name]]',block.name,true)+hint('[[t:Select one block source]].')+
@@ -443,6 +465,7 @@ function buildForm(action,key) {
                 (editable()?'<div class="line">'+pick('blockPick','[[t:Block]]',Object.fromEntries(entries(M.blocks).map(([k,b])=>[k,b.name])))+
                 '<button type="button" id="append">＋ [[t:Insert block]]</button></div>':'')+
                 hint('[[t:Example and class validation]]')+pick('testClass','[[t:Test mask]]',objOpts,selected)+'<div id="sample"></div>'+
+                (key&&!copy?editBtn('[[t:Link to class]]','attachMask',key):'')+
                 (M.rule_history[key]||[]).map((row,i)=>btn('[[t:Compare with version]] '+row.generation,'compare',key+'/'+i)).join(' ')+
                 (copy?'':del('rules'));
         }
@@ -502,7 +525,8 @@ async function openForm(action,key='') {
     if(action==='resolve')return resolveLists();
     const titles={designSchema:'[[t:Design form]]',activateSchema:'[[t:Activate configuration]]',migrateSchema:'[[t:Change schema]]',orderTemplate:'[[t:Reorder elements]]',policy:'[[t:Validation policy]]',configuration:action==='configuration'?registerTitle(key):'',range:'[[t:Edit range]]',register:registerNames[key?sectionOf(key):registerSection],permissible:'[[t:Permissible attribute]]',constraints:'[[t:Attribute constraints]]',metadata:'[[t:Model settings]]',class:'[[t:Class]]',child:'[[t:Child class]]',attribute:'[[t:Attribute]]',term:'[[t:Dictionary]]',connect:'[[t:Relationship]]',
         document:'[[t:Document requirement]]',assignment:'[[t:Responsibility]]',requirement:'[[t:Attribute requirement]]',bind:'[[t:Class format]]',
-        nominate:'[[t:Assign mask]]',rule:'[[t:Mask designer]]',copyRule:'[[t:Copy mask]]',block:'[[t:Mask block]]',profile:'[[t:Profile]] '+key,
+        nominate:'[[t:Assign mask]]',attachMask:'[[t:Link mask]]',detachMask:'[[t:Unlink mask]]',
+        rule:'[[t:Mask designer]]',copyRule:'[[t:Copy mask]]',block:'[[t:Mask block]]',profile:'[[t:Profile]] '+key,
         restore:'[[t:Restore inheritance]]'};
     popup(titles[action]||'[[t:Confirm change]]',buildForm(action,key),!editable()||action==='profile'&&!current.profile);
     const immutable={requirement:['obj','attr','stage'],assignment:['attr','stage'],
@@ -545,6 +569,9 @@ F.onsubmit=async e=>{
         }
         if(data.attributes&&!data.selection)page='attributes';
         await refresh(result.id||data.project);
+        if(['attachMask','detachMask'].includes(data.action)){
+            el('canvas').querySelector('[data-act="attachMask"]')?.focus();
+        }
         if(data.action==='attribute'&&result.key){el('attribute').value=result.key;showAttribute();}
         if(repeat&&current?.id===data.project){
             await openForm(data.action==='class'&&data.parent?'child':data.action,data.parent||'');

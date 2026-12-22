@@ -33,13 +33,14 @@ def diagnose(model, catalog):
         if rule["state"] == "undetermined" and stage != model.basis.get("stage"):
             issue("attributes", attr, "state", tr('{0} · requirement missing at stage ').format(a.code)
                   + model.stages[stage], "suggestion", obj=obj, stage=stage)
-    masks = {}
+    masks = []
     if model.nominations:
         for c in catalog.classes:
-            rule, owner = model.effective(catalog, c.id)
-            if rule:
+            entries, owner = model.effective_masks(catalog, c.id)
+            for entry in entries:
+                rule = entry["rule"]
                 try:
-                    masks[c.id] = rule, owner, model.calculate(catalog, c.id, rule)
+                    masks.append((c.id, rule, owner, model.calculate(catalog, c.id, rule)))
                 except ValueError as exc:
                     issue("rules", rule, "order", str(exc), obj=c.id)
     available = targets(model, catalog)

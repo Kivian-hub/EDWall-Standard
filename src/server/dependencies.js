@@ -103,7 +103,8 @@ function dependencies(snapshot) {
                 if(done.has(cell)||k!==c.id&&!model.basis.propagate&&['requirements','documents'].includes(group))continue;
                 done.add(cell);
                 const via=owner===c.id?'':' · [[t:inherited]]';
-                if(group==='nominations')connect(source,id('rules',value.rule),'[[t:Mask]]'+via,'[[t:Assignment]]'+via,owner);
+                if(group==='nominations')for(const row of localMasks(owner,model))
+                    connect(source,id('rules',row.rule),'[[t:Mask]]'+via,'[[t:Assignment]]'+via,owner);
                 if(group==='bindings')connect(source,id('attributes',item),value.enabled?'[[t:Tag]]'+via:'[[t:Excluded from tag]]','[[t:Binding]]'+via,owner);
                 if(group==='documents')connect(source,id('classes',item),'[[t:Document]]'+via,'[[t:Required for]]'+via,owner,stage);
                 if(group==='requirements'){

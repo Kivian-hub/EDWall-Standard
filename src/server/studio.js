@@ -429,6 +429,10 @@ function matrix(canvas) {
         sliceRows(rows,[cls(selected),M.stages[stage],'[[t:Discipline]]','[[t:Source]]','[[t:Reason]]']);
     });
 }
+function localMasks(obj, model=M) {
+    const entry=model.nominations?.[obj];
+    return Array.isArray(entry) ? entry : entry ? [entry] : [];
+}
 function network(sub,attrs) {
     const obj=C[selected], isDoc=obj.role==='document';
     const children=entries(parents).filter(([,p])=>p===selected).map(([id])=>[id]);
@@ -440,8 +444,8 @@ function network(sub,attrs) {
         return [isDoc?owner:doc,[M.stages[s],current.states[value.state],
             !isDoc&&owner!==selected?'[[t:from]] '+titleOf(owner):''].filter(Boolean).join(' · ')];
     });
-    const owner=lineage(selected).find(k=>M.nominations[k]);
-    const rule=M.rules[M.nominations[owner]?.rule];
+    const owner=lineage(selected).find(k=>localMasks(k).length);
+    const masks=localMasks(owner);
     function group(id,label,rows){
         if(!rows.length)return '';
         const n=limits[id]||4;
@@ -461,7 +465,7 @@ function network(sub,attrs) {
         '<div class="network"><div class="wing left">'+left+'</div><section class="hub">'+
         '<small>'+roleNames[obj.role]+'</small><h2>'+esc(titleOf(selected))+'</h2>'+
         '<code>'+esc(obj.code)+'</code>'+btn('[[t:Properties]] · '+attrs.size,'tab','properties')+
-        (obj.role==='tag'&&!current.reference?btn(rule?'[[t:Mask]] · '+rule.name:'[[t:No mask assigned]]','tab','tags'):'')+
+        (obj.role==='tag'&&!current.reference?btn(masks.length?'[[t:Masks]] · '+masks.length:'[[t:No mask assigned]]','tab','tags'):'')+
         '</section><div class="wing right">'+right+'</div></div>'+
         hint(left||right?'[[t:Select a related class to open it]].':'[[t:This class has no links to other classes yet]].');
 }
@@ -506,15 +510,27 @@ function profiles(canvas) {
     });
 }
 function tagCard(sub) {
-    const owner=lineage(selected).find(k=>M.nominations[k]), key=M.nominations[owner]?.rule;
-    sub.innerHTML=heading('[[t:Tagging rule]]',editBtn('[[t:Assignment]]','nominate'))+
-        (key?link(M.rules[key].name,'rule',key)+hint('[[t:Assigned]] · '+cls(owner))+'<div id="verdict"></div>':empty('[[t:No mask assigned]]'))+
+    const owner=lineage(selected).find(k=>localMasks(k).length);
+    const rows=localMasks(owner);
+    const direct=owner===selected;
+    const masks=Object.fromEntries(rows.map(({rule})=>[rule,M.rules[rule].name]));
+    sub.innerHTML=heading('[[t:Linked masks]]',add('[[t:Link mask]]','attachMask'))+
+        (rows.length?tableView(['[[t:Mask]]','[[t:Source]]',''],rows.map(({rule,reason})=>[
+            link(masks[rule],'rule',rule),
+            (direct?'[[t:Project]]':link(cls(owner),'pickClass',owner))+'<br><small>'+esc(reason)+'</small>',
+            direct?editBtn('[[t:Unlink mask]]','detachMask',rule):'']))+
+            (rows.length>1?'<label>[[t:Mask to test]]'+pick('maskTestChoice','[[t:Mask to test]]',masks)+'</label>':'')+
+            '<div id="verdict"></div>':empty('[[t:No mask assigned]]'))+
         heading('[[t:Codes and formats]]',add('[[t:Binding]]','bind'))+
         tableView(['[[t:Attribute]]','[[t:Allowed codes]]','[[t:Class]]',''],[...effective('bindings',selected).values()].map(({id,value,owner})=>[
             esc(attrTitle(id.split('/')[1])),esc(value.codes.join(', ') || (value.enabled?'[[t:Attribute format]]':'[[t:Unavailable]]')),
             esc(titleOf(owner)),editBtn('[[t:Edit]]','bind',id)]));
     namingCard(sub);
-    if (key) tester(el('verdict'),()=>({obj:selected,rule:key}));
+    if (rows.length){
+        const choice=el('maskTestChoice');
+        const inspect=tester(el('verdict'),()=>({obj:selected,rule:choice?.value||rows[0].rule}));
+        if(choice)choice.onchange=inspect;
+    }
 }
 function tester(host, extra) {
     host.innerHTML='<pre></pre><label>[[t:Check tag]]<input placeholder="[[t:Enter a tag]]"></label><p></p>';
@@ -539,8 +555,8 @@ function tags(canvas) {
     if(tagPage==='assignment') return tagCard(el('sub'));
     if(tagPage==='rules') el('sub').innerHTML=tableView(['[[t:Mask]]','[[t:Block sequence]]','[[t:Assigned]]',''],entries(M.rules).map(([k,r])=>[
         link(r.name,'rule',k),r.order.map(b=>btn(M.blocks[b].name,'block',b,'piece')).join(' '),
-        entries(M.nominations).filter(([,v])=>v.rule===k).map(([obj])=>link(titleOf(obj),'pickClass',obj)).join(' '),
-        editBtn('[[t:Duplicate]]','copyRule',k)]));
+        entries(M.nominations).filter(([obj])=>localMasks(obj).some(row=>row.rule===k)).map(([obj])=>link(titleOf(obj),'pickClass',obj)).join(' '),
+        editBtn('[[t:Duplicate]]','copyRule',k)+editBtn('[[t:Link to class]]','attachMask',k)]));
     else el('sub').innerHTML=tableView(['[[t:Block]]','[[t:Source]]','[[t:Used in masks]]'],entries(M.blocks).map(([k,b])=>[
         link(b.name,'block',k),b.regex?code(b.regex):link(attrTitle(b.attribute),'attribute',b.attribute),
         entries(M.rules).filter(([,r])=>r.order.includes(k)).map(([id,r])=>link(r.name,'rule',id)).join(' ')]));

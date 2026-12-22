@@ -569,20 +569,16 @@ class _Builder:
             if class_id in self.nodes and attr_id in self.nodes:
                 self.add_edge("tag_binding", class_id, attr_id, source_name="PROJECT",
                               value="enabled" if row.get("enabled") else "disabled")
-        for owner, row in sorted(m.nominations.items()):
-            class_id = f"class/{_quote(owner)}"
-            rule_id = f"rule/{_quote(row['rule'])}"
-            if class_id in self.nodes and rule_id in self.nodes:
-                self.add_edge("mask_assignment", class_id, rule_id, source_name="PROJECT",
-                              owner=class_id, value=row.get("reason", ""))
         for c in cat.classes:
-            rule, owner = m.effective(cat, c.id)
-            if rule and owner and owner != c.id:
-                class_id = f"class/{_quote(c.id)}"
-                rule_id = f"rule/{_quote(rule)}"
+            entries, owner = m.effective_masks(cat, c.id)
+            class_id = f"class/{_quote(c.id)}"
+            inherited = owner != c.id
+            for row in entries:
+                rule_id = f"rule/{_quote(row['rule'])}"
                 if class_id in self.nodes and rule_id in self.nodes:
                     self.add_edge("mask_assignment", class_id, rule_id, source_name="PROJECT",
-                                  inherited=True, direct=False, owner=f"class/{_quote(owner)}")
+                                  inherited=inherited, direct=not inherited, owner=f"class/{_quote(owner)}",
+                                  **({} if inherited else {"value": row["reason"]}))
         for key, rule in sorted(m.rules.items()):
             rule_id = f"rule/{_quote(key)}"
             for position, block in enumerate(rule["order"], 1):

@@ -493,9 +493,14 @@ class Service:
                 return dict(changes=compare(model.rule_history[data["rule"]][int(data["index"])]["value"],
                                             model.snapshot(data["rule"])))
             if op == "inspect":
-                rule = data.get("rule") or model.effective(catalog, data["obj"])[0]
+                rule = data.get("rule")
                 if data.get("order"):
                     rule = model.save_rule(tr('Preview'), data["order"].split(","))
+                elif not rule:
+                    entries, _ = model.effective_masks(catalog, data["obj"])
+                    if len(entries) > 1:
+                        raise ValueError(tr('Select a mask to test.'))
+                    rule = entries[0]["rule"] if entries else None
                 mask = model.calculate(catalog, data["obj"], rule)
                 return dict(expression=mask.expression, example=mask.example,
                             verdict=mask.inspect(data.get("sample", mask.example)))

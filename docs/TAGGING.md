@@ -2,6 +2,12 @@
 
 **RC9 sample / Пример RC9** · In [DEMO-01](../README.md#quickstart), use **Check pump tag** to compare `2100-P-001` and `2100-X-001`. Нажмите **«Проверить тег насоса»**. При замене `P` на `X` ошибка появляется в позиции 6. Ниже приведён отдельный контрольный пример для тестирования конструктора.
 
+## Link masks to a class
+
+In **Classes → Mask**, click **+ Link mask** and choose a saved mask. **Tagging → Masks** and the mask designer also offer **Link to class**. Use **Mask to test** to check a sample against one linked mask. **Unlink** removes the selected link from the class. It keeps the mask available in the library.
+
+A class inherits the nearest ancestor's list until it has a mask of its own. Removing its last local link restores inheritance. Synapse schemas 1.0.0 and 2.0.0 allow one direct or inherited mask per class in `ClassRules`. Draft checks and export inventory identify classes with multiple masks before producing a file.
+
 Приложение к [конституции](CONCEPT.md) · 15 декабря 2026 года
 
 Этот сценарий задаёт критерии приёмки будущего редактора. Все коды, названия атрибутов и ограничения ниже условны и выбраны для демонстрации. Они не являются требованиями CFIHOS.

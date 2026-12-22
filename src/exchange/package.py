@@ -5,6 +5,7 @@ import json
 from src.adapters.revisions import publication
 from src.exchange.contract import specification, EXTENDED, VERSION, schema_rows, validate
 from src.model.profiles import check_profile, digest, settings, value_id
+from src.exchange.synapse import mask_assignment_issues
 from src.model.standard import LEVELS, number
 
 
@@ -27,6 +28,9 @@ class Package:
         self.model = snapshot.model
         self.version = version
         self.tables = specification(version)["tables"]
+        issues = mask_assignment_issues(self.model, snapshot.catalog, version)
+        if issues:
+            raise ValueError("\n".join(issues))
         if version == VERSION and any(c.role == "general" for c in snapshot.catalog.classes):
             raise ValueError(tr("General classes require an extended schema."))
         if version == VERSION and self.model.definitions.keys() - {"policy"}:

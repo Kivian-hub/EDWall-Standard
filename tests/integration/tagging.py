@@ -139,14 +139,17 @@ def run():
     assert active[motor][2].example == "1140-EM-001A"
     assert free not in active
     choose(t.rule, rule)
-    before = ui.project
-    t.reason.setText("Конфликт")
+    t.reason.setText("Второй формат")
     t.assign.click()
-    assert "конфликт" in ui.notice.text() and "PUMP-2" in ui.notice.text() and "блок" in ui.notice.text()
-    assert ui.project == before
+    assert t.linked.count() == 2, ui.notice.text()
+    assert not t.assign.isEnabled()
     ui.close()
     ui, t = reopen()
     choose(t.obj, child)
+    assert t.linked.count() == 2
+    choose(t.linked, rule)
+    t.reset.click()
+    choose(t.linked, copy)
     t.follow.click()
     assert t.current == copy
     t.reset.click()
