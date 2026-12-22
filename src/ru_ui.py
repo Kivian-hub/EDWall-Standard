@@ -1,6 +1,10 @@
 """Russian translations of EDWall-Standard interface messages."""
 
 MESSAGES = {
+    "Flow": "Расход",
+    "Pressure": "Давление",
+    "Mass": "Масса",
+    "Temperature": "Температура",
     "Everyone": "Все пользователи",
     "Negated shorthand inside a class is not portable: {0}.": "Отрицательное сокращение внутри класса символов несовместимо с форматом обмена: {0}.",
     "Unsaved edits remain. Use Check changes and Save changes for each marked attribute before continuing.": "Есть несохранённые правки. Для каждого отмеченного атрибута нажмите «Проверить изменения», затем «Сохранить изменения».",

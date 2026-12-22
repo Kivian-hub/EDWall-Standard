@@ -241,7 +241,7 @@ class Draft(QDialog):
                     self.target.addItem(describe(c), c.id)
         if self.key in self.parents:
             self.parent_box.setCurrentIndex(self.parent_box.findData(self.parents[self.key]))
-        active = bool(self.key and role != "document")
+        active = bool(self.key and role in ("tag", "equipment"))
         self.subtitle.setText(tr('Allowed equipment') if role == "tag" else tr('Allowed positions'))
         for widget in (self.subtitle, self.target, self.links, self.connect_btn, self.unlink):
             widget.setVisible(active)

@@ -490,7 +490,7 @@ class References(QWidget):
                 for obj, label in self.editor.tags.labels.items():
                     entries, owner = m.effective_masks(self.editor.catalog, obj)
                     if any(entry["rule"] == key for entry in entries):
-                        add(label + (tr(' · inherited') if obj != owner else tr(' · assigned')), "obj", obj)
+                        add(label + (tr(' · inherited') if obj != owner else tr(' · assigned')), "obj", obj, key)
             else:
                 for rule, pos in m.uses(**{"attribute" if kind == "attr" else "block": key}):
                     add(tr('{0} · position {1}').format(m.rules[rule]['name'], pos), "position", rule, pos)
@@ -510,6 +510,7 @@ class References(QWidget):
         self.editor.tabs.setCurrentWidget(t)
         if kind == "obj":
             choose(t.obj, key)
+            choose(t.linked, pos[0])
             t.follow_rule()
         elif kind == "block":
             t.locate(key)
