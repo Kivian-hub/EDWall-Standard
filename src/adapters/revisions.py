@@ -98,6 +98,7 @@ class Publication:
     model: Standard
     catalog: ClassCatalog
     checksum: str
+    payload: str = ""
 
 
 def publication(store, key, revision):
@@ -111,6 +112,7 @@ def publication(store, key, revision):
     data = json.loads(raw)
     if digest(data) != checksum or data["project"] != key or data["revision"] != revision:
         raise ProjectError(tr('Corrupt revision snapshot.'))
+    payload = json.dumps(data, ensure_ascii=False, sort_keys=True)
     c = data["catalog"]
     for row in c["classes"] + c["installations"]:
         row["origin"] = Origin(**row["origin"])
@@ -120,4 +122,4 @@ def publication(store, key, revision):
                            tuple(Installation(**r) for r in c["installations"]),
                            tuple(map(tuple, c["parents"])))
     return Publication(key, Event(**data["publication"]), Standard.decode(data["standard"]),
-                       catalog, checksum)
+                       catalog, checksum, payload)

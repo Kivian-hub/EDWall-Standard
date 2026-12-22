@@ -60,6 +60,38 @@ class Calculation(unittest.TestCase):
     def mask(self, obj="p"):
         return self.m.calculate(self.catalog, obj, self.rule)
 
+    def test_multiple_masks_survive_roundtrip_and_inherit_as_a_list(self):
+        from src.exchange.package import Package
+        from src.exchange.synapse import blockers
+        from src.model.profiles import check_profile, settings
+        from types import SimpleNamespace
+
+        catalog = replace(self.catalog, parents=(("m", "p"),))
+        self.m.nominate(catalog, "p", self.rule, "Original format")
+        alt = self.m.save_rule("Alternate format", [self.m.save_block(Block("Number", regex="A[0-9]{3}"))])
+        self.m.attach_mask(catalog, "p", alt, "Alternate format")
+        with self.assertRaisesRegex(ValueError, "already linked"):
+            self.m.attach_mask(catalog, "p", alt, "Duplicate")
+        with self.assertRaisesRegex(ValueError, "not linked directly"):
+            self.m.detach_mask("m", alt)
+        model = Standard.decode(self.m.encode())
+        resolved = [(obj, rule, owner, mask.example) for obj, rule, owner, mask in model.resolved_masks(catalog)]
+        self.assertEqual(resolved, [("p", self.rule, "p", "1140-UP-001A"), ("p", alt, "p", "A000"),
+                                    ("m", self.rule, "p", "1140-EM-001A"), ("m", alt, "p", "A000")])
+        model.profiles["Synapse"] = settings({}, "ECMAScript", 2048)
+        check_profile(model, catalog, "Synapse")
+        for version in ("1.0.0", "2.0.0"):
+            self.assertEqual(len(blockers(model, catalog, version)), 2)
+            with self.assertRaisesRegex(ValueError, "P has 2"):
+                Package(SimpleNamespace(model=model, catalog=catalog), "Synapse", version)
+        model.attach_mask(catalog, "m", alt, "Child override")
+        self.assertEqual(model.effective_masks(catalog, "m"), ([dict(rule=alt, reason="Child override")], "m"))
+        model.detach_mask("m", alt)
+        self.assertEqual(model.effective_masks(catalog, "m"), model.effective_masks(catalog, "p"))
+        model.detach_mask("p", alt)
+        self.assertEqual(json.loads(model.encode())["nominations"]["p"], dict(rule=self.rule, reason="Original format"))
+        self.assertEqual(blockers(model, catalog), [])
+
     @using_language("ru")
     def test_48(self):
         doc = (Path(__file__).resolve().parents[2] / "docs/TAGGING.md").read_text(encoding="utf8")
@@ -122,7 +154,7 @@ class Portability(unittest.TestCase):
             m.bind("p", block.attribute, [])
         mask = m.calculate(self.catalog, "p", rule)
         errors = list(mask_errors(m, self.catalog, "Synapse", self.config,
-                                  {"p": (rule, "p", mask)}))
+                                  [("p", rule, "p", mask)]))
         return mask, errors
 
     def test_export_repeats_internal_bounds(self):

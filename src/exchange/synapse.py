@@ -5,8 +5,13 @@ from src.model.profiles import check_profile
 from src.model.registers import kind
 
 
+def mask_assignment_issues(model, catalog, version):
+    return [tr('Schema {0} supports one mask per class. {1} has {2}.').format(version, c.code, len(entries))
+            for c in catalog.classes if len(entries := model.effective_masks(catalog, c.id)[0]) > 1]
+
+
 def blockers(model, catalog, version="1.0.0"):
-    issues = []
+    issues = mask_assignment_issues(model, catalog, version)
     config = model.profiles.get("Synapse")
     if config is None:
         issues.append(tr("Configure profile {0}.").format("Synapse"))

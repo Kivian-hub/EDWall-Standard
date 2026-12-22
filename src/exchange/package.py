@@ -3,8 +3,9 @@ from src.i18n import tr
 import json
 
 from src.adapters.revisions import publication
-from src.exchange.contract import specification, EXTENDED, VERSION, schema_rows, validate
+from src.exchange.contract import EDWALL, EDWALL_PROFILE, specification, EXTENDED, VERSION, schema_rows, validate
 from src.model.profiles import check_profile, digest, settings, value_id
+from src.exchange.synapse import mask_assignment_issues
 from src.model.standard import LEVELS, number
 
 
@@ -27,14 +28,24 @@ class Package:
         self.model = snapshot.model
         self.version = version
         self.tables = specification(version)["tables"]
+        if (version == EDWALL) != (destination == EDWALL_PROFILE):
+            raise ValueError(tr('Select EDWall-3D schema 1.1.0 for this destination.'))
+        if version != EDWALL:
+            issues = mask_assignment_issues(self.model, snapshot.catalog, version)
+            if issues:
+                raise ValueError("\n".join(issues))
         if version == VERSION and any(c.role == "general" for c in snapshot.catalog.classes):
             raise ValueError(tr("General classes require an extended schema."))
         if version == VERSION and self.model.definitions.keys() - {"policy"}:
             raise ValueError(tr('Schema 1.0.0 does not support additional definitions: ') +
                              ", ".join(sorted(self.model.definitions.keys() - {"policy"})))
         self.destination = destination
-        self.masks = check_profile(self.model, snapshot.catalog, destination)
-        self.config = settings(**self.model.profiles[destination])
+        if version == EDWALL:
+            mappings = self.model.profiles.get("Synapse", {}).get("mappings", {})
+            self.config = settings(mappings, "ECMAScript", 2048)
+        else:
+            self.masks = check_profile(self.model, snapshot.catalog, destination)
+            self.config = settings(**self.model.profiles[destination])
         if version == EXTENDED and (destination != "Synapse" or self.config["dialect"] != "ECMAScript"):
             raise ValueError(tr("Select ECMAScript and a limit of at most 2048 characters in Profiles."))
         self.revision = snapshot.event.revision
@@ -96,7 +107,7 @@ class Package:
                         code, source, "project", row["author"], "Independent copy from CFIHOS")
 
     def attributes(self):
-        units = set()
+        units = {}
         for key, a in self.model.attributes.items():
             chain = self.model.layers.get(key, {})
             layer = "project"
@@ -120,18 +131,23 @@ class Package:
                 previous, layer = current, level
             if a.unit and a.unit not in units:
                 self.add("Units", id=a.unit, symbol=a.unit, name=a.quantity, layer_id=layer)
-                units.add(a.unit)
+                units[a.unit] = a.quantity
             if a.values:
                 self.add("Lists", id=key, name=a.code, closed=True, layer_id=layer)
                 for code, title in a.values.items():
                     self.add("ListValues", id=value_id(key, code), list_id=key, code=code,
                              name=title, status="active", layer_id=layer)
-            fmt = compact(dict(code=a.code, kind=a.kind, example=a.example))
-            self.copied("Attributes", key, fmt)
+            fmt = dict(code=a.code, kind=a.kind, example=a.example)
+            self.copied("Attributes", key, compact(fmt))
             if "datatype" in chain.get("base", {}):
                 native = {k: chain["base"][k] for k in ("datatype", "width", "dimension", "picklist")}
-                fmt = compact(dict(code=a.code, kind=a.kind, example=a.example, cfihos=native))
-            self.add("Attributes", id=key, name=a.ru, definition=a.definition, format=fmt,
+                fmt["cfihos"] = native
+            restored_quantity = units.get(a.unit, "")
+            if not restored_quantity and "cfihos" in fmt:
+                restored_quantity = "CFIHOS · " + (fmt["cfihos"]["dimension"] or "Number")
+            if self.version != VERSION and a.kind == "decimal" and a.quantity != restored_quantity:
+                fmt["quantity"] = a.quantity
+            self.add("Attributes", id=key, name=a.ru, definition=a.definition, format=compact(fmt),
                      data_type="decimal" if a.kind == "decimal" else "text",
                      length=int(a.length) if a.length else None, minimum=bound(a.low),
                      maximum=bound(a.high), unit_id=a.unit or None, list_id=key if a.values else None,
@@ -200,10 +216,21 @@ class Package:
                 self.add("RuleBlocks", id=f"{key}/{i}", rule_id=key, position=i, block_id=block)
         for key, b in m.blocks.items():
             self.add("Blocks", id=key, name=b.name, attribute_id=b.attribute or None, regex=b.regex or None)
-        for obj, (rule, owner, mask) in self.masks.items():
-            self.add("ClassRules", id=obj, class_id=obj, role=self.roles[obj], rule_id=rule,
-                     assigned_at_id=owner, expression=mask.expression, dialect=self.config["dialect"],
-                     match_mode="full", case_sensitive=True)
+        if self.version == EDWALL:
+            from src.exchange.edwall import projected_masks
+            positions = {}
+            masks, limitations = projected_masks(m, self.snapshot.catalog)
+            for obj, rule, owner, mask in masks:
+                position = positions[obj] = positions.get(obj, 0) + 1
+                issue = limitations.get((obj, rule))
+                self.add("ClassRules", id=f"{obj}/{rule}", class_id=obj, role=self.roles[obj], rule_id=rule,
+                         assigned_at_id=owner, position=position, expression=None if issue else mask.expression,
+                         limitation=issue, dialect="ECMAScript", match_mode="full", case_sensitive=True)
+        else:
+            for obj, (rule, owner, mask) in self.masks.items():
+                self.add("ClassRules", id=obj, class_id=obj, role=self.roles[obj], rule_id=rule,
+                         assigned_at_id=owner, expression=mask.expression, dialect=self.config["dialect"],
+                         match_mode="full", case_sensitive=True)
         for target, name in self.config["mappings"].items():
             table, key = target.split("/", 1)
             self.add("Mappings", id=target, target_table=table, target_id=key, external_name=name)
@@ -228,13 +255,17 @@ class Package:
             for table, rows in project(self.model, self.snapshot.catalog, self.config["limit"]).items():
                 for row in rows:
                     self.add(table, **row)
+        if self.version == EDWALL:
+            from src.exchange.edwall import snapshot_rows
+            for row in snapshot_rows(self.snapshot):
+                self.add("StandardSnapshot", **row)
         self.rows["Schema"] = list(schema_rows(self.key, self.version))
         for table in self.tables:
             self.add("Manifest", project_id=self.snapshot.project, revision=self.revision,
                      table_name=table, schema_version=self.version, profile=self.destination,
                      profile_version="2" if self.version == EXTENDED else "1" if self.config["dialect"] == "ECMAScript" else digest(self.config),
                      row_count=len(self.tables) if table == "Manifest" else len(self.rows[table]))
-        if self.version == EXTENDED:
+        if self.version in (EXTENDED, EDWALL):
             from src.exchange.extended import fingerprint
             self.key = fingerprint(self.rows)
             for rows in self.rows.values():

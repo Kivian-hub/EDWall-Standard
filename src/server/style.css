@@ -547,7 +547,7 @@ article.hidePanels>aside{display:none!important}
 .result p{margin:4px 0}
 .result>.link{display:block;margin-block:4px}
 #discovery .result .line{margin:0}
-.star{font-size:16px!important;color:#d97706;border:none;background:none;padding:3px 6px}
+.star{font-size:16px!important;color:#9a4c03;border:none;background:none;padding:3px 6px}
 [data-state=derived]{--tint:var(--tint-derived)}
 [data-state=modified]{--tint:var(--tint-modified)}
 [data-state=added]{--tint:var(--tint-added)}
@@ -557,7 +557,8 @@ article.hidePanels>aside{display:none!important}
 .noted{text-decoration:underline wavy #ea580c;text-underline-offset:3px}
 .noted[data-severity=error]{text-decoration-color:var(--danger)}
 .result[data-severity=error] strong{color:var(--danger)}
-.result[data-severity=warning] strong{color:#d97706}
+.result[data-severity=warning] strong{color:#9a4c03}
+:root[data-theme="dark"] :is(.star,.result[data-severity=warning] strong){color:#fbbf24}
 thead th{cursor:pointer}
 th[aria-sort=ascending]::after{content:" ↑"}
 th[aria-sort=descending]::after{content:" ↓"}
@@ -599,6 +600,7 @@ th[aria-sort=descending]::after{content:" ↓"}
 #workCommands,#workSecondary{flex-wrap:wrap}
 #workMore{display:none}
 #saveControls,#workSaveControls{display:contents}
+#work button{min-height:26px;padding:3px 9px;font-size:12px}
 @media(max-width:1099px){
     #work{position:sticky;top:0;z-index:6;gap:6px;scroll-margin-top:0}
     #work button{min-height:32px}
@@ -607,7 +609,6 @@ th[aria-sort=descending]::after{content:" ↓"}
     #workMore[aria-expanded="false"] + #workSecondary{display:none}
     #workspace:has(#work:not([hidden])) :focus{scroll-margin-top:125px}
 }
-#work button{min-height:26px;padding:3px 9px;font-size:12px}
 #catalogue details{padding:5px 0 3px 6px}
 #catalogue summary{cursor:pointer;font-size:13px;color:var(--header-muted);line-height:1.6}
 #catalogue summary:hover{background:var(--catalogue-hover);color:#fff}

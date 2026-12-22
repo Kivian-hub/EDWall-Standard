@@ -92,6 +92,10 @@ class Service:
         self.office = office
         self.lock = RLock()
 
+    def authorize_upload(self, token):
+        with self.lock:
+            self.office.identify(token)
+
     def mutate(self, user, project, info, data, store):
         def audit(db, generation):
             rev = info["revision"]
@@ -158,8 +162,8 @@ class Service:
             store = self.office.store
             op = data["op"]
             db = self.office.db
-            role_name = catalogue.role_for(db, user, grants)
             grants, profiles = catalogue.resolve(db, user, grants)
+            role_name = catalogue.role_for(db, user, grants)
             if getattr(self.office, "desktop", False):
                 profiles.update(k for k, role in grants.items() if role == "editor")
             admin = role_name == "Administrator"
@@ -274,8 +278,9 @@ class Service:
                 if op == "convertFile":
                     from src.server.download import encode
                     head = rows["Manifest"][0]
-                    if head["profile"] != "Synapse" or (head["schema_version"],head["profile_version"]) not in (("1.0.0","1"),("2.0.0","2")):
-                        raise ValueError(tr("Select a Synapse package."))
+                    if (head["profile"],head["schema_version"],head["profile_version"]) not in (
+                            ("Synapse","1.0.0","1"),("Synapse","2.0.0","2"),("EDWall-3D","1.1.0","1")):
+                        raise ValueError(tr("Select a Synapse or EDWall-3D package."))
                     return encode(self.office, rows, data["format"])
                 return editor.create(self.office, user, data, package=rows)
             if op == "demo":
@@ -462,7 +467,8 @@ class Service:
                 if not issues and version == EXTENDED:
                     issues = limitations(extended_rows(model, cat, model.profiles["Synapse"]["limit"]), cat)
                 return dict(issues=issues)
-            return validation.run(db, project, store.read_standard(key), store.read_classes(key), user, active)
+            return validation.run(db, project, store.read_standard(key), store.read_classes(key),
+                                  user, active, record=grants[key] != "reader")
         if op == "unitConversion":
             from src.server.conversion import preview
             return preview(data)
@@ -493,9 +499,14 @@ class Service:
                 return dict(changes=compare(model.rule_history[data["rule"]][int(data["index"])]["value"],
                                             model.snapshot(data["rule"])))
             if op == "inspect":
-                rule = data.get("rule") or model.effective(catalog, data["obj"])[0]
+                rule = data.get("rule")
                 if data.get("order"):
                     rule = model.save_rule(tr('Preview'), data["order"].split(","))
+                elif not rule:
+                    entries, _ = model.effective_masks(catalog, data["obj"])
+                    if len(entries) > 1:
+                        raise ValueError(tr('Select a mask to test.'))
+                    rule = entries[0]["rule"] if entries else None
                 mask = model.calculate(catalog, data["obj"], rule)
                 return dict(expression=mask.expression, example=mask.example,
                             verdict=mask.inspect(data.get("sample", mask.example)))

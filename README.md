@@ -7,10 +7,10 @@
 
 <p><strong>Define what data each equipment class needs, test tag rules and publish a versioned project standard.</strong></p>
 
-<p><a href="https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.9/01-EDWall-Standard-1.3.0-rc.9-Portable-and-Source.zip"><strong>Download Portable RC9 + source</strong></a> · <a href="#server">Server for teams</a> · <a href="SUPPORT.md">Help &amp; FAQ</a> · <a href="#russian">Русский</a></p>
+<p><a href="https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.10/01-EDWall-Standard-1.3.0-rc.10-Portable-and-Source.zip"><strong>Download Portable RC10 + source</strong></a> · <a href="#server">Server for teams</a> · <a href="SUPPORT.md">Help &amp; FAQ</a> · <a href="#russian">Русский</a></p>
 
 <p>
-  <a href="https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.9"><img alt="Pre-release 1.3 RC9" src="https://img.shields.io/badge/pre--release-1.3%20RC9-805500"></a>
+  <a href="https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.10"><img alt="Pre-release 1.3 RC10" src="https://img.shields.io/badge/pre--release-1.3%20RC10-805500"></a>
   <a href="https://github.com/Kivian-hub/EDWall-Standard/actions/workflows/check.yml"><img alt="Repository checks" src="https://github.com/Kivian-hub/EDWall-Standard/actions/workflows/check.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
 </p>
@@ -23,7 +23,7 @@ Engineers and information managers can trace a requirement back to its source, c
 
 **Try the pump example.** See which requirement changed between two published revisions and why.
 
-1. [Download the Portable ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.9/01-EDWall-Standard-1.3.0-rc.9-Portable-and-Source.zip) and extract it. Double-click **EDWall-Standard Portable.html** in Edge or Chrome. No installation or Python required.
+1. [Download the Portable ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.10/01-EDWall-Standard-1.3.0-rc.10-Portable-and-Source.zip) and extract it. Double-click **EDWall-Standard Portable.html** in Edge or Chrome. No installation or Python required.
 2. Select **Open or create a project folder**, grant read and write access to an empty folder, and choose **Sample model** to open *North Sea Separator Unit*.
 3. Select **Check pump tag**. Try `2100-P-001`, then replace `P` with `X`. The rule flags character 6.
 4. Choose **Compare R1 and R2**, then **Prepare R2 export**. Download **XLSX** or **CSV in ZIP**.
@@ -55,7 +55,7 @@ Keep one browser profile per open Portable folder. Close it before moving the **
 
 ### Server
 
-The [Server RC9 ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.9/EDWall-Standard-Server-1.3.0-rc.9-win64-no-rdl.zip) contains an **unsigned Windows x64 executable**. Read [the Windows warning](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.9/WINDOWS-UNSIGNED.md) and [check SHA-256](SECURITY.md#verify-a-download) before extracting it. The host requires Microsoft Visual C++ v14 x64.
+The [Server RC10 ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.10/EDWall-Standard-Server-1.3.0-rc.10-win64-no-rdl.zip) contains an **unsigned Windows x64 executable**. Read [the Windows warning](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.10/WINDOWS-UNSIGNED.md) and [check SHA-256](SECURITY.md#verify-a-download) before extracting it. The host requires Microsoft Visual C++ v14 x64.
 
 Follow the [first launch](docs/STANDARD.md#english) and [team access instructions](docs/STANDARD.md#team-access). Each colleague signs in through a browser. An editor checks out a project before changing it. Keep the database on the host.
 
@@ -69,6 +69,8 @@ Follow the [first launch](docs/STANDARD.md#english) and [team access instruction
 - **Interface** · Switch between English and Russian, choose a theme, and use **Search and commands** (`Ctrl+K`) to find classes and actions.
 
 **Scope.** EDWall-Standard manages the rules for a project. Supplier registers and bulk inspection of delivered equipment records are outside its scope. The release includes mapping definitions for CFIHOS / RDL. A CFIHOS Extended database requires separate rights and is not included.
+
+Export to **EDWall-3D** with schema **1.1.0** to include the full publication and every assigned class mask. The receiver is available in EDWall-3D RC7 or newer. [Export guide](docs/EXPORT.md)
 
 ## Screenshots
 
@@ -164,7 +166,7 @@ flowchart LR
     E --> XLSX["XLSX workbook"]
 ```
 
-The [source tree](src/README.md) also contains the desktop editor for existing installations. The `soma*.py` launchers and the `.soma.sqlite` extension retain their original names for compatibility. To upgrade, back up the entire project folder, including hidden files. Run `EDWall-Standard-Server.exe` for the new Server edition. RC9 distributes Portable and Server.
+The [source tree](src/README.md) also contains the desktop editor for existing installations. The `soma*.py` launchers and the `.soma.sqlite` extension retain their original names for compatibility. To upgrade, back up the entire project folder, including hidden files. Run `EDWall-Standard-Server.exe` for the new Server edition. RC10 distributes Portable and Server.
 
 ## Development
 
@@ -187,7 +189,7 @@ Expect zero skipped tests. The packaged Server also runs in a separate Edge chec
 
 **EDWall-Standard** помогает инженерам определить требования к данным об оборудовании, проверить правила тегирования и выпустить стандарт проекта. Например, можно узнать, в какой редакции расчётная температура насоса стала обязательной и почему.
 
-**[Скачать Portable RC9 и исходники](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.9/01-EDWall-Standard-1.3.0-rc.9-Portable-and-Source.zip)** · [Комплект RC9](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.9) · [Справка и частые вопросы](SUPPORT.md#russian)
+**[Скачать Portable RC10 и исходники](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.10/01-EDWall-Standard-1.3.0-rc.10-Portable-and-Source.zip)** · [Комплект RC10](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.10) · [Справка и частые вопросы](SUPPORT.md#russian)
 
 ### Первый запуск
 
@@ -203,6 +205,6 @@ Expect zero skipped tests. The packaged Server also runs in a separate Edge chec
 
 **Server** запускается на одном компьютере с Windows x64. По умолчанию подключиться можно только с него. Для работы коллег через браузер [настройте HTTPS в частной сети](docs/STANDARD.md#team-access-ru). У каждого пользователя свой ключ и права на проект. Обе редакции работают без интернета.
 
-**Server RC9 поставляется без цифровой подписи.** До распаковки прочитайте [предупреждение](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.9/WINDOWS-UNSIGNED.md). База CFIHOS Extended в комплект не входит.
+**Server RC10 поставляется без цифровой подписи.** До распаковки прочитайте [предупреждение](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.10/WINDOWS-UNSIGNED.md). База CFIHOS Extended в комплект не входит.
 
 [Скриншоты RC9](#screenshots) · [Выгрузка стандарта](docs/EXPORT.md#russian) · [Правила тегирования](docs/TAGGING.md) · [Резервные копии и восстановление](SUPPORT.md#russian) · [Задать вопрос](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=question.yml) · [Сообщить об уязвимости конфиденциально](SECURITY.md#russian)

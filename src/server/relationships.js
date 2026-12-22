@@ -159,6 +159,7 @@ const relationships = (() => {
         for(const id of selectors){
             if(el(id)&&s.selections[id]!==undefined)el(id).value=s.selections[id];
         }
+        syncExchangeSchema();
         if(s.hidden)el('panels').click();
         trail=s.trail;
         restore(s.point);

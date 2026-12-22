@@ -21,6 +21,9 @@ KINDS = labels(KINDS)
 from src.ui.appearance import STYLE
 from src.ui.draft import action, caption
 
+QUANTITY_LABELS = {"Расход": "Flow", "Давление": "Pressure", "Длина": "Length",
+                   "Масса": "Mass", "Температура": "Temperature"}
+
 
 def combo(entries):
     widget = QComboBox()
@@ -169,8 +172,8 @@ class Attributes(QWidget):
             form.addRow(title, self.fields[key])
         self.kind = combo(KINDS)
         form.insertRow(5, tr('Type'), self.kind)
-        self.quantity = combo({q: q for q in UNITS})
-        self.unit = combo({u: u for group in UNITS.values() for u in group})
+        self.quantity = QComboBox()
+        self.unit = QComboBox()
         form.addRow(tr('Quantity'), self.quantity)
         form.addRow(tr('Unit'), self.unit)
         self.values = QPlainTextEdit(placeholderText=tr('001 = Primary configuration\n002 = Backup configuration'))
@@ -183,6 +186,7 @@ class Attributes(QWidget):
         form.addRow("", self.save)
         self.items.currentRowChanged.connect(self.select)
         self.kind.currentIndexChanged.connect(self.visibility)
+        self.quantity.currentIndexChanged.connect(lambda _: self.update_units())
 
     def begin(self):
         self.items.setCurrentRow(-1)
@@ -210,16 +214,29 @@ class Attributes(QWidget):
         attr = self.editor.model.attributes.get(self.key)
         for key, widget in self.fields.items():
             widget.setText(getattr(attr, key, ""))
-        for widget, value in ((self.kind, attr.kind if attr else "text"),
-                              (self.quantity, attr.quantity if attr else ""),
-                              (self.unit, attr.unit if attr else "")):
-            widget.setCurrentIndex(max(0, widget.findData(value)))
+        self.kind.setCurrentIndex(self.kind.findData(attr.kind if attr else "text"))
+        quantities = {key: tr(label) for key, label in QUANTITY_LABELS.items()}
+        if attr and attr.quantity:
+            quantities.setdefault(attr.quantity, attr.quantity)
+        fill(self.quantity, quantities)
+        self.quantity.setCurrentIndex(max(0, self.quantity.findData(attr.quantity if attr else "")))
+        self.update_units(reload=True)
         self.values.setPlainText("\n".join(f"{k} = {v}" for k, v in attr.values.items()) if attr else "")
         self.visibility()
         self.reason.clear()
         for widget in (self.level, self.reason):
             self.form.setRowVisible(widget, self.key in self.editor.model.layers)
         self.save.setText(tr('Save changes') if attr else tr('Create attribute'))
+
+    def update_units(self, reload=False):
+        quantity = self.quantity.currentData()
+        attr = self.editor.model.attributes.get(self.key)
+        units = {unit: unit for unit in UNITS.get(quantity, ())}
+        if attr and attr.quantity == quantity:
+            units.setdefault(attr.unit, attr.unit or "—")
+        fill(self.unit, units)
+        if reload and attr and attr.quantity == quantity:
+            self.unit.setCurrentIndex(self.unit.findData(attr.unit))
 
     def apply(self):
         def save(model):
@@ -230,6 +247,8 @@ class Attributes(QWidget):
             if kind == "list":
                 values = {}
                 for line in self.values.toPlainText().splitlines():
+                    if not line.strip():
+                        continue
                     code, _, name = line.partition("=")
                     if code.strip() in values:
                         raise ValueError(tr('Duplicate dictionary code.'))

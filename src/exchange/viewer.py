@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import zipfile
 
-from src.exchange.contract import ALL_TABLES
+from src.exchange.contract import EDWALL, UPLOAD_TABLES, specification, version_of
 from src.exchange.reader import read_package
 from src.model.standard import Attribute
 from src.model.tagging import Block
@@ -18,7 +18,7 @@ from src.adapters.classes import catalog
 
 def read_upload(raw, root):
     items = json.loads(raw)
-    if not isinstance(items, list) or not items or len(items) > len(ALL_TABLES):
+    if not isinstance(items, list) or not items or len(items) > len(UPLOAD_TABLES):
         raise ValueError(tr('Select one workbook XLSX or a full package CSV.'))
     with TemporaryDirectory(dir=root) as directory:
         target = Path(directory)
@@ -28,14 +28,17 @@ def read_upload(raw, root):
             if len(items) == 1 and name.lower().endswith(".xlsx"):
                 try:
                     with zipfile.ZipFile(io.BytesIO(content)) as book:
-                        if len(book.infolist()) > 1000 or sum(x.file_size for x in book.infolist()) > 192*1024**2:
+                        entries = book.infolist()
+                        if len(entries) > 1000 or sum(x.file_size for x in entries) > 192*1024**2:
                             raise ValueError(tr('Workbook too large.'))
+                        if any(x.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) for x in entries):
+                            raise ValueError(tr('Corrupt workbook Excel.'))
                 except zipfile.BadZipFile as exc:
                     raise ValueError(tr('Corrupt workbook Excel.')) from exc
                 target = target / "input.xlsx"
                 target.write_bytes(content)
             else:
-                if name not in {k+".csv" for k in ALL_TABLES} or (target / name).exists():
+                if name not in {k+".csv" for k in UPLOAD_TABLES} or (target / name).exists():
                     raise ValueError(tr('Select tables from one package Soma without duplicates.'))
                 (target / name).write_bytes(content)
         return read_package(target)
@@ -43,7 +46,7 @@ def read_upload(raw, root):
 
 def inspect_package(rows):
     return dict(tables=rows, fingerprint=digest(rows),
-                refs={k:v.get("refs", {}) for k,v in ALL_TABLES.items() if k in rows})
+                refs={k:v.get("refs", {}) for k,v in specification(version_of(rows))["tables"].items()})
 
 
 def restore_attributes(model, rows):
@@ -56,7 +59,7 @@ def restore_attributes(model, rows):
     for r in rows["Attributes"]:
         fmt = json.loads(r["format"])
         en = english.get(r["id"], {})
-        quantity = units.get(r["unit_id"], "")
+        quantity = fmt.get("quantity", units.get(r["unit_id"], ""))
         if fmt["kind"]=="decimal" and not quantity and "cfihos" in fmt:
             quantity = "CFIHOS · " + (fmt["cfihos"].get("dimension") or "Number")
         model.attributes[r["id"]] = Attribute(fmt["code"],r["name"],r["definition"],
@@ -68,6 +71,8 @@ def restore_attributes(model, rows):
 def build_copy(model, writer, rows):
     """Recreate effective rules. Revision history and source grants stay with the original."""
     head = rows["Manifest"][0]
+    if head["schema_version"] == EDWALL:
+        raise ValueError(tr('Use Open file to inspect the EDWall-3D package.'))
     dest = head["profile"]
     writer._draft()
     if any(r["role"] == "general" for r in rows["Classes"]):

@@ -139,25 +139,61 @@ class Tagging:
 
     nominations: dict = field(default_factory=dict)
 
-    def effective(self, catalog, obj, memo=None):
+    def local_masks(self, obj):
+        entry = self.nominations.get(obj, [])
+        return [entry] if isinstance(entry, dict) else entry
+
+    def effective_masks(self, catalog, obj, memo=None):
+        if not self.nominations:
+            return [], None
         chains = {} if memo is None else memo.setdefault("chains", {})
         if obj not in chains:
             chains[obj] = ancestors(catalog, obj)
         for key in chains[obj]:
             if key in self.nominations:
-                return self.nominations[key]["rule"], key
+                return self.local_masks(key), key
+        return [], None
+
+    def effective(self, catalog, obj, memo=None):
+        entries, owner = self.effective_masks(catalog, obj, memo)
+        if entries:
+            return entries[0]["rule"], owner
         return None, None
+
+    def _set_masks(self, obj, entries):
+        if not entries:
+            self.nominations.pop(obj, None)
+        else:
+            # Preserve the established on-disk representation for a single assignment.
+            self.nominations[obj] = entries[0] if len(entries) == 1 else entries
+
+    def attach_mask(self, catalog, obj, rule, reason):
+        require_text(reason=reason)
+        self.calculate(catalog, obj, rule)
+        entries = self.local_masks(obj)
+        if any(entry["rule"] == rule for entry in entries):
+            raise ValueError(tr('This mask is already linked to the class.'))
+        self._set_masks(obj, [*entries, dict(rule=rule, reason=reason)])
+
+    def detach_mask(self, obj, rule):
+        entries = self.local_masks(obj)
+        remaining = [entry for entry in entries if entry["rule"] != rule]
+        if len(remaining) == len(entries):
+            raise ValueError(tr('This mask is not linked directly to the class.'))
+        self._set_masks(obj, remaining)
 
     def nominate(self, catalog, obj, rule, reason):
         if not obj:
             raise ValueError(tr('Select a class.'))
         if rule is None:
+            if len(self.local_masks(obj)) > 1:
+                raise ValueError(tr('Select a mask to unlink.'))
             self.nominations.pop(obj, None)
             return
-        require_text(reason=reason)
-        self.calculate(catalog, obj, rule)
-        old = self.nominations.get(obj)
+        entries = self.local_masks(obj)
+        old = entries[0] if entries else None
         if old and old["rule"] != rule:
+            self.calculate(catalog, obj, rule)
             first = self.rules[old["rule"]]
             second = self.rules[rule]
             code = next(c.code for c in catalog.classes if c.id == obj)
@@ -165,14 +201,25 @@ class Tagging:
             pos = next((i for i, pair in enumerate(zip(a, b), 1) if pair[0] != pair[1]),
                        min(len(a), len(b))+1 if len(a) != len(b) else 1)
             raise ValueError(tr('{0} · assignment conflict «{1}» and «{2}» · block {3}. Remove previous assignment.').format(code, first['name'], second['name'], pos))
-        self.nominations[obj] = dict(rule=rule, reason=reason)
+        if old:
+            require_text(reason=reason)
+            self.calculate(catalog, obj, rule)
+            self._set_masks(obj, [dict(rule=rule, reason=reason), *entries[1:]])
+        else:
+            self.attach_mask(catalog, obj, rule, reason)
+
+    def resolved_masks(self, catalog):
+        memo = {}
+        for c in catalog.classes:
+            entries, owner = self.effective_masks(catalog, c.id, memo)
+            for entry in entries:
+                rule = entry["rule"]
+                yield c.id, rule, owner, self.calculate(catalog, c.id, rule, memo)
 
     def resolved(self, catalog):
-        result, memo = {}, {}
-        for c in catalog.classes:
-            rule, owner = self.effective(catalog, c.id, memo)
-            if rule:
-                result[c.id] = rule, owner, self.calculate(catalog, c.id, rule, memo)
+        result = {}
+        for obj, rule, owner, mask in self.resolved_masks(catalog):
+            result.setdefault(obj, (rule, owner, mask))
         return result
 
     rule_history: dict = field(default_factory=dict)
@@ -195,10 +242,14 @@ class Tagging:
 
     def validate_tags(self, catalog):
         ids = {c.id for c in catalog.classes}
-        for obj, entry in self.nominations.items():
-            if obj not in ids or entry["rule"] not in self.rules:
+        for obj in self.nominations:
+            entries = self.local_masks(obj)
+            if obj not in ids or not entries or any(entry["rule"] not in self.rules for entry in entries):
                 raise ValueError(tr('Class or mask used in assignment.'))
-            require_text(reason=entry["reason"])
+            if len({entry["rule"] for entry in entries}) != len(entries):
+                raise ValueError(tr('This mask is already linked to the class.'))
+            for entry in entries:
+                require_text(reason=entry["reason"])
         for key, link in self.bindings.items():
             obj, attr = key.split("/")
             if obj not in ids or attr not in self.attributes:

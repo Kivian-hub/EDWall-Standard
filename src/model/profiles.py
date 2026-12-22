@@ -56,9 +56,12 @@ def check_profile(model, catalog, destination):
     missing = config["mappings"].keys() - targets(model, catalog).keys()
     if missing:
         raise ValueError(tr('{0} · remove obsolete mapping {1}.').format(destination, min(missing)))
-    masks = model.resolved(catalog)
-    for _, _, _, message in mask_errors(model, catalog, destination, config, masks):
+    evaluated = list(model.resolved_masks(catalog))
+    for _, _, _, message in mask_errors(model, catalog, destination, config, evaluated):
         raise ValueError(message)
+    masks = {}
+    for obj, rule, owner, mask in evaluated:
+        masks.setdefault(obj, (rule, owner, mask))
     return masks
 
 
@@ -72,7 +75,7 @@ def checked_settings(model, destination):
 
 def mask_errors(model, catalog, destination, config, masks):
     names = {c.id: c.code for c in catalog.classes}
-    for key, (rule, owner, mask) in masks.items():
+    for key, rule, _, mask in masks:
         length = 2
         for i, fragment in enumerate(mask.fragments, 1):
             context = tr('{0} · {1} · {2} · block {3}').format(destination, names[key], model.rules[rule]['name'], i)

@@ -3,6 +3,7 @@ from copy import deepcopy
 import io
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import re
 import tempfile
 import unittest
@@ -13,7 +14,9 @@ from src.exchange.files import save
 from src.exchange.extended import fingerprint
 from src.exchange.package import package
 from src.exchange.reader import read_package
+from src.exchange.viewer import restore_attributes
 from src.model import extensions, registers
+from src.model.standard import Attribute
 from src.server.access import exclusive
 from src.server.service import Service
 from src.demo import station
@@ -90,6 +93,7 @@ class Extended(unittest.TestCase):
     def test_effective(self):
         with self.assertRaises(ValueError):
             package(self.store, self.p.id, "R1", "Synapse")
+
         d = self.data
         schema = Path(__file__).resolve().parents[2] / "schemas/exchange/2.0.0/schema.json"
         self.assertEqual(LAB_SPEC, json.loads(schema.read_text(encoding="utf8")))
@@ -109,6 +113,24 @@ class Extended(unittest.TestCase):
                 self.assertEqual(parts[4]["sequence_scope"], "Area, Code")
                 self.assertEqual(parts[1]["element_id"], parts[3]["element_id"])
                 self.assertNotEqual(parts[1]["occurrence_id"], parts[3]["occurrence_id"])
+
+    def test_quantity_survives_shared_unit_symbol_and_missing_unit(self):
+        expected = (
+            Attribute("CFIHOS-SYN-1", "Base pressure", "Synthetic", kind="decimal",
+                      quantity="CFIHOS · Pressure", unit="bar"),
+            Attribute("CUSTOM-SYN-1", "Local pressure", "Synthetic", kind="decimal",
+                      quantity="Project · Pressure", unit="bar"),
+            Attribute("CFIHOS-SYN-2", "Independent number", "Synthetic", kind="decimal",
+                      quantity="CFIHOS · Number"),
+        )
+        with self.store.edit_standard(self.p) as model:
+            keys = [model.save_attribute(item) for item in expected]
+        publish(self.store, self.store.open(self.p.id))
+        rows = package(self.store, self.p.id, "R2", "Synapse", EXTENDED)
+        for fmt, name in (("CSV", "csv"), ("XLSX", "synapse.xlsx")):
+            restored = SimpleNamespace(attributes={})
+            restore_attributes(restored, read_package(save(rows, self.root / name, fmt)))
+            self.assertEqual([restored.attributes[key] for key in keys], list(expected))
 
     def test_signed_sources(self):
         from src.exchange.extended import integer_pattern

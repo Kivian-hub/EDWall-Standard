@@ -1,4 +1,4 @@
-"""Units model: conversion, rounding, versions, refusals and exchange."""
+"""ST-02 units model: conversion, rounding, versions, refusals and exchange."""
 import copy
 import json
 from pathlib import Path
@@ -177,6 +177,7 @@ class UnitsContract(unittest.TestCase):
             self.registry.store_value(case["id"], case["attribute"],
                                       case["value"], case["unit"])
         data = self.registry.rows()
+        self.assertEqual(type(self.registry).from_rows(data).rows(), data)
         self.assertEqual(list(data), self.scenario["exchange"]["csv_xlsx_tables"])
         self.assertEqual(list(TABLES), list(data))
         self.assertEqual(self.registry.snapshot(),

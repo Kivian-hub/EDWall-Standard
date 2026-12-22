@@ -6,11 +6,14 @@ Open **Export**, select a **Publication** and the recipient’s **Exchange schem
 
 | Destination | Profile | Deliverable |
 | --- | --- | --- |
+| EDWall-3D | [1.1.0](../schemas/exchange/1.1.0/README.md) | 23 tables and the complete selected publication, including every class mask |
 | Standard Synapse receiver | [1.0.0](../schemas/exchange/1.0.0/README.md) | 22 tables, the default profile |
 | Separate test receiver | [2.0.0](../schemas/exchange/2.0.0/README.md) | 27 tables, select **Isolated copy** |
 | Local inspection with units | [3.0.0](../schemas/exchange/3.0.0.md) | Archive with standard, unit definitions and manifest |
 
 The local archive is a separate format. The editor exports files. It does not deploy to SQL or verify acceptance by a particular external system. Validate an import with your recipient before using it in a live project.
+
+For the complete EDWall-3D package, select **EDWall-3D** in **Destination**, check the inventory and download **CSV in ZIP** or **XLSX**. Opening these files in Standard checks the tables and publication checksum. The EDWall-3D importer needs support for 1.1.0.
 
 ## Compare exports
 
@@ -26,6 +29,8 @@ Repeated exports preserve table content for the same inputs. Archive timestamps 
 
 Нажмите **«Выгрузить»**, выберите **«Публикация»** и **«Схема обмена»**, затем нажмите **«Проверить состав»**. Выберите CSV в ZIP или XLSX для Synapse. Для обычного обмена Synapse 1.0.0 передайте книгу XLSX или весь комплект CSV из 22 таблиц. Схема 2.0.0 с 27 таблицами предназначена для отдельной тестовой копии. Архив 3.0.0 с единицами и манифестом служит для локальной проверки. Прямое развёртывание в SQL в этот сценарий не входит.
 
+Для полного пакета выберите получателя **EDWall-3D** и схему **1.1.0**. В составе есть все маски каждого класса и снимок выбранной публикации. Проверьте состав и выгрузите XLSX либо CSV в ZIP. Получателю нужна поддержка схемы 1.1.0. [Контракт обмена 1.1.0](../schemas/exchange/1.1.0/README.md)
+
 Для сравнения повторных выгрузок сверьте проект, редакцию, схему и настройки. Сопоставьте таблицы и строки по ключам, затем значения, ссылки и единицы. Сохраняйте коды вроде `001` как текст. В примере R2 для схемы 1.0.0 ожидается 21 класс и 66 требований. На стадии FEED расчётная температура насоса обязательна.
 
 Метки времени в ZIP и свойства книги XLSX могут изменить SHA-256 при совпадении данных. Для проверки точной копии сохраните исходный файл и его контрольную сумму.
@@ -35,7 +40,7 @@ Repeated exports preserve table content for the same inputs. Archive timestamps 
 <details>
 <summary>Исторические требования и сценарии приёмки, включая отложенный маршрут SQL</summary>
 
-Этот раздел описывает проектные требования и контрольные примеры. Доступные в RC9 форматы перечислены в таблице выше.
+Этот раздел описывает проектные требования и контрольные примеры. Доступные в RC10 форматы перечислены в таблице выше.
 
 Приложение · 15 декабря 2026 года
 

@@ -145,7 +145,7 @@ const management=(()=>{
     async function rights(){
         const d=el('accessDialog'), a=await api({op:'access'});
         const users=Object.fromEntries(a.users.map(v=>[v,v]));
-        const subjects={Everyone:'Everyone',...users,...Object.fromEntries(entries(a.teams).map(([id,t])=>['@'+id,'[[t:Group]] · '+t]))};
+        const subjects={Everyone:'[[t:Everyone]]',...users,...Object.fromEntries(entries(a.teams).map(([id,t])=>['@'+id,'[[t:Group]] · '+t]))};
         const captions={read:'[[t:Read]]',write:'[[t:Write]]',profile:'[[t:Destination settings]]'};
         const decisions={allow:'[[t:Allow]]',deny:'[[t:Deny]]',reset:'[[t:Remove rule]]'};
         const places=Object.fromEntries(entries(a.places).map(([id,f])=>[id,
@@ -268,7 +268,7 @@ const management=(()=>{
         const input=(id,label)=>'<input type="file" multiple accept=".xlsx,.csv" id="'+id+
             '" aria-label="'+esc(label)+'" title="'+esc(label)+'">';
         panel.innerHTML='<summary>[[t:Compare packages]] · Excel / CSV</summary>'+
-            hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 / 27 [[t:CSV files]] · Soma 1.0.0 / 2.0.0')+
+            hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 / 23 / 27 [[t:CSV files]] · 1.0.0 / 1.1.0 / 2.0.0')+
             '<div class="line">'+input('fileA','[[t:First package]]')+pick('otherSource','[[t:Compare to]]',choices,'file')+
             input('fileB','[[t:Second package]]')+'<button id="comparePackages">[[t:Compare]]</button></div><div id="fileDelta"></div>';
         const out=el('fileDelta'), a=el('fileA'), b=el('fileB'), select=el('otherSource');

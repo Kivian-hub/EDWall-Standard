@@ -68,6 +68,11 @@ class LocalLogin:
                     return result
             raise Denied
 
+    def authorize_upload(self, token):
+        if self.single and token not in self.tokens.values():
+            raise Denied
+        self.service.authorize_upload(token)
+
 
 @contextmanager
 def running(root, seed=None, default_language=lambda: "en"):

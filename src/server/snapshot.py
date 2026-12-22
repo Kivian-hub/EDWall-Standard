@@ -1,10 +1,12 @@
 """Offline, whole-installation recovery. Never overlay live files."""
 from src.i18n import tr
+from contextlib import closing
 import hashlib
 import os
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 import tempfile
 import zipfile
 
@@ -36,8 +38,11 @@ def backup(office, target):
     keys = check(office)
     with tempfile.TemporaryDirectory(dir=target.parent) as directory:
         pending = Path(directory) / "pending.zip"
+        permissions = Path(directory) / "access.sqlite"
+        with closing(sqlite3.connect(permissions)) as db:
+            office.db.backup(db)
         with zipfile.ZipFile(pending, "x", zipfile.ZIP_DEFLATED) as archive:
-            archive.write(office.root / "access.sqlite", "access.sqlite")
+            archive.write(permissions, "access.sqlite")
             for key in keys:
                 file = office.store.path(key)
                 archive.write(file, "projects/" + file.name)
