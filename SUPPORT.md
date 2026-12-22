@@ -12,6 +12,10 @@ Use [Portable RC9 and source](https://github.com/Kivian-hub/EDWall-Standard/rele
 
 Open the extracted file directly in Edge or Chrome. Firefox and Safari are unsupported. Select a new local folder you can write to and grant read and write access. If your browser or organization blocks folder access, ask the administrator about the permission. Do not put database files on a shared drive for team editing.
 
+**How do I inspect a file or import definitions?**
+
+Use **Open file** to inspect an exchange package. Use **Import definitions** to preview a queue of Excel or CSV inputs before applying the changes.
+
 **Where did my changes go?**
 
 Use **Go to unsaved attribute** to find each dot, then **Check changes** and **Save changes**. The field values live only in this session until you confirm them. Finish with **Save now** or **Check in** as appropriate. Refreshing or closing the tab can discard unconfirmed entries.
@@ -82,6 +86,8 @@ Search [existing issues](https://github.com/Kivian-hub/EDWall-Standard/issues) f
 **Какой файл открыть?** Скачайте [основной архив RC9](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.9/01-EDWall-Standard-1.3.0-rc.9-Portable-and-Source.zip) и распакуйте его. Двойным щелчком откройте **EDWall-Standard Portable.html** в Edge или Chrome. Архивы *Source code* предназначены для самостоятельной сборки.
 
 **Не открывается папка.** Используйте распакованный HTML и локальную папку с правом записи. Разрешите чтение и запись в браузере. Firefox и Safari не поддерживаются. Если выбор папки блокирует политика организации, обратитесь к администратору.
+
+**Как посмотреть пакет или импортировать определения?** Нажмите **«Открыть файл»**, чтобы посмотреть пакет обмена. Для предварительной проверки изменений из Excel или CSV используйте **«Импорт определений»**.
 
 **Как сохранить заполненные поля?** Нажмите **«Перейти к несохранённому атрибуту»**. Для каждого атрибута с точкой нажмите **«Проверить изменения»** и **«Сохранить изменения»**. Затем сохраните работу или примите правки. Неподтверждённые значения можно потерять при обновлении страницы или закрытии вкладки.
 

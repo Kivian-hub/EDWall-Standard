@@ -2,7 +2,7 @@
 
 [Русский](#russian) · [Sample results](../README.md#sample-results) · [Schema files](../schemas/README.md)
 
-Choose a published revision and confirm the recipient's schema. Use one XLSX workbook or the entire CSV set. Keep identifiers such as `001` as text when importing CSV into a spreadsheet. Draft changes are outside the published snapshot.
+Open **Export**, select a **Publication** and the recipient’s **Exchange schema**, and click **Check inventory**. Choose **CSV in ZIP** or **XLSX** for Synapse. For the local archive with units, use **CSV + ZIP** or **XLSX + ZIP**. Use one XLSX workbook or the entire CSV set. Keep identifiers such as `001` as text when importing CSV into a spreadsheet. Draft changes are outside the published snapshot.
 
 | Destination | Profile | Deliverable |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ Repeated exports preserve table content for the same inputs. Archive timestamps 
 
 ## Русский
 
-Выберите опубликованную редакцию и согласуйте схему с получателем. Для обычного обмена Synapse 1.0.0 передайте книгу XLSX или весь комплект CSV из 22 таблиц. Схема 2.0.0 с 27 таблицами предназначена для отдельной тестовой копии. Архив 3.0.0 с единицами и манифестом служит для локальной проверки. Прямое развёртывание в SQL в этот сценарий не входит.
+Нажмите **«Выгрузить»**, выберите **«Публикация»** и **«Схема обмена»**, затем нажмите **«Проверить состав»**. Выберите CSV в ZIP или XLSX для Synapse. Для обычного обмена Synapse 1.0.0 передайте книгу XLSX или весь комплект CSV из 22 таблиц. Схема 2.0.0 с 27 таблицами предназначена для отдельной тестовой копии. Архив 3.0.0 с единицами и манифестом служит для локальной проверки. Прямое развёртывание в SQL в этот сценарий не входит.
 
 Для сравнения повторных выгрузок сверьте проект, редакцию, схему и настройки. Сопоставьте таблицы и строки по ключам, затем значения, ссылки и единицы. Сохраняйте коды вроде `001` как текст. В примере R2 для схемы 1.0.0 ожидается 21 класс и 66 требований. На стадии FEED расчётная температура насоса обязательна.
 
