@@ -1,6 +1,7 @@
 """Compare successive generations of a local attribute library by stable identity."""
 from src.i18n import tr
 from dataclasses import asdict
+from src.model.profiles import value_id
 
 from src.model.standard import LEVELS, Attribute
 
@@ -8,10 +9,12 @@ from src.model.standard import LEVELS, Attribute
 def retire(model, key, successor=None):
     if key not in model.attributes or key in model.layers:
         raise ValueError(tr('Select local attribute.'))
+    mapped = {f"Attributes/{key}", f"Lists/{key}"}
+    mapped.update("ListValues/" + value_id(key, code) for code in model.attributes[key].values)
     if (any(b.attribute == key for b in model.blocks.values())
             or any(k.split("/")[1] == key for k in (*model.bindings, *model.requirements))
             or any(k.startswith(key + "/") for k in model.assignments)
-            or any(key in k for p in model.profiles.values() for k in p["mappings"])
+            or any(mapped.intersection(p["mappings"]) for p in model.profiles.values())
             or key in model.successors.values()):
         raise ValueError(tr('Remove references first to ') + model.attributes[key].code)
     if successor:
@@ -65,8 +68,8 @@ def upgrade(model, source, incoming, keep, catalog):
         chain["base"] = row
         active = next(chain[k] for k in reversed(LEVELS) if k in chain)
         model.attributes[key] = Attribute(**active["value"])
-    if len({a.code for a in model.attributes.values()}) != len(model.attributes):
+    if len({a.code.casefold() for a in model.attributes.values()}) != len(model.attributes):
         raise ValueError(tr('Base code already used in project.'))
-    model.basis = dict(id=source.id, name=source.name, version=source.generation)
+    model.basis.update(id=source.id, name=source.name, version=source.generation)
     model.validate_classes(catalog)
     model.resolved(catalog)

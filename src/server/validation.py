@@ -36,8 +36,11 @@ def history(db, project, user):
             for g,a,t,p,c,r in rows]
 
 
-def run(db, project, model, catalog, user, private=False):
+def run(db, project, model, catalog, user, private=False, *, record=True):
     issues = policy.evaluate(model,catalog)
+    if not record:
+        return dict(issues=issues, stamp=previous(db, project, model, catalog),
+                    validationHistory=history(db, project, user))
     counts = Counter(i["severity"] for i in issues)
     checked = timestamp()
     checksum = signature(model,catalog)

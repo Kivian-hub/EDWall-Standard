@@ -1,4 +1,4 @@
-"""Logical exchange packages, versions 1.0.0 and 2.0.0. No filesystem or database writes."""
+"""Logical exchange packages. No filesystem or database writes."""
 
 import json
 import re
@@ -15,6 +15,8 @@ class PackageError(ValueError):
 
 
 EXTENDED = "2.0.0"
+EDWALL = "1.1.0"
+EDWALL_PROFILE = "EDWall-3D"
 EXTRA = {
     "Definitions": dict(primary=["id"], columns=dict(id="key", kind="key", payload="key")),
     "DefinitionChunks": dict(
@@ -47,9 +49,18 @@ ALL_TABLES = TABLES | EXTRA
 LAB_SPEC = dict(SPEC, version=EXTENDED, tables=ALL_TABLES, enums=dict(
     SPEC["enums"], role=[*SPEC["enums"]["role"], "general"], profile=["Synapse"],
     purpose=["None", "Validation", "Allocation", "Validation Allocation"]))
+EDWALL_TABLES = dict(TABLES, ClassRules=dict(
+    TABLES["ClassRules"], unique=[["class_id", "rule_id"], ["class_id", "position"]],
+    columns=dict(TABLES["ClassRules"]["columns"], expression="key?", position="positive", limitation="key?")),
+    StandardSnapshot=dict(primary=["position"], columns=dict(position="positive", payload="key")))
+EDWALL_SPEC = dict(SPEC, version=EDWALL, tables=EDWALL_TABLES, enums=dict(
+    SPEC["enums"], role=[*SPEC["enums"]["role"], "general"], profile=[EDWALL_PROFILE]))
+UPLOAD_TABLES = EDWALL_TABLES | ALL_TABLES
 
 
 def specification(version):
+    if version == EDWALL:
+        return EDWALL_SPEC
     if version == EXTENDED:
         return LAB_SPEC
     if version == VERSION:
@@ -58,11 +69,15 @@ def specification(version):
 
 
 def version_of(names):
-    return EXTENDED if EXTRA.keys() & set(names) else VERSION
+    names = set(names)
+    if "StandardSnapshot" in names:
+        return EDWALL
+    return EXTENDED if EXTRA.keys() & names else VERSION
 
 
-def columns(name):
-    return {**SPEC["common"], **ALL_TABLES[name]["columns"]}
+def columns(name, version=None):
+    tables = specification(version)["tables"] if version else UPLOAD_TABLES
+    return {**SPEC["common"], **tables[name]["columns"]}
 
 
 def valid(value, kind, schema=None):
@@ -86,9 +101,9 @@ def valid(value, kind, schema=None):
     return value in schema["enums"][kind]
 
 
-def encode_cell(value, kind):
+def encode_cell(value, kind, schema=None):
     """Canonical logical cell text before CSV quoting or XLSX string storage."""
-    if not valid(value, kind):
+    if not valid(value, kind, schema):
         raise PackageError(f"Invalid {kind}: {value!r}")
     if value is None:
         return r"\N"
@@ -100,7 +115,7 @@ def encode_cell(value, kind):
     return "\\" + text if text.startswith("\\") else text
 
 
-def decode_cell(text, kind):
+def decode_cell(text, kind, schema=None):
     if not isinstance(text, str) or not text:
         raise PackageError(f"Missing cell for {kind}")
     if text == r"\N":
@@ -115,7 +130,7 @@ def decode_cell(text, kind):
         value = text == "true"
     else:
         value = text
-    if encode_cell(value, kind) != text:
+    if encode_cell(value, kind, schema) != text:
         raise PackageError(f"Noncanonical {kind}: {text!r}")
     return value
 
@@ -125,7 +140,7 @@ def schema_rows(package_id, version=VERSION):
     schema = specification(version)
     for name, spec in schema["tables"].items():
         constraints = {k: v for k, v in spec.items() if k not in ("columns", "primary")}
-        for pos, (field, kind) in enumerate(columns(name).items(), 1):
+        for pos, (field, kind) in enumerate(columns(name, version).items(), 1):
             primary = spec["primary"]
             rules = dict(constraints) if pos == 1 else {}
             base = kind.removesuffix("?")
@@ -147,8 +162,8 @@ def check_names(actual, wanted, where):
 
 
 def check_keys(name, rows, schema=SPEC):
-    spec = ALL_TABLES[name]
-    fields = columns(name)
+    spec = schema["tables"][name]
+    fields = columns(name, schema["version"])
     keys = [spec["primary"], *spec.get("unique", [])]
     seen = [set() for _ in keys]
     index = {}
@@ -169,14 +184,14 @@ def check_keys(name, rows, schema=SPEC):
     return index
 
 
-def check_links(name, row, indexes, where):
-    spec = ALL_TABLES[name]
+def check_links(name, row, indexes, where, tables):
+    spec = tables[name]
     for field, ref in spec.get("refs", {}).items():
         value = row[field]
         if value is None:
             continue
         table, column = ref.split(".")
-        if ALL_TABLES[table]["primary"] != [column]:
+        if tables[table]["primary"] != [column]:
             raise PackageError(f"{name}.{field}: invalid schema reference {ref}")
         target = indexes[table].get((value,))
         if target is None:
@@ -190,7 +205,7 @@ def check_links(name, row, indexes, where):
         table, key = row["target_table"], row["target_id"]
         if table not in spec["targets"] or (key,) not in indexes[table]:
             raise PackageError(f"{where}.target_id: invalid {table}.{key}")
-        if name == "Overrides" and row["field"] not in ALL_TABLES[table]["columns"]:
+        if name == "Overrides" and row["field"] not in tables[table]["columns"]:
             raise PackageError(f"{where}.field: unknown {table}.{row['field']}")
     group = spec.get("exactly_one")
     if group and sum(row[k] is not None for k in group) != 1:
@@ -216,6 +231,8 @@ def validate(package):
     header = manifest[0]
     if version == EXTENDED and (header["profile"], header["profile_version"]) != ("Synapse", "2"):
         raise PackageError("Manifest: expected Synapse profile 2")
+    if version == EDWALL and header["profile_version"] != "1":
+        raise PackageError("Manifest: expected EDWall-3D profile 1")
     if header["schema_version"] != version:
         raise PackageError(f"Manifest: unsupported schema {header['schema_version']}")
     for row in manifest:
@@ -229,7 +246,7 @@ def validate(package):
             where = f"{name}[{i}]"
             if row["package_id"] != package_id:
                 raise PackageError(f"{where}: mixed package_id")
-            check_links(name, row, indexes, where)
+            check_links(name, row, indexes, where, tables)
 
     for entry in manifest:
         name = entry["table_name"]
@@ -242,4 +259,7 @@ def validate(package):
             raise PackageError(f"Schema: modified definition of {key}")
     if version == EXTENDED:
         from src.exchange.extended import verify
+        verify(package)
+    if version == EDWALL:
+        from src.exchange.edwall import verify
         verify(package)

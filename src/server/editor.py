@@ -293,6 +293,10 @@ def command(m, writer, d, user):
         m.bind(d["obj"], d["attr"], d["codes"].splitlines(), d["enabled"] == "yes")
     elif action == "nominate":
         m.nominate(classes.catalog(db), d["obj"], d["rule"] or None, reason)
+    elif action == "attachMask":
+        m.attach_mask(classes.catalog(db), d["obj"], d["rule"], reason)
+    elif action == "detachMask":
+        m.detach_mask(d["obj"], d["rule"])
     elif action == "profile":
         if d["destination"] not in DESTINATIONS:
             raise ValueError(tr('Choose a recipient.'))

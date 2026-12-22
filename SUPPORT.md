@@ -6,7 +6,7 @@
 
 **Which download do I open?**
 
-Use [Portable RC9 and source](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.9/01-EDWall-Standard-1.3.0-rc.9-Portable-and-Source.zip). Extract it and double-click **EDWall-Standard Portable.html**. The two GitHub *Source code* downloads are for building the application. You only need Edge or Chrome to run the HTML.
+Use [Portable RC10 and source](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.10/01-EDWall-Standard-1.3.0-rc.10-Portable-and-Source.zip). Extract it and double-click **EDWall-Standard Portable.html**. The two GitHub *Source code* downloads are for building the application. You only need Edge or Chrome to run the HTML.
 
 **Why can't I choose a folder?**
 
@@ -83,7 +83,7 @@ Search [existing issues](https://github.com/Kivian-hub/EDWall-Standard/issues) f
 
 ### Portable на одном компьютере
 
-**Какой файл открыть?** Скачайте [основной архив RC9](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.9/01-EDWall-Standard-1.3.0-rc.9-Portable-and-Source.zip) и распакуйте его. Двойным щелчком откройте **EDWall-Standard Portable.html** в Edge или Chrome. Архивы *Source code* предназначены для самостоятельной сборки.
+**Какой файл открыть?** Скачайте [основной архив RC10](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.10/01-EDWall-Standard-1.3.0-rc.10-Portable-and-Source.zip) и распакуйте его. Двойным щелчком откройте **EDWall-Standard Portable.html** в Edge или Chrome. Архивы *Source code* предназначены для самостоятельной сборки.
 
 **Не открывается папка.** Используйте распакованный HTML и локальную папку с правом записи. Разрешите чтение и запись в браузере. Firefox и Safari не поддерживаются. Если выбор папки блокирует политика организации, обратитесь к администратору.
 

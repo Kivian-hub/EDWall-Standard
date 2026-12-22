@@ -47,6 +47,33 @@ class Management(unittest.TestCase):
         run("removeFolder", folder=child)
         run("removeFolder", folder=root)
 
+    def test_catalogue_organise_policy_and_legacy_capacity(self):
+        root = self.call("creator", "folder", folder="", title="Shared parent")["id"]
+        child = self.call("creator", "folder", folder=root, title="Shared child")["id"]
+        for folder in ("public", root):
+            self.call("administrator", "placePermission", folder=folder, shortcut="",
+                      subject="creator", placeRight="organise", decision="deny")
+        writable = self.call("creator", "catalogue")["writable"]
+        self.assertNotIn("", writable)
+        self.assertNotIn(child, writable)
+        self.assertIn("personal", writable)
+        self.assertTrue(self.call("creator", "list")["create"])
+
+        self.tokens["legacy"] = self.office.issue("legacy")
+        self.office.grant(self.key, "legacy", "editor")
+        self.assertTrue(self.call("legacy", "list")["create"])
+        self.call("administrator", "permission", projects=self.key, subject="legacy",
+                  right="write", decision="deny")
+        self.assertFalse(self.call("legacy", "list")["create"])
+
+    def test_reader_diagnosis_keeps_shared_validation(self):
+        generation = self.office.store.open(self.key).generation
+        recorded = self.call("creator", "diagnose", generation=generation)
+        read_only = self.call("reader", "diagnose", generation=generation)
+        self.assertEqual(read_only, recorded)
+        self.assertEqual(self.office.db.execute(
+            "SELECT author FROM validation_runs").fetchall(), [("creator",)])
+
     def test_locations_and_fixed_selection(self):
         def create(op, **args):
             return self.call("creator", op, **args)

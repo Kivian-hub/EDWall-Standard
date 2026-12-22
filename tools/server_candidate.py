@@ -48,8 +48,9 @@ def main():
             env["PYTHONPATH"] = str(packages)
         cmd = [sys.executable, "-B", "-m", "PyInstaller", "--onedir", "--console",
                "--icon", "docs/images/edwall.ico",
-               "--name", "EDWall-Standard-Server", "--noupx", "--log-level", "WARN",
-               "--add-data", "schemas/exchange/1.0.0/schema.json;schemas/exchange/1.0.0"]
+               "--name", "EDWall-Standard-Server", "--noupx", "--log-level", "WARN"]
+        for version in ("1.0.0", "1.1.0", "2.0.0"):
+            cmd.extend(["--add-data", f"schemas/exchange/{version}/schema.json;schemas/exchange/{version}"])
         for file in ("index.html", "style.css", "app.js", "studio.js", "forms.js", "registers.js", "dependencies.js", "relationships.js", "discovery.js", "management.js", "search.js"):
             cmd.extend(["--add-data", "src/server/" + file + ";src/server"])
         cmd.extend(["--add-data", "schemas/units/1.0.0/schema.json;schemas/units/1.0.0"])

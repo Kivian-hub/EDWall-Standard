@@ -3,10 +3,10 @@ from src.i18n import tr
 from src.model.standard import STATES
 
 
-def evaluate(model, catalog, obj):
-    key, owner = model.effective(catalog, obj)
-    if not key:
+def evaluate(model, catalog, obj, entry, owner):
+    if not entry:
         return None, "", None, tr('No assignment'), set()
+    key = entry["rule"]
     rule = model.rules[key]
     attrs = {model.blocks[b].attribute for b in rule["order"]} - {""}
     try:
@@ -28,15 +28,29 @@ def verdict(mask, example):
     return result.lower()
 
 
+def changes_for_class(c, catalog, previous, old, new, changed):
+    before, old_owner = old.effective_masks(previous, c.id)
+    after, new_owner = new.effective_masks(catalog, c.id)
+    if len(before) <= 1 and len(after) <= 1:
+        pairs = [(next(iter(before), None), next(iter(after), None))]
+    else:
+        left, right = ({row["rule"]: row for row in entries} for entries in (before, after))
+        pairs = [(left.get(key), right.get(key)) for key in dict.fromkeys([*left, *right])]
+    for old_entry, new_entry in pairs:
+        a = evaluate(old, previous, c.id, old_entry, old_owner)
+        b = evaluate(new, catalog, c.id, new_entry, new_owner)
+        if a != b or changed.intersection(a[4]):
+            yield a, b
+
+
 def impact(project, catalog, old, new, previous=None):
     if not old.nominations:
         return ""
     lines = []
     changed = {k for k in old.attributes if old.attributes[k] != new.attributes.get(k)}
-    for c in catalog.classes:
-        a, b = evaluate(old, previous or catalog, c.id), evaluate(new, catalog, c.id)
-        if (not a[0] and not b[0]) or (a == b and not changed.intersection(a[4])):
-            continue
+    assessments = ((c, a, b) for c in catalog.classes
+                   for a, b in changes_for_class(c, catalog, previous or catalog, old, new, changed))
+    for c, a, b in assessments:
         old_name = old.rules[a[0]]["name"] if a[0] else tr("No mask")
         new_name = new.rules[b[0]]["name"] if b[0] else tr('No mask')
         lines.extend(["", f"{c.name} · {c.code} · {c.role} · {old_name} → {new_name}",

@@ -63,7 +63,7 @@ def export_rows(registry):
     }
 
 
-def _check_shape(tables):
+def _check_shape(tables, encoded):
     if not isinstance(tables, dict) or set(tables) != set(NAMES):
         raise PackageError(f"Units: missing or unexpected tables {sorted(set(tables or {}) - set(NAMES))}")
     decoded = {}
@@ -81,7 +81,8 @@ def _check_shape(tables):
             typed = {}
             for field, kind in fields.items():
                 try:
-                    typed[field] = decode_cell(row[field], kind)
+                    cell = row[field]
+                    typed[field] = decode_cell(cell if encoded else encode_cell(cell, kind), kind)
                 except ValueError as exc:
                     raise PackageError(f"{where}.{field}: {exc}") from exc
             identity = tuple(typed[field] for field in key)
@@ -93,17 +94,14 @@ def _check_shape(tables):
     return decoded
 
 
-def import_rows(tables):
-    tables = _check_shape(tables)
+def import_rows(tables, *, encoded=True):
+    tables = _check_shape(tables, encoded)
     versions = {row["conversion_version"] for row in tables["PropertyUnitSpecs"]}
     versions.update(row["conversion_version"] for row in tables["UnitValues"])
     versions.update(row["registry_version"] for row in tables["UnitExceptions"])
-    if not versions and not any(tables.values()):
-        return UnitRegistry("1")
-    if len(versions) != 1:
+    if len(versions) > 1:
         raise PackageError(f"Units: mixed conversion versions {sorted(versions)}")
-    version, = versions
-    registry = UnitRegistry(version)
+    registry = UnitRegistry(next(iter(versions), "1"))
     try:
         for row in tables["QuantityKinds"]:
             registry.add_kind(QuantityKind(

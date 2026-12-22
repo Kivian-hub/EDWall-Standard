@@ -10,14 +10,17 @@ const states = {review:'[[t:Submitted]]', approved:'[[t:Approved]]', returned:'[
 (function initTheme(){
     const key='tectum.ui.theme';
     const valid=v=>v==='light'||v==='dark'||v==='system';
-    const get=()=>{try{const v=localStorage.getItem(key);return valid(v)?v:'system';}catch{return 'system';}};
+    const get=()=>{
+        if(globalThis.standardPortable) return standardPortable.getTheme();
+        try{const v=localStorage.getItem(key);return valid(v)?v:'system';}catch{return 'system';}
+    };
     const resolve=v=>v==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v;
     const apply=v=>{
         const mode=valid(v)?v:'system';
         document.documentElement.dataset.theme=resolve(mode);
         document.documentElement.dataset.themePref=mode;
-        try{localStorage.setItem(key,mode);}catch{}
-        if(globalThis.standardPortable?.setTheme)globalThis.standardPortable.setTheme(mode);
+        if(globalThis.standardPortable) standardPortable.setTheme(mode);
+        else try{localStorage.setItem(key,mode);}catch{}
     };
     globalThis.tectumTheme={get,apply,resolve};
     apply(get());
@@ -35,8 +38,9 @@ function cancel() {
 }
 function conflict() {
     if (el('dialog').open) {
+        el('dialog').dataset.conflict = 'yes';
         el('problem').textContent = '[[t:Version conflict. Copy your changes and refresh the model]].';
-        el('submit').disabled = true;
+        el('submit').disabled = el('again').disabled = true;
     }
     cancel();
     for (const b of el('actions').children) b.disabled = true;
@@ -98,7 +102,7 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     if (el('sampleProject')) el('sampleProject').hidden = !create;
     if (el('openPalette')) el('openPalette').hidden = false;
     el('viewFile').hidden = !create&&!projects.some(p=>p.role!=='reviewer');
-    el('importDefinitions').hidden = el('viewFile').hidden;
+    el('importDefinitions').hidden = !create;
     el('emptyWorkspace').hidden = !!projects.length;
     el('emptyActions').hidden = !create;
     el('emptyAccess').hidden = create;
@@ -152,6 +156,7 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     if(keep && applied?.op==='edit')discovery.saved(applied);
     discovery.clear(keep);
     current = p;
+    el('importDefinitions').hidden = !Object.keys(ismModes(p)).length;
     management.work(p);
     el('usePart').hidden=el('useAll').hidden=!p.reference||!create;
     for(const button of el('bar').querySelectorAll('[data-page]'))button.hidden=!!p.reference;
@@ -219,14 +224,17 @@ function updateSaveState(){
     if(status.parentElement!==controls)controls.append(status,pendingButton);
 }
 el('pendingAttribute').onclick=()=>discovery.focusPending();
+function hasPendingEdits() {
+    return discovery.dirty() || !!el('reason').value || (el('dialog').open && !el('submit').hidden);
+}
 function canLeaveForm(){
-    if(!current||(!discovery.dirty()&&!el('reason').value))return true;
+    if(!hasPendingEdits())return true;
     warn(discovery.dirty()?'[[t:Unsaved edits remain. Use Check changes and Save changes for each marked attribute before continuing.]]':'[[t:A form is still open. Save or discard the current edits first.]]');
     if(discovery.dirty()){
         if(el('fields').getClientRects().length && discovery.isPending(el('attribute').value))el('name').focus();
         else discovery.focusPending();
     }
-    else el('reason').focus();
+    else if(!el('dialog').open) el('reason').focus();
     return false;
 }
 let saving=false, leaving=false;
@@ -296,8 +304,7 @@ el('saveLanguage').onclick = run(async () => {
 el('exit').onclick = () => globalThis.standardPortable ? standardPortable.close() : location.reload();
 function confirmLeaveModel() {
     if(saving)return false;
-    return !current || (!discovery.dirty() && !el('reason').value) ||
-        confirm('[[t:Discard unsaved changes?]]');
+    return !hasPendingEdits() || confirm('[[t:Discard unsaved changes?]]');
 }
 
 async function switchModel(id) {
@@ -349,6 +356,8 @@ function startSampleGuide() {
     function prepare() {
         el('bar').querySelector('[data-page="export"]').click();
         el('edition').value = 'R2';
+        el('destination').value = 'Synapse';
+        syncExchangeSchema();
         el('schemaVersion').value = '1.0.0';
         el('inventory').click();
         step('[[t:Review the inventory, then choose XLSX or CSV in ZIP to download the standard.]]',
@@ -460,6 +469,7 @@ el('sampleProject').onclick = run(async () => {
     function open(){
         if(el('workspace').hidden)return;
         if(dlg.open){dlg.close();return;}
+        if(document.querySelector('dialog[open]'))return;
         input.value='';
         activeIndex=0;
         renderList();
@@ -487,7 +497,11 @@ el('sampleProject').onclick = run(async () => {
         }
     });
 })();
-el('refresh').onclick = run(() => { if (confirmLeaveModel()) return refresh(undefined,{discard:true}); });
+el('refresh').onclick = run(() => {
+    if (!confirmLeaveModel()) return;
+    el('dialog').close();
+    return refresh(undefined,{discard:true});
+});
 el('projects').onchange = run(() => switchModel(el('projects').value));
 el('attribute').onchange = showAttribute;
 article.oninput = e=>{
@@ -498,6 +512,12 @@ article.oninput = e=>{
 };
 el('commit').onclick = run(() => save(prepared));
 el('exchange').onchange = () => { el('downloads').hidden = true; };
+function syncExchangeSchema(){
+    const schema=el('schemaVersion'),edwall=el('destination').value==='EDWall-3D';
+    for(const option of schema.options)option.disabled=option.hidden=(option.value==='1.1.0')!==edwall;
+    if(schema.selectedOptions[0]?.disabled)schema.value=edwall?'1.1.0':'1.0.0';
+}
+el('destination').onchange=syncExchangeSchema;
 function selection() {
     return {project:current.id, revision:el('edition').value, destination:el('destination').value, schemaVersion:el('schemaVersion').value};
 }
@@ -508,12 +528,14 @@ el('inventory').onclick = run(async () => {
     if (!current || JSON.stringify(data) !== JSON.stringify(selection())) return;
     el('manifest').textContent = result.description;
     el('downloads').hidden = false;
-    el('unitDownloads').hidden=el('csv').hidden=el('xlsx').hidden=!!result.blocked;
+    el('csv').hidden=el('xlsx').hidden=!!result.blocked;
+    el('unitDownloads').hidden=!!result.blocked||data.destination==='EDWall-3D';
     warn('');
 });
 for (const fmt of ['csv','xlsx']) el(fmt).onclick = run(async () => {
     const data = selection();
-    await downloadFile('/api',{...data,op:'export',format:fmt.toUpperCase()},data.destination+'-'+data.revision+(data.schemaVersion==='2.0.0'?'-lab-v2':''));
+    const suffix=data.schemaVersion==='2.0.0'?'-lab-v2':data.schemaVersion==='1.1.0'?'-1.1.0':'';
+    await downloadFile('/api',{...data,op:'export',format:fmt.toUpperCase()},data.destination+'-'+data.revision+suffix);
 });
 for (const format of ['CSV','XLSX']) el('bundle'+format).onclick=run(async()=>{
     const data=selection();
@@ -533,18 +555,21 @@ async function downloadFile(path,request,name){
 }
 // Portable has one private service. It checks disk versions when saving.
 if (!globalThis.standardPortable) window.addEventListener('beforeunload',event=>{
-    if(!leaving&&current&&(saving||discovery.dirty()||el('reason').value)){
+    if(!leaving&&(saving||hasPendingEdits())){
         event.preventDefault();
         event.returnValue=true;
     }
 });
+let polling=false;
 if (!globalThis.standardPortable) setInterval(async () => {
     const p = current;
-    if (!p||saving) return;
+    if (!p||saving||polling) return;
+    polling=true;
     try {
         const result = await api({op:'version',project:p.id});
         if(current!==p)return;
         if(!p.reference&&(p.role!==result.role||p.profile!==result.profile||p.versions?.retired!==result.retired||p.lock?.started!==result.lock?.started)){
+            if(hasPendingEdits()){conflict();return;}
             el('dialog').close();await refresh(p.id);return;
         }
         if(p.generation!==result.generation)conflict();
@@ -564,5 +589,5 @@ if (!globalThis.standardPortable) setInterval(async () => {
                 sessionStorage.setItem('soma.resume',JSON.stringify({ticket}));
             }finally{location.reload();}
         }
-    }
+    } finally {polling=false;}
 }, 1500);

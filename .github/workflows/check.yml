@@ -36,6 +36,8 @@ jobs:
         run: python -B tools/check_links.py
       - name: Run unit tests
         run: python -B -m unittest discover -s tests/unit
+      - name: Check browser scripts in English and Russian
+        run: python -B tools/check_browser_scripts.py
       - name: Check tracked whitespace
         run: git -c core.whitespace=cr-at-eol show --check --oneline HEAD
 
@@ -72,5 +74,7 @@ jobs:
           $serverZip = Get-ChildItem artifacts/server -Recurse -Filter '*-no-rdl.zip'
           if (@($serverZip).Count -ne 1) { throw 'Expected one Server ZIP' }
           Expand-Archive -LiteralPath $serverZip.FullName -DestinationPath "$testRoot/package"
+          python -B tools/check_links.py "$testRoot/package"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $exe = Join-Path $testRoot 'package/EDWall-Standard-Server/EDWall-Standard-Server.exe'
           node tests/integration/editor_shell.cjs $exe

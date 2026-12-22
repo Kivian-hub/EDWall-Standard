@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QFormLayout, QPlainTextEdit, QVBoxLayout, QWidget
 
 from src.adapters.projects import ProjectError
 from src.adapters.revisions import events_for
+from src.exchange.contract import EDWALL, EDWALL_PROFILE
 from src.exchange.package import Package
 from src.model.profiles import DESTINATIONS
 DESTINATIONS = labels(DESTINATIONS)
@@ -33,10 +34,10 @@ class Export(QWidget):
         form.setVerticalSpacing(6)
         layout.addLayout(form)
         self.revision = combo({})
-        self.dest = combo({"Synapse": "Synapse"})
+        self.dest = combo({"Synapse": "Synapse", EDWALL_PROFILE: EDWALL_PROFILE})
         form.addRow(tr('Revision'), self.revision)
         form.addRow(tr('Assignment'), self.dest)
-        self.schema = combo({"1.0.0": tr("Installed · 1.0.0"), "2.0.0": tr("Isolated copy · 2.0.0")})
+        self.schema = combo({})
         form.addRow(tr("Exchange schema"), self.schema)
         self.format = combo({"CSV": tr('CSV · folder UTF-8'), "XLSX": tr('XLSX · workbook')})
         form.addRow(tr('Format'), self.format)
@@ -49,8 +50,15 @@ class Export(QWidget):
         self.result.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
         layout.addWidget(self.result)
         self.revision.currentIndexChanged.connect(self.inspect)
-        self.dest.currentIndexChanged.connect(self.inspect)
+        self.dest.currentIndexChanged.connect(self.destination_changed)
         self.schema.currentIndexChanged.connect(self.inspect)
+        self.destination_changed()
+
+    def destination_changed(self):
+        choices = ({EDWALL: tr("Complete model · 1.1.0")} if self.dest.currentData() == EDWALL_PROFILE else
+                   {"1.0.0": tr("Installed · 1.0.0"), "2.0.0": tr("Isolated copy · 2.0.0")})
+        fill(self.schema, choices)
+        self.inspect()
 
     def refresh(self):
         e = self.editor
@@ -78,7 +86,13 @@ class Export(QWidget):
             sources = [row["name"] + " · " + row["version"] for row in self.data["Sources"]]
             counts = [f"{k}    {len(v)}" for k, v in self.data.items()]
             issues = limitations(self.data, snapshot.catalog)
-            self.preview.setPlainText("\n".join([DESTINATIONS[dest], version, *issues, *sources, "", *counts]))
+            if dest == EDWALL_PROFILE:
+                from src.exchange.edwall import limitations as mask_limitations
+                issues.extend(mask_limitations(self.data))
+                description = tr('Complete publication snapshot included.')
+            else:
+                description = DESTINATIONS[dest]
+            self.preview.setPlainText("\n".join([description, version, *issues, *sources, "", *counts]))
         except (ProjectError, ValueError, sqlite3.Error, OSError) as exc:
             self.preview.setPlainText(str(exc))
 

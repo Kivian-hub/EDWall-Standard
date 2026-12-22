@@ -7,6 +7,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import logging
 from pathlib import Path
 import sqlite3
 import ssl
@@ -16,6 +17,10 @@ import socket
 from src.adapters.projects import ProjectError
 from src.server.access import Denied
 from src.server.service import Conflict, Service
+
+LOG = logging.getLogger(__name__)
+FILE_OPERATIONS = frozenset(("matrixReport", "viewFile", "compareFiles", "copyFile",
+                             "convertFile", "ismPreview", "ismApply"))
 
 ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/studio.js": ("studio.js", "text/javascript"), "/forms.js": ("forms.js", "text/javascript"),
@@ -50,6 +55,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(value)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; "
                          "base-uri 'none'; form-action 'none'; object-src 'none'")
         try:
@@ -79,45 +85,76 @@ class Handler(BaseHTTPRequestHandler):
         source = re.sub(r"\[\[t:([^\]]+)\]\]", lambda m: tr(m[1]), source)
         self.reply(200, source.encode(), mime + "; charset=utf-8")
 
+    def read_body(self, size, seconds):
+        deadline = time.monotonic() + seconds
+        body = bytearray()
+        while len(body) < size:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError
+            self.connection.settimeout(min(10, remaining))
+            part = self.rfile.read1(min(65536, size - len(body)))
+            if not part:
+                raise EOFError
+            body.extend(part)
+        self.connection.settimeout(10)
+        return body
+
     def do_POST(self):
         self.choose_language()
         try:
-            size = int(self.headers.get("Content-Length", "0"))
+            sizes = self.headers.get_all("Content-Length", [])
+            if (len(sizes) != 1 or not re.fullmatch(r"[0-9]{1,10}", sizes[0])
+                    or self.headers.get("Transfer-Encoding") is not None):
+                return self.reply(400, {"error": tr('Check request fields.')})
+            size = int(sizes[0])
             auth = self.headers.get("Authorization", "")
             if not self.valid() or self.path not in ("/api", "/files") or not auth.startswith("Bearer "):
                 # Windows can reset a TLS connection with unread data before the 403 is delivered.
                 if 0 < size <= 196608:
-                    self.rfile.read(size)
+                    self.read_body(size, 2)
                 return self.reply(403, {"error": tr('Request rejected.')})
-            limit = 64*1024**2 if self.path == "/files" else 196608
+            files = self.path == "/files"
+            limit = 64*1024**2 if files else 196608
             if not 0 < size <= limit or self.headers.get_content_type() != "application/json":
                 return self.reply(400, {"error": tr('Expected JSON to {0} KiB.').format(limit // 1024)})
-            data = json.loads(self.rfile.read(size).decode())
-            if not isinstance(data, dict) or any(
-                    type(v) is not (int if k == "generation" else str) or
-                    (isinstance(v, str) and ("\0" in v or any(0xd800 <= ord(c) <= 0xdfff for c in v)))
-                    for k, v in data.items()):
+            token = auth[7:]
+            if files:
+                self.server.service.authorize_upload(token)
+            data = json.loads(self.read_body(size, 30 if files else 10).decode("utf-8"))
+            if not isinstance(data, dict):
                 raise TypeError
-            if (self.path == "/files") != (data.get("op") in ("matrixReport", "viewFile", "compareFiles", "copyFile", "convertFile", "ismPreview", "ismApply")):
+            for key, value in data.items():
+                if type(value) is not (int if key == "generation" else str):
+                    raise TypeError
+                if isinstance(value, str):
+                    if "\0" in value:
+                        raise TypeError
+                    if not value.isascii():
+                        value.encode("utf-8")
+            if files != (data.get("op") in FILE_OPERATIONS):
                 raise TypeError
             if data["op"] == "switchLanguage":
-                self.server.service.request(auth[7:], {"op": "list"})
-                result = {"ticket": self.server.tickets.issue(auth[7:])}
+                self.server.service.request(token, {"op": "list"})
+                result = {"ticket": self.server.tickets.issue(token)}
             elif data["op"] == "resume":
-                result = {"token": self.server.tickets.consume(auth[7:])}
+                result = {"token": self.server.tickets.consume(token)}
             else:
-                result = self.server.service.request(auth[7:], data)
+                result = self.server.service.request(token, data)
         except Denied:
             return self.reply(403, {"error": tr('Access denied. Check your key and permissions.')})
         except Conflict as exc:
             return self.reply(409, {"error": str(exc)})
-        except (KeyError, IndexError, TypeError, UnicodeError, RecursionError, json.JSONDecodeError):
+        except TimeoutError:
+            return self.reply(408, {"error": tr('Request rejected.')})
+        except (KeyError, IndexError, TypeError, UnicodeError, RecursionError, EOFError, json.JSONDecodeError):
             return self.reply(400, {"error": tr('Check request fields.')})
         except (ValueError, ProjectError) as exc:
             return self.reply(422, {"error": str(exc)})
         except sqlite3.IntegrityError:
             return self.reply(422, {"error": tr('Duplicate code or broken model references.')})
         except (OSError, sqlite3.Error):
+            LOG.error("Server request failed in the storage layer")
             return self.reply(500, {"error": tr('Storage error.')})
         if isinstance(result, bytes):
             return self.reply(200, result, "application/octet-stream")
@@ -134,6 +171,8 @@ class LanguageTickets:
         with self.lock:
             now = time.monotonic()
             self.pending = {k: v for k, v in self.pending.items() if v[1] > now}
+            if len(self.pending) >= 1024:
+                del self.pending[next(iter(self.pending))]
             key = secrets.token_urlsafe(32)
             self.pending[key] = (token, now + 20)
             return key
@@ -146,7 +185,28 @@ class LanguageTickets:
             return token
 
 
-class LanServer(ThreadingHTTPServer):
+class BoundedServer(ThreadingHTTPServer):
+    def __init__(self, address, handler):
+        self.slots = threading.BoundedSemaphore(48)
+        super().__init__(address, handler)
+
+    def process_request(self, request, client):
+        if not self.slots.acquire(blocking=False):
+            return self.shutdown_request(request)
+        try:
+            super().process_request(request, client)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, client):
+        try:
+            super().process_request_thread(request, client)
+        finally:
+            self.slots.release()
+
+
+class LanServer(BoundedServer):
     """Accept only same-subnet IPv4 clients or this host. Handshake on a worker."""
     allow_reuse_address = False
 
@@ -161,7 +221,6 @@ class LanServer(ThreadingHTTPServer):
         self.context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         self.context.minimum_version = ssl.TLSVersion.TLSv1_2
         self.context.load_cert_chain(certificate, key)
-        self.slots = threading.BoundedSemaphore(48)
         super().__init__(("0.0.0.0", port), Handler)
 
     def server_bind(self):
@@ -174,15 +233,6 @@ class LanServer(ThreadingHTTPServer):
         return ((local == "127.0.0.1" and client[0] == local)
                 or (local == str(self.interface.ip) and
                     ipaddress.IPv4Address(client[0]) in self.interface.network))
-
-    def process_request(self, request, client):
-        if not self.slots.acquire(blocking=False):
-            return self.shutdown_request(request)
-        try:
-            super().process_request(request, client)
-        except BaseException:
-            self.slots.release()
-            raise
 
     def process_request_thread(self, request, client):
         try:
@@ -200,7 +250,7 @@ class LanServer(ThreadingHTTPServer):
 
 def listen(office, default_language=lambda: "en", *, lan=None):
     if lan is None:
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        server = BoundedServer(("127.0.0.1", 0), Handler)
         server.scheme = "http"
         names = ["127.0.0.1"]
     else:

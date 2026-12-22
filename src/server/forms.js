@@ -3,7 +3,7 @@ const input = (name,text,value='',required=false,type='text') => '<label>'+esc(t
 const area = (name,text,value='',rows=3) => '<label>'+esc(text)+'<textarea rows="'+rows+'" name="'+name+'">'+esc(value)+'</textarea></label>';
 const select = (name,text,values,value='',required=false) => '<label>'+esc(text)+'<select name="'+name+'"'+(required?' required':'')+'>'+options(values,value)+'</select></label>';
 const pair = (...items) => '<div class="pair">'+items.join('')+'</div>';
-function rowEditor(container,values,targets) {
+function rowEditor(container,values,targets,canEdit=editable()) {
     const host=el(container);
     const rows=document.createElement('div');
     const mapping=!!targets;
@@ -13,17 +13,17 @@ function rowEditor(container,values,targets) {
         row.className='line entry';
         row.innerHTML=(mapping?'<span>'+esc(targets[id])+'</span>':'<input aria-label="[[t:Code]]" placeholder="[[t:Code]]">')+
             '<textarea aria-label="[[t:Value]]" rows="1" placeholder="'+(mapping?'[[t:External name]]':'[[t:Name]]')+'"></textarea>'+
-            (editable()?'<button type="button" aria-label="[[t:Delete row]]">×</button>':'');
+            (canEdit?'<button type="button" aria-label="[[t:Delete row]]">×</button>':'');
         row.dataset.key=id;
         if(!mapping)row.querySelector('input').value=id;
         row.querySelector('textarea').value=name;
-        if(editable())row.querySelector('button').onclick=()=>{row.remove();invalidate();};
+        if(canEdit)row.querySelector('button').onclick=()=>{row.remove();invalidate();};
         else row.querySelectorAll('input,textarea').forEach(f=>f.readOnly=true);
         rows.append(row);
         return row;
     }
     entries(values).forEach(([id,name])=>append(id,name));
-    if(editable()) {
+    if(canEdit) {
         const addRow=document.createElement('button');
         addRow.type='button';
         addRow.textContent=mapping?'＋ [[t:Add mapping]]':'＋ [[t:Add value]]';
@@ -44,6 +44,7 @@ function rowEditor(container,values,targets) {
 const F=el('editForm'), control=name=>F.elements.namedItem(name);
 let draft, savedRequest, afterOpen, transaction;
 function invalidate() {
+    if(el('dialog').dataset.conflict) return;
     savedRequest=null;
     el('again').hidden=true;
     el('plan').hidden=true;
@@ -59,6 +60,7 @@ F.addEventListener('input',e=>e.target.setCustomValidity?.(''));
 F.oninput=e=>{if(e.target.name)invalidate();};
 el('close').onclick=el('cancel').onclick=()=>el('dialog').close();
 function popup(title,body,readOnly=false) {
+    delete el('dialog').dataset.conflict;
     el('dialogTitle').textContent=title;
     el('controls').innerHTML=body;
     el('why').hidden=readOnly || draft.op==='create';
@@ -66,7 +68,7 @@ function popup(title,body,readOnly=false) {
     control('reason').value='';
     el('submit').hidden=readOnly;
     el('submit').disabled=false;
-    if(readOnly) el('controls').querySelectorAll('input[name],textarea[name],select[name]').forEach(f=>f.disabled=true);
+    if(readOnly) el('controls').querySelectorAll('input[name],textarea[name],select').forEach(f=>f.disabled=true);
     invalidate();
     if (!el('dialog').open) el('dialog').showModal();
     el('dialog').scrollTop=0;
@@ -427,7 +429,29 @@ function buildForm(action,key) {
                 area('codes','[[t:One code per line. Leave blank for attribute format]]',(item.codes||[]).join('\n'))+del('bindings');
         }
         case 'nominate':return opt('obj','[[t:Class]]',objOpts,selected)+select('rule','[[t:Mask]]',{'':'[[t:Remove assignment and inherit]]',
-            ...Object.fromEntries(entries(M.rules).map(([k,r])=>[k,r.name]))},M.nominations[selected]?.rule);
+            ...Object.fromEntries(entries(M.rules).map(([k,r])=>[k,r.name]))},localMasks(selected)[0]?.rule);
+        case 'attachMask':{
+            if(key){
+                draft.rule=key;
+                return hint(M.rules[key].name)+opt('obj','[[t:Class]]',
+                    Object.fromEntries(entries(objOpts).filter(([obj])=>!localMasks(obj).some(row=>row.rule===key))),selected);
+            }
+            draft.obj=selected;
+            const available=Object.fromEntries(entries(M.rules).filter(([rule])=>
+                !localMasks(selected).some(row=>row.rule===rule)).map(([rule,row])=>[rule,row.name]));
+            const inherits=!localMasks(selected).length&&lineage(selected).slice(1).some(obj=>localMasks(obj).length);
+            if(!count(available))afterOpen=()=>{el('why').hidden=el('submit').hidden=true;};
+            return hint(cls(selected))+(inherits?hint('[[t:The first local mask replaces inherited masks.]]'):'')+
+                (count(available)?opt('rule','[[t:Mask]]',available):hint('[[t:No other masks are available.]]'))+
+                editBtn('＋ [[t:Create mask]]','rule');
+        }
+        case 'detachMask':{
+            draft.obj=selected;
+            draft.rule=key;
+            const inherits=localMasks(selected).length===1&&lineage(selected).slice(1).some(obj=>localMasks(obj).length);
+            return hint(M.rules[key].name+' · '+cls(selected))+
+                (inherits?hint('[[t:Removing the last local mask restores inherited masks.]]'):'');
+        }
         case 'block':{
             const block=M.blocks[key]||{};
             return input('name','[[t:Block name]]',block.name,true)+hint('[[t:Select one block source]].')+
@@ -443,16 +467,19 @@ function buildForm(action,key) {
                 (editable()?'<div class="line">'+pick('blockPick','[[t:Block]]',Object.fromEntries(entries(M.blocks).map(([k,b])=>[k,b.name])))+
                 '<button type="button" id="append">＋ [[t:Insert block]]</button></div>':'')+
                 hint('[[t:Example and class validation]]')+pick('testClass','[[t:Test mask]]',objOpts,selected)+'<div id="sample"></div>'+
+                (key&&!copy?editBtn('[[t:Link to class]]','attachMask',key):'')+
                 (M.rule_history[key]||[]).map((row,i)=>btn('[[t:Compare with version]] '+row.generation,'compare',key+'/'+i)).join(' ')+
                 (copy?'':del('rules'));
         }
         case 'profile':{
             draft.destination=key;
             const old=M.profiles[key]||{};
-            afterOpen=()=>rowEditor('mappings',old.mappings,current.targets);
+            const canEdit=editable()&&current.profile;
+            afterOpen=()=>rowEditor('mappings',old.mappings,current.targets,canEdit);
             return pair(select('dialect','[[t:Dialect]]',{'Soma-1':'Soma-1','Soma-1 без альтернатив':'Soma-1 [[t:without alternatives]]',...(key==='Synapse'?{ECMAScript:'ECMAScript'}:{})},old.dialect||(key==='Synapse'?'ECMAScript':'Soma-1')),
                 input('limit','[[t:Character limit]]',old.limit||2048,true,'number'))+
-                '<label>[[t:Model item]]'+pick('mapTarget','[[t:Object]]',current.targets)+'</label><div id="mappings"></div>'+(old.dialect?del('profiles'):'');
+                (canEdit?'<label>[[t:Model item]]'+pick('mapTarget','[[t:Object]]',current.targets)+'</label>':'')+
+                '<div id="mappings"></div>'+(canEdit&&old.dialect?del('profiles'):'');
         }
         case 'retire':return hint('[[t:Retire from active classes]] · '+cls(key));
         case 'removeAttribute':return hint('[[t:Delete]] · '+attrTitle(key));
@@ -502,7 +529,8 @@ async function openForm(action,key='') {
     if(action==='resolve')return resolveLists();
     const titles={designSchema:'[[t:Design form]]',activateSchema:'[[t:Activate configuration]]',migrateSchema:'[[t:Change schema]]',orderTemplate:'[[t:Reorder elements]]',policy:'[[t:Validation policy]]',configuration:action==='configuration'?registerTitle(key):'',range:'[[t:Edit range]]',register:registerNames[key?sectionOf(key):registerSection],permissible:'[[t:Permissible attribute]]',constraints:'[[t:Attribute constraints]]',metadata:'[[t:Model settings]]',class:'[[t:Class]]',child:'[[t:Child class]]',attribute:'[[t:Attribute]]',term:'[[t:Dictionary]]',connect:'[[t:Relationship]]',
         document:'[[t:Document requirement]]',assignment:'[[t:Responsibility]]',requirement:'[[t:Attribute requirement]]',bind:'[[t:Class format]]',
-        nominate:'[[t:Assign mask]]',rule:'[[t:Mask designer]]',copyRule:'[[t:Copy mask]]',block:'[[t:Mask block]]',profile:'[[t:Profile]] '+key,
+        nominate:'[[t:Assign mask]]',attachMask:'[[t:Link mask]]',detachMask:'[[t:Unlink mask]]',
+        rule:'[[t:Mask designer]]',copyRule:'[[t:Copy mask]]',block:'[[t:Mask block]]',profile:'[[t:Profile]] '+key,
         restore:'[[t:Restore inheritance]]'};
     popup(titles[action]||'[[t:Confirm change]]',buildForm(action,key),!editable()||action==='profile'&&!current.profile);
     const immutable={requirement:['obj','attr','stage'],assignment:['attr','stage'],
@@ -545,6 +573,9 @@ F.onsubmit=async e=>{
         }
         if(data.attributes&&!data.selection)page='attributes';
         await refresh(result.id||data.project);
+        if(['attachMask','detachMask'].includes(data.action)){
+            el('canvas').querySelector('[data-act="attachMask"]')?.focus();
+        }
         if(data.action==='attribute'&&result.key){el('attribute').value=result.key;showAttribute();}
         if(repeat&&current?.id===data.project){
             await openForm(data.action==='class'&&data.parent?'child':data.action,data.parent||'');
@@ -557,9 +588,11 @@ F.onsubmit=async e=>{
         }
         notify(data.op==='create'?'[[t:Model created]]':'[[t:Changes saved]]');
     } catch(err) {
-        el('problem').textContent=err.message;
-        el('submit').textContent=savedRequest?'[[t:Save]]':draft.op==='create'?'[[t:Create model]]':'[[t:Check changes]]';
-    } finally {el('again').disabled=el('submit').disabled=false;}
+        if(!el('dialog').dataset.conflict){
+            el('problem').textContent=err.message;
+            el('submit').textContent=savedRequest?'[[t:Save]]':draft.op==='create'?'[[t:Create model]]':'[[t:Check changes]]';
+        }
+    } finally {el('again').disabled=el('submit').disabled=!!el('dialog').dataset.conflict;}
 };
 
 function constraintsForm(action,key){

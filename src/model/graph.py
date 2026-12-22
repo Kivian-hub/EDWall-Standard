@@ -569,20 +569,16 @@ class _Builder:
             if class_id in self.nodes and attr_id in self.nodes:
                 self.add_edge("tag_binding", class_id, attr_id, source_name="PROJECT",
                               value="enabled" if row.get("enabled") else "disabled")
-        for owner, row in sorted(m.nominations.items()):
-            class_id = f"class/{_quote(owner)}"
-            rule_id = f"rule/{_quote(row['rule'])}"
-            if class_id in self.nodes and rule_id in self.nodes:
-                self.add_edge("mask_assignment", class_id, rule_id, source_name="PROJECT",
-                              owner=class_id, value=row.get("reason", ""))
         for c in cat.classes:
-            rule, owner = m.effective(cat, c.id)
-            if rule and owner and owner != c.id:
-                class_id = f"class/{_quote(c.id)}"
-                rule_id = f"rule/{_quote(rule)}"
+            entries, owner = m.effective_masks(cat, c.id)
+            class_id = f"class/{_quote(c.id)}"
+            inherited = owner != c.id
+            for row in entries:
+                rule_id = f"rule/{_quote(row['rule'])}"
                 if class_id in self.nodes and rule_id in self.nodes:
                     self.add_edge("mask_assignment", class_id, rule_id, source_name="PROJECT",
-                                  inherited=True, direct=False, owner=f"class/{_quote(owner)}")
+                                  inherited=inherited, direct=not inherited, owner=f"class/{_quote(owner)}",
+                                  **({} if inherited else {"value": row["reason"]}))
         for key, rule in sorted(m.rules.items()):
             rule_id = f"rule/{_quote(key)}"
             for position, block in enumerate(rule["order"], 1):
@@ -640,8 +636,7 @@ class _Builder:
                 while current in parents and parents[current] not in chain:
                     current = parents[current]
                     chain.append(current)
-                direct_suffixes = {key.split("/", 1)[1] for key in direct_requirements
-                                   if key.startswith(c.id + "/")}
+                direct_suffixes = by_owner_req.get(c.id, {})
                 seen_req = set()
                 for ancestor in chain[1:]:
                     for suffix, row in sorted(by_owner_req.get(ancestor, {}).items()):
@@ -655,8 +650,7 @@ class _Builder:
                             self.add_edge("requirement", class_id, attr_id, source_name="PROJECT",
                                           inherited=True, direct=False, stage=stage,
                                           value=row["state"], owner=f"class/{_quote(ancestor)}")
-                direct_suffixes = {key.split("/", 1)[1] for key in direct_documents
-                                   if key.startswith(c.id + "/")}
+                direct_suffixes = by_owner_doc.get(c.id, {})
                 seen_doc = set()
                 for ancestor in chain[1:]:
                     for suffix, row in sorted(by_owner_doc.get(ancestor, {}).items()):
@@ -850,7 +844,7 @@ def find_path(graph, source, target, *, types=None, directed=True, max_depth=12)
     seen = {source}
     while queue:
         path_nodes, path_edges = queue.popleft()
-        if len(path_edges) > max_depth:
+        if len(path_edges) >= max_depth:
             continue
         for nxt, edge_id in adjacency.get(path_nodes[-1], ()):
             if nxt in seen:
@@ -858,7 +852,7 @@ def find_path(graph, source, target, *, types=None, directed=True, max_depth=12)
             if nxt == target:
                 return {"nodes": [*path_nodes, nxt], "edges": [*path_edges, edge_id],
                         "length": len(path_edges) + 1}
-            if len(path_edges) < max_depth:
+            if len(path_edges) + 1 < max_depth:
                 seen.add(nxt)
                 queue.append(([*path_nodes, nxt], [*path_edges, edge_id]))
     return None

@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from src.exchange.files import save
-from src.exchange.contract import VERSION
+from src.exchange.contract import EDWALL, EDWALL_PROFILE, VERSION
 from src.adapters.revisions import publication
 from src.exchange.package import Package
 from src.exchange.synapse import blockers, limitations
@@ -16,6 +16,8 @@ def download(office, key, data):
     destination, rev = data["destination"], data["revision"]
     snapshot = publication(office.store, key, rev)
     version = data.get("schemaVersion", VERSION)
+    if version == EDWALL and data.get("bundle"):
+        raise ValueError(tr('Select CSV in ZIP or XLSX for EDWall-3D.'))
     if destination == "Synapse":
         issues = blockers(snapshot.model, snapshot.catalog, version)
         if issues:
@@ -25,8 +27,14 @@ def download(office, key, data):
             raise ValueError(message)
     rows = Package(snapshot,destination,version).assemble()
     if data["op"] == "inventory":
-        lines = [rev + " · " + destination + " · " + version, tr(DESTINATIONS[destination]),
+        lines = [rev + " · " + destination + " · " + version,
                  tr('Profile ') + rows["Manifest"][0]["profile_version"]]
+        if destination == EDWALL_PROFILE:
+            from src.exchange.edwall import limitations as mask_limitations
+            lines.append(tr('Complete publication snapshot included.'))
+            lines.extend(mask_limitations(rows))
+        else:
+            lines.insert(1, tr(DESTINATIONS[destination]))
         lines.extend(limitations(rows, snapshot.catalog))
         lines.extend(f"{item['name']} · {item['version']}" for item in rows["Sources"])
         lines.extend(f"{table} · {len(items)}" for table, items in rows.items())

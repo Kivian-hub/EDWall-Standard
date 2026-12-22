@@ -4,6 +4,7 @@ from src.model.registers import path, record, SHEETS
 from src.i18n import tr
 from src.model.standard import Attribute
 from src.model.permissible import ROLES
+from src.model.profiles import targets
 from src.exchange.ism import ROLES as CONCEPTS
 
 CONCEPT = dict(zip(CONCEPTS, ROLES))
@@ -25,7 +26,11 @@ def resolve(model, writer, tables, user="Import"):
         else:
             model.definitions.pop(key, None)
     model.definitions["ism"] = tables
-    model.validate_classes(classes.catalog(writer._db))
+    catalog = classes.catalog(writer._db)
+    model.validate_classes(catalog)
+    valid = targets(model, catalog)
+    if any(profile["mappings"].keys() - valid.keys() for profile in model.profiles.values()):
+        raise ValueError(tr('Remove the export profile mapping first.'))
 
 
 def project(model, writer, tables, user, baseline):

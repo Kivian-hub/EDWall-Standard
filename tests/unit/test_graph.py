@@ -1,4 +1,4 @@
-"""Graph projection contract, queries, versions, permissions and refusals."""
+"""ST-02 graph projection contract, queries, versions, permissions and refusals."""
 import hashlib
 import json
 from pathlib import Path
@@ -156,6 +156,10 @@ class GraphContract(unittest.TestCase):
                           directed=False)
         self.assertEqual(cross, queries["path_shortest_between_taxonomies"])
         self.assertEqual(cross["length"], 2)
+        self.assertIsNone(find_path(self.graph, "node/Team%7CME", "node/Plant%7CArea%7CWater",
+                                    directed=False, max_depth=1))
+        self.assertEqual(find_path(self.graph, "node/Team%7CME", "node/Plant%7CArea%7CWater",
+                                   directed=False, max_depth=2), cross)
         self.assertEqual(find_path(self.graph, "class/T-PUMP", "class/T-PUMP"),
                          {"nodes": ["class/T-PUMP"], "edges": [], "length": 0})
 
