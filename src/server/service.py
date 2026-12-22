@@ -274,8 +274,9 @@ class Service:
                 if op == "convertFile":
                     from src.server.download import encode
                     head = rows["Manifest"][0]
-                    if head["profile"] != "Synapse" or (head["schema_version"],head["profile_version"]) not in (("1.0.0","1"),("2.0.0","2")):
-                        raise ValueError(tr("Select a Synapse package."))
+                    if (head["profile"],head["schema_version"],head["profile_version"]) not in (
+                            ("Synapse","1.0.0","1"),("Synapse","2.0.0","2"),("EDWall-3D","1.1.0","1")):
+                        raise ValueError(tr("Select a Synapse or EDWall-3D package."))
                     return encode(self.office, rows, data["format"])
                 return editor.create(self.office, user, data, package=rows)
             if op == "demo":

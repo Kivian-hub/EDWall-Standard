@@ -1,0 +1,13 @@
+# EDWall-3D published standard 1.1.0
+
+`schema_version=1.1.0`, `profile=EDWall-3D`, `profile_version=1`. The package has 23 tables in a UTF-8 CSV set or one XLSX workbook. CSV downloads wrap those tables in a ZIP. [Machine-readable schema](schema.json) · [Cell encoding](../1.0.0/README.md)
+
+`StandardSnapshot` preserves the entire selected publication. Concatenate `payload` cells in contiguous numeric `position` order starting at 1. Preserve every character, including spaces at chunk boundaries. Each chunk has at most 12,000 Unicode code points. The resulting UTF-8 JSON must match the SHA-256 in `Sources[id=project].checksum`. The object contains `project`, `revision`, `catalog`, `publication` and the serialized `standard` JSON string. It includes source definitions, class hierarchy, links, units and unit definitions, masks, templates, mappings, types, properties, taxonomies, configuration values, and publication metadata as present in the snapshot. Server users, credentials, real equipment records and unpublished changes are outside this object.
+
+The other tables project the standard for EDWall-3D. Existing Synapse mapping names supply the 3D mappings. The source profiles remain in the snapshot. Some authoring data exists only in the snapshot.
+
+`ClassRules` has one row for each effective mask link. Its `id` combines `class_id` and `rule_id` separated by `/`. `position` orders each class's masks starting at 1. `assigned_at_id` identifies the source class. Inheritance uses the nearest class with its own list. Multiple masks represent alternative accepted forms. Check each expression against the entire tag with case sensitivity. A match against any available expression passes. If no expression matches and any alternative is unavailable, validation is unavailable. Unavailable expressions have no value in `expression` and use the machine-readable `limitation` code `dialect` or `length`. The source mask and link remain in the package.
+
+`package_id` is the content digest. Hash each row as compact UTF-8 JSON `[table_name, row]`, with sorted object keys and the `package_id` field removed. Sort the lowercase hexadecimal row hashes, concatenate them and hash that UTF-8 string with SHA-256. Neither row order nor file format affects the result. `Manifest` lists all tables, including itself, with exact row counts. Reject partial packages, duplicate keys, invalid references, broken mask order and failed integrity checks before writing any state. Digests support integrity comparison.
+
+The EDWall-3D importer must explicitly support 1.1.0. Synapse 1.0.0 and 2.0.0 remain separate contracts.

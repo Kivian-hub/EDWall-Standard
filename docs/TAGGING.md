@@ -8,6 +8,8 @@ In **Classes → Mask**, click **+ Link mask** and choose a saved mask. **Taggin
 
 A class inherits the nearest ancestor's list until it has a mask of its own. Removing its last local link restores inheritance. Synapse schemas 1.0.0 and 2.0.0 allow one direct or inherited mask per class in `ClassRules`. Draft checks and export inventory identify classes with multiple masks before producing a file.
 
+Select [EDWall-3D schema 1.1.0](../schemas/exchange/1.1.0/README.md) to export the complete list with each mask's identity, position and source class.
+
 Приложение к [конституции](CONCEPT.md) · 15 декабря 2026 года
 
 Этот сценарий задаёт критерии приёмки будущего редактора. Все коды, названия атрибутов и ограничения ниже условны и выбраны для демонстрации. Они не являются требованиями CFIHOS.

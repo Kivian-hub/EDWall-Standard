@@ -4,23 +4,25 @@ import csv
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from src.exchange.contract import columns, encode_cell, validate
+from src.exchange.contract import columns, encode_cell, specification, validate, version_of
 
 
-def records(name, rows):
-    fields = columns(name)
+def records(name, rows, version):
+    fields = columns(name, version)
+    schema = specification(version)
     yield list(fields)
     for row in rows:
-        yield [encode_cell(row[k], kind) for k, kind in fields.items()]
+        yield [encode_cell(row[k], kind, schema) for k, kind in fields.items()]
 
 
 def write_csv(data, path, progress):
+    version = version_of(data)
     path.mkdir()
     for n, name in enumerate(data):
         progress(n, name)
         with (path / (name + ".csv")).open("x", newline="", encoding="utf-8") as stream:
             writer = csv.writer(stream)
-            for i, row in enumerate(records(name, data[name])):
+            for i, row in enumerate(records(name, data[name], version)):
                 if i and i % 256 == 0:
                     progress(n, name)
                 writer.writerow(row)
@@ -32,6 +34,7 @@ def write_xlsx(data, path, progress):
     import xlsxwriter
 
     raw = path.with_suffix(".xlsx")
+    version = version_of(data)
     options = {"tmpdir": str(path.parent), "strings_to_formulas": False, "strings_to_urls": False}
     try:
         with xlsxwriter.Workbook(raw, options) as book:
@@ -42,9 +45,10 @@ def write_xlsx(data, path, progress):
                     raise ValueError(tr('{0} · limit exceeded XLSX in 1 048 575 data rows.').format(name))
                 sheet = book.add_worksheet(name)
                 sheet.freeze_panes(1, 1)
-                sheet.set_column(0, len(columns(name)) - 1, 25)
-                sheet.autofilter(0, 0, len(data[name]), len(columns(name)) - 1)
-                for i, row in enumerate(records(name, data[name])):
+                width = len(columns(name, version))
+                sheet.set_column(0, width - 1, 25)
+                sheet.autofilter(0, 0, len(data[name]), width - 1)
+                for i, row in enumerate(records(name, data[name], version)):
                     if i and i % 256 == 0:
                         progress(n, name)
                     for j, value in enumerate(row):

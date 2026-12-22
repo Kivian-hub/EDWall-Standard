@@ -6,8 +6,9 @@ from pathlib import Path
 from src.exchange.contract import specification, version_of, PackageError, check_names, columns, decode_cell, validate
 
 
-def decode_table(name, rows):
-    fields = columns(name)
+def decode_table(name, rows, version=None):
+    fields = columns(name, version)
+    schema = specification(version) if version else None
     if list(next(rows, ())) != list(fields):
         raise PackageError(tr('{0}: incorrect headings or field order').format(name))
     decoded = []
@@ -17,7 +18,7 @@ def decode_table(name, rows):
         record = {}
         for (field, kind), value in zip(fields.items(), row):
             try:
-                record[field] = decode_cell(value, kind)
+                record[field] = decode_cell(value, kind, schema)
             except ValueError as exc:
                 raise PackageError(f"{name}[{pos}].{field}: {exc}") from exc
         decoded.append(record)
@@ -26,13 +27,14 @@ def decode_table(name, rows):
 
 def read_folder(path):
     files = {p.name: p for p in path.iterdir() if p.is_file()}
-    tables = specification(version_of(Path(f).stem for f in files))["tables"]
+    version = version_of(Path(f).stem for f in files)
+    tables = specification(version)["tables"]
     check_names(files, [name + ".csv" for name in tables], "CSV")
     result = {}
     for name in tables:
         try:
             with files[name + ".csv"].open("r", encoding="utf-8", newline="") as stream:
-                result[name] = decode_table(name, csv.reader(stream, strict=True))
+                result[name] = decode_table(name, csv.reader(stream, strict=True), version)
         except (csv.Error, UnicodeError) as exc:
             raise PackageError(f"{name}: {exc}") from exc
     return result
@@ -55,11 +57,12 @@ def read_book(path):
         with path.open("rb") as stream:
             book = load_workbook(stream, read_only=True, data_only=False, keep_links=False)
             try:
-                tables = specification(version_of(book.sheetnames))["tables"]
+                version = version_of(book.sheetnames)
+                tables = specification(version)["tables"]
                 check_names(book.sheetnames, tables, "XLSX")
                 if len(book.sheetnames) != len(tables):
                     raise PackageError(tr('XLSX: duplicate sheets'))
-                return {name: decode_table(name, text_rows(book[name])) for name in tables}
+                return {name: decode_table(name, text_rows(book[name]), version) for name in tables}
             finally:
                 book.close()
     except (InvalidFileException, zipfile.BadZipFile, KeyError, IndexError, ParseError) as exc:

@@ -634,15 +634,16 @@ el('viewFile').onclick=()=>{
             const {tables,refs,fingerprint}=await api({op:'viewFile',files},'/files');
             if(!dialog.open||!input.isConnected)return;
             error.textContent='';
-            const head=tables.Manifest[0],history=[];
+            const head=tables.Manifest[0],history=[],edwall=head.profile==='EDWall-3D';
+            const canCopy=canCreate&&!edwall;
             area.innerHTML=heading(head.profile+' · '+head.schema_version+' · '+head.revision)+
                 '<div class="line"><button id="prevTable">← [[t:Back]]</button>'+
                 pick('fileTable','[[t:Package table]]',Object.fromEntries(entries(tables).map(([k,v])=>[k,(groupNames[k.toLowerCase()]||k)+' · '+v.length])),'Classes')+
                 '<input type="search" id="fileQuery" placeholder="[[t:Code, name or value]]"></div>'+
-                '<div id="fileRows"></div>'+(canCreate?'<details id="saveCopy"><summary>[[t:Create project from effective requirements]]</summary>'+
+                '<div id="fileRows"></div>'+(canCopy?'<details id="saveCopy"><summary>[[t:Create project from effective requirements]]</summary>'+
                     hint('[[t:The new draft includes effective values, relationships, masks and the selected profile. Approval history, base layers and permissions stay in the source system. Inherited cells become explicit]].')+
                     '<div class="line"><input id="copyTitle" placeholder="[[t:New project name]]"><button class="primary" id="copyFile">[[t:Save copy]]</button></div></details>':'');
-            if(head.profile==='Synapse'&&['1.0.0/1','2.0.0/2'].includes(head.schema_version+'/'+head.profile_version)){
+            if(edwall||head.profile==='Synapse'&&['1.0.0/1','2.0.0/2'].includes(head.schema_version+'/'+head.profile_version)){
                 const bar=document.createElement('div');
                 bar.className='line';
                 bar.innerHTML=hint('[[t:Save the complete standard without changing the revision.]]');
@@ -654,7 +655,8 @@ el('viewFile').onclick=()=>{
                         button.disabled=true;
                         try{
                             await downloadFile('/files',{op:'convertFile',files,fingerprint,format},
-                                'Synapse-'+(head.schema_version==='2.0.0'?'lab-v2-':'')+head.revision.replace(/[^a-zA-Z0-9_.-]/g,'_'));
+                                head.profile+'-'+(edwall?'1.1.0-':head.schema_version==='2.0.0'?'lab-v2-':'')+
+                                head.revision.replace(/[^a-zA-Z0-9_.-]/g,'_'));
                         }catch(e){error.textContent=e.message;}
                         finally{button.disabled=false;}
                     };
@@ -713,7 +715,7 @@ el('viewFile').onclick=()=>{
             table.onchange=()=>{q.value='';target=null;card=null;offset=0;draw();};
             q.oninput=()=>{target=null;card=null;offset=0;draw();};
             draw();
-            if(canCreate)el('copyFile').onclick=async event=>{
+            if(canCopy)el('copyFile').onclick=async event=>{
                 const button=event.target;
                 button.disabled=true;input.disabled=true;
                 try{

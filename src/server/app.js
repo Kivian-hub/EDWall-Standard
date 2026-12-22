@@ -349,6 +349,8 @@ function startSampleGuide() {
     function prepare() {
         el('bar').querySelector('[data-page="export"]').click();
         el('edition').value = 'R2';
+        el('destination').value = 'Synapse';
+        syncExchangeSchema();
         el('schemaVersion').value = '1.0.0';
         el('inventory').click();
         step('[[t:Review the inventory, then choose XLSX or CSV in ZIP to download the standard.]]',
@@ -498,6 +500,12 @@ article.oninput = e=>{
 };
 el('commit').onclick = run(() => save(prepared));
 el('exchange').onchange = () => { el('downloads').hidden = true; };
+function syncExchangeSchema(){
+    const schema=el('schemaVersion'),edwall=el('destination').value==='EDWall-3D';
+    for(const option of schema.options)option.disabled=option.hidden=(option.value==='1.1.0')!==edwall;
+    if(schema.selectedOptions[0]?.disabled)schema.value=edwall?'1.1.0':'1.0.0';
+}
+el('destination').onchange=syncExchangeSchema;
 function selection() {
     return {project:current.id, revision:el('edition').value, destination:el('destination').value, schemaVersion:el('schemaVersion').value};
 }
@@ -508,12 +516,14 @@ el('inventory').onclick = run(async () => {
     if (!current || JSON.stringify(data) !== JSON.stringify(selection())) return;
     el('manifest').textContent = result.description;
     el('downloads').hidden = false;
-    el('unitDownloads').hidden=el('csv').hidden=el('xlsx').hidden=!!result.blocked;
+    el('csv').hidden=el('xlsx').hidden=!!result.blocked;
+    el('unitDownloads').hidden=!!result.blocked||data.destination==='EDWall-3D';
     warn('');
 });
 for (const fmt of ['csv','xlsx']) el(fmt).onclick = run(async () => {
     const data = selection();
-    await downloadFile('/api',{...data,op:'export',format:fmt.toUpperCase()},data.destination+'-'+data.revision+(data.schemaVersion==='2.0.0'?'-lab-v2':''));
+    const suffix=data.schemaVersion==='2.0.0'?'-lab-v2':data.schemaVersion==='1.1.0'?'-1.1.0':'';
+    await downloadFile('/api',{...data,op:'export',format:fmt.toUpperCase()},data.destination+'-'+data.revision+suffix);
 });
 for (const format of ['CSV','XLSX']) el('bundle'+format).onclick=run(async()=>{
     const data=selection();
