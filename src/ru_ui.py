@@ -242,7 +242,7 @@ MESSAGES = {
     "Zoom to fit": "Вписать",
     "Zoom in": "Приблизить",
     "Zoom out": "Отдалить",
-    "Schema zoom": "Масштаб схемы",
+    "Graph zoom": "Масштаб графа",
     "Improve layout": "Улучшить раскладку",
     "Revert view": "Вернуть вид",
     "Search results": "Результаты поиска",

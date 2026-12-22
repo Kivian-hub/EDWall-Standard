@@ -1,5 +1,9 @@
 # EDWall-Standard
 
+## EDWall-Standard 1.3.0-rc.9 · release candidate
+
+- Zoom the relationship graph in its own window with the mouse wheel or the plus and minus buttons. Fit returns the graph to its overview.
+
 ## EDWall-Standard 1.3.0-rc.8 · release candidate
 
 - Keep Save now, Check in and the next review step in reach while scrolling a narrow editor.

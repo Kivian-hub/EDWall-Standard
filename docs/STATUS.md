@@ -1,5 +1,7 @@
 # EDWall-Standard status
 
+**[ST-36](acceptance/ST-36.md) · 22 December 2026.** RC9 adds wheel and button zoom to the separate relationship graph window and keeps the depth label aligned with its selector.
+
 **[ST-35](acceptance/ST-35.md) · 22 December 2026.** RC8 improves access to change-set commands, keyboard focus, import and schema zoom in both packaged editions. Portable quickstart opens the extracted HTML directly.
 
 **[ST-33](acceptance/ST-33.md) · 22 December 2026.** EDWall-Standard RC7 updates the public project, both packaged editions, the desktop source and the illustrated guides. Existing project file names are preserved.

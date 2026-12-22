@@ -197,12 +197,17 @@ function exploreNetwork(root,nodes,favourites,results,jump,toggle,check){
     if(!nodes.has(root))return;
     const dialog=document.createElement('dialog'), stack=[];
     dialog.id='networkDialog';
+    dialog.setAttribute('aria-labelledby','netTitle');
     dialog.innerHTML='<div class="line"><button id="netBack">← [[t:Back]]</button><h2 id="netTitle"></h2>'+
-        '<button id="netClose">[[t:Close]]</button></div><div class="line">'+
+        '<button id="netClose">[[t:Close]]</button></div><div class="line" id="netFilters">'+
         '<input id="netQuery" type="search" aria-label="[[t:Find node]]" placeholder="[[t:Code or name]]">'+
         pick('netFilter','[[t:Filter]]',{'':'[[t:All]]',stars:'[[t:Favourites]]',results:'[[t:Search results]]'})+
-        '<label>[[t:Depth]] '+pick('netDepth','[[t:Depth]]',{1:1,2:2,3:3,4:4},'2')+'</label>'+
+        '<label id="netDepthControl"><span>[[t:Depth]]</span>'+pick('netDepth','[[t:Depth]]',{1:1,2:2,3:3,4:4},'2')+'</label>'+
         '<button id="netMode"></button><span id="netCount"></span></div>'+
+        '<div class="line" id="netZoom" role="group" aria-label="[[t:Graph zoom]]">'+
+        '<button type="button" id="netZoomOut" aria-label="[[t:Zoom out]]" title="[[t:Zoom out]]">−</button>'+
+        '<output id="netScale" aria-live="polite"></output>'+
+        '<button type="button" id="netZoomIn" aria-label="[[t:Zoom in]]" title="[[t:Zoom in]]">+</button></div>'+
         '<div id="netView"></div><div class="line" id="netActions"></div>'+
         '<div class="line"><button id="netUndo">[[t:Revert view]]</button>'+
         '<button id="netLayout">[[t:Improve layout]]</button><button id="netFit">[[t:Zoom to fit]]</button>'+
@@ -211,9 +216,39 @@ function exploreNetwork(root,nodes,favourites,results,jump,toggle,check){
     document.body.append(dialog);
     dialog.onclose=()=>dialog.remove();
     dialog.showModal();
-    const fresh=id=>({id,focus:id,depth:2,hidden:new Set(),query:'',filter:'',list:false,fit:true,sort:false});
+    const fresh=id=>({id,focus:id,depth:2,hidden:new Set(),query:'',filter:'',list:false,fit:true,zoom:100,sort:false});
     let state=fresh(root), prior;
-    const view=el('netView');
+    const view=el('netView'), zoomOut=el('netZoomOut'), zoomIn=el('netZoomIn');
+    const zoomLevels=[50,60,70,80,90,100,110,125,150,200,250,300,400,500,650,800];
+    function sizeGraph(svg){
+        const scale=state.zoom/100, size=svg.viewBox.baseVal;
+        svg.style.width=state.fit?state.zoom+'%':size.width*scale+'px';
+        svg.style.height=state.fit?state.zoom+'%':size.height*scale+'px';
+        el('netScale').textContent=state.zoom+'%';
+        zoomOut.disabled=state.zoom===zoomLevels[0];
+        zoomIn.disabled=state.zoom===zoomLevels.at(-1);
+    }
+    function zoom(direction,clientX,clientY){
+        const next=zoomLevels[zoomLevels.indexOf(state.zoom)+direction];
+        const svg=view.querySelector('svg'), transform=svg?.getScreenCTM();
+        if(!transform||next===undefined)return false;
+        const box=view.getBoundingClientRect();
+        const x=clientX??box.left+view.clientWidth/2;
+        const y=clientY??box.top+view.clientHeight/2;
+        const anchor=new DOMPoint(x,y).matrixTransform(transform.inverse());
+        state.zoom=next;
+        sizeGraph(svg);
+        const point=anchor.matrixTransform(svg.getScreenCTM());
+        view.scrollBy(point.x-x,point.y-y);
+        return true;
+    }
+    zoomOut.onclick=()=>zoom(-1);
+    zoomIn.onclick=()=>zoom(1);
+    view.addEventListener('wheel',event=>{
+        if(event.ctrlKey||event.metaKey||event.shiftKey||!event.deltaY||
+           Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
+        if(zoom(-Math.sign(event.deltaY),event.clientX,event.clientY))event.preventDefault();
+    },{passive:false});
     function choose(id){
         state.focus=id;
         const n=nodes.get(id);
@@ -268,6 +303,8 @@ function exploreNetwork(root,nodes,favourites,results,jump,toggle,check){
         el('netMode').textContent=state.list?'[[t:Network]]':'[[t:List view]]';
         el('netDepth').value=state.depth;el('netFilter').value=state.filter;el('netQuery').value=state.query;
         el('netBack').disabled=!stack.length;el('netUndo').disabled=!prior;
+        el('netZoom').hidden=state.list;
+        el('netFit').disabled=state.list;
         if(state.list){
             view.innerHTML=tableView(['[[t:Depth]]','[[t:Name]]','[[t:Code]]','[[t:Relationships]]'],[...shown].map(id=>{
                 const n=nodes.get(id);
@@ -300,8 +337,8 @@ function exploreNetwork(root,nodes,favourites,results,jump,toggle,check){
                     '<rect x="-97" y="-35" width="194" height="70" rx="12"/><text y="-12">'+cut(n.title)+
                     '</text><text y="6">'+cut(n.code)+'</text><text y="24">'+cut(info.reason||'[[t:Network]]')+'</text></g>';
             });
-            view.innerHTML='<svg viewBox="'+[-w/2,-h/2,w,h].join(' ')+'" width="'+(state.fit?'100%':w)+'" height="'+
-                (state.fit?'100%':h)+'">'+paths.join('')+cards.join('')+'</svg>';
+            view.innerHTML='<svg viewBox="'+[-w/2,-h/2,w,h].join(' ')+'">'+paths.join('')+cards.join('')+'</svg>';
+            sizeGraph(view.firstElementChild);
         }
         choose(shown.has(state.focus)?state.focus:state.id);
         el('netLayout').disabled=state.list;
@@ -322,7 +359,12 @@ function exploreNetwork(root,nodes,favourites,results,jump,toggle,check){
     el('netFilter').onchange=e=>{state.filter=e.target.value;draw();};
     el('netMode').onclick=()=>{state.list=!state.list;draw();};
     el('netLayout').onclick=()=>{state.sort=!state.sort;draw();};
-    el('netFit').onclick=()=>{state.fit=!state.fit;draw();};
+    el('netFit').onclick=()=>{
+        state.fit=state.zoom===100?!state.fit:true;
+        state.zoom=100;
+        draw();
+        view.scrollTo(0,0);
+    };
     el('netFull').onclick=()=>dialog.classList.toggle('expanded');
     draw();
 }

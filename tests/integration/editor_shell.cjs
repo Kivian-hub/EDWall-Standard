@@ -64,18 +64,29 @@ async function checkContrast(frame) {
 }
 
 
-async function checkSchemaZoom(page,frame,lang){
-    await frame.locator('.tabs [data-act=tab][data-key=network]').click();
-    const view=frame.locator('#schemaViewport');
-    const label=frame.locator('#schemaScale');
-    const hub=view.locator('.hub');
-    const out=frame.getByRole('button',{name:lang==='ru'?'Отдалить':'Zoom out',exact:true});
-    const plus=frame.getByRole('button',{name:lang==='ru'?'Приблизить':'Zoom in',exact:true});
+async function checkGraphZoom(page,frame,lang){
+    await frame.locator('#canvas [data-act=network]').first().click();
+    const dialog=frame.locator('#networkDialog');
+    const view=dialog.locator('#netView');
+    const depth=await dialog.locator('#netDepthControl').evaluate(label=>{
+        const text=label.querySelector('span').getBoundingClientRect();
+        const input=label.querySelector('select').getBoundingClientRect();
+        const center=box=>box.top+box.height/2;
+        return {aligned:Math.abs(center(text)-center(input))<2,
+                beside:text.right<=input.left,inside:input.right<=label.closest('dialog').getBoundingClientRect().right};
+    });
+    assert.deepEqual(depth,{aligned:true,beside:true,inside:true});
+    const label=dialog.locator('#netScale');
+    const node=view.locator('g[data-node] rect').first();
+    const out=dialog.getByRole('button',{name:lang==='ru'?'Отдалить':'Zoom out',exact:true});
+    const plus=dialog.getByRole('button',{name:lang==='ru'?'Приблизить':'Zoom in',exact:true});
     assert.equal(await label.innerText(),'100%');
-    const baseline=await hub.boundingBox();
+    const baseline=await node.boundingBox();
+    const count=await view.locator('g[data-node]').count();
+    const links=await view.locator('line').count();
     await plus.click();
     assert.equal(await label.innerText(),'110%');
-    assert.ok((await hub.boundingBox()).width>baseline.width);
+    assert.ok((await node.boundingBox()).width>baseline.width);
     await out.click();
     assert.equal(await label.innerText(),'100%');
     await view.scrollIntoViewIfNeeded();
@@ -91,8 +102,24 @@ async function checkSchemaZoom(page,frame,lang){
         assert.ok(await out.isDisabled());
         for(let i=0;i<5;i++)await plus.click();
         assert.equal(await label.innerText(),'100%');
+        for(let level=0;level<10;level++)await plus.click();
+        assert.equal(await label.innerText(),'800%');
+        assert.ok(await plus.isDisabled());
+        await dialog.locator('#netFit').click();
+        assert.equal(await label.innerText(),'100%');
     }
+    await plus.click();
+    await dialog.locator('#netMode').click();
+    await dialog.locator('#netZoom').waitFor({state:'hidden'});
+    await dialog.locator('#netMode').click();
+    assert.equal(await label.innerText(),'110%');
+    assert.equal(await view.locator('g[data-node]').count(),count);
+    assert.equal(await view.locator('line').count(),links);
+    await dialog.locator('#netFit').click();
+    assert.equal(await label.innerText(),'100%');
+    return {count,links};
 }
+
 
 async function exercise(page, frame, mode, output) {
     const snap=async name=>{if(output)await page.screenshot({path:path.join(output,mode+'-'+name+'.png')});};
@@ -100,6 +127,11 @@ async function exercise(page, frame, mode, output) {
     await frame.locator('#emptySample').click();
     await frame.locator('#sampleNext').waitFor();
     await frame.locator('#sampleDismiss').click();
+    const sampleGraph=await checkGraphZoom(page,frame,'en');
+    assert.ok(sampleGraph.count>1 && sampleGraph.links>0);
+    await frame.locator('#netZoomIn').click();
+    await snap('en-1366-sample-graph');
+    await frame.locator('#netClose').click();
     await frame.locator('#newProject').click();
     await frame.locator('#projectFields [name=name]').fill('Shell audit model');
     await frame.locator('#submit').click();
@@ -140,16 +172,16 @@ async function exercise(page, frame, mode, output) {
             assert.equal(await frame.locator('#previewQueue').isDisabled(),true);
             await snap(variant+'-import');
             await frame.locator('#dismiss').click();
-            await checkSchemaZoom(page,frame,lang);
-            await snap(variant+'-schema');
-            await frame.locator('.tabs [data-act=tab][data-key=properties]').click();
+            await checkGraphZoom(page,frame,lang);
+            await snap(variant+'-graph');
+            await frame.locator('#netClose').click();
             await frame.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
             assert.deepEqual(await buttonsInView(frame),[true,true],variant);
             const sizes=await frame.evaluate(()=>[scrollY,document.documentElement.scrollWidth,innerWidth]);
             assert.ok(sizes[1]<=sizes[2],variant+' horizontal overflow: '+sizes);
             if(narrow)assert.ok(sizes[0]>0,variant+' did not scroll');
             await snap(variant+'-edit');
-            console.log(mode,variant,'focus, import, schema zoom, commands and scroll OK. Contrast',firstContrast);
+            console.log(mode,variant,'focus, import, graph zoom, commands and scroll OK. Contrast',firstContrast);
         }
     }
 
