@@ -2,7 +2,9 @@
 from collections import defaultdict
 from types import SimpleNamespace
 
+from src.i18n import tr
 from src.adapters.revisions import publication
+from src.exchange.contract import EDWALL
 from src.exchange.package import Package
 from src.exchange.viewer import read_upload
 from src.model.profiles import digest
@@ -10,8 +12,9 @@ from src.server.editor import differences, fields_changed
 
 
 def indexed(package):
+    # The snapshot is serialized in chunks. Sources already carries its verified checksum.
     return {group: {row["id"]: {k:v for k,v in row.items() if k != "package_id"} for row in rows}
-            for group, rows in package.items() if group not in ("Manifest","Schema")}
+            for group, rows in package.items() if group not in ("Manifest", "Schema", "StandardSnapshot")}
 
 
 def compare_packages(left, right):
@@ -46,15 +49,18 @@ def compare_packages(left, right):
 def compare(office, store, project, data):
     left = read_upload(data["files"],office.root)
     target = data["against"]
+    manifest = left["Manifest"][0]
     if target == "file":
         right = read_upload(data["other"],office.root)
     else:
         if target:
             snapshot = publication(store,project.id,target)
         else:
+            if manifest["schema_version"] == EDWALL:
+                raise ValueError(tr('Select a published revision.'))
             model, catalog = store.read_standard(project.id), store.read_classes(project.id)
             snapshot = SimpleNamespace(project=project.id, model=model, catalog=catalog,
                                        event=SimpleNamespace(revision="draft"),
                                        checksum=digest([project.id,project.generation,model.encode()]))
-        right = Package(snapshot,left["Manifest"][0]["profile"],left["Manifest"][0]["schema_version"]).assemble()
+        right = Package(snapshot, manifest["profile"], manifest["schema_version"]).assemble()
     return compare_packages(left,right)

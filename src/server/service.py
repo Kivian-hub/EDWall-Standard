@@ -92,6 +92,10 @@ class Service:
         self.office = office
         self.lock = RLock()
 
+    def authorize_upload(self, token):
+        with self.lock:
+            self.office.identify(token)
+
     def mutate(self, user, project, info, data, store):
         def audit(db, generation):
             rev = info["revision"]
@@ -158,8 +162,8 @@ class Service:
             store = self.office.store
             op = data["op"]
             db = self.office.db
-            role_name = catalogue.role_for(db, user, grants)
             grants, profiles = catalogue.resolve(db, user, grants)
+            role_name = catalogue.role_for(db, user, grants)
             if getattr(self.office, "desktop", False):
                 profiles.update(k for k, role in grants.items() if role == "editor")
             admin = role_name == "Administrator"
@@ -463,7 +467,8 @@ class Service:
                 if not issues and version == EXTENDED:
                     issues = limitations(extended_rows(model, cat, model.profiles["Synapse"]["limit"]), cat)
                 return dict(issues=issues)
-            return validation.run(db, project, store.read_standard(key), store.read_classes(key), user, active)
+            return validation.run(db, project, store.read_standard(key), store.read_classes(key),
+                                  user, active, record=grants[key] != "reader")
         if op == "unitConversion":
             from src.server.conversion import preview
             return preview(data)

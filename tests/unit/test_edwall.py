@@ -16,6 +16,7 @@ from src.exchange.files import save
 from src.exchange.package import package
 from src.exchange.reader import read_package
 from src.model.tagging import Block
+from src.server.comparison import compare_packages
 from tests.unit.test_extended import plant
 
 
@@ -57,6 +58,12 @@ class EdwallExchange(unittest.TestCase):
             self.assertEqual(body["standard"], original.model.encode())
             self.assertEqual(body["catalog"]["parents"], [list(pair) for pair in catalog.parents])
         self.assertEqual(publication(store, project.id, "R1").checksum, r1.checksum)
+        earlier = package(store, project.id, "R1", EDWALL_PROFILE, EDWALL)
+        comparison = compare_packages(earlier, rows)
+        self.assertEqual([source["revision"] for source in comparison["sources"]], ["R1", "R2"])
+        self.assertTrue(any(change["group"] == "ClassRules" and change["flags"] == ["added"]
+                            for change in comparison["rows"]))
+        self.assertEqual(compare_packages(rows, rows)["rows"], [])
 
         damaged = deepcopy(rows)
         damaged["StandardSnapshot"][0]["payload"] = "[" + damaged["StandardSnapshot"][0]["payload"][1:]

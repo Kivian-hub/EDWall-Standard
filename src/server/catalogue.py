@@ -199,7 +199,15 @@ def catalogue(office, user, allowed, role, data):
     permitted = place_access(db, user)
     visible = {"", "personal", "public"} | set(tree)
     visible = {k for k in visible if permitted(k) and permitted(tree.get(k, {}).get("parent", ""))}
-    writable = {k for k in visible if role in ROLES[2:] and permitted(k, right="organise")}
+    writable = set()
+    if role in ROLES[2:]:
+        for key in visible:
+            parent = tree.get(key, {}).get("parent")
+            if key == "":
+                if "public" in visible and permitted("public", right="organise"):
+                    writable.add(key)
+            elif permitted(key, right="organise") and (not parent or permitted(parent, right="organise")):
+                writable.add(key)
     if op == "catalogue":
         links, locked, movable = [], {}, []
         for f, k in db.execute("SELECT folder,project FROM shortcuts WHERE owner IN ('',?)", (user,)):
