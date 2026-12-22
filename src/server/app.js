@@ -98,6 +98,11 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     if (el('sampleProject')) el('sampleProject').hidden = !create;
     if (el('openPalette')) el('openPalette').hidden = false;
     el('viewFile').hidden = !create&&!projects.some(p=>p.role!=='reviewer');
+    el('importDefinitions').hidden = el('viewFile').hidden;
+    el('emptyWorkspace').hidden = !!projects.length;
+    el('emptyActions').hidden = !create;
+    el('emptyAccess').hidden = create;
+    el('bar').hidden = !projects.length;
     el('projects').hidden = !projects.length;
     el('navigation').hidden = !projects.length;
     for (const field of el('bar').children) field.hidden = !projects.length && field.id !== 'refresh';
@@ -125,7 +130,8 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
         current=null;
         el('work').hidden=article.hidden=true;
         el('reason').value='';
-        return warn('[[t:No projects or revisions available]].');
+        updateSaveState();
+        return;
     }
     el('projects').value = items.some(p => p.value === previous) ? previous : projects[0].id;
     let project = el('projects').value, p;
@@ -198,6 +204,8 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     discovery.init();
     updateSaveState();
 }
+el('emptyNew').onclick=()=>el('newProject').click();
+el('emptySample').onclick=()=>el('sampleProject').click();
 function updateSaveState(){
     const status=el('saveState'), count=discovery.pendingCount();
     const pending=count>0||!!el('reason').value;
@@ -205,7 +213,10 @@ function updateSaveState(){
     status.toggleAttribute('data-unsaved',pending);
     status.textContent=pending?'[[t:Unsaved changes]]'+(count>1?' · '+count:''):
         current?.actions.includes('edit')?'[[t:Saved]]':'[[t:Read only]]';
-    el('pendingAttribute').hidden=!count;
+    const pendingButton=el('pendingAttribute');
+    pendingButton.hidden=!count;
+    const controls=el(!el('work').hidden && current?.actions.includes('edit')?'workSaveControls':'saveControls');
+    if(status.parentElement!==controls)controls.append(status,pendingButton);
 }
 el('pendingAttribute').onclick=()=>discovery.focusPending();
 function canLeaveForm(){
@@ -372,25 +383,26 @@ el('sampleProject').onclick = run(async () => {
     function build(){
         const out=[];
         const isDark=document.documentElement.dataset.theme==='dark';
-        if(current&&typeof pages!=='undefined'){
-            for(const [id,label] of Object.entries(pages)){
-                if(!el('navigation').querySelector('[data-page="'+id+'"]'))continue;
-                out.push({kind:'[[t:Section]]',title:label,meta:'',run:()=>{
-                    if(typeof page!=='undefined'){page=id;if(typeof render==='function')render();if(typeof discovery!=='undefined')discovery.sync();}
-                }});
-            }
-            if(!current.reference){
-                out.push({kind:'[[t:Section]]',title:'[[t:Revisions]]',meta:'',run:()=>{document.querySelector('[data-page="revision"]')?.click();}});
-                out.push({kind:'[[t:Section]]',title:'[[t:Export]]',meta:'',run:()=>{document.querySelector('[data-page="export"]')?.click();}});
-            }
-            out.push({kind:'[[t:Action]]',title:'[[t:Validate model]]',meta:'F8',run:()=>{el('validate')?.click();}});
+        const addButton=(button,kind='[[t:Action]]',meta='',focus=false)=>{
+            if(!button || button.disabled || button.closest('[hidden]'))return;
+            const title=button.textContent.trim().replace(/^＋\s*/, '');
+            out.push({kind,title,meta,run:()=>{
+                button.click();
+                if(focus)document.querySelector('#navigation [aria-current="page"]')?.focus();
+            }});
+        };
+        for(const id of ['newProject','sampleProject','viewFile','importDefinitions','pendingAttribute']){
+            addButton(el(id));
+        }
+        for(const button of el('workCommands').querySelectorAll('button[data-command]'))addButton(button);
+        if(current){
+            addButton(el('validate'),'[[t:Action]]','F8');
+            for(const button of el('bar').querySelectorAll('[data-page]'))addButton(button,'[[t:Section]]');
+            for(const button of el('navigation').querySelectorAll('[data-page]'))addButton(button,'[[t:Section]]','',true);
         }
         out.push({kind:'[[t:Action]]',title:'[[t:Hide panels]] / [[t:Show panels]]',meta:'Shift+F8',run:()=>{el('panels')?.click();}});
         out.push({kind:'[[t:Action]]',title:'[[t:Toggle theme]]',meta:isDark?'[[t:Light]]':'[[t:Dark]]',run:()=>{globalThis.tectumTheme.apply(isDark?'light':'dark');}});
         out.push({kind:'[[t:Action]]',title:'[[t:Settings]]',meta:'',run:()=>{el('settings')?.click();}});
-        if(canCreate){
-            out.push({kind:'[[t:Action]]',title:'[[t:Sample model]]',meta:'DEMO-01',run:()=>{el('sampleProject')?.click();}});
-        }
         if(current?.catalog?.classes){
             for(const c of current.catalog.classes){
                 const name=c.change?.name||c.original_name||'';
@@ -416,6 +428,7 @@ el('sampleProject').onclick = run(async () => {
         items=(q?all.filter(it=>(it.title+' '+it.meta+' '+it.kind).toLowerCase().includes(q)):all).slice(0,30);
         activeIndex=Math.min(activeIndex,Math.max(0,items.length-1));
         if(!items.length){
+            input.removeAttribute('aria-activedescendant');
             list.innerHTML='<p class="paletteEmpty">[[t:No matching commands]]</p>';
             return;
         }
@@ -423,6 +436,8 @@ el('sampleProject').onclick = run(async () => {
             const b=document.createElement('button');
             b.type='button';
             b.className='paletteItem'+(idx===activeIndex?' active':'');
+            b.id='palette-option-'+idx;
+            b.tabIndex=-1;
             b.setAttribute('role','option');
             b.setAttribute('aria-selected',String(idx===activeIndex));
             const left=document.createElement('span');
@@ -438,7 +453,9 @@ el('sampleProject').onclick = run(async () => {
             b.onclick=()=>{dlg.close();it.run();};
             return b;
         }));
-        list.children[activeIndex]?.scrollIntoView({block:'nearest'});
+        const active=list.children[activeIndex];
+        input.setAttribute('aria-activedescendant',active.id);
+        if(dlg.open)active.scrollIntoView({block:'nearest'});
     }
     function open(){
         if(el('workspace').hidden)return;
@@ -447,6 +464,7 @@ el('sampleProject').onclick = run(async () => {
         activeIndex=0;
         renderList();
         dlg.showModal();
+        input.setAttribute('aria-expanded','true');
         input.focus();
     }
     if(el('openPalette'))el('openPalette').onclick=open;
@@ -456,6 +474,11 @@ el('sampleProject').onclick = run(async () => {
         else if(e.key==='ArrowDown'){e.preventDefault();if(items.length){activeIndex=(activeIndex+1)%items.length;renderList();}}
         else if(e.key==='ArrowUp'){e.preventDefault();if(items.length){activeIndex=(activeIndex-1+items.length)%items.length;renderList();}}
         else if(e.key==='Enter'){e.preventDefault();if(items[activeIndex]){dlg.close();items[activeIndex].run();}}
+    };
+    dlg.onclose=()=>{
+        if(dlg.open)return;
+        input.setAttribute('aria-expanded','false');
+        input.removeAttribute('aria-activedescendant');
     };
     dlg.onclick=e=>{if(e.target===dlg)dlg.close();};
     document.addEventListener('keydown',e=>{

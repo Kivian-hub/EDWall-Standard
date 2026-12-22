@@ -1,5 +1,6 @@
 """Check local GitHub document links, heading fragments and embedded images offline."""
 
+from argparse import ArgumentParser
 from functools import cache
 from pathlib import Path
 import re
@@ -21,10 +22,10 @@ def anchors(path):
     return ids
 
 
-def check():
+def check(root=ROOT):
     errors = []
     count = 0
-    for folder, directories, files in ROOT.walk():
+    for folder, directories, files in root.walk():
         directories[:] = sorted(set(directories) - SKIP)
         for filename in sorted(files):
             if not filename.endswith(".md"):
@@ -37,14 +38,17 @@ def check():
                     continue
                 path = (document.parent / unquote(link.path)).resolve() if link.path else document
                 count += 1
-                if not path.is_relative_to(ROOT) or not path.is_file():
-                    errors.append(f"{document.relative_to(ROOT)} -> missing file {target}")
+                if not path.is_relative_to(root) or not path.is_file():
+                    errors.append(f"{document.relative_to(root)} -> missing file {target}")
                 elif link.fragment and path.suffix == ".md" and unquote(link.fragment) not in anchors(path):
-                    errors.append(f"{document.relative_to(ROOT)} -> missing section {target}")
+                    errors.append(f"{document.relative_to(root)} -> missing section {target}")
     if errors:
         raise SystemExit("\n".join(errors))
     print(f"Verified {count} local links, sections and images.")
 
 
 if __name__ == "__main__":
-    check()
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path, nargs="?", default=ROOT)
+    options = parser.parse_args()
+    check(options.root.resolve(strict=True))

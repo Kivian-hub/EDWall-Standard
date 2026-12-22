@@ -38,3 +38,39 @@ jobs:
         run: python -B -m unittest discover -s tests/unit
       - name: Check tracked whitespace
         run: git -c core.whitespace=cr-at-eol show --check --oneline HEAD
+
+  packaged-editor:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+          cache: pip
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build packaged Server
+        shell: pwsh
+        run: |
+          python -m pip install -r requirements.txt PyInstaller==6.22.3 pyinstaller-hooks-contrib==2026.11
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -B tools/server_candidate.py
+      - name: Run the packaged editor in Edge
+        shell: pwsh
+        run: |
+          $testRoot = (New-Item -ItemType Directory -Force .local/editor-check).FullName
+          npm install --prefix "$testRoot" --no-package-lock --no-audit --no-fund playwright-core@1.58.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:NODE_PATH = Join-Path $testRoot 'node_modules'
+          $env:EDWALL_TEST_ROOT = $testRoot
+          $env:EDWALL_BROWSER = Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'Microsoft/Edge/Application/msedge.exe'
+          $serverZip = Get-ChildItem artifacts/server -Recurse -Filter '*-no-rdl.zip'
+          if (@($serverZip).Count -ne 1) { throw 'Expected one Server ZIP' }
+          Expand-Archive -LiteralPath $serverZip.FullName -DestinationPath "$testRoot/package"
+          $exe = Join-Path $testRoot 'package/EDWall-Standard-Server/EDWall-Standard-Server.exe'
+          node tests/integration/editor_shell.cjs $exe

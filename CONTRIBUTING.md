@@ -4,7 +4,7 @@ For usage questions, start with [Help and FAQ](SUPPORT.md). For a vulnerability,
 
 ## Local setup
 
-To develop or run the complete test suite, use Git, 64-bit Python 3.14 with SQLite 3.37 or later and **Node.js on PATH**. CI runs on Windows and Ubuntu with Node.js 24. The browser tests use Node directly. They need no npm packages. People using the released HTML need only a supported browser.
+Use Git, 64-bit Python 3.14 with SQLite 3.37 or later and **Node.js on PATH**. CI runs unit tests, including JavaScript checks in Node.js 24, on Windows and Ubuntu. The separate Windows browser check uses Playwright to run the packaged Server in Edge. People using the released HTML need only a supported browser.
 
 From a clean checkout, create an isolated Python environment and activate it. In PowerShell on Windows run
 
@@ -33,6 +33,8 @@ git diff --check
 ```
 
 **Expect zero failures and zero skips.** A missing `node` means the JavaScript checks for attribute edits, inheritance and tag patterns cannot run. Install Node.js 24, reopen the shell and check `node --version` before rerunning. A Python-only subset is insufficient for a pull request.
+
+The Windows packaging check builds Server, then tests the editor through loopback using synthetic data in a fresh directory. It exercises EN/RU, keyboard focus, dark contrast, import and check-in at 1366 px and 390 px. See the Windows packaging job for the exact commands and dependencies.
 
 For a quick manual check, generate a synthetic project in a fresh folder.
 

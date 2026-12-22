@@ -7,13 +7,18 @@ const management=(()=>{
         edit:'[[t:Attribute change]]',apply:'[[t:Model edit]]',link:'[[t:Shortcut added]]',unlink:'[[t:Shortcut removed]]',move:'[[t:Shortcut moved]]',permission:'[[t:Access]]'};
     function work(p){
         const l=p.lock, mine=l?.owner===el('identity').textContent;
-        const host=el('work');
-        host.hidden=p.reference||!p.take&&!l;
-        host.innerHTML=l?'<strong>'+esc('[[t:Checked out]] · '+l.owner)+'</strong>'+
+        const next=!l&&p.actions.find(op=>['review','approved','published'].includes(op));
+        el('work').hidden=p.reference||!p.take&&!l&&!next;
+        el('workCommands').innerHTML=l?'<strong>'+esc('[[t:Checked out]] · '+l.owner)+'</strong>'+
             (mine&&p.take?'<small>[[t:Last saved change set]] · '+esc(l.saved.slice(11,19))+' UTC</small>'+
-            cmd('saveWork',operations.saveWork)+(l.undo?cmd('undo',operations.undo):'')+(l.redo?cmd('redo',operations.redo):'')+
-            (l.base===l.generation?cmd('discard','[[t:Unlock]]'):cmd('accept',operations.accept)+cmd('discard',operations.discard)):
-            capacity==='Administrator'?cmd('recover',operations.recover):''):p.take?cmd('take',operations.take):'';
+            cmd('saveWork',operations.saveWork)+
+            (l.base===l.generation?'':cmd('accept',operations.accept))+
+            '<button id="workMore" type="button" aria-controls="workSecondary" aria-expanded="false">[[t:More actions]]</button>'+
+            '<div id="workSecondary" class="line">'+
+            (l.undo?cmd('undo',operations.undo):'')+(l.redo?cmd('redo',operations.redo):'')+
+            cmd('discard',l.base===l.generation?'[[t:Unlock]]':operations.discard)+'</div>':
+            capacity==='Administrator'?cmd('recover',operations.recover):''):
+            (p.take?cmd('take',operations.take):'')+(next?cmd('workflow',labels[next]):'');
     }
     async function execute(op){
         if(saving||!canLeaveForm())return;
@@ -34,7 +39,19 @@ const management=(()=>{
             host.inert=false;
         }
     }
-    el('work').onclick=e=>{const op=e.target.dataset.command;if(op)run(()=>execute(op))();};
+    el('workCommands').onclick=e=>{
+        if(e.target.id==='workMore'){
+            const expanded=e.target.getAttribute('aria-expanded')==='true';
+            e.target.setAttribute('aria-expanded',String(!expanded));
+            return;
+        }
+        const op=e.target.dataset.command;
+        if(op==='workflow'){
+            document.querySelector('#bar [data-page="revision"]').click();
+            if(article.classList.contains('hidePanels'))el('panels').click();
+            el('reason').focus();
+        }else if(op)run(()=>execute(op))();
+    };
     async function catalogue(host){
         const p=current, tree=await api({op:'catalogue'});
         if(p!==current||host.hidden)return;

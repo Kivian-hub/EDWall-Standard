@@ -18,8 +18,9 @@
 <button id="newProject" hidden>＋ [[t:New model]]</button>
 <button id="sampleProject" hidden>[[t:Sample model]]</button>
 <button id="viewFile" hidden>[[t:Open file]]</button>
+<button id="importDefinitions" hidden>[[t:Import definitions]]</button>
 <button id="manageAccess" hidden>[[t:Access]]</button><button id="favTop" hidden></button>
-<button id="openPalette" type="button" hidden aria-label="[[t:Quick jump]]" title="[[t:Quick jump]] (Ctrl+K)"><span class="kbdHint">Ctrl+K</span></button>
+<button id="openPalette" type="button" hidden aria-haspopup="dialog" aria-keyshortcuts="Control+K" title="Ctrl+K">[[t:Search and commands]] <span class="kbdHint" aria-hidden="true">Ctrl+K</span></button>
 <span id="identity"></span><button id="exit" hidden>[[t:Sign out]]</button>
 <button id="settings" aria-label="[[t:Settings]]" title="[[t:Settings]]">⚙ [[t:Settings]]</button>
 </header>
@@ -32,10 +33,10 @@
 </dialog>
 <dialog id="palette" aria-labelledby="paletteTitle">
 <div class="paletteHead">
-<h2 id="paletteTitle" class="srOnly">[[t:Quick jump]]</h2>
-<input id="paletteInput" type="search" aria-label="[[t:Quick jump]]" autocomplete="off" placeholder="[[t:Search classes, attributes, actions…]]">
+<h2 id="paletteTitle" class="srOnly">[[t:Search and commands]]</h2>
+<input id="paletteInput" type="search" aria-label="[[t:Search and commands]]" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="paletteList" autocomplete="off" placeholder="[[t:Search classes, attributes, actions…]]">
 </div>
-<div id="paletteList" role="listbox" aria-label="[[t:Quick jump]]"></div>
+<div id="paletteList" role="listbox" aria-label="[[t:Search and commands]]"></div>
 <div class="paletteFoot"><span>↑↓ [[t:Navigate]]</span><span>Enter [[t:Open]]</span><span>Esc [[t:Close]]</span></div>
 </dialog>
 <dialog id="accessDialog"></dialog>
@@ -47,9 +48,17 @@
 </form>
 <div id="message" role="alert" hidden></div>
 <section id="workspace" hidden>
+<section id="emptyWorkspace" hidden aria-labelledby="emptyTitle">
+<h2 id="emptyTitle">[[t:No projects or revisions available]]</h2>
+<p id="emptyAccess" hidden>[[t:Ask your administrator for access to a model.]]</p>
+<div id="emptyActions" class="line" hidden>
+<button type="button" class="primary" id="emptyNew">[[t:New model]]</button>
+<button type="button" id="emptySample">[[t:Sample model]]</button>
+</div>
+</section>
 <nav id="navigation" aria-label="[[t:Model sections]]"></nav>
-<div id="bar"><b id="title"></b><span id="context"></span><strong id="saveState" role="status" hidden></strong>
-<button id="pendingAttribute" hidden>[[t:Go to unsaved attribute]]</button>
+<div id="bar"><b id="title"></b><span id="context"></span><span id="saveControls"><strong id="saveState" role="status" hidden></strong>
+<button id="pendingAttribute" hidden>[[t:Go to unsaved attribute]]</button></span>
 <button id="usePart" hidden>[[t:Select subset]]</button>
 <button id="useAll" class="primary" hidden>[[t:Use entire standard]]</button>
 <button id="panels" aria-controls="tree inspector discovery catalogue" aria-expanded="true" aria-keyshortcuts="Shift+F8" title="Shift+F8">[[t:Hide panels]]</button>
@@ -57,7 +66,7 @@
 <button id="validate" aria-keyshortcuts="F8" title="F8">[[t:Validate model]]</button>
 <button data-page="revision">[[t:Revisions]]</button>
 <button data-page="export" class="primary">[[t:Export]]</button></div>
-<div id="work" class="line" hidden></div>
+<div id="work" class="line" role="group" aria-label="[[t:Changes]]" hidden><div id="workCommands" class="line"></div><span id="workSaveControls"></span></div>
 <div id="sampleGuide" hidden>
     <span id="sampleHint" role="status"></span>
     <button type="button" id="sampleNext" class="primary"></button>
