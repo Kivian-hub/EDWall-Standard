@@ -1,5 +1,7 @@
 # EDWall-Standard status
 
+**RC10 candidate · 22 December 2026.** The change set adds ordered class masks and EDWall-3D 1.1.0 exchange, preserves quantities in Desktop and browser editing, and tightens Server access. Desktop remains a local candidate. See the [release changes](../CHANGELOG.md) and [supported exchange formats](EXPORT.md).
+
 **[ST-37](acceptance/ST-37.md) · 22 December 2026.** The repository screenshots, guided walkthrough and user guides were checked against the published Portable and Server RC9 packages.
 
 **[ST-36](acceptance/ST-36.md) · 22 December 2026.** RC9 adds wheel and button zoom to the separate relationship graph window and keeps the depth label aligned with its selector.

@@ -42,7 +42,9 @@ def main():
         sys.executable, "-B", "-m", "PyInstaller", "--onedir", "--windowed",
         "--name", "Soma", "--icon", str(icon), "--distpath", str(dist),
         "--specpath", str(build), "--workpath", str(build / "work"),
-        "--add-data", str(ROOT / "schemas/exchange/1.0.0/schema.json") + ";schemas/exchange/1.0.0",
+        *(arg for version in ("1.0.0", "1.1.0", "2.0.0")
+          for arg in ("--add-data", str(ROOT / "schemas/exchange" / version / "schema.json")
+                      + ";schemas/exchange/" + version)),
         *(arg for asset, _ in ASSETS.values() for arg in ("--add-data", str(ROOT / "src/server" / asset)+";src/server")),
         "--add-data", str(ROOT / "schemas/units/1.0.0/schema.json") + ";schemas/units/1.0.0",
         *sys.argv[1:], "--paths", str(ROOT), "--noupx", "--log-level", "WARN", str(ROOT / "soma.py"),

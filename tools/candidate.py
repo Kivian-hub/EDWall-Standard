@@ -42,7 +42,11 @@ def reference_args(src, include_reference):
 def write_distribution_metadata(src, folder, revision, include_reference):
     for name in ("LICENSE", "NOTICE"):
         shutil.copyfile(src / name, folder / name)
-    shutil.copyfile(src / "docs/STANDARD.md", folder / "README.md")
+    guide = (src / "docs/STANDARD.md").read_text(encoding="utf-8")
+    base = f"https://github.com/Kivian-hub/EDWall-Standard/blob/v{VERSION}/"
+    for name in ("SUPPORT.md", "SECURITY.md"):
+        guide = guide.replace("../" + name, base + name)
+    (folder / "README.md").write_text(guide, encoding="utf-8")
     (folder / "VERSION.txt").write_text(VERSION + "\n" + revision + "\n", "ascii")
     if not include_reference:
         # Windows supplies UCRT. Users install the official Microsoft VC++ runtime.
@@ -61,7 +65,9 @@ def main():
     out = ROOT / "artifacts" / ("v" + VERSION) / revision[:10]
     if not include_reference:
         out /= "no-rdl"
-    with tempfile.TemporaryDirectory(dir=ROOT / ".local/tmp", prefix="build-") as directory:
+    scratch = ROOT / ".local/tmp"
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=scratch, prefix="build-") as directory:
         src = Path(directory)
         with zipfile.ZipFile(io.BytesIO(git("archive", "--format=zip", revision))) as archive:
             archive.extractall(src)
