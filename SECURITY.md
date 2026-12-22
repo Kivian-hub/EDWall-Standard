@@ -8,6 +8,8 @@ Include the edition, release or commit, platform, impact and minimal steps with 
 
 ## Verify a download
 
+For Portable, this is an optional integrity check. Start Portable by opening the extracted HTML file.
+
 1. On the [RC8 release page](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.8), download the desired ZIP and the **separate** [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.8/SHA256SUMS.txt) file. Keep both in one directory.
 2. In that directory run the following PowerShell commands. Substitute the exact archive name for another download.
 
@@ -31,6 +33,8 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 ## Русский
 
 **[Сообщить об уязвимости конфиденциально](https://github.com/Kivian-hub/EDWall-Standard/security/advisories/new)**. Войдите в GitHub. Можно также открыть [Security advisories](https://github.com/Kivian-hub/EDWall-Standard/security/advisories) и нажать **Report a vulnerability**. Опишите редакцию, версию, окружение, последствия и шаги на условных данных. Уберите ключи, пути, сертификаты и сведения о реальных проектах. Не размещайте детали в публичных обращениях.
+
+**Дополнительная проверка архива Portable.** Для запуска достаточно открыть распакованный HTML.
 
 На [странице RC8](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.8) скачайте ZIP и отдельно [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.8/SHA256SUMS.txt). Выполните [команды PowerShell](#verify-a-download) для своего файла. До распаковки сравните все 64 символа SHA-256 со строкой для этого имени. Если строки нет или значения отличаются, остановитесь и заново скачайте оба файла.
 

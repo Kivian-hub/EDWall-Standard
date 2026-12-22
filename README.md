@@ -23,7 +23,7 @@ Engineers and information managers can trace a requirement back to its source, c
 
 **Try the pump example.** See which requirement changed between two published revisions and why.
 
-1. [Download the Portable ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.8/01-EDWall-Standard-1.3.0-rc.8-Portable-and-Source.zip), [verify it](SECURITY.md#verify-a-download) and extract it. Double-click **EDWall-Standard Portable.html** in Edge or Chrome. No installation or Python required.
+1. [Download the Portable ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.8/01-EDWall-Standard-1.3.0-rc.8-Portable-and-Source.zip) and extract it. Double-click **EDWall-Standard Portable.html** in Edge or Chrome. No installation or Python required.
 2. Allow read and write access to an empty folder. Choose **Sample model** to open *North Sea Separator Unit*.
 3. Select **Check pump tag**. Try `2100-P-001`, then replace `P` with `X`. The rule flags character 6.
 4. Choose **Compare R1 and R2**, then **Prepare R2 export**. Download **XLSX** or **CSV in ZIP**.
@@ -136,6 +136,7 @@ Follow the [first launch](docs/STANDARD.md#english) and [team access instruction
 | Set permissions, share a project or restore a backup | [Server guide](docs/STANDARD.md) · [Team access](docs/STANDARD.md#team-access) |
 | Choose the right exchange format | [Export guide](docs/EXPORT.md) · [Schemas and examples](schemas/README.md) |
 | Check how tag rules change between revisions | [Tagging scenarios in Russian](docs/TAGGING.md) |
+| Check an archive against SHA-256 | [Optional download verification](SECURITY.md#verify-a-download) |
 | Build, test or review changes | [Build from source](BUILD-FROM-SOURCE.md) · [Tests](tests/README.md) · [Contributing](CONTRIBUTING.md) |
 
 [Ask a question](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=question.yml) · [Report a bug](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=bug_report.yml) · [Report a vulnerability privately](SECURITY.md)
@@ -178,7 +179,7 @@ Expect zero skipped tests. The packaged Server also runs in a separate Edge chec
 
 ### Первый запуск
 
-1. [Сверьте SHA-256](SECURITY.md#russian), распакуйте архив и двойным щелчком откройте **EDWall-Standard Portable.html** в Edge или Chrome. Установка и Python не требуются.
+1. Распакуйте архив и двойным щелчком откройте **EDWall-Standard Portable.html** в Edge или Chrome. Установка и Python не требуются.
 2. Выберите русский язык в настройках. Разрешите запись в пустую папку и нажмите **«Пример модели»**.
 3. Нажмите **«Проверить тег насоса»**. В теге `2100-P-001` замените `P` на `X`. Проверка укажет ошибку в шестой позиции.
 4. Нажмите **«Сравнить R1 и R2»**. В R2 на стадии FEED расчётная температура насоса стала обязательной для подбора уплотнения.

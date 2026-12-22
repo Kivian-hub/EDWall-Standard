@@ -63,6 +63,37 @@ async function checkContrast(frame) {
     return ratio.toFixed(2);
 }
 
+
+async function checkSchemaZoom(page,frame,lang){
+    await frame.locator('.tabs [data-act=tab][data-key=network]').click();
+    const view=frame.locator('#schemaViewport');
+    const label=frame.locator('#schemaScale');
+    const hub=view.locator('.hub');
+    const out=frame.getByRole('button',{name:lang==='ru'?'Отдалить':'Zoom out',exact:true});
+    const plus=frame.getByRole('button',{name:lang==='ru'?'Приблизить':'Zoom in',exact:true});
+    assert.equal(await label.innerText(),'100%');
+    const baseline=await hub.boundingBox();
+    await plus.click();
+    assert.equal(await label.innerText(),'110%');
+    assert.ok((await hub.boundingBox()).width>baseline.width);
+    await out.click();
+    assert.equal(await label.innerText(),'100%');
+    await view.scrollIntoViewIfNeeded();
+    const bounds=await view.boundingBox();
+    await page.mouse.move(bounds.x+bounds.width/2,bounds.y+Math.min(bounds.height/2,80));
+    await page.mouse.wheel(0,-120);
+    await label.filter({hasText:'110%'}).waitFor();
+    await page.mouse.wheel(0,120);
+    await label.filter({hasText:'100%'}).waitFor();
+    if(lang==='en'){
+        for(let i=0;i<5;i++)await out.click();
+        assert.equal(await label.innerText(),'50%');
+        assert.ok(await out.isDisabled());
+        for(let i=0;i<5;i++)await plus.click();
+        assert.equal(await label.innerText(),'100%');
+    }
+}
+
 async function exercise(page, frame, mode, output) {
     const snap=async name=>{if(output)await page.screenshot({path:path.join(output,mode+'-'+name+'.png')});};
     await frame.locator('#emptySample').waitFor();
@@ -109,13 +140,16 @@ async function exercise(page, frame, mode, output) {
             assert.equal(await frame.locator('#previewQueue').isDisabled(),true);
             await snap(variant+'-import');
             await frame.locator('#dismiss').click();
+            await checkSchemaZoom(page,frame,lang);
+            await snap(variant+'-schema');
+            await frame.locator('.tabs [data-act=tab][data-key=properties]').click();
             await frame.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
             assert.deepEqual(await buttonsInView(frame),[true,true],variant);
             const sizes=await frame.evaluate(()=>[scrollY,document.documentElement.scrollWidth,innerWidth]);
             assert.ok(sizes[1]<=sizes[2],variant+' horizontal overflow: '+sizes);
             if(narrow)assert.ok(sizes[0]>0,variant+' did not scroll');
             await snap(variant+'-edit');
-            console.log(mode,variant,'focus, import, commands and scroll OK. Contrast',firstContrast);
+            console.log(mode,variant,'focus, import, schema zoom, commands and scroll OK. Contrast',firstContrast);
         }
     }
 
