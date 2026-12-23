@@ -557,6 +557,12 @@ el('inventory').onclick = run(async () => {
     const result = await api({...data,op:'inventory'});
     if (!current || JSON.stringify(data) !== JSON.stringify(selection())) return;
     el('manifest').textContent = result.description;
+    const inventory=el('exchangeInventory');
+    inventory.hidden=!result.tables;
+    const sources=(result.sources||[]).map(value=>'<li>'+esc(value)+'</li>').join('');
+    el('exchangeContents').innerHTML=inventory.hidden?'':result.notes.map(hint).join('')+
+        (sources?'<h3>[[t:Data sources]]</h3><ul>'+sources+'</ul>':'')+
+        tableView(['[[t:Table]]','[[t:Rows]]'],entries(result.tables).map(([name,total])=>[code(name),String(total)]));
     el('downloads').hidden = false;
     el('csv').hidden=el('xlsx').hidden=!!result.blocked;
     el('unitDownloads').hidden=!!result.blocked||data.destination==='EDWall-3D';

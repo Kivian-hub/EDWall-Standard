@@ -2,6 +2,9 @@
 
 MESSAGES = {
     "Appearance": "Оформление",
+    "Package contents": "Состав пакета",
+    "Table": "Таблица",
+    "Rows": "Строки",
     "Sign in to Standard": "Вход в Standard",
     "Revision comparison": "Сравнение редакций",
     "Access updated": "Настройки доступа сохранены",

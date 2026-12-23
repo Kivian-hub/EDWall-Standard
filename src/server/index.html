@@ -123,8 +123,8 @@
 </aside>
 <section id="historyPanel" hidden><h1>[[t:Model revisions]]</h1><div id="versions"></div><section class="revisionCompare" aria-labelledby="compareTitle"><h2 id="compareTitle">[[t:Revision comparison]]</h2><div id="comparison"></div></section><h2 id="decisionHistoryTitle">[[t:Decision history]]</h2><ol id="events" aria-labelledby="decisionHistoryTitle"></ol></section>
 <section id="exchange" hidden>
-<h1>[[t:Full standard]]</h1>
-<div class="pair">
+<div class="line ledgerHeading"><h1>[[t:Full standard]]</h1></div>
+<div class="pair exchangeOptions">
 <label>[[t:Publication]]<select id="edition"></select></label>
 <label>[[t:Destination]]<select id="destination"><option>Synapse</option><option>EDWall-3D</option></select></label>
 <label>[[t:Exchange schema]]<select id="schemaVersion"><option value="1.0.0">[[t:Installed · 1.0.0]]</option><option value="2.0.0">[[t:Isolated copy · 2.0.0]]</option><option value="1.1.0" disabled hidden>[[t:Complete model · 1.1.0]]</option></select></label>
@@ -132,11 +132,17 @@
 <button id="inventory">[[t:Check inventory]]</button>
 <div id="downloads" hidden>
 <pre id="manifest"></pre>
+<section id="exchangeInventory" aria-labelledby="exchangeInventoryTitle" hidden>
+<h2 id="exchangeInventoryTitle">[[t:Package contents]]</h2>
+<div id="exchangeContents"></div>
+</section>
+<div class="line downloadActions">
 <button id="csv">CSV [[t:in]] ZIP</button>
 <button id="xlsx">XLSX</button>
 <span id="unitDownloads">[[t:Local archive with units]] · 3.0.0
 <button id="bundleCSV">CSV + ZIP</button>
 <button id="bundleXLSX">XLSX + ZIP</button></span>
+</div>
 </div>
 </section>
 </article>

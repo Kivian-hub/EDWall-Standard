@@ -36,9 +36,10 @@ def download(office, key, data):
         else:
             lines.insert(1, tr(DESTINATIONS[destination]))
         lines.extend(limitations(rows, snapshot.catalog))
-        lines.extend(f"{item['name']} · {item['version']}" for item in rows["Sources"])
-        lines.extend(f"{table} · {len(items)}" for table, items in rows.items())
-        return dict(description="\n".join(lines))
+        sources = [f"{item['name']} · {item['version']}" for item in rows["Sources"]]
+        tables = {table: len(items) for table, items in rows.items()}
+        description = lines + sources + [f"{table} · {count}" for table, count in tables.items()]
+        return dict(description="\n".join(description), notes=lines, sources=sources, tables=tables)
     if data.get("bundle") == "3.0.0":
         from src.exchange.bundle import bundle
         return bundle(office.root, snapshot, rows, data["format"], rev)

@@ -92,7 +92,12 @@ class Export(QWidget):
                 description = tr('Complete publication snapshot included.')
             else:
                 description = DESTINATIONS[dest]
-            self.preview.setPlainText("\n".join([description, version, *issues, *sources, "", *counts]))
+            revision = self.revision.currentData()
+            profile = self.data["Manifest"][0]["profile_version"]
+            self.preview.setPlainText("\n".join([
+                f"{revision} · {dest} · {version}", tr("Profile ") + profile,
+                description, *issues, *sources, "", *counts,
+            ]))
         except (ProjectError, ValueError, sqlite3.Error, OSError) as exc:
             self.preview.setPlainText(str(exc))
 

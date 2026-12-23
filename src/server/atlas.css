@@ -430,3 +430,27 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     padding-inline: var(--step);
 }
 :root[data-appearance=atlas] #accessDialog output:not(:empty) { display: block; padding: var(--step); color: var(--muted); }
+#exchangeInventory { display: none; }
+:root[data-appearance=atlas] #exchangeInventory:not([hidden]) { display: block; }
+:root[data-appearance=atlas] #downloads:has(#exchangeInventory:not([hidden])) #manifest { display: none; }
+:root[data-appearance=atlas] #downloads {
+    border-top: 1px solid var(--rule);
+    padding-top: calc(var(--step)*3);
+}
+:root[data-appearance=atlas] #exchangeContents {
+    display: grid;
+    gap: calc(var(--step)*2);
+    margin-block: calc(var(--step)*3);
+}
+:root[data-appearance=atlas] #exchangeContents :is(th,td):last-child {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+:root[data-appearance=atlas] #exchange #downloads .downloadActions {
+    margin-top: calc(var(--step)*3);
+    align-items: baseline;
+}
+:root[data-appearance=atlas] #unitDownloads {
+    border-inline-start: 1px solid var(--rule);
+    padding-inline-start: calc(var(--step)*3);
+}
