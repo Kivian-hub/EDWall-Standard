@@ -33,7 +33,7 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationVersion(VERSION)
     app.setApplicationName("EDWall-Standard")
-    configure_app(app)
+    configure_app(app, root)
     try:
         if "--diagnostics" in sys.argv:
             from src.ui.diagnostics import measure

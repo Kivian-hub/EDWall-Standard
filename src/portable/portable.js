@@ -90,6 +90,13 @@
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
         if (theme === 'system') applyTheme(theme);
     });
+    const appearanceKey = 'tectum.ui.appearance';
+    function applyAppearance(value) {
+        const mode = value === 'atlas' ? 'atlas' : 'classic';
+        document.documentElement.dataset.appearance = mode;
+        try { localStorage.setItem(appearanceKey, mode); } catch { /* Optional preference. */ }
+    }
+    try { applyAppearance(localStorage.getItem(appearanceKey)); } catch { applyAppearance('classic'); }
     const css = document.createElement('style');
     css.textContent = [
         ':root{color-scheme:light;font:14px "Inter","Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:#142033;background:#f4f6fa;--p-surface:#fff;--p-bar:#f8fafc;--p-border:#dbe2ec;--p-muted:#55657d;--p-accent:#2563eb;--p-accent-hover:#1d4ed8;--p-warn-bg:#fff5ed;--p-warn-fg:#803011}',
@@ -119,7 +126,9 @@
         '#portable iframe{grid-row:3;border:0;width:100%;height:100%;min-height:0}',
         '#portable [hidden]{display:none!important}',
     ].join('\n');
-    document.head.append(css);
+    const atlas = document.createElement('style');
+    atlas.textContent = portableAtlasCss;
+    document.head.append(css, atlas);
 
     const wrapper = document.createElement('div');
     wrapper.id = 'portable';
@@ -166,7 +175,9 @@
         document.documentElement.lang = language;
         document.title = labels.title + ' · ' + labels.edition;
         const logo = document.getElementById('product-mark').content.cloneNode(true);
-        title.replaceChildren(logo, document.createTextNode(document.title));
+        const atlasLogo = document.createElement('template');
+        atlasLogo.innerHTML = '<svg class="atlasMark" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M2 3h19v8H2zm0 11h9v8H2zm12 0h20v8H14zM2 25h19v8H2zm22 0h10v8H24z"/><path fill="var(--dim)" d="M24 3h5l5 5v3H24z"/></svg>';
+        title.replaceChildren(logo, atlasLogo.content, document.createTextNode(document.title));
         instructions.textContent = labels.noFolder;
         languageText.textContent = labels.language;
         licensesLabel.textContent = labels.licenses;
@@ -357,6 +368,7 @@
 
     globalThis.standardPortable = {
         request, changeLanguage, close, setTheme: applyTheme, getTheme: () => theme,
+        setAppearance: applyAppearance, getAppearance: () => document.documentElement.dataset.appearance,
         attach(editor) {
             if (!session || frame?.contentWindow !== editor) return;
             editor.document.documentElement.dataset.theme = resolveTheme(theme);

@@ -1,4 +1,5 @@
 """EDWall-Standard Desktop project list and editor."""
+from src.ui.atlas import apply_style
 from src.i18n import tr, LANGUAGES, preference, save_language
 
 import sqlite3
@@ -10,7 +11,7 @@ from PySide6.QtCore import Qt, QSize, QSignalBlocker, QTimer
 from PySide6.QtGui import QIcon, QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QMainWindow, QScrollArea, QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget,
+    QApplication, QMainWindow, QScrollArea, QMessageBox, QPlainTextEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
 from src.adapters.library import LIBRARY
@@ -20,7 +21,7 @@ from src.adapters.revisions import events_for, status
 from src.ui.browser import Browser
 from src.ui.draft import Draft
 from src.ui.standard import Editor
-from src.ui.appearance import MUTED, STYLE, Blueprint, ProjectRow, icon, mark
+from src.ui.appearance import MUTED, STYLE, Blueprint, ProjectRow, brand_mark, button_icon, icon, mark, themed_image
 
 ERRORS = (ProjectError, OSError, sqlite3.Error)
 
@@ -62,7 +63,7 @@ class Workspace(QMainWindow):
         self.setWindowIcon(QIcon(mark(128)))
         self.resize(1030, 685)
         self.setMinimumSize(350, 480)
-        self.setStyleSheet(STYLE)
+        apply_style(self, STYLE)
         surface = QWidget()
         surface.setObjectName("surface")
         scroll = QScrollArea()
@@ -78,7 +79,8 @@ class Workspace(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         files = self.menuBar().addMenu(tr('Project'))
-        settings = self.menuBar().addMenu(tr("Settings")).addMenu(tr("Language"))
+        settings_menu = self.menuBar().addMenu(tr("Settings"))
+        settings = settings_menu.addMenu(tr("Language"))
         from PySide6.QtGui import QActionGroup
         choices = QActionGroup(settings)
         for code, title in LANGUAGES.items():
@@ -87,6 +89,20 @@ class Workspace(QMainWindow):
             choice.setChecked(code == preference(store.folder.parent))
             choices.addAction(choice)
             choice.triggered.connect(lambda checked, value=code: self.set_language(value))
+        theme = getattr(QApplication.instance(), "atlas_theme", None)
+        if theme:
+            for title, property_name, modes in (
+                ("Appearance", "appearance", (("classic", "Classic"), ("atlas", "Atlas"))),
+                ("Theme", "mode", (("system", "System"), ("light", "Light"), ("dark", "Dark"))),
+            ):
+                menu = settings_menu.addMenu(tr(title))
+                group = QActionGroup(menu)
+                for value, text in modes:
+                    item = menu.addAction(tr(text))
+                    item.setCheckable(True)
+                    item.setChecked(value == getattr(theme, property_name))
+                    group.addAction(item)
+                    item.triggered.connect(lambda checked, key=property_name, mode=value: theme.configure(**{key: mode}))
         files.addAction(tr('Back up…'), lambda: self.copy_project(False))
         files.addAction(tr('Restore backup…'), lambda: self.copy_project(True))
         files.addSeparator()
@@ -226,27 +242,27 @@ class Workspace(QMainWindow):
         box.setSpacing(12)
         brand = QHBoxLayout()
         logo = QLabel()
-        logo.setPixmap(QIcon(mark(144)).pixmap(36, 36))
+        brand_mark(logo, 36)
         brand.addWidget(logo)
         brand.addWidget(label("EDWall-Standard", "brand"))
         brand.addStretch()
         box.addLayout(brand)
         box.addSpacing(8)
         self.create = button(tr(' New project'), self.new_project, "primary")
-        self.create.setIcon(icon("new", "white"))
+        button_icon(self.create, "new", "white")
         self.create.setIconSize(QSize(18, 18))
         self.create.setToolTip(tr('New project  ·  Ctrl+N'))
         box.addWidget(self.create)
         self.browse = button(tr(' Class library'), self.open_browser)
-        self.browse.setIcon(icon("library"))
+        button_icon(self.browse, "library")
         self.browse.setIconSize(QSize(19, 19))
         box.addWidget(self.browse)
         self.classes = button(tr(' Project classes'), lambda: self.open_classes())
-        self.classes.setIcon(icon("folder"))
+        button_icon(self.classes, "folder")
         self.classes.setToolTip(tr('Available after saving the project card'))
         box.addWidget(self.classes)
         self.standard = button(tr(' Project standard'), lambda: self.open_classes(Editor))
-        self.standard.setIcon(icon("library"))
+        button_icon(self.standard, "library")
         box.addWidget(self.standard)
         box.addSpacing(5)
         head = QHBoxLayout()
@@ -255,7 +271,7 @@ class Workspace(QMainWindow):
         head.addStretch()
         refresh = button("", self.refresh, "refresh")
         refresh.setFixedSize(28, 28)
-        refresh.setIcon(icon("refresh", MUTED))
+        button_icon(refresh, "refresh", MUTED)
         refresh.setToolTip(tr('Refresh list  ·  F5'))
         refresh.setAccessibleName(tr('Refresh list'))
         head.addWidget(refresh)
@@ -284,7 +300,7 @@ class Workspace(QMainWindow):
         box.addWidget(divider())
         local = QHBoxLayout()
         disk = QLabel()
-        disk.setPixmap(icon("storage", MUTED).pixmap(18, 18))
+        themed_image(disk, lambda: disk.setPixmap(icon("storage", MUTED).pixmap(18, 18)))
         local.addWidget(disk)
         text = label(tr('On this computer'), "storage")
         text.setToolTip(str(self.store.folder))
@@ -432,7 +448,7 @@ class Workspace(QMainWindow):
         self.revert.setVisible(dirty)
         self.status.setText(tr('Unsaved changes') if dirty else
                             tr('Saved') if self.project else "")
-        self.status.setStyleSheet("color: #906008" if dirty else "color: #13705f")
+        apply_style(self.status, "color: #906008" if dirty else "color: #13705f")
         self.setWindowTitle(("* " if dirty else "") +
                             (self.project.name if self.project else tr('New project')) + " — EDWall-Standard")
 

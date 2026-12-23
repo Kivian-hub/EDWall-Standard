@@ -51,7 +51,7 @@ def main():
                "--name", "EDWall-Standard-Server", "--noupx", "--log-level", "WARN"]
         for version in ("1.0.0", "1.1.0", "2.0.0"):
             cmd.extend(["--add-data", f"schemas/exchange/{version}/schema.json;schemas/exchange/{version}"])
-        for file in ("index.html", "style.css", "app.js", "studio.js", "forms.js", "registers.js", "dependencies.js", "relationships.js", "discovery.js", "management.js", "search.js"):
+        for file in ("index.html", "style.css", "atlas-tokens.css", "atlas.css", "atlas-print.css", "app.js", "studio.js", "forms.js", "registers.js", "dependencies.js", "relationships.js", "discovery.js", "management.js", "search.js"):
             cmd.extend(["--add-data", "src/server/" + file + ";src/server"])
         cmd.extend(["--add-data", "schemas/units/1.0.0/schema.json;schemas/units/1.0.0"])
         cmd.extend(reference_args(src, include_reference))

@@ -1,6 +1,9 @@
 """Russian translations of EDWall-Standard interface messages."""
 
 MESSAGES = {
+    "Appearance": "Оформление",
+    "Classic": "Прежнее",
+    "Atlas": "Атлас",
     "Flow": "Расход",
     "Pressure": "Давление",
     "Mass": "Масса",

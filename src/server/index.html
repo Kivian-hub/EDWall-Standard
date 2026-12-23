@@ -4,6 +4,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EDWall-Standard · [[t:Data standards]]</title>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/atlas-tokens.css">
+<link rel="stylesheet" href="/atlas.css">
+<link rel="stylesheet" href="/atlas-print.css">
 <script defer src="/app.js"></script>
 <script defer src="/studio.js"></script>
 <script defer src="/forms.js"></script>
@@ -13,7 +16,7 @@
 <script defer src="/management.js"></script>
 <script defer src="/discovery.js"></script>
 <header>
-<strong><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="#1749ae"/><path fill="#ffffff" d="M4 6h12l3 3v5h-15z"/><path fill="#1749ae" opacity=".4" d="M16 6v3h3z"/><path fill="#56e1cc" d="M21 6h12l3 3v5h-15z"/><path fill="#1749ae" opacity=".4" d="M33 6v3h3z"/><path fill="#8ebdff" d="M4 16h3l3 3v5h-6z"/><path fill="#1749ae" opacity=".4" d="M7 16v3h3z"/><path fill="#ffffff" d="M12 16h13l3 3v5h-16z"/><path fill="#1749ae" opacity=".4" d="M25 16v3h3z"/><path fill="#8ebdff" d="M30 16h3l3 3v5h-6z"/><path fill="#1749ae" opacity=".4" d="M33 16v3h3z"/><path fill="#ffffff" d="M4 26h12l3 3v5h-15z"/><path fill="#1749ae" opacity=".4" d="M16 26v3h3z"/><path fill="#ffffff" d="M21 26h12l3 3v5h-15z"/><path fill="#1749ae" opacity=".4" d="M33 26v3h3z"/></svg>EDWall-Standard</strong>
+<strong><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="#1749ae"/><path fill="#ffffff" d="M4 6h12l3 3v5h-15z"/><path fill="#1749ae" opacity=".4" d="M16 6v3h3z"/><path fill="#56e1cc" d="M21 6h12l3 3v5h-15z"/><path fill="#1749ae" opacity=".4" d="M33 6v3h3z"/><path fill="#8ebdff" d="M4 16h3l3 3v5h-6z"/><path fill="#1749ae" opacity=".4" d="M7 16v3h3z"/><path fill="#ffffff" d="M12 16h13l3 3v5h-16z"/><path fill="#1749ae" opacity=".4" d="M25 16v3h3z"/><path fill="#8ebdff" d="M30 16h3l3 3v5h-6z"/><path fill="#1749ae" opacity=".4" d="M33 16v3h3z"/><path fill="#ffffff" d="M4 26h12l3 3v5h-15z"/><path fill="#1749ae" opacity=".4" d="M16 26v3h3z"/><path fill="#ffffff" d="M21 26h12l3 3v5h-15z"/><path fill="#1749ae" opacity=".4" d="M33 26v3h3z"/></svg><svg class="atlasMark" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M2 3h19v8H2zm0 11h9v8H2zm12 0h20v8H14zM2 25h19v8H2zm22 0h10v8H24z"/><path fill="var(--dim)" d="M24 3h5l5 5v3H24z"/></svg>EDWall-Standard</strong>
 <select aria-label="[[t:Model]]" id="projects" hidden></select>
 <button id="newProject" hidden>＋ [[t:New model]]</button>
 <button id="sampleProject" hidden>[[t:Sample model]]</button>
@@ -28,6 +31,7 @@
 <h2 id="settingsTitle">[[t:Settings]]</h2>
 <label>[[t:Interface language]]<select id="language"><option value="en">English</option><option value="ru">Русский</option></select></label>
 <label>[[t:Theme]]<select id="theme"><option value="system">[[t:System]]</option><option value="light">[[t:Light]]</option><option value="dark">[[t:Dark]]</option></select></label>
+<label>[[t:Appearance]]<select id="appearance"><option value="classic">[[t:Classic]]</option><option value="atlas">[[t:Atlas]]</option></select></label>
 <p>[[t:Changing language reloads the editor. Save edits first.]]</p>
 <div class="line"><button id="cancelLanguage">[[t:Cancel]]</button><button class="primary" id="saveLanguage">[[t:Save]]</button></div>
 </dialog>

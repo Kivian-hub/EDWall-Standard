@@ -1,4 +1,5 @@
 """Qt editor of reusable blocks and their occurrences in the draft."""
+from src.ui.atlas import apply_style
 from src.i18n import tr
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -55,7 +56,7 @@ class Tags(QWidget):
     def __init__(self, editor):
         super().__init__()
         self.editor = editor
-        self.setStyleSheet("""
+        apply_style(self, """
             QLineEdit { height: 23px; padding: 5px 9px; }
             QLineEdit:focus { padding: 4px 8px; }
             QComboBox { padding: 5px; }

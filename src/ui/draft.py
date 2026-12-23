@@ -1,4 +1,5 @@
 """Project-specific classes. Each explicit action commits one draft transaction."""
+from src.ui.atlas import apply_style
 from src.i18n import tr
 
 import sqlite3
@@ -44,7 +45,7 @@ class Draft(QDialog):
         self.setWindowTitle(tr('Project classes — {0}').format(project.name))
         self.resize(1040, 690)
         self.setObjectName("surface")
-        self.setStyleSheet(STYLE + """
+        apply_style(self, STYLE + """
             QDialog#surface {background:white;}
             QComboBox {border:1px solid #c6d1e0;border-radius:6px;padding:7px;background:white;}
             QListWidget::item {padding:9px;border-radius:6px;}
@@ -260,10 +261,10 @@ class Draft(QDialog):
                 selected = operation(edit)
             self.reload(selected)
         except (ClassError, ProjectError, sqlite3.Error, OSError) as exc:
-            self.notice.setStyleSheet("color:#b22938")
+            apply_style(self.notice, "color:#b22938")
             self.notice.setText(str(exc))
         else:
-            self.notice.setStyleSheet("")
+            apply_style(self.notice, "")
             self.notice.setText(message)
 
     def apply(self):

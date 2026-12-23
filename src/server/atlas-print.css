@@ -1,0 +1,57 @@
+/* Print the current workbench view with a light A4 palette in either theme. */
+@media print {
+    @page { size: A4; margin: 15mm; }
+    :root[data-appearance=atlas], :root[data-appearance=atlas][data-theme=dark] {
+        color-scheme: light;
+        --paper: #fff;
+        --surface: #fff;
+        --ink: #173b34;
+        --muted: #51685f;
+        --line: #c9d1c6;
+        --rule: #647d72;
+        --wash: #edf1e9;
+        --sheet: #fff;
+        --active: #a14021;
+        --link: #095b4f;
+        --tint: #e3eee4;
+        --accent: #124f43;
+        --on: #fff;
+        --good: #126953;
+        --goodbg: #dff5eb;
+        --warn: #935607;
+        --warnbg: #fff0cf;
+        --bad: #a93633;
+        --badbg: #ffebe8;
+        --bluebg: #e4f3fc;
+    }
+    :root[data-appearance=atlas] :is(header,nav,button,dialog,#rail,#tree,#opened,#discovery,#work,#toast) {
+        display: none !important;
+    }
+    :root[data-appearance=atlas] :is(body,main,article,#workspace,#canvas,#inspector) {
+        display: block;
+        width: auto;
+        min-width: 0;
+        height: auto;
+        max-height: none;
+        overflow: visible;
+        position: static;
+        background: white;
+        color: var(--ink);
+    }
+    :root[data-appearance=atlas] [hidden] { display: none !important; }
+    :root[data-appearance=atlas] article .grid,
+    :root[data-appearance=atlas] article[data-page="matrix"] #rows:has(.byClass) .grid {
+        overflow: visible;
+        max-height: none;
+    }
+    :root[data-appearance=atlas] :is(thead,th,td) { position: static !important; }
+    :root[data-appearance=atlas] thead { display: table-header-group; }
+    :root[data-appearance=atlas] td button.cell {
+        display: inline;
+        padding: 0;
+        border: 0;
+        color: var(--ink);
+        background: transparent;
+    }
+    :root[data-appearance=atlas] tr { break-inside: avoid; }
+}

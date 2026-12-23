@@ -1,4 +1,5 @@
 """Desktop editor for the local draft standard."""
+from src.ui.atlas import apply_style
 from src.i18n import tr, labels
 import sqlite3
 from copy import deepcopy
@@ -55,7 +56,7 @@ class Editor(QDialog):
             width, height = 1000, 680
         self.setMinimumSize(720, 500)
         self.resize(width, height)
-        self.setStyleSheet(STYLE + """
+        apply_style(self, STYLE + """
             QDialog, QTabWidget::pane { background:white; border:0; }
             QTabBar::tab { padding:10px 14px; color:#456080; }
             QTabBar::tab:selected { color:#1647b8; border-bottom:2px solid #1647b8; }
@@ -137,10 +138,10 @@ class Editor(QDialog):
             self.project = self.store.open(self.project.id)
             self.reload()
         except (ValueError, ProjectError, OSError, sqlite3.Error) as exc:
-            self.notice.setStyleSheet("color:#ae3027")
+            apply_style(self.notice, "color:#ae3027")
             self.notice.setText(str(exc))
             return None
-        self.notice.setStyleSheet("color:#13705f")
+        apply_style(self.notice, "color:#13705f")
         self.notice.setText(tr('Saved in project'))
         return result
 

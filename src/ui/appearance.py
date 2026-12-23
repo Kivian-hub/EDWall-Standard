@@ -1,5 +1,6 @@
 """Qt drawing and typography for the local workspace."""
 from src.i18n import tr
+from src.ui.atlas import Theme, color
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QSize
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF
@@ -10,14 +11,15 @@ INK = "#182641"
 MUTED = "#586986"
 
 
-def configure_app(app):
+def configure_app(app, root=None):
     app.setStyle("Fusion")
-    app.styleHints().setColorScheme(Qt.ColorScheme.Light)
+    app.atlas_theme = Theme(app, root)
+    app.atlas_theme.apply()
 
 
-def polygon(painter, points, color, outline=None):
-    painter.setPen(QPen(QColor(outline), 1.2) if outline else Qt.NoPen)
-    painter.setBrush(QColor(color))
+def polygon(painter, points, fill, outline=None):
+    painter.setPen(QPen(QColor(color(outline)), 1.2) if outline else Qt.NoPen)
+    painter.setBrush(QColor(color(fill)))
     painter.drawPolygon(QPolygonF([QPointF(x, y) for x, y in points]))
 
 
@@ -26,24 +28,48 @@ def mark(size):
     pix.fill(Qt.transparent)
     p = QPainter(pix)
     p.setRenderHint(QPainter.Antialiasing)
+    ink = color("ink")
+    if ink != "ink":
+        p.scale(size / 36, size / 36)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(ink))
+        for x, y, width in ((2, 3, 19), (2, 14, 9), (14, 14, 20), (2, 25, 19), (24, 25, 10)):
+            p.drawRect(x, y, width, 8)
+        polygon(p, [(24, 3), (29, 3), (34, 8), (34, 11), (24, 11)], color("dim"))
+        p.end()
+        return pix
     p.scale(size / 40, size / 40)
     p.setPen(Qt.NoPen)
     p.setBrush(QColor("#1749ae"))
     p.drawRoundedRect(QRectF(0, 0, 40, 40), 8, 8)
-    for x, y, w, color in [(4, 6, 15, '#ffffff'), (21, 6, 15, '#56e1cc'), (4, 16, 6, '#8ebdff'), (12, 16, 16, '#ffffff'), (30, 16, 6, '#8ebdff'), (4, 26, 15, '#ffffff'), (21, 26, 15, '#ffffff')]:
-        polygon(p, [(x,y), (x+w-3,y), (x+w,y+3), (x+w,y+8), (x,y+8)], color)
+    for x, y, w, fill in [(4, 6, 15, '#ffffff'), (21, 6, 15, '#56e1cc'), (4, 16, 6, '#8ebdff'), (12, 16, 16, '#ffffff'), (30, 16, 6, '#8ebdff'), (4, 26, 15, '#ffffff'), (21, 26, 15, '#ffffff')]:
+        polygon(p, [(x,y), (x+w-3,y), (x+w,y+3), (x+w,y+8), (x,y+8)], fill)
         polygon(p, [(x+w-3,y), (x+w-3,y+3), (x+w,y+3)], "#91afe0")
     p.end()
     return pix
 
 
-def icon(kind, color=BLUE):
+def themed_image(widget, refresh):
+    widget.atlas_refresh_image = refresh
+    refresh()
+
+
+def brand_mark(label, size):
+    themed_image(label, lambda: label.setPixmap(mark(size)))
+
+
+def button_icon(button, kind, tone=BLUE):
+    themed_image(button, lambda: button.setIcon(icon(kind, tone)))
+
+
+def icon(kind, tone=BLUE):
     pix = QPixmap(44, 44)
     pix.fill(Qt.transparent)
     p = QPainter(pix)
     p.setRenderHint(QPainter.Antialiasing)
     p.scale(2, 2)
-    p.setPen(QPen(QColor(color), 1.7, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    foreground = color("on" if tone == "white" else tone)
+    p.setPen(QPen(QColor("white" if foreground == "on" else foreground), 1.7, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
     if kind == "new":
         p.drawLine(4, 11, 18, 11)
         p.drawLine(11, 4, 11, 18)
@@ -77,19 +103,19 @@ class Blueprint(QWidget):
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.setPen(QPen(QColor("#e3ecfc"), 1))
+        p.setPen(QPen(QColor(color("#e3ecfc")), 1))
         for x in range(-3, 4):
             for d in (1, -1):
                 p.drawLine(83 + x*19 - 26, 52 + d*(x*9+12),
                            83 + x*19 + 26, 52 + d*(x*9-12))
         p.translate(83, 0)
-        for y, color in [(65, "#c7dbff"), (48, "#dfecff"), (31, "#f4f9ff")]:
-            polygon(p, [(-42,y),(0,y-20),(42,y),(0,y+20)], color, "#6086ee")
+        for y, fill in [(65, "#c7dbff"), (48, "#dfecff"), (31, "#f4f9ff")]:
+            polygon(p, [(-42,y),(0,y-20),(42,y),(0,y+20)], fill, "#6086ee")
         for x,y in [(-42,31), (0,51), (42,31)]:
-            p.setPen(QPen(QColor("#5880e6"), 1, Qt.DashLine))
+            p.setPen(QPen(QColor(color("#5880e6")), 1, Qt.DashLine))
             p.drawLine(x,y,x,y+34)
-            p.setBrush(QColor("#ffffff"))
-            p.setPen(QPen(QColor(BLUE), 1.6))
+            p.setBrush(QColor(color("#ffffff")))
+            p.setPen(QPen(QColor(color(BLUE)), 1.6))
             p.drawEllipse(QPointF(x,y),2.5,2.5)
         polygon(p,[(-17,31),(0,23),(17,31),(0,39)],BLUE)
         p.end()
@@ -106,12 +132,12 @@ class ProjectRow(QStyledItemDelegate):
         selected = index.data(Qt.UserRole + 1)
         hover = option.state & QStyle.State_MouseOver
         painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor("#e1ebff" if selected else "#eef2f9" if hover else "#f5f7fb"))
+        painter.setBrush(QColor(color("#e1ebff" if selected else "#eef2f9" if hover else "#f5f7fb")))
         painter.drawRoundedRect(rect, 8, 8)
         project = index.data(Qt.UserRole)
         icon("folder", BLUE if selected else MUTED).paint(painter, rect.left()+11, rect.top()+10, 21, 21)
         area = rect.adjusted(41, 7, -8, -8)
-        for i, (line, size, color) in enumerate([
+        for i, (line, size, tone) in enumerate([
             (project.name, 15, BLUE if selected else INK),
             (f"{project.code or tr('No code')}  ·  {project.id[:8]}", 13, MUTED),
         ]):
@@ -119,7 +145,7 @@ class ProjectRow(QStyledItemDelegate):
             font.setPixelSize(size)
             font.setBold(i == 0)
             painter.setFont(font)
-            painter.setPen(QColor(color))
+            painter.setPen(QColor(color(tone)))
             line = painter.fontMetrics().elidedText(line, Qt.ElideRight, area.width())
             painter.drawText(area.left(), area.top()+17+i*21, line)
         painter.restore()

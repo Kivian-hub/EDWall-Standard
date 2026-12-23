@@ -1,0 +1,113 @@
+/* Standard uses Atlas tokens with the existing workbench layout. */
+:root[data-appearance=atlas] {
+    font: 14px/1.45 var(--sans);
+    --font-mono: var(--mono);
+    --bg: var(--paper);
+    --surface-2: var(--wash);
+    --surface-3: var(--sheet);
+    --surface-elevated: var(--surface);
+    --text: var(--ink);
+    --sub: var(--muted);
+    --border: var(--line);
+    --border-strong: var(--rule);
+    --header-bg: var(--paper);
+    --header-btn: var(--surface);
+    --header-border: var(--rule);
+    --header-text: var(--ink);
+    --header-muted: var(--muted);
+    --rail-bg: var(--wash);
+    --rail-text: var(--ink);
+    --rail-active-bg: var(--tint);
+    --rail-active-fg: var(--accent);
+    --catalogue-bg: var(--wash);
+    --catalogue-hover: var(--tint);
+    --catalogue-muted: var(--muted);
+    --blue: var(--link);
+    --primary-fill: var(--accent);
+    --primary-hover: var(--accent);
+    --primary-text: var(--on);
+    --pale: var(--wash);
+    --pale-strong: var(--tint);
+    --danger: var(--bad);
+    --success: var(--good);
+    --success-bg: var(--goodbg);
+    --warn-bg: var(--warnbg);
+    --warn-fg: var(--warn);
+    --tint-derived: var(--bluebg);
+    --tint-modified: var(--warnbg);
+    --tint-added: var(--goodbg);
+    --tint-deleted: var(--badbg);
+    --toast-bg: var(--ink);
+    --toast-fg: var(--paper);
+    --code-bg: var(--wash);
+    --code-fg: var(--active);
+    --shadow: none;
+    --shadow-sm: none;
+}
+:root[data-appearance=atlas] :is(button,input,select,textarea,dialog) {
+    border-radius: var(--radius);
+}
+:root[data-appearance=atlas] :is(h1,h2) {
+    font-family: var(--serif);
+    font-weight: 400;
+    letter-spacing: normal;
+}
+:root[data-appearance=atlas] h1 { font-size: clamp(21px,2vw,30px); }
+:root[data-appearance=atlas] h2 { font-size: 19px; }
+:root[data-appearance=atlas] :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+}
+:root[data-appearance=atlas] #paletteInput:focus-visible { outline-offset: -3px; }
+:root[data-appearance=atlas] header button:hover {
+    background: var(--tint);
+    border-color: var(--rule);
+    color: var(--ink);
+}
+:root[data-appearance=atlas] :is(button.primary,#commit,#actions [data-op=edit],#work [data-command=accept]):hover {
+    box-shadow: inset 0 0 0 1px currentColor;
+}
+:root[data-appearance=atlas] thead { background: var(--wash); }
+:root[data-appearance=atlas] th, :root[data-appearance=atlas] td {
+    border-color: var(--line);
+}
+@media (pointer: coarse) {
+    :root[data-appearance=atlas] :is(button,select) { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    :root[data-appearance=atlas] * { transition: none !important; }
+}
+header strong .atlasMark, #portable .atlasMark { display: none; }
+:root[data-appearance=atlas] :is(header strong,#portable h1) svg:not(.atlasMark) { display: none; }
+:root[data-appearance=atlas] :is(header strong,#portable h1) .atlasMark { display: block; width: 32px; height: 32px; }
+@media(max-width:740px) {
+    :root[data-appearance=atlas] :is(header strong,#portable h1) .atlasMark { width: 25px; height: 25px; }
+}
+:root[data-appearance=atlas] :is(#catalogue,#catalogue button,.hub small,.hub code) { color: var(--ink); }
+:root[data-appearance=atlas] #catalogue .shortcut button:last-child:not(:first-child),
+:root[data-appearance=atlas] #catalogue details .line button { color: var(--link); }
+:root[data-appearance=atlas][data-theme] :is(.star,.result[data-severity=warning] strong) { color: var(--warn); }
+:root[data-appearance=atlas][data-theme] {
+    --p-surface: var(--surface);
+    --p-bar: var(--paper);
+    --p-border: var(--rule);
+    --p-muted: var(--muted);
+    --p-accent: var(--accent);
+    --p-accent-hover: var(--accent);
+    --p-warn-fg: var(--warn);
+    --p-warn-bg: var(--warnbg);
+    color: var(--ink);
+    background: var(--paper);
+}
+:root[data-appearance=atlas][data-theme] #portable button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on);
+}
+:root[data-appearance=atlas] #portable-home { border-radius: var(--radius); box-shadow: none; }
+:root[data-appearance=atlas] #portable :focus-visible { outline: 3px solid var(--focus); }
+
+:root[data-appearance=atlas] #portable { font-family: var(--sans); }
+:root[data-appearance=atlas] :is(.hub,.hub h2,#catalogue h2,#catalogue summary:hover) { color: var(--ink); }
+:root[data-appearance=atlas] .paletteItem.active .paletteKind { color: var(--on); }
+:root[data-appearance=atlas] #exit:hover { color: var(--ink); }

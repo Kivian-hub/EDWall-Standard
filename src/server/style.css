@@ -96,6 +96,7 @@
 body,h1,h2,h3,p,ol,fieldset{margin:0}
 body{background:var(--bg);color:var(--text)}
 [hidden]{display:none!important}
+.atlasMark{display:none}
 .srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 button,input,select,textarea{
     font:inherit;color:var(--text);
@@ -115,10 +116,10 @@ button{
 }
 button:hover,summary:hover{background:var(--pale);color:var(--blue)}
 button.primary,#commit,#actions [data-op=edit],#work [data-command=accept]{
-    background:var(--primary-fill);color:#fff;border-color:var(--primary-fill);font-weight:560;
+    background:var(--primary-fill);color:var(--primary-text,#fff);border-color:var(--primary-fill);font-weight:560;
 }
 button.primary:hover,#commit:hover,#actions [data-op=edit]:hover,#work [data-command=accept]:hover{
-    background:var(--primary-hover);border-color:var(--primary-hover);color:#fff;
+    background:var(--primary-hover);border-color:var(--primary-hover);color:var(--primary-text,#fff);
 }
 button:disabled{opacity:.55;cursor:default}
 button.danger,#problem{color:var(--danger)}

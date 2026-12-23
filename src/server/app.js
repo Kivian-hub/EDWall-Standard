@@ -10,22 +10,31 @@ const states = {review:'[[t:Submitted]]', approved:'[[t:Approved]]', returned:'[
 (function initTheme(){
     const key='tectum.ui.theme';
     const valid=v=>v==='light'||v==='dark'||v==='system';
-    const get=()=>{
-        if(globalThis.standardPortable) return standardPortable.getTheme();
-        try{const v=localStorage.getItem(key);return valid(v)?v:'system';}catch{return 'system';}
-    };
+    let mode='system';
     const resolve=v=>v==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v;
     const apply=v=>{
-        const mode=valid(v)?v:'system';
+        mode=valid(v)?v:'system';
         document.documentElement.dataset.theme=resolve(mode);
         document.documentElement.dataset.themePref=mode;
         if(globalThis.standardPortable) standardPortable.setTheme(mode);
         else try{localStorage.setItem(key,mode);}catch{}
     };
+    const get=()=>globalThis.standardPortable?standardPortable.getTheme():mode;
     globalThis.tectumTheme={get,apply,resolve};
-    apply(get());
+    try { apply(globalThis.standardPortable ? standardPortable.getTheme() : localStorage.getItem(key)); }
+    catch { apply('system'); }
     try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(get()==='system')apply('system');});}catch{}
 })();
+const appearanceKey = 'tectum.ui.appearance';
+function setAppearance(value) {
+    const mode = value === 'atlas' ? 'atlas' : 'classic';
+    document.documentElement.dataset.appearance = mode;
+    if(globalThis.standardPortable) standardPortable.setAppearance(mode);
+    else try { localStorage.setItem(appearanceKey, mode); } catch { /* Optional preference. */ }
+}
+try {
+    setAppearance(globalThis.standardPortable ? standardPortable.getAppearance() : localStorage.getItem(appearanceKey));
+} catch { setAppearance('classic'); }
 let token, current, prepared;
 let availableProjects=[], canCreate=false;
 function warn(msg) {
@@ -279,6 +288,7 @@ if (resume && !location.hash) {
 el('settings').onclick = () => {
     el('language').value = document.documentElement.lang;
     if (el('theme')) el('theme').value = globalThis.tectumTheme.get();
+    el('appearance').value = document.documentElement.dataset.appearance;
     el('preferences').showModal();
 };
 el('cancelLanguage').onclick = () => el('preferences').close();
@@ -286,6 +296,7 @@ el('saveLanguage').onclick = run(async () => {
     const code = el('language').value;
     if (code !== document.documentElement.lang && !confirmLeaveModel()) return;
     if (el('theme')) globalThis.tectumTheme.apply(el('theme').value);
+    setAppearance(el('appearance').value);
     el('preferences').close();
     if (code === document.documentElement.lang) return;
     if(globalThis.standardPortable) {

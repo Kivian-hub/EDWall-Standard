@@ -1,4 +1,5 @@
 """Read-only CFIHOS browser with persistent search and related-class history."""
+from src.ui.atlas import apply_style
 from src.i18n import tr
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, QSignalBlocker
@@ -12,7 +13,7 @@ from PySide6.QtWidgets import (
 from src.adapters.catalog import DEFINITIONS, ROLES, read_card, read_index
 from src.adapters.library import open_library
 from src.model.classes import search_text
-from src.ui.appearance import BLUE, MUTED, STYLE, mark
+from src.ui.appearance import BLUE, MUTED, STYLE, brand_mark, mark
 
 STYLE_BROWSER = STYLE + """
 QWidget#browser,QWidget#card {background:white;}
@@ -125,7 +126,7 @@ class Browser(QWidget):
         self.setWindowIcon(QIcon(mark(128)))
         self.setObjectName("browser")
         self.setAttribute(Qt.WA_StyledBackground)
-        self.setStyleSheet(STYLE_BROWSER)
+        apply_style(self, STYLE_BROWSER)
         self.resize(1220, 754)
         self.setMinimumSize(900, 600)
         outer = QVBoxLayout(self)
@@ -152,7 +153,7 @@ class Browser(QWidget):
         box.setSpacing(12)
         head = QHBoxLayout()
         logo = QLabel()
-        logo.setPixmap(QIcon(mark(120)).pixmap(32, 32))
+        brand_mark(logo, 32)
         head.addWidget(logo)
         head.addWidget(text(tr('Class library'), "section"), 1)
         box.addLayout(head)
