@@ -17,15 +17,22 @@
 <script defer src="/discovery.js"></script>
 <header>
 <strong><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="#1749ae"/><path fill="#ffffff" d="M4 6h12l3 3v5h-15z"/><path fill="#1749ae" opacity=".4" d="M16 6v3h3z"/><path fill="#56e1cc" d="M21 6h12l3 3v5h-15z"/><path fill="#1749ae" opacity=".4" d="M33 6v3h3z"/><path fill="#8ebdff" d="M4 16h3l3 3v5h-6z"/><path fill="#1749ae" opacity=".4" d="M7 16v3h3z"/><path fill="#ffffff" d="M12 16h13l3 3v5h-16z"/><path fill="#1749ae" opacity=".4" d="M25 16v3h3z"/><path fill="#8ebdff" d="M30 16h3l3 3v5h-6z"/><path fill="#1749ae" opacity=".4" d="M33 16v3h3z"/><path fill="#ffffff" d="M4 26h12l3 3v5h-15z"/><path fill="#1749ae" opacity=".4" d="M16 26v3h3z"/><path fill="#ffffff" d="M21 26h12l3 3v5h-15z"/><path fill="#1749ae" opacity=".4" d="M33 26v3h3z"/></svg><svg class="atlasMark" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M2 3h19v8H2zm0 11h9v8H2zm12 0h20v8H14zM2 25h19v8H2zm22 0h10v8H24z"/><path fill="var(--dim)" d="M24 3h5l5 5v3H24z"/></svg>EDWall-Standard</strong>
+<div class="projectStrip" role="group" aria-label="[[t:Project]]">
 <select aria-label="[[t:Model]]" id="projects" hidden></select>
 <button id="newProject" hidden>＋ [[t:New model]]</button>
+<details id="projectActions" open><summary>[[t:Project actions]]</summary><div class="fileActions">
 <button id="sampleProject" hidden>[[t:Sample model]]</button>
 <button id="viewFile" hidden>[[t:Open file]]</button>
 <button id="importDefinitions" hidden>[[t:Import definitions]]</button>
 <button id="manageAccess" hidden>[[t:Access]]</button><button id="favTop" hidden></button>
+</div></details>
+</div>
+<div class="workbenchTools">
 <button id="openPalette" type="button" hidden aria-haspopup="dialog" aria-keyshortcuts="Control+K" title="Ctrl+K">[[t:Search and commands]] <span class="kbdHint" aria-hidden="true">Ctrl+K</span></button>
 <span id="identity"></span><button id="exit" hidden>[[t:Sign out]]</button>
+<select id="headerTheme" aria-label="[[t:Theme]]"><option value="system">[[t:System]]</option><option value="light">[[t:Light]]</option><option value="dark">[[t:Dark]]</option></select>
 <button id="settings" aria-label="[[t:Settings]]" title="[[t:Settings]]">⚙ [[t:Settings]]</button>
+</div>
 </header>
 <dialog id="preferences" aria-labelledby="settingsTitle">
 <h2 id="settingsTitle">[[t:Settings]]</h2>
@@ -77,6 +84,11 @@
     <button type="button" id="sampleDismiss">[[t:Close]]</button>
 </div>
 <div id="opened" hidden></div>
+<div id="narrowPanes" role="group" aria-label="[[t:Standard panels]]">
+<button type="button" data-pane="model" aria-controls="canvas historyPanel exchange" aria-pressed="true">[[t:Model]]</button>
+<button type="button" data-pane="browse" aria-controls="tree catalogue discovery" aria-pressed="false">[[t:Explorer]]</button>
+<button type="button" data-pane="properties" aria-controls="inspector" aria-pressed="false">[[t:Properties]]</button>
+</div>
 <article hidden>
 <aside id="catalogue" hidden></aside>
 <div id="rail" aria-label="[[t:Standard panels]]"></div>

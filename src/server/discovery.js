@@ -16,9 +16,45 @@ const discovery=(()=>{
     let starsOnly=false,pinned=false;
     let lastMode='',lastPage=0,query={},issueLevel='',tabs=new Map(),dirty=new Map(),panelPage=0;
     const currentSet=()=>favs?.lists[list]||[];
-    const panels=el('panels');
+    const panels=el('panels'), narrowPanes=el('narrowPanes'), workspace=el('workspace');
+    const narrowScreen=matchMedia('(max-width:740px)');
+    const narrowAtlas=()=>narrowScreen.matches&&document.documentElement.dataset.appearance==='atlas';
+    let panelTrigger=null;
+
+    function revealPane(next, trigger=null) {
+        if(!narrowAtlas())return false;
+        if(trigger&&next!=='model')panelTrigger=trigger;
+        workspace.dataset.atlasPane=next;
+        for(const button of narrowPanes.children)button.setAttribute('aria-pressed',String(button.dataset.pane===next));
+        return true;
+    }
+
+    narrowPanes.onclick=event=>{
+        const trigger=event.target.closest('[data-pane]');
+        if(!trigger||!narrowAtlas())return;
+        const next=trigger.dataset.pane;
+        if(next!=='model')setPanels(false);
+        if(next==='browse'){
+            catalogue.hidden=true;
+            show('');
+            if(el('tree').hidden)catalogueView(true);
+        }
+        revealPane(next,trigger);
+    };
+
+    document.addEventListener('keydown',event=>{
+        if(event.key!=='Escape'||!narrowAtlas()||!['browse','properties'].includes(workspace.dataset.atlasPane)||
+           document.querySelector('dialog[open]'))return;
+        event.preventDefault();
+        revealPane('model');
+        const fallback=narrowPanes.querySelector('[data-pane=model]');
+        const target=panelTrigger?.getClientRects().length?panelTrigger:fallback;
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'nearest'});
+    });
     function setPanels(hidden){
         article.classList.toggle('hidePanels',hidden);
+        if(hidden)revealPane('model');
         panels.textContent=hidden?'[[t:Show panels]]':'[[t:Hide panels]]';
         panels.setAttribute('aria-expanded',String(!hidden));
     }
@@ -39,6 +75,7 @@ const discovery=(()=>{
         el('favTop').hidden=true;
         issueRows=null;favs=null;results=[];mode=active=origin='';panelPage=0;
         if(!keepDrafts)dirty.clear();
+        revealPane('model');
         setPanels(false);
         for(const id of ['fieldIssues','attribute','origin','format'])el(id).replaceChildren();
         for(const id of ['name','definition','length','example'])el(id).value='';
@@ -158,6 +195,7 @@ const discovery=(()=>{
         showAttribute();
         render();
         sync();
+        revealPane('properties');
         el('name').focus();
     }
     el('fields').addEventListener('input',rememberInput);
@@ -375,6 +413,7 @@ const discovery=(()=>{
     }
     function show(next,keep=false){
         if(next)setPanels(false);
+        if(next)revealPane('browse');
         stop();mode=next;if(!keep)panelPage=0;
         el('tree').hidden=!!mode||!['classes','matrix','tags','documents','relations'].includes(page);
         for(const b of el('rail').children)b.setAttribute('aria-pressed',String(b.dataset.id===(mode||'browse')));
@@ -392,10 +431,11 @@ const discovery=(()=>{
         if(el('level'))el('level').onchange=e=>{issueLevel=e.target.value;panelPage=0;show(mode);};
         panel.scrollTop=scroll;
     }
-    function catalogueView(){
+    function catalogueView(forceOpen=false){
         setPanels(false);
-        catalogue.hidden=!catalogue.hidden;
-        if(catalogue.hidden)return;
+        catalogue.hidden=!forceOpen&&!catalogue.hidden;
+        if(catalogue.hidden){revealPane('model');return;}
+        revealPane('browse');
         catalogue.innerHTML='<div class="line"><h2>[[t:Catalogue]]</h2>'+action('×','tool','catalogue')+'</div>'+action(pinned?'[[t:Unpin]]':'[[t:Pin]]','pin');
         run(()=>management.catalogue(catalogue))();
     }
@@ -435,13 +475,23 @@ const discovery=(()=>{
             if(saved?.grids?.[i])g.scrollTo(...saved.grids[i]);
         });
         if(saved&&el('nodes'))el('nodes').scrollTop=saved.tree||0;
-        if(innerWidth<1100)el('canvas').scrollIntoView({block:'start'});
+        const compact=revealPane('model');
+        if(compact)focusCanvas();
+        else if(innerWidth<1100)el('canvas').scrollIntoView({block:'start'});
     }
     async function dispatch(b){
         const {do:op,id:k}=b.dataset;
         if(op==='tool'){
             if(k==='catalogue')catalogueView();
-            else show(k==='browse'||mode===k?'':k);
+            else {
+                show(k==='browse'||mode===k?'':k);
+                if(k==='browse'){
+                    if(narrowAtlas())catalogue.hidden=true;
+                    revealPane('browse',b);
+                }
+                else if(mode)revealPane('browse',b);
+                else revealPane('model');
+            }
         }
         if(op==='field'){
             const i=issueRows[Number(k)];
@@ -455,7 +505,7 @@ const discovery=(()=>{
             }else field.focus();
         }
         if(op==='project') await switchModel(k);
-        if(op==='hide')show('');
+        if(op==='hide'){show('');revealPane('model');}
         if(op==='jump'||op==='tab')await jump(k,op==='tab');
         if(op==='close'){
             if(active===k&&tabs.size===1){
@@ -503,7 +553,7 @@ const discovery=(()=>{
             network((b.dataset.act==='focus'?'attributes/':'classes/')+b.dataset.key);
         }
     },true);
-    return {network,dirty:()=>dirty.size>0,pendingCount:()=>dirty.size,isPending:key=>dirty.has(key),markPending,saved,focusPending,treeFilter:()=>starsOnly?new Set(currentSet()):null,init,clear,sync,remember,mark,attribute,check,browse:()=>show('')};
+    return {network,revealPane,dirty:()=>dirty.size>0,pendingCount:()=>dirty.size,isPending:key=>dirty.has(key),markPending,saved,focusPending,treeFilter:()=>starsOnly?new Set(currentSet()):null,init,clear,sync,remember,mark,attribute,check,browse:()=>show('')};
 })();
 
 // Common grid operations. Existing matrix headers are structural and keep their own ordering.

@@ -16,19 +16,29 @@ const states = {review:'[[t:Submitted]]', approved:'[[t:Approved]]', returned:'[
         mode=valid(v)?v:'system';
         document.documentElement.dataset.theme=resolve(mode);
         document.documentElement.dataset.themePref=mode;
+        el('headerTheme').value=mode;
         if(globalThis.standardPortable) standardPortable.setTheme(mode);
         else try{localStorage.setItem(key,mode);}catch{}
     };
     const get=()=>globalThis.standardPortable?standardPortable.getTheme():mode;
     globalThis.tectumTheme={get,apply,resolve};
+    el('headerTheme').onchange=event=>apply(event.target.value);
     try { apply(globalThis.standardPortable ? standardPortable.getTheme() : localStorage.getItem(key)); }
     catch { apply('system'); }
     try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(get()==='system')apply('system');});}catch{}
 })();
 const appearanceKey = 'tectum.ui.appearance';
+const compactHeader = matchMedia('(max-width:740px)');
+function projectActionsLayout() {
+    el('projectActions').open = !compactHeader.matches || document.documentElement.dataset.appearance!=='atlas';
+}
+compactHeader.addEventListener('change',projectActionsLayout);
 function setAppearance(value) {
     const mode = value === 'atlas' ? 'atlas' : 'classic';
-    document.documentElement.dataset.appearance = mode;
+    if(document.documentElement.dataset.appearance!==mode){
+        document.documentElement.dataset.appearance = mode;
+        projectActionsLayout();
+    }
     if(globalThis.standardPortable) standardPortable.setAppearance(mode);
     else try { localStorage.setItem(appearanceKey, mode); } catch { /* Optional preference. */ }
 }

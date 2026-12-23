@@ -88,7 +88,15 @@ function initStudio() {
     if (!M.stages[stage]) stage=Object.keys(M.stages).find(k=>k!==M.basis.stage) || M.basis.stage || '';
     render();
 }
+const openBranches=new Map();
+let treeProject='';
+document.addEventListener('click',event=>{
+    if(event.target.closest('button'))return;
+    const branch=event.target.closest('#nodes summary')?.parentElement;
+    if(branch?.dataset.branch&&!filter&&!discovery.treeFilter())openBranches.set(branch.dataset.branch,!branch.open);
+});
 function drawTree() {
+    if(treeProject!==current.id){openBranches.clear();treeProject=current.id;}
     const query=filter.toLocaleLowerCase().trim(), stars=discovery.treeFilter();
     const children={};
     const shown=new Set();
@@ -98,15 +106,18 @@ function drawTree() {
     }
     const order=id=>M.definitions?.['class/'+id]?.sortOrder??Infinity;
     for(const ids of Object.values(children))ids.sort((a,b)=>order(a)-order(b));
+    const selectedPath=new Set(lineage(selected));
     const nodes = k => (children[k] || []).filter(id=>(!stars&&!query)||shown.has(id)).map(id=>{
         const descendants=nodes(id);
         const row=btn(titleOf(id)+(M.definitions?.['class/'+id]?.obsolete?' · [[t:Obsolete]]':''),'pickClass',id,selected===id?'chosen':'');
         if (!descendants) return '<div class="leaf">'+row+'</div>';
-        return '<details'+(stars || query || lineage(selected).includes(id) || count(C)<40?' open':'')+'><summary>'+row+'</summary>'+descendants+'</details>';
+        const open=stars||query||selectedPath.has(id)||(openBranches.get(id)??count(C)<40);
+        return '<details data-branch="'+esc(id)+'"'+(open?' open':'')+'><summary>'+row+'</summary>'+descendants+'</details>';
     }).join('');
     el('nodes').innerHTML=entries(roleNames).map(([k,name])=>{
         const rows=nodes(k);
-        return rows?'<details open><summary class="branch">'+name+' <small>'+Object.values(C).filter(c=>c.role===k).length+'</small></summary>'+rows+'</details>':'';
+        const key='role/'+k, open=stars||query||C[selected]?.role===k||(openBranches.get(key)??true);
+        return rows?'<details data-branch="'+key+'"'+(open?' open':'')+'><summary class="branch">'+name+' <small>'+Object.values(C).filter(c=>c.role===k).length+'</small></summary>'+rows+'</details>':'';
     }).join('') || empty(query?'[[t:Nothing found]]':'[[t:Add the first class]]');
 }
 function render() {
@@ -661,6 +672,12 @@ function initComparison(editions){
 }
 function matches(c,q){return (c.code+' '+c.name+' '+c.ru).toLowerCase().includes(q.trim().toLowerCase());}
 document.addEventListener('click',runButton);
+function focusCanvas(){
+    const heading=el('canvas').querySelector('h1')||el('canvas');
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+    heading.scrollIntoView({block:'nearest'});
+}
 function runButton(e) {
     const b=e.target.closest('button');
     if(!b || !current) return;
@@ -686,7 +703,7 @@ function runButton(e) {
             ['[[t:Reason]]',esc(cell?.value.reason||'—')]]),true);
         return;
     }
-    if(dest){discovery.browse();if(dest==='relations'&&page!=='relations')relationships.reset();page=dest;search='';visible=120;warn('');}
+    if(dest){discovery.revealPane('model');discovery.browse();if(dest==='relations'&&page!=='relations')relationships.reset();page=dest;search='';visible=120;warn('');}
     else if(act==='relatedProperties'||act==='previousProperties'){
         if(act==='previousProperties'){
             const prev=propertyTrail.pop();
@@ -736,11 +753,13 @@ function runButton(e) {
     else if(act==='next')visible+=120;
     else if(act==='focus'){
         if(article.classList.contains('hidePanels'))el('panels').click();
+        discovery.revealPane('properties',b);
         el('attribute').value=focusAttr=key;showAttribute();
         el('inspector').scrollIntoView({block:'nearest'});el('name').focus();return;
     } else if(act){run(()=>openForm(act,key))();return;}
     else return;
     render();
+    if(act==='pickClass'&&discovery.revealPane('model'))focusCanvas();
 }
 el('newProject').onclick=run(()=>{ if (confirmLeaveModel()) return openForm('create'); });
 el('useAll').onclick=run(()=>openForm('create','*'));

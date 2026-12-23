@@ -2,6 +2,7 @@
 
 MESSAGES = {
     "Appearance": "Оформление",
+    "Project actions": "Действия проекта",
     "Classic": "Прежнее",
     "Atlas": "Атлас",
     "Flow": "Расход",
