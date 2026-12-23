@@ -50,10 +50,10 @@
 <div id="paletteList" role="listbox" aria-label="[[t:Search and commands]]"></div>
 <div class="paletteFoot"><span>↑↓ [[t:Navigate]]</span><span>Enter [[t:Open]]</span><span>Esc [[t:Close]]</span></div>
 </dialog>
-<dialog id="accessDialog"></dialog>
+<dialog id="accessDialog" aria-labelledby="accessTitle"></dialog>
 <main>
-<form id="login">
-<h1>[[t:Data standards]]</h1>
+<form id="login" aria-labelledby="loginTitle">
+<h1 id="loginTitle">[[t:Sign in to Standard]]</h1>
 <label>[[t:Personal key]]<input id="token" type="password" autocomplete="off" required></label>
 <button class="primary">[[t:Sign in]]</button>
 </form>
@@ -112,6 +112,7 @@
 <hr>
 </div>
 <div id="workflow">
+<h2 class="atlasWorkflowLabel">[[t:Decision]]</h2>
 <p id="assignment"></p>
 <label id="basis">[[t:Decision rationale]]<textarea id="reason" rows="2"></textarea></label>
 <p id="publishSummary" hidden></p>
@@ -120,7 +121,7 @@
 <button class="primary" id="commit" hidden>[[t:Save changes]]</button>
 </div>
 </aside>
-<section id="historyPanel" hidden><h1>[[t:Model revisions]]</h1><div id="versions"></div><div id="comparison"></div><h2>[[t:Decision history]]</h2><ol id="events"></ol></section>
+<section id="historyPanel" hidden><h1>[[t:Model revisions]]</h1><div id="versions"></div><section class="revisionCompare" aria-labelledby="compareTitle"><h2 id="compareTitle">[[t:Revision comparison]]</h2><div id="comparison"></div></section><h2 id="decisionHistoryTitle">[[t:Decision history]]</h2><ol id="events" aria-labelledby="decisionHistoryTitle"></ol></section>
 <section id="exchange" hidden>
 <h1>[[t:Full standard]]</h1>
 <div class="pair">

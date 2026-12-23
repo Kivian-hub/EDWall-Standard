@@ -199,7 +199,14 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     el('basis').hidden = !p.actions.length;
     el('events').replaceChildren(...p.events.slice().reverse().map(e => {
         const li = document.createElement('li');
-        li.textContent = [e.revision, states[e.state], e.author].join(' · ') + '\n' + e.time + '\n' + e.reason;
+        li.dataset.eventState=e.state;
+        const summary=document.createElement('strong'), timestamp=document.createElement('time');
+        const rationale=document.createElement('p');
+        summary.textContent=[e.revision,states[e.state],e.author].join(' · ');
+        timestamp.dateTime=e.time;
+        timestamp.textContent=e.time;
+        rationale.textContent=e.reason;
+        li.append(summary,'\n',timestamp,'\n',rationale);
         if (e.changes) li.append(details('[[t:Before and after]]', e.changes));
         return li;
     }));

@@ -382,3 +382,51 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
         background: transparent;
     }
 }
+.atlasWorkflowLabel,#compareTitle { display: none; }
+:root[data-appearance=atlas] :is(.atlasWorkflowLabel,#compareTitle) { display: block; }
+:root[data-appearance=atlas] #login {
+    border-block-start: 3px solid var(--accent);
+    border-radius: var(--radius);
+    padding: calc(var(--step)*6);
+}
+:root[data-appearance=atlas] #login input { min-height: var(--control); }
+:root[data-appearance=atlas] #workflow {
+    border-block-start: 2px solid var(--rule);
+    padding-block: calc(var(--step)*3);
+}
+:root[data-appearance=atlas] #publishSummary:not([hidden]) {
+    border-inline-start: 3px solid var(--accent);
+    background: var(--tint);
+    padding: calc(var(--step)*2);
+    margin-block: calc(var(--step)*2);
+}
+:root[data-appearance=atlas] .revisionCompare {
+    border-top: 1px solid var(--rule);
+    padding-top: calc(var(--step)*3);
+}
+:root[data-appearance=atlas] #events { margin-top: calc(var(--step)*2); max-width: none; }
+:root[data-appearance=atlas] #events li {
+    border-inline-start: 3px solid var(--line);
+    padding-inline: calc(var(--step)*3);
+    margin-bottom: var(--step);
+    white-space: normal;
+}
+:root[data-appearance=atlas] #events time { display: block; color: var(--muted); font: 12px/1.5 var(--mono); }
+:root[data-appearance=atlas] #events li[data-event-state=published] { border-color: var(--accent); }
+:root[data-appearance=atlas] #events li[data-event-state=returned] { border-color: var(--warn); }
+:root[data-appearance=atlas] #events li[data-event-state=approved] { border-color: var(--good); }
+:root[data-appearance=atlas] #events li[data-event-state=review] { border-color: var(--link); }
+:root[data-appearance=atlas] #events li p { white-space: pre-wrap; overflow-wrap: anywhere; }
+:root[data-appearance=atlas] #accessDialog { width: min(870px,96vw); }
+:root[data-appearance=atlas] .accessGroup {
+    padding: calc(var(--step)*3);
+    margin-block: calc(var(--step)*3);
+    border: 1px solid var(--line);
+    min-width: 0;
+}
+:root[data-appearance=atlas] .accessGroup legend {
+    font: 17px/1.4 var(--serif);
+    color: var(--ink);
+    padding-inline: var(--step);
+}
+:root[data-appearance=atlas] #accessDialog output:not(:empty) { display: block; padding: var(--step); color: var(--muted); }

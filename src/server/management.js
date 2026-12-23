@@ -142,7 +142,7 @@ const management=(()=>{
             drag=null;
         };
     }
-    async function rights(){
+    async function rights(message=''){
         const d=el('accessDialog'), a=await api({op:'access'});
         const users=Object.fromEntries(a.users.map(v=>[v,v]));
         const subjects={Everyone:'[[t:Everyone]]',...users,...Object.fromEntries(entries(a.teams).map(([id,t])=>['@'+id,'[[t:Group]] · '+t]))};
@@ -151,19 +151,19 @@ const management=(()=>{
         const places=Object.fromEntries(entries(a.places).map(([id,f])=>[id,
             (f.parent?a.places[f.parent].title+' / ':'')+f.title]));
         const placeRights={browse:'[[t:See location]]',organise:'[[t:Organise location]]'};
-        d.innerHTML='<div class="line"><h2>[[t:Access control]]</h2>'+cmd('close','[[t:Close]]')+'</div>'+
-            '<form>'+pair(input('title','[[t:New group]]'),cmd('team','[[t:Create group]]'))+
+        d.innerHTML='<div class="line"><h2 id="accessTitle">[[t:Access control]]</h2>'+cmd('close','[[t:Close]]')+'</div>'+
+            '<form><fieldset class="accessGroup"><legend>[[t:Groups]]</legend>'+pair(input('title','[[t:New group]]'),cmd('team','[[t:Create group]]'))+
             pair(select('team','[[t:Group]]',a.teams),select('name','[[t:User]]',users))+
             '<div class="line">'+cmd('join','[[t:Add member]]')+cmd('leave','[[t:Exclude]]')+cmd('removeTeam','[[t:Delete group]]')+'</div>'+
             entries(a.teams).map(([id,title])=>hint(title+' · '+a.members.filter(([k])=>id===k).map(([,n])=>n).join(', '))).join('')+
-            '<h3>[[t:Standards]]</h3>'+select('folder','[[t:Shared folder]]',places)+
+            '</fieldset><fieldset class="accessGroup"><legend>[[t:Standards]]</legend>'+select('folder','[[t:Shared folder]]',places)+
             cmd('descendants','[[t:Select current standards in this branch]]')+entries(a.projects).map(([key,title])=>'<label><input type="checkbox" name="project" value="'+esc(key)+'" '+(current?.id===key?'checked':'')+'>'+esc(title)+'</label>').join('')+
             select('subject','[[t:User or group]]',{'':'[[t:Choose a recipient]]',...subjects},'',true)+pair(select('right','[[t:Permission]]',captions),select('decision','[[t:Action]]',decisions))+
             cmd('permission','[[t:Apply to selected]]')+
-            '<h3>[[t:Folder and shortcut permissions]]</h3>'+
+            '</fieldset><fieldset class="accessGroup"><legend>[[t:Folder and shortcut permissions]]</legend>'+
             hint('[[t:Allow limits visibility or organisation to selected recipients. Deny takes priority. Standard access is separate.]]')+
             pair(select('shortcut','[[t:Location]]',{}),select('placeRight','[[t:Permission]]',placeRights))+
-            cmd('placePermission','[[t:Apply to location]]')+'<output></output></form>'+
+            cmd('placePermission','[[t:Apply to location]]')+'</fieldset><output role="status">'+esc(message)+'</output></form>'+
             tableView(['[[t:Location]]','[[t:Recipient]]','[[t:Permission]]','[[t:Decision]]','[[t:Author]] · UTC'],
                 a.placeRights.map(([f,k,s,r,v,u,t])=>[places[f]+(k?' / '+a.projects[k]:''),subjects[s],
                     placeRights[r],decisions[v],u+' · '+t.slice(0,16)].map(esc)))+
@@ -196,7 +196,7 @@ const management=(()=>{
             }
             try{
                 await api({...Object.fromEntries(form),op,projects:form.getAll('project').join(',')});
-                await rights();
+                await rights('[[t:Access updated]]');
             }catch(err){d.querySelector('output').textContent=err.message;}
         };
     }

@@ -2,6 +2,10 @@
 
 MESSAGES = {
     "Appearance": "Оформление",
+    "Sign in to Standard": "Вход в Standard",
+    "Revision comparison": "Сравнение редакций",
+    "Access updated": "Настройки доступа сохранены",
+    "Groups": "Группы",
     "Requirement card": "Карточка требования",
     "Requirement states": "Состояния требований",
     "Expression and example": "Выражение и пример",
