@@ -18,11 +18,11 @@ const add = (label,action,key='') => editBtn('＋ '+label,action,key,'primary');
 const code = text => '<code>'+esc(text)+'</code>';
 const options = (all, chosen='') => entries(all).map(([key,label]) => '<option value="'+esc(key)+'"'+(key===chosen?' selected':'')+'>'+esc(label)+'</option>').join('');
 const pick = (id,title,values,chosen) => '<select id="'+id+'" aria-label="'+title+'">'+options(values,chosen)+'</select>';
-const heading = (name, actions='') => '<div class="line"><h1>'+esc(name)+'</h1>'+actions+'</div>';
+const heading = (name, actions='') => '<div class="line ledgerHeading"><h1>'+esc(name)+'</h1>'+actions+'</div>';
 const empty = text => '<p class="empty">'+esc(text)+'</p>';
 const hint = text => '<p class="hint">'+esc(text)+'</p>';
 const tableView = (head,rows,none='[[t:No records yet]]') => rows.length ?
-    '<div class="grid"><table><thead><tr>'+head.map(h=>'<th>'+esc(h)+'</th>').join('')+
+    '<div class="grid"><table><thead><tr>'+head.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+
     '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+
     '</tbody></table></div>' : empty(none);
 let M, C, parents, selected, page='classes', tab='properties', filter='', stage='', dictionary='stages',
@@ -123,6 +123,7 @@ function drawTree() {
 function render() {
     if(!current)return;
     renderContent();
+    updateRequirementCard();
     discovery.sync();
     relationships.mount();
 }
@@ -196,7 +197,7 @@ function renderContent() {
             '<div class="line">'+code(c.code)+hint(compositionSource('classes',selected)||source)+(current.reference?link('[[t:Card]] CFIHOS','card',c.origin.record_id):'')+'</div>'+
             (meta?.cycle?registerLink(meta.cycle):'')+(meta?hint([meta.abstract&&'[[t:Abstract]]',meta.obsolete&&'[[t:Obsolete]]',meta.classification,
                 meta.sortOrder!=null&&'[[t:Sort order]] '+meta.sortOrder].filter(Boolean).join(' · ')):'')+
-            '<div class="tabs">'+[...entries(sections),...configTabs.map(([k,v])=>[k,v.Name||v.Id])].filter(([k])=>!current.reference||!['tags','documents'].includes(k)).map(([k,v])=>btn(v,'tab',k,k===tab?'active':'')).join('')+'</div><div id="sub"></div>';
+            '<div class="tabs classSections">'+[...entries(sections),...configTabs.map(([k,v])=>[k,v.Name||v.Id])].filter(([k])=>!current.reference||!['tags','documents'].includes(k)).map(([k,v])=>btn(v,'tab',k,k===tab?'active':'')).join('')+'</div><div id="sub"></div>';
         const sub=el('sub');
         if(tab.startsWith('instance/')){
             const row=rec(tab);
@@ -239,6 +240,44 @@ function renderContent() {
     }
     else if(page==='tags') tags(canvas);
     else if(page==='library') run(()=>libraryView(canvas))();
+}
+function updateRequirementCard() {
+    const host=el('requirementCard');
+    if(document.documentElement.dataset.appearance!=='atlas'||!current||M!==current.model){
+        host.hidden=true;
+        return;
+    }
+    const id=el('attribute').value, attribute=M.attributes[id];
+    host.hidden=!attribute;
+    if(!attribute){host.replaceChildren();return;}
+    const present=value=>value===undefined||value===null||value===''?'[[t:Not specified]]':value;
+    const property=(label,value)=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(present(value))+'</dd></div>';
+    const rows=selected?[...effective('requirements',selected).values()].filter(row=>row.id.split('/')[1]===id):[];
+    const matchingBinding=selected&&effective('bindings',selected).has(id);
+    const classContext=!!(C[selected]&&(rows.length||matchingBinding));
+    const maskOwner=classContext?lineage(selected).find(key=>localMasks(key).length):null;
+    const masks=localMasks(maskOwner).map(({rule})=>M.rules[rule]?.name).filter(Boolean);
+    const states=rows.map(({id:key,value,owner})=>'<li data-rule-state="'+esc(value.state)+'">'+
+        '<span>'+esc(M.stages[key.split('/').at(-1)])+'</span><strong>'+esc(current.states[value.state])+'</strong>'+
+        '<small>'+esc(owner===selected?'[[t:Direct]]':'[[t:Inherited]] · '+cls(owner))+'</small></li>');
+    const chain=M.layers[id]||{}, levels=['base','corporate','customer','project'].filter(key=>chain[key]);
+    const previous=chain[levels.at(-2)]?.value;
+    const comparison=[
+        ['ru','[[t:Name]]'],['definition','[[t:Definition]]'],['kind','[[t:Type]]'],['unit','[[t:Unit]]'],
+        ['low','[[t:Minimum]]'],['high','[[t:Maximum]]'],['length','[[t:Length]]'],['example','[[t:Example]]'],
+    ].filter(([key])=>previous&&previous[key]!==attribute[key]).map(([key,label])=>{
+        const display=value=>esc(present(key==='kind'?current.kinds[value]||value:value));
+        return [esc(label),display(previous[key]),display(attribute[key])];
+    });
+    host.innerHTML='<h3>[[t:Requirement card]]</h3><p class="requirementIdentity"><strong>'+esc(attribute.ru||attribute.en)+'</strong> '+code(attribute.code)+'</p>'+
+        (classContext?'<p class="hint">'+esc(cls(selected))+'</p>':'')+
+        '<dl class="requirementValues">'+property('[[t:Type]]',current.kinds[attribute.kind])+
+        (attribute.kind==='decimal'?property('[[t:Unit]]',attribute.unit)+property('[[t:Minimum]]',attribute.low)+property('[[t:Maximum]]',attribute.high):'')+
+        property('[[t:Source]]',originName(id))+property('[[t:Revision]]',current.revision)+
+        (maskOwner?property('[[t:Mask]]',masks.join(' · '))+property('[[t:Mask source]]',cls(maskOwner)):'')+'</dl>'+
+        (states.length?'<ul class="requirementStages" aria-label="[[t:Requirements by stage]]">'+states.join('')+'</ul>':'')+
+        (comparison.length?'<details class="requirementChanges"><summary>[[t:Previous and effective values]]</summary>'+
+            tableView(['[[t:Field]]','[[t:Previous]]','[[t:Effective]]'],comparison)+'</details>':'');
 }
 function classProperties(obj) {
     const cells=effective('requirements',obj), bindings=effective('bindings',obj);
@@ -309,7 +348,10 @@ function cellButton(k,s,cell,obj=selected) {
     const label=current.states[state] || (page==='matrix'?'＋ [[t:Undefined]]':'＋');
     const owner=cell && cell.owner!==obj ? '<small>[[t:from]] '+esc(titleOf(cell.owner))+'</small>':'';
     const source=page==='matrix'?'<small>'+link('[[t:View source]]','cellSource',[obj,k,s].join('/'))+'</small>':'';
-    if (!editable() || s===M.basis.stage) return esc(state?label:'[[t:Undefined]]')+owner+source;
+    if (!editable() || s===M.basis.stage) {
+        const mark='<span class="cellState" data-rule-state="'+esc(state||'undetermined')+'">'+esc(state?label:'[[t:Undefined]]')+'</span>';
+        return mark+owner+source;
+    }
     return btn(label,'requirement',[obj,k,s].join('/'),'cell '+(state||''))+owner+source;
 }
 function searchBox() {
@@ -404,12 +446,17 @@ function classGrid(){
     el('search').oninput=e=>{search=e.target.value;gridOffset=0;draw();};
     draw();
 }
+function matrixLegend(){
+    return '<ul class="matrixLegend" aria-label="[[t:Requirement states]]">'+
+        entries(current.states).map(([state,label])=>'<li data-rule-state="'+esc(state)+'">'+esc(label)+'</li>').join('')+'</ul>';
+}
 function matrix(canvas) {
     canvas.innerHTML=heading('[[t:Requirements matrix]]',(!current.reference&&selected?btn('[[t:Relationships]]','graphRoot',selected):'')+editBtn('[[t:For a group of classes]]','requirement','bulk')+add('[[t:Requirement]]','requirement'))+
         '<div class="line">'+searchBox()+pick('stage','[[t:Stage]]',M.stages,stage)+
         (!gridMode?btn(across?'[[t:One class]]':'[[t:Compare classes]]','across'):'')+
         btn(gridMode?'[[t:Attributes as rows]]':'[[t:Classes as rows]]','transpose')+'</div><div id="rows"></div>';
     if (!stage) {canvas.innerHTML+=hint('[[t:Create a stage in «Dictionaries]]».');return;}
+    el('rows').insertAdjacentHTML('beforebegin',matrixLegend());
     if(stage===M.basis.stage)el('rows').insertAdjacentHTML('beforebegin',hint('[[t:Base properties have no project obligation. Select a project stage or create one in «Dictionaries]]».'));
     el('stage').onchange=e=>{stage=e.target.value;gridOffset=0;render();};
     if(gridMode)return classGrid();
@@ -546,7 +593,8 @@ function tagCard(sub) {
     }
 }
 function tester(host, extra) {
-    host.innerHTML='<pre></pre><label>[[t:Check tag]]<input placeholder="[[t:Enter a tag]]"></label><p></p>';
+    host.classList.add('tagTest');
+    host.innerHTML='<pre aria-label="[[t:Expression and example]]"></pre><label>[[t:Check tag]]<input placeholder="[[t:Enter a tag]]"></label><p role="status"></p>';
     const field=host.querySelector('input');
     let seq=0;
     async function inspect() {
@@ -567,7 +615,8 @@ function tags(canvas) {
         '<div class="tabs">'+entries({rules:'[[t:Masks]]',blocks:'[[t:Shared blocks]]',assignment:'[[t:Assignments]]'}).map(([k,v])=>btn(v,'tags',k,tagPage===k?'active':'')).join('')+'</div><div id="sub"></div>';
     if(tagPage==='assignment') return tagCard(el('sub'));
     if(tagPage==='rules') el('sub').innerHTML=tableView(['[[t:Mask]]','[[t:Block sequence]]','[[t:Assigned]]',''],entries(M.rules).map(([k,r])=>[
-        link(r.name,'rule',k),r.order.map(b=>btn(M.blocks[b].name,'block',b,'piece')).join(' '),
+        link(r.name,'rule',k),'<div class="maskSegments" role="list" aria-label="[[t:Block sequence]]">'+
+            r.order.map(b=>'<span role="listitem">'+btn(M.blocks[b].name,'block',b,'piece')+'</span>').join(' ')+'</div>',
         entries(M.nominations).filter(([obj])=>localMasks(obj).some(row=>row.rule===k)).map(([obj])=>link(titleOf(obj),'pickClass',obj)).join(' '),
         editBtn('[[t:Duplicate]]','copyRule',k)+editBtn('[[t:Link to class]]','attachMask',k)]));
     else el('sub').innerHTML=tableView(['[[t:Block]]','[[t:Source]]','[[t:Used in masks]]'],entries(M.blocks).map(([k,b])=>[

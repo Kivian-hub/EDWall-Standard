@@ -2,6 +2,14 @@
 
 MESSAGES = {
     "Appearance": "Оформление",
+    "Requirement card": "Карточка требования",
+    "Requirement states": "Состояния требований",
+    "Expression and example": "Выражение и пример",
+    "Requirements by stage": "Требования по стадиям",
+    "Previous and effective values": "Прежнее и действующее значения",
+    "Effective": "Действующее",
+    "Mask source": "Источник маски",
+    "Not specified": "Не задано",
     "Project actions": "Действия проекта",
     "Classic": "Прежнее",
     "Atlas": "Атлас",

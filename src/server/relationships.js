@@ -77,7 +77,7 @@ const relationships = (() => {
                 M.stages[edge.stage],edge.owner,edge.layer,edge.position!=null?'#'+edge.position:'',
                 current.states[edge.value]||edge.value].filter(Boolean);
             return '<li data-edge="'+esc(edge.id)+'">'+card(nodes.get(edge.from))+
-                '<div class="relRole">'+esc(data.types[edge.type])+' <b>→</b><small>'+
+                '<div class="relRole"><span>'+esc(data.types[edge.type])+'</span> <b aria-hidden="true">→</b><small>'+
                 esc(ratio(edge.cardinality.out)+' / '+ratio(edge.cardinality.in))+'</small></div>'+
                 card(nodes.get(edge.to))+'<small>'+esc(meta.join(' · '))+'</small></li>';
         }).join('');

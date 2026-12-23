@@ -333,7 +333,7 @@ function exploreNetwork(root,nodes,favourites,results,jump,toggle,check){
             const cards=[...points].map(([id,[x,y]])=>{
                 const n=nodes.get(id),info=tree.get(id);
                 const cut=t=>esc(t.length>23?t.slice(0,22)+'…':t);
-                return '<g tabindex="0" role="button" data-node="'+esc(id)+'" transform="translate('+x+','+y+')">'+
+                return '<g tabindex="0" role="button" data-node="'+esc(id)+'" data-graph-root="'+String(id===state.id)+'" transform="translate('+x+','+y+')">'+
                     '<title>'+esc([n.title,n.code,info.reason].filter(Boolean).join(' · '))+'</title>'+
                     '<rect x="-97" y="-35" width="194" height="70" rx="12"/><text y="-12">'+cut(n.title)+
                     '</text><text y="6">'+cut(n.code)+'</text><text y="24">'+cut(info.reason||'[[t:Network]]')+'</text></g>';

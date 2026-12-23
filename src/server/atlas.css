@@ -248,3 +248,137 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     }
     :root[data-appearance=atlas] #rail button[data-id=browse] { display: none; }
 }
+/* Requirement record and ledgers share the same unit, stage and source typography. */
+:root[data-appearance=atlas] .ledgerHeading {
+    margin-block: calc(var(--step)*2) calc(var(--step)*4);
+    padding-block: calc(var(--step)*2);
+    border-bottom: 1px solid var(--rule);
+    align-items: baseline;
+}
+:root[data-appearance=atlas] .ledgerHeading h1 { margin-inline-end: auto; }
+:root[data-appearance=atlas] .classSections { margin-top: calc(var(--step)*3); }
+:root[data-appearance=atlas] #canvas .grid { border-radius: var(--radius); }
+:root[data-appearance=atlas] #canvas th { font-weight: 600; text-align: start; }
+:root[data-appearance=atlas] #canvas th:focus-visible { outline-offset: -3px; }
+:root[data-appearance=atlas] #canvas td {
+    padding-block: calc(var(--step)*2);
+    font-variant-numeric: tabular-nums;
+}
+:root[data-appearance=atlas] #canvas :is(td,th):first-child { border-inline-start: 2px solid transparent; }
+:root[data-appearance=atlas] #canvas .selectedRow td:first-child { border-inline-start-color: var(--accent); }
+#requirementCard { display: none; }
+:root[data-appearance=atlas] #requirementCard:not([hidden]) {
+    display: block;
+    margin-block: calc(var(--step)*3);
+    padding-block: calc(var(--step)*3);
+    border-block: 1px solid var(--rule);
+    color: var(--ink);
+}
+:root[data-appearance=atlas] #requirementCard h3 {
+    font: 400 19px/1.25 var(--serif);
+    margin-bottom: calc(var(--step)*2);
+}
+:root[data-appearance=atlas] .requirementIdentity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--step) calc(var(--step)*2);
+}
+:root[data-appearance=atlas] .requirementValues {
+    display: grid;
+    gap: var(--step);
+    margin-block: calc(var(--step)*2);
+}
+:root[data-appearance=atlas] .requirementValues > div,
+:root[data-appearance=atlas] .requirementStages li {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,1.25fr);
+    gap: var(--step);
+    padding-block: var(--step);
+    border-bottom: 1px solid var(--line);
+}
+:root[data-appearance=atlas] .requirementValues dt,
+:root[data-appearance=atlas] .requirementStages small { color: var(--muted); }
+:root[data-appearance=atlas] .requirementValues dd { margin: 0; overflow-wrap: anywhere; }
+:root[data-appearance=atlas] .requirementStages { padding: 0; margin: 0; list-style: none; }
+:root[data-appearance=atlas] .requirementStages strong { color: var(--link); }
+:root[data-appearance=atlas] .requirementStages li[data-rule-state=required] strong { color: var(--active); }
+:root[data-appearance=atlas] .requirementStages small { grid-column: 1 / -1; }
+:root[data-appearance=atlas] .requirementChanges { margin-top: calc(var(--step)*2); }
+:root[data-appearance=atlas] .requirementChanges td { white-space: pre-wrap; overflow-wrap: anywhere; }
+.matrixLegend { display: none; }
+:root[data-appearance=atlas] .matrixLegend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--step) calc(var(--step)*3);
+    padding: 0;
+    margin-block: calc(var(--step)*2);
+    list-style: none;
+}
+:root[data-appearance=atlas] .matrixLegend li {
+    border-inline-start: 3px solid var(--rule);
+    padding: var(--step) calc(var(--step)*2);
+    background: var(--wash);
+    color: var(--ink);
+}
+:root[data-appearance=atlas] .matrixLegend [data-rule-state=required] { border-color: var(--accent); background: var(--goodbg); }
+:root[data-appearance=atlas] .matrixLegend [data-rule-state=optional] { border-color: var(--link); background: var(--bluebg); }
+:root[data-appearance=atlas] .matrixLegend [data-rule-state=notApplicable] { border-style: dashed; }
+:root[data-appearance=atlas] article[data-page=matrix] :is(thead,th:first-child) { color: var(--ink); background: var(--wash); }
+:root[data-appearance=atlas] .relList > li { border-color: var(--line); border-radius: var(--radius); }
+:root[data-appearance=atlas] .relNode { border-inline-start: 2px solid var(--rule); padding-inline-start: calc(var(--step)*2); }
+:root[data-appearance=atlas] .relRole b { color: var(--active); font-weight: 700; }
+:root[data-appearance=atlas] #netView { background: var(--sheet); border-radius: var(--radius); }
+:root[data-appearance=atlas] #netView svg [data-graph-root=true] rect {
+    fill: var(--tint);
+    stroke: var(--accent);
+    stroke-width: 3px;
+}
+:root[data-appearance=atlas] #netView svg g rect { rx: var(--radius); }
+:root[data-appearance=atlas] #netView svg g:focus-visible rect { stroke: var(--focus); stroke-width: 3px; }
+:root[data-appearance=atlas] .maskSegments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--step);
+    align-items: center;
+}
+:root[data-appearance=atlas] .maskSegments button {
+    border-inline-start: 2px solid var(--rule);
+    font-family: var(--mono);
+}
+:root[data-appearance=atlas] .tagTest pre {
+    background: var(--sheet);
+    border-inline-start: 3px solid var(--active);
+    color: var(--ink);
+    padding: calc(var(--step)*3);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+:root[data-appearance=atlas] .tagTest [role=status]:not(:empty) {
+    padding-block: var(--step);
+    color: var(--ink);
+    font-weight: 600;
+}
+@media print {
+    :root[data-appearance=atlas] .requirementChanges { break-inside: avoid; }
+}
+
+:root[data-appearance=atlas] .cellState,
+:root[data-appearance=atlas] button.cell {
+    display: inline-block;
+    padding: var(--step) calc(var(--step)*2);
+    border-radius: var(--radius);
+    color: var(--ink);
+}
+:root[data-appearance=atlas] :is(.cell.optional,.cellState[data-rule-state=optional]) { background: var(--bluebg); }
+:root[data-appearance=atlas] :is(.cell.required,.cellState[data-rule-state=required]) { background: var(--goodbg); }
+:root[data-appearance=atlas] :is(.cell.notApplicable,.cellState[data-rule-state=notApplicable]) { border: 1px dashed var(--rule); }
+:root[data-appearance=atlas] :is(.cell.undetermined,.cellState[data-rule-state=undetermined]) { background: var(--wash); }
+@media print {
+    :root[data-appearance=atlas] td :is(button.cell,.cellState) {
+        min-height: 0;
+        color: var(--ink);
+        background: transparent;
+    }
+}

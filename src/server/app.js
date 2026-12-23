@@ -38,6 +38,7 @@ function setAppearance(value) {
     if(document.documentElement.dataset.appearance!==mode){
         document.documentElement.dataset.appearance = mode;
         projectActionsLayout();
+        if(typeof updateRequirementCard==='function')updateRequirementCard();
     }
     if(globalThis.standardPortable) standardPortable.setAppearance(mode);
     else try { localStorage.setItem(appearanceKey, mode); } catch { /* Optional preference. */ }
@@ -96,6 +97,7 @@ function showAttribute() {
     el('origin').textContent = a ? originName(el('attribute').value) : '';
     markSelection();
     el('uses').hidden=!a;
+    updateRequirementCard();
     if(typeof discovery!=='undefined')discovery.attribute();
 }
 function details(title, value) {
