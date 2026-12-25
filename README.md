@@ -180,7 +180,7 @@ python -B tools/check.py
 git diff --check
 ```
 
-Expect zero skipped tests. [GitHub Actions](.github/workflows/check.yml) checks Windows and Ubuntu. The original code is licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE), [community guidelines](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md).
+The full local evidence run has no skipped tests. Optional acceptance-evidence tests skip with an explicit reason in a clean clone that does not include the local synthetic EW fixtures or the separate Contracts source; core tests still run. [GitHub Actions](.github/workflows/check.yml) checks Windows and Ubuntu. The original code is licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE), [community guidelines](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md).
 
 ---
 

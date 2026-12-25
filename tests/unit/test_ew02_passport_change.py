@@ -16,6 +16,10 @@ KEY = "b688fbe17b9c4e72a9d3b7cdbda1f88c"
 DOC_KEY = "7f5b90618b094c7095da77eebb40e23e/030078017ea7488d9de7403515bfce64/8f8e26c937084fd0ab35370c4c1a245d"
 
 
+HAS_EVIDENCE = (EV / 'store').is_dir() and (EV / 'recheck-basis.json').is_file()
+
+
+@unittest.skipUnless(HAS_EVIDENCE, 'optional local EW evidence fixtures are not present in a clean clone')
 class PassportChangeTests(unittest.TestCase):
     def test_r2_to_r3_contains_isolated_passport_document_requirement_change(self):
         store = ProjectStore(STORE)

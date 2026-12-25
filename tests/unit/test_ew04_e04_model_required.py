@@ -27,6 +27,10 @@ def read(folder):
     return raw, files
 
 
+HAS_EVIDENCE = NEW.is_dir() and OLD.is_dir() and E03.is_dir()
+
+
+@unittest.skipUnless(HAS_EVIDENCE, 'optional local EW evidence fixtures are not present in a clean clone')
 class E04AlignmentModelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

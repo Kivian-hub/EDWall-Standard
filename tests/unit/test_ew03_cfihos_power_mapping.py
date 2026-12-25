@@ -15,6 +15,10 @@ CLASS_ID = "CFIHOS-30000521"
 PROPERTY_ID = "CFIHOS-40000524"
 
 
+HAS_EVIDENCE = LIBSQL.is_file() and CFIHOS_FIXTURE.is_file()
+
+
+@unittest.skipUnless(HAS_EVIDENCE, 'optional local EW evidence fixtures are not present in a clean clone')
 class CfihosPowerMappingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -34,6 +34,10 @@ def logical_sha(data):
     return hashlib.sha256(raw).hexdigest()
 
 
+HAS_EVIDENCE = EXPORTS.is_dir() and SEED.is_file()
+
+
+@unittest.skipUnless(HAS_EVIDENCE, 'optional local EW evidence fixtures are not present in a clean clone')
 class ST_D2_Depth(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

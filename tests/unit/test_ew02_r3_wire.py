@@ -15,6 +15,10 @@ WIRE = EV / "r3-wire"
 SHA = lambda b: hashlib.sha256(b).hexdigest()
 
 
+HAS_EVIDENCE = (EV / 'r3-wire').is_dir()
+
+
+@unittest.skipUnless(HAS_EVIDENCE, 'optional local EW evidence fixtures are not present in a clean clone')
 class R3WireTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

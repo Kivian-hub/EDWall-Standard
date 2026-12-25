@@ -22,6 +22,10 @@ CASES = (
 )
 
 
+HAS_EVIDENCE = WIRE_E23.is_dir() and WIRE_E24.is_dir() and PARENT.is_dir()
+
+
+@unittest.skipUnless(HAS_EVIDENCE, 'optional local EW evidence fixtures are not present in a clean clone')
 class ProposalReturnTests(unittest.TestCase):
     def test_all_three_purposes_get_received_for_review_receipts(self):
         inbox = ProposalInbox()

@@ -4,11 +4,16 @@ import sys
 import unittest
 from pathlib import Path
 
+import os
 ROOT = Path(__file__).resolve().parents[2]
-CONTRACTS = ROOT.parent.parent / "Contracts" / "src"
+CONTRACTS = Path(os.environ.get('EDWALL_CONTRACTS_SRC', str(ROOT.parent.parent / 'Contracts' / 'src')))
 if str(CONTRACTS) not in sys.path:
     sys.path.insert(0, str(CONTRACTS))
-from edwall_contracts.package import inspect_package, verify_closure  # noqa: E402
+try:
+    from edwall_contracts.package import inspect_package, verify_closure  # noqa: E402
+    HAS_CONTRACTS = True
+except ModuleNotFoundError:
+    HAS_CONTRACTS = False
 from src.exchange.e22 import read_wire  # noqa: E402
 
 PARENT = ROOT / "tests/fixtures/standard_wire_ps01"
@@ -19,6 +24,7 @@ ROOT_SHA = {"E12": "06b61456088041e737b5756cfe75cca8016624e3b5cc8172b7f106fa1fe8
             "E16": "29a3c9d4b99864f1895475c2ef45c0c08d8f3d0ac66c9a44c8eef1a06703b7ba"}
 
 
+@unittest.skipUnless(HAS_CONTRACTS, 'optional local Contracts source is not present')
 class StandardWireParentTests(unittest.TestCase):
     def inspect_parent(self):
         raw, files = read_wire(PARENT)

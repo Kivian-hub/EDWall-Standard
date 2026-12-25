@@ -12,6 +12,14 @@ MANIFEST_SHA = "ccd183fcd6676fb90bd4de0192ce252116b93f9919d8e21e4900255451bca3f9
 PAYLOAD_SHA = "7e1215e0878e5c375b22e5a274917415a4723ab6f242a5028dfffc8f42e257b2"
 
 
+try:
+    _contracts()
+    HAS_CONTRACTS = True
+except ModuleNotFoundError:
+    HAS_CONTRACTS = False
+
+
+@unittest.skipUnless(HAS_CONTRACTS, 'optional local Contracts source is not present')
 class E22IntakeTests(unittest.TestCase):
     def setUp(self):
         self.raw, self.files = read_wire(FIXTURE)
