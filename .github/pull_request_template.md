@@ -4,7 +4,7 @@ Describe what changed and why. / Опишите изменение и его ц�
 
 ## Checklist / Проверка
 
-- [ ] The full suite passed with Node.js on PATH and zero skipped tests. See [CONTRIBUTING.md](https://github.com/Kivian-hub/EDWall-Standard/blob/main/CONTRIBUTING.md).
+- [ ] The suite passed with Node.js on PATH. A clean clone without optional local EW evidence/Contracts fixtures may explicitly skip only those optional acceptance tests; see [CONTRIBUTING.md](https://github.com/Kivian-hub/EDWall-Standard/blob/main/CONTRIBUTING.md).
 - [ ] `git diff --check` is clean.
 - [ ] New `[[t:...]]` strings have Russian translations in `src/ru_ui.py` (no `'`, `"`, `\`, `<`, `>`, newlines).
 - [ ] No external CDN links, inline `style="..."` in `index.html`, secrets, local databases, or proprietary RDL data.
