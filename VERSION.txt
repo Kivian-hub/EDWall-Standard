@@ -1,2 +1,2 @@
 1.3.0-rc.10
-ew07-standard-candidate-20261225
+ew08-standard-candidate-20261225

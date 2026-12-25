@@ -1637,6 +1637,7 @@ MESSAGES = {
     "Dark": "Тёмная",
     "Quick jump": "Быстрый переход",
     "Search and commands": "Поиск и команды",
+    "Skip to main content": "Перейти к содержимому",
     "More actions": "Другие действия",
     "Ask your administrator for access to a model.": "Попросите администратора открыть доступ к модели.",
     "Search classes, attributes, actions…": "Поиск классов, атрибутов, действий…",

@@ -77,6 +77,16 @@
 @media (prefers-reduced-motion: reduce) {
     :root[data-appearance=atlas] * { transition: none !important; }
 }
+:root[data-appearance=atlas] .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    background: var(--accent);
+    color: var(--on);
+    padding: 8px 12px;
+    z-index: 100;
+}
+:root[data-appearance=atlas] .skip-link:focus { left: 12px; top: 12px; }
 header strong .atlasMark, #portable .atlasMark { display: none; }
 :root[data-appearance=atlas] :is(header strong,#portable h1) svg:not(.atlasMark) { display: none; }
 :root[data-appearance=atlas] :is(header strong,#portable h1) .atlasMark { display: block; width: 32px; height: 32px; }

@@ -8,7 +8,7 @@ const groupNames = {...groups,attributes:'[[t:Attributes]]',classes:'[[t:Classes
     requirements:'[[t:Requirements]]',assignments:'[[t:Owners]]',bindings:'[[t:Class values]]',nominations:'[[t:Assignments]]',
     rules:'[[t:Masks]]',blocks:'[[t:Blocks]]',profiles:'[[t:Profiles]]',documents:'[[t:Documents]]',basis:'[[t:Base]]',layers:'[[t:Inheritance]]',
     definitions:'[[t:Definitions]]',metadata:'[[t:Model]]'};
-const esc = v => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const esc = v => String(v ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const entries = obj => Object.entries(obj || {});
 const count = obj => entries(obj).length;
 const btn = (label, action, key='', style='') => '<button type="button" class="'+style+'" data-act="'+action+'" data-key="'+esc(key)+'">'+esc(label)+'</button>';
