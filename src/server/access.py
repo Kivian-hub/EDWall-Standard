@@ -34,6 +34,16 @@ def exclusive(root):
                     PRIMARY KEY(project,name)) STRICT;
                 CREATE UNIQUE INDEX IF NOT EXISTS assigned ON grants(project)
                     WHERE role='reviewer';
+                CREATE TABLE IF NOT EXISTS attachments(
+                    id TEXT PRIMARY KEY, project TEXT NOT NULL, name TEXT NOT NULL,
+                    size INTEGER NOT NULL, sha256 TEXT NOT NULL, content TEXT NOT NULL,
+                    author TEXT NOT NULL, created TEXT NOT NULL) STRICT;
+                CREATE TABLE IF NOT EXISTS jobs(
+                    id TEXT PRIMARY KEY, project TEXT NOT NULL, kind TEXT NOT NULL,
+                    state TEXT NOT NULL, author TEXT NOT NULL, created TEXT NOT NULL,
+                    finished TEXT, result TEXT, error TEXT) STRICT;
+                CREATE INDEX IF NOT EXISTS attachments_project ON attachments(project);
+                CREATE INDEX IF NOT EXISTS jobs_project ON jobs(project,created);
             """)
             from src.server.catalogue import install
             install(db)

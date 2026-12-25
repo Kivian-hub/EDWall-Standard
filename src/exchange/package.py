@@ -7,6 +7,7 @@ from src.exchange.contract import EDWALL, EDWALL_PROFILE, specification, EXTENDE
 from src.model.profiles import check_profile, digest, settings, value_id
 from src.exchange.synapse import mask_assignment_issues
 from src.model.standard import LEVELS, number
+from src.server.cancel import checkpoint
 
 
 def compact(obj):
@@ -83,6 +84,7 @@ class Package:
             return key
 
         for c in cat.classes:
+            checkpoint()
             layer = origin(c)
             self.add("Classes", id=c.id, role=c.role, code=c.code, name=c.name,
                      status="active", layer_id=layer)
@@ -109,6 +111,7 @@ class Package:
     def attributes(self):
         units = {}
         for key, a in self.model.attributes.items():
+            checkpoint()
             chain = self.model.layers.get(key, {})
             layer = "project"
             previous = None
@@ -236,6 +239,7 @@ class Package:
             self.add("Mappings", id=target, target_table=table, target_id=key, external_name=name)
 
     def assemble(self):
+        checkpoint()
         basis = self.model.basis if self.model.basis.get("id") else {}
         self.layer("base", "base", (basis["name"] + " · " + basis["id"]) if basis else "Local base",
                    str(basis.get("version", self.revision)), checksum=digest({k: v["base"] for k, v in self.model.layers.items()}) if basis else None)
@@ -247,12 +251,17 @@ class Package:
         self.layer("project", "project", self.snapshot.project, self.revision, "customer",
                    self.snapshot.checksum)
         self.classes()
+        checkpoint()
         self.attributes()
+        checkpoint()
         self.requirements()
+        checkpoint()
         self.rules()
+        checkpoint()
         if self.version == EXTENDED:
             from src.exchange.extended import project
             for table, rows in project(self.model, self.snapshot.catalog, self.config["limit"]).items():
+                checkpoint()
                 for row in rows:
                     self.add(table, **row)
         if self.version == EDWALL:
@@ -271,6 +280,7 @@ class Package:
             for rows in self.rows.values():
                 for row in rows:
                     row["package_id"] = self.key
+        checkpoint()
         validate(self.rows)
         return self.rows
 

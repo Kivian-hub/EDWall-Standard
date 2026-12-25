@@ -337,6 +337,27 @@ class Service:
                             catalog=data_catalog, kinds=labels(KINDS), states=labels(STATES), units=UNITS)
             if key not in grants:
                 raise Denied
+            if op in ("totals", "attachments", "attachment", "attach", "detach", "jobs", "jobStart"):
+                from src.server import extras
+                if op == "totals":
+                    return extras.totals(self.office, key)
+                if op == "attachments":
+                    return extras.list_attachments(self.office, key)
+                if op == "attachment":
+                    return extras.read_attachment(self.office, key, data.get("id", ""))
+                if op == "attach":
+                    if grants[key] != "editor":
+                        raise Denied
+                    return extras.add_attachment(self.office, key, user, data)
+                if op == "detach":
+                    if grants[key] != "editor":
+                        raise Denied
+                    return extras.remove_attachment(self.office, key, data.get("id", ""))
+                if op == "jobs":
+                    return extras.list_jobs(self.office, key)
+                if grants[key] != "editor":
+                    raise Denied
+                return extras.start_job(self, token, key, user, data)
             lock = work.status(self.office,key)
             active = lock and lock["owner"]==user and grants[key]=="editor"
             if op in ("tagRelease", "retireStandard"):

@@ -3,6 +3,7 @@
 import json
 import re
 from pathlib import Path
+from src.server.cancel import checkpoint
 
 VERSION = "1.0.0"
 PATH = Path(__file__).resolve().parents[2] / "schemas" / "exchange" / VERSION / "schema.json"
@@ -214,6 +215,7 @@ def check_links(name, row, indexes, where, tables):
 
 def validate(package):
     """Validate one decoded package without modifying it. Fail on the first error."""
+    checkpoint()
     if not isinstance(package, dict):
         raise PackageError("Package: expected named tables")
     version = version_of(package)
@@ -243,6 +245,7 @@ def validate(package):
     package_id = header["package_id"]
     for name, rows in package.items():
         for i, row in enumerate(rows, 1):
+            checkpoint()
             where = f"{name}[{i}]"
             if row["package_id"] != package_id:
                 raise PackageError(f"{where}: mixed package_id")

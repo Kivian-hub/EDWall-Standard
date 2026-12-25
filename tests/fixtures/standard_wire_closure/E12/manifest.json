@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "0.1.0",
+  "payloadVersion": "0.1.0",
+  "kind": "validated",
+  "producer": "edwall-audit",
+  "profileVersion": "0.1.0",
+  "purpose": "E12",
+  "projectId": "PS-01",
+  "packageId": "AU8-E12-01",
+  "revision": "R1",
+  "createdAt": "2026-12-23T20:00:00Z",
+  "scope": "equipment-loads",
+  "inputs": [
+    {
+      "projectId": "PS-01",
+      "packageId": "STD-2-L03-fixture",
+      "revision": "1",
+      "kind": "standard",
+      "manifestSha256": "623ca932685b08f72db48f6f98346aa2ebe53541c7f31e1a76ab275a1a2b0ff2"
+    },
+    {
+      "projectId": "PS-01",
+      "packageId": "AU8-E11-01",
+      "revision": "R1",
+      "kind": "observations",
+      "manifestSha256": "323da90a461885de74c41b662a25db0e917f9545178cb8bc0743c10740ce392c"
+    }
+  ],
+  "files": [
+    {
+      "path": "data/payload.json",
+      "bytes": 1393,
+      "sha256": "bff70d0be4c20bc80264cd02feec96f1cd8d4f01efb55112920a35da58252ce9"
+    }
+  ],
+  "completeness": "complete",
+  "limitations": [
+    "synthetic AU-8 test fixture only; not external acceptance"
+  ],
+  "synthetic": true
+}

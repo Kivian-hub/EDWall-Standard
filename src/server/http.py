@@ -17,6 +17,7 @@ import socket
 from src.adapters.projects import ProjectError
 from src.server.access import Denied
 from src.server.service import Conflict, Service
+from src.server.cancel import Cancellations, Cancelled, scope
 
 LOG = logging.getLogger(__name__)
 FILE_OPERATIONS = frozenset(("matrixReport", "viewFile", "compareFiles", "copyFile",
@@ -136,15 +137,26 @@ class Handler(BaseHTTPRequestHandler):
                         value.encode("utf-8")
             if files != (data.get("op") in FILE_OPERATIONS):
                 raise TypeError
-            if data["op"] == "switchLanguage":
+            if data["op"] == "cancel":
+                self.server.cancellations.cancel(token, data.get("cancelId", ""))
+                result = {"cancelled": True}
+            elif data["op"] == "switchLanguage":
                 self.server.service.request(token, {"op": "list"})
                 result = {"ticket": self.server.tickets.issue(token)}
             elif data["op"] == "resume":
                 result = {"token": self.server.tickets.consume(token)}
             else:
-                result = self.server.service.request(token, data)
+                key = data.get("cancelId")
+                event = self.server.cancellations.begin(token, key) if key else None
+                try:
+                    with scope(event):
+                        result = self.server.service.request(token, data)
+                finally:
+                    self.server.cancellations.end(key)
         except Denied:
             return self.reply(403, {"error": tr('Access denied. Check your key and permissions.')})
+        except Cancelled:
+            return self.reply(409, {"error": "Operation cancelled."})
         except Conflict as exc:
             return self.reply(409, {"error": str(exc)})
         except TimeoutError:
@@ -264,4 +276,7 @@ def listen(office, default_language=lambda: "en", *, lan=None):
     server.default_language = default_language
     server.tickets = LanguageTickets()
     server.service = Service(office)
+    server.cancellations = Cancellations()
+    from src.server import extras
+    extras.recover_jobs(office)
     return server

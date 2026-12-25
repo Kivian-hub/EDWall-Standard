@@ -627,3 +627,35 @@ if (!globalThis.standardPortable) setInterval(async () => {
         }
     } finally {polling=false;}
 }, 1500);
+
+// EW-05 COL-03 training extras: totals, text attachments, background jobs.
+let jobsPollTimer=null;
+async function refreshAttachmentList(){
+    const r=await api({op:'attachments',project:current.id});
+    const list=el('attachmentList'); list.replaceChildren();
+    el('attachmentsEmpty').hidden=!!r.items.length;
+    for(const a of r.items){
+        const li=document.createElement('li');
+        const b=document.createElement('button'); b.type='button'; b.textContent=a.name+' · '+a.size+' B · '+a.author;
+        b.onclick=run(async()=>{const got=await api({op:'attachment',project:current.id,id:a.id}); el('attachmentPreview').hidden=false; el('attachmentPreview').textContent=got.content;});
+        const d=document.createElement('button'); d.type='button'; d.textContent='×'; d.setAttribute('aria-label','Remove '+a.name);
+        d.onclick=run(async()=>{await api({op:'detach',project:current.id,id:a.id}); await refreshAttachmentList();});
+        li.append(b,d); list.append(li);
+    }
+}
+el('totals').onclick=run(async()=>{const r=await api({op:'totals',project:current.id}); el('totalsText').textContent=Object.entries(r.counts).map(([k,v])=>k+': '+v).join('\n')+'\n\ntotal: '+r.total; el('totalsDialog').showModal();});
+el('totalsClose').onclick=()=>el('totalsDialog').close();
+el('attachments').onclick=run(async()=>{await refreshAttachmentList(); el('attachmentPreview').hidden=true; el('attachmentsDialog').showModal();});
+el('attachmentClose').onclick=()=>el('attachmentsDialog').close();
+el('attachmentAdd').onclick=run(async()=>{await api({op:'attach',project:current.id,name:el('attachmentName').value,content:el('attachmentContent').value}); el('attachmentName').value=''; el('attachmentContent').value=''; await refreshAttachmentList();});
+async function refreshJobs(){
+    const r=await api({op:'jobs',project:current.id});
+    const list=el('jobList'); list.replaceChildren(); el('jobsEmpty').hidden=!!r.items.length;
+    for(const j of r.items){const li=document.createElement('li'); li.textContent=j.kind+' · '+j.state+' · '+j.author+(j.result?' · total '+j.result.total:'')+(j.error?' · '+j.error:''); list.append(li);}
+    return r;
+}
+function scheduleJobsPoll(){clearTimeout(jobsPollTimer); if(!el('jobsDialog').open)return; jobsPollTimer=setTimeout(async()=>{try{await refreshJobs();}catch{} if(el('jobsDialog').open)scheduleJobsPoll();},500);}
+el('jobs').onclick=run(async()=>{await refreshJobs(); el('jobsDialog').showModal(); scheduleJobsPoll();});
+el('jobsRefresh').onclick=run(refreshJobs);
+el('jobsClose').onclick=()=>{el('jobsDialog').close(); clearTimeout(jobsPollTimer);};
+el('jobStart').onclick=run(async()=>{await api({op:'jobStart',project:current.id,kind:'totals'}); await refreshJobs();});

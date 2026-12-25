@@ -1,0 +1,146 @@
+{
+  "sourceRevisions": [
+    {
+      "revision": "R1",
+      "kind": "source-revision"
+    },
+    {
+      "revision": "R2",
+      "kind": "source-revision"
+    }
+  ],
+  "observations": [
+    {
+      "kind": "value",
+      "objectId": "pos-p101",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "160",
+      "value": "160",
+      "unit": null,
+      "status": "disputed",
+      "decisionId": null,
+      "evidence": {
+        "inputId": "PS-01",
+        "inputRevision": "R1",
+        "fileSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locator": "pos-p101/power"
+      }
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p101",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "150",
+      "value": "150",
+      "unit": null,
+      "status": "disputed",
+      "decisionId": null,
+      "evidence": {
+        "inputId": "PS-01",
+        "inputRevision": "R1",
+        "fileSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locator": "pos-p101/power"
+      }
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p102",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "160",
+      "value": "160",
+      "unit": "kW",
+      "status": "agreed",
+      "decisionId": "DEC-101",
+      "evidence": {
+        "inputId": "PS-01",
+        "inputRevision": "R1",
+        "fileSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locator": "pos-p102/power"
+      }
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p103",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "55",
+      "value": "55",
+      "unit": "kW",
+      "status": "checked",
+      "decisionId": null,
+      "evidence": {
+        "inputId": "PS-01",
+        "inputRevision": "R1",
+        "fileSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locator": "pos-p103/power"
+      }
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p104",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "70",
+      "value": "70",
+      "unit": "kW",
+      "status": "observed",
+      "decisionId": null,
+      "evidence": {
+        "inputId": "PS-01",
+        "inputRevision": "R1",
+        "fileSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locator": "pos-p104/power"
+      }
+    },
+    {
+      "kind": "value",
+      "objectId": "pos-p105",
+      "classId": "CFIHOS-30000521",
+      "propertyId": "power",
+      "raw": "80",
+      "value": "80",
+      "unit": "kW",
+      "status": "rejected",
+      "decisionId": null,
+      "evidence": {
+        "inputId": "PS-01",
+        "inputRevision": "R1",
+        "fileSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locator": "pos-p105/power"
+      }
+    },
+    {
+      "kind": "link",
+      "objectId": "pos-p101",
+      "classId": "CFIHOS-30000521",
+      "relationId": "drives",
+      "targetId": "pos-p102",
+      "status": "agreed",
+      "decisionId": "DEC-102",
+      "evidence": {
+        "inputId": "PS-01",
+        "inputRevision": "R1",
+        "fileSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locator": "relation"
+      }
+    },
+    {
+      "kind": "link",
+      "objectId": "pos-p201",
+      "classId": "CFIHOS-30000521",
+      "relationId": "drives",
+      "targetId": "pos-p301",
+      "status": "candidate",
+      "decisionId": null,
+      "evidence": {
+        "inputId": "PS-01",
+        "inputRevision": "R1",
+        "fileSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "locator": "relation"
+      }
+    }
+  ]
+}

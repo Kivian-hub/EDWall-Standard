@@ -1,0 +1,13 @@
+{
+  "subjectId": "CFIHOS-30000550",
+  "actorId": "audit-operator",
+  "reason": "Legacy L03 defines a pump check_code rule; proposed as synthetic STD-2 fixture input",
+  "changes": [
+    {
+      "operation": "add_pump_required_text",
+      "field": "check_code",
+      "basis": "08-LOGIC.md:78 L03",
+      "synthetic": true
+    }
+  ]
+}

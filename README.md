@@ -17,6 +17,8 @@
 
 </div>
 
+> **EW-07 local publication candidate (unpublished).** This repository snapshot is prepared locally for review. It has not been pushed, tagged remotely or published, and no production acceptance is claimed. The public RC10 links below describe the previously published release and do not include these candidate changes. See [EW-07 release notes](docs/EW-07-RELEASE-NOTES.md) for changes, verification and limits.
+
 Engineers and information managers can trace a requirement back to its source, compare revisions and hand over the approved rules as CSV or XLSX. Use **Portable** on one computer or **Server** with individual accounts over HTTPS on a private network. Neither edition needs an internet connection.
 
 ## Quickstart
@@ -185,6 +187,8 @@ Expect zero skipped tests. [GitHub Actions](.github/workflows/check.yml) checks 
 <a id="russian"></a>
 
 ## Русский
+
+> **Локальный кандидат EW-07 к публикации на GitHub (не опубликован).** Снимок подготовлен локально для проверки; push, удалённый тег и публикация не выполнялись, продуктовая приёмка не заявляется. Публичные ссылки RC10 ниже относятся к ранее выпущенному релизу и не включают эти изменения кандидата. Изменения, проверка и ограничения — в [EW-07 release notes](docs/EW-07-RELEASE-NOTES.md).
 
 **EDWall-Standard** помогает инженерам определить требования к данным об оборудовании, проверить правила тегирования и выпустить стандарт проекта. Например, можно узнать, в какой редакции расчётная температура насоса стала обязательной и почему.
 

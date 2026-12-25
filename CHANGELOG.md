@@ -1,5 +1,11 @@
 # EDWall-Standard
 
+## EW-07 local GitHub candidate (unpublished) · 25.12.2026
+
+- Consolidate EW-02–EW-06 source work into a clean local candidate: E22 proposal/wire closures, CFIHOS 2.0 property mappings, E04 model requirement and ST-D2 depth checks.
+- Server training additions: Totals, text Attachments and background Jobs (`totals`); cancellation API and UI/RU labels. See docs/EW-07-RELEASE-NOTES.md for boundaries.
+- Repository preparation: status/claim corrections, secret scan, local clean-clone CI-equivalent, local commit/tag. Nothing was pushed or published.
+
 ## EDWall-Standard 1.3.0-rc.10 · release candidate
 
 - Assign multiple ordered masks to a class and follow the selected mask from Desktop references.

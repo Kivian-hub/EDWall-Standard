@@ -152,3 +152,59 @@ class Server(unittest.TestCase):
         self.call("ira", "open", 403, project=self.a)
         self.call("alex", "edit", **edit(self.call("alex", "open", project=self.a), "Изменение"))
         self.assertEqual(self.call("alex", "open", project=self.a)["events"][-1]["revision"], "R2")
+
+    def test_cancel_export(self):
+        from src.server.download import checkpoint as original_checkpoint
+        reached = threading.Event()
+        proceed = threading.Event()
+
+        def wait_at_checkpoint():
+            reached.set()
+            self.assertTrue(proceed.wait(5))
+            original_checkpoint()
+
+        with patch("src.server.download.checkpoint", wait_at_checkpoint):
+            with ThreadPoolExecutor(1) as pool:
+                future = pool.submit(self.call, "alex", "export", 409, project=self.a,
+                                     revision="R1", destination="Synapse", schemaVersion="1.0.0",
+                                     format="CSV", cancelId="cancel-export-1")
+                self.assertTrue(reached.wait(5))
+                self.assertEqual(self.call("alex", "cancel", cancelId="cancel-export-1"), {"cancelled": True})
+                proceed.set()
+                self.assertIn("Operation cancelled.", future.result(timeout=10)["error"])
+        self.call("alex", "cancel", 422, cancelId="cancel-export-1")
+
+    def test_totals_attachments_jobs(self):
+        from hashlib import sha256
+        from time import sleep
+        total = self.call("guest", "totals", project=self.a)
+        self.assertGreater(total["counts"]["classes"], 0)
+        self.assertEqual(total["total"], sum(total["counts"].values()))
+        self.assertEqual(self.call("guest", "attachments", project=self.a), {"items": []})
+        self.call("guest", "attach", 403, project=self.a, name="notes.txt", content="hello")
+        made = self.call("alex", "attach", project=self.a, name="notes.txt", content="hello")
+        self.assertEqual(made["size"], 5)
+        self.assertEqual(made["sha256"], sha256(b"hello").hexdigest())
+        self.assertEqual(self.call("guest", "attachment", project=self.a, id=made["id"])["content"], "hello")
+        self.assertEqual([x["name"] for x in self.call("guest", "attachments", project=self.a)["items"]], ["notes.txt"])
+        self.call("alex", "attach", 422, project=self.a, name="", content="x")
+        self.call("guest", "detach", 403, project=self.a, id=made["id"])
+        self.assertEqual(self.call("alex", "detach", project=self.a, id=made["id"]), {"deleted": True})
+        self.assertEqual(self.call("guest", "attachments", project=self.a), {"items": []})
+        self.call("guest", "jobStart", 403, project=self.a, kind="totals")
+        self.call("alex", "jobStart", 422, project=self.a, kind="review")
+        job = self.call("alex", "jobStart", project=self.a, kind="totals")
+        self.assertEqual(job["state"], "queued")
+        items = []
+        for _ in range(100):
+            items = self.call("guest", "jobs", project=self.a)["items"]
+            if items and items[0]["state"] in ("done", "error"):
+                break
+            sleep(0.05)
+        done = items[0]
+        self.assertEqual(done["state"], "done", done)
+        self.assertEqual(done["result"]["total"], total["total"])
+        self.call("guest", "attachment", 422, project=self.a, id="missing")
+        html = (Path(__file__).resolve().parents[2] / "src/server/index.html").read_text(encoding="utf-8")
+        for ident in ("totals", "attachments", "jobs", "totalsDialog", "attachmentsDialog", "jobsDialog"):
+            self.assertIn('id="' + ident + '"', html)

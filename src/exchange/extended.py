@@ -12,6 +12,7 @@ from src.model.expressions import Fragment, parse
 from src.model.profiles import digest
 from src.model.standard import Standard
 from src.model.tagging import ancestors
+from src.server.cancel import checkpoint
 
 
 def fingerprint(rows):
@@ -128,6 +129,7 @@ def project(model, catalog, limit=2048):
     properties = defaultdict(dict)
     records = model.definitions
     for key, row in sorted(records.items()):
+        checkpoint()
         group = registers.kind(key)
         if key == "composition":
             row = {"pins": row["pins"]}
@@ -145,6 +147,7 @@ def project(model, catalog, limit=2048):
     if not properties and not assignments:
         return result
     for obj, role in roles.items():
+        checkpoint()
         props = {}
         for owner in ancestors(catalog, obj):
             for attr, key in properties[owner].items():
@@ -188,6 +191,7 @@ def definitions(rows):
 
 def verify(rows):
     """Recompute the projection even for file inspection or format conversion."""
+    checkpoint()
     if fingerprint(rows) != rows["Manifest"][0]["package_id"]:
         raise PackageError("Synapse 2 · package_id")
     try:
@@ -212,6 +216,7 @@ def verify(rows):
         extensions.validate(model, cat)
         policy.settings(model)
         for name, expected in project(model, cat).items():
+            checkpoint()
             actual = {r["id"]: {k:v for k,v in r.items() if k != "package_id"} for r in rows[name]}
             if actual != {r["id"]: r for r in expected}:
                 raise PackageError(name + " · inconsistent projection")

@@ -1,0 +1,33 @@
+{
+  "nativeVersion": "1.1.0",
+  "format": "xlsx",
+  "publicationSha256": "655ec74e2cdf85b77155dbc7b81b3ceee8a29f23983b163b69bcd52bf3d30e0a",
+  "rules": [
+    {
+      "kind": "pump",
+      "field": "power",
+      "unit": "kW",
+      "required": true,
+      "exclusive_minimum": "0"
+    },
+    {
+      "kind": "pump",
+      "field": "check_code",
+      "required": true,
+      "type": "text",
+      "nonempty_after_strip": true
+    }
+  ],
+  "unsupportedRules": [
+    {
+      "left": "loads.motor_id",
+      "right": "equipment.entity_id",
+      "kind": "motor",
+      "compare": [
+        "power",
+        "unit"
+      ],
+      "relation": "exact_numeric_and_unit"
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "schema": "edwall-cfihos-property-mapping-1",
+  "release": "2.0.0",
+  "state": "training-mapping-not-published",
+  "scope": "EW-03 semantic resolution for project/legacy propertyId 'power' on CFIHOS-30000521 centrifugal pump (E12/E16/E10)",
+  "library": {
+    "path": "Standard/.local/codex/legacy/Soma/.local/library/cfihos-2.0.0.sqlite",
+    "sha256": "32bc1e20d6396429f79ca0f1ff25795d0a15bf8bda468aaae54f42c3893c8318",
+    "profile": "Standard/src/schemas/cfihos/2.0.0/profile.json"
+  },
+  "mappings": [
+    {
+      "id": "EW03-CFIHOS-POWER-01",
+      "localPropertyId": "power",
+      "class": {
+        "code": "CFIHOS-30000521",
+        "name": "centrifugal pump",
+        "path": [
+          "centrifugal pump",
+          "pump",
+          "mechanical equipment class",
+          "class"
+        ]
+      },
+      "target": {
+        "code": "CFIHOS-40000524",
+        "name": "rated power consumption",
+        "definition": "A power consumption at rated conditions.",
+        "datatype": "Number",
+        "unitDimensionCode": "POWER",
+        "status": "STANDARD"
+      },
+      "assignment": {
+        "sheet": "equipment class property",
+        "sourceRow": 845,
+        "status": "STANDARD",
+        "relevantForEquipment": true,
+        "relevantForModel": null,
+        "siUnit": "kilowatt",
+        "imperialUnit": "kilowatt",
+        "featureRequest": "CR0028;CR0032;FR37;FR98"
+      },
+      "relation": "direct-class-property",
+      "inheritanceNote": "Not inherited from pump: it is a direct equipment class property of CFIHOS-30000521. The 10-property CFIHOS fixture is a representative pump-level selection and omits this direct class property.",
+      "matchBasis": "Only CFIHOS-30000521 class property with definition matching power and unit-kilowatt alignment to E12/E16 unit kW; unit dimension POWER and datatype Number. No exact CFIHOS property named 'power' exists in the 2.0.0 library.",
+      "unitAlignment": {
+        "local": "kW",
+        "cfihosDimension": "POWER",
+        "cfihosSI": "kilowatt",
+        "cfihosImperial": "kilowatt"
+      }
+    }
+  ],
+  "exactPropertyName": "power",
+  "exactMatchesInPropertySheet": 0,
+  "exactMatchesInClassPropertySheets": 0,
+  "reviewedPowerNamedClassProperties": [
+    {
+      "code": "CFIHOS-40000524",
+      "name": "rated power consumption",
+      "sheet": "equipment class property",
+      "siUnit": "kilowatt",
+      "selected": true
+    },
+    {
+      "code": "CFIHOS-40000523",
+      "name": "rated output power",
+      "sheet": "equipment class property",
+      "siUnit": "horsepower",
+      "selected": false,
+      "why": "definition explicit about a motor; horsepower, not E12/E16 kW"
+    },
+    {
+      "code": "CFIHOS-40000819",
+      "name": "upper limit power at rated impeller",
+      "sheet": "equipment class property",
+      "siUnit": "horsepower",
+      "selected": false,
+      "why": "upper design limit, not nominal rated power; horsepower"
+    },
+    {
+      "code": "CFIHOS-40000808",
+      "name": "rated hydraulic power",
+      "sheet": "tag class property",
+      "siUnit": "horsepower",
+      "selected": false,
+      "why": "hydraulic tag property; horsepower; not the observed kW value"
+    },
+    {
+      "code": "CFIHOS-40000826",
+      "name": "upper limit sound power level",
+      "sheet": "tag class property",
+      "siUnit": "decibel",
+      "selected": false,
+      "why": "SOUND dimension, not POWER"
+    }
+  ],
+  "boundary": "Training semantic mapping only; not a published CFIHOS decision or EDWall Standard publication. The Audit CFIHOS fixture was not modified."
+}

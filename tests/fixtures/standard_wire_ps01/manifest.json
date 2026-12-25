@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "0.1.0",
+  "payloadVersion": "0.1.0",
+  "kind": "standard",
+  "producer": "edwall-standard",
+  "profileVersion": "0.1.0",
+  "purpose": "E03",
+  "projectId": "PS-01",
+  "packageId": "STD-2-L03-fixture",
+  "revision": "1",
+  "createdAt": "2026-12-23T20:00:00Z",
+  "scope": "equipment-loads",
+  "inputs": [],
+  "files": [
+    {
+      "path": "data/payload.json",
+      "bytes": 675,
+      "sha256": "78103207b9b36bec47d21cf9b7b4b514f6b925496bc7d841b2a53e7b69de12c8"
+    },
+    {
+      "path": "data/native.xlsx",
+      "bytes": 33538,
+      "sha256": "1b3d103631ea5371c9008efdc964c7e7b040cc4b31ff6955efc4bbc870c77f08"
+    }
+  ],
+  "completeness": "complete",
+  "limitations": [
+    "synthetic training Standard parent for E12/E16 closure; not a published Standard"
+  ],
+  "synthetic": true
+}

@@ -76,7 +76,7 @@
 <button id="refresh">[[t:Refresh]]</button>
 <button id="validate" aria-keyshortcuts="F8" title="F8">[[t:Validate model]]</button>
 <button data-page="revision">[[t:Revisions]]</button>
-<button data-page="export" class="primary">[[t:Export]]</button></div>
+<button data-page="export" class="primary">[[t:Export]]</button><button id="totals" type="button">[[t:Totals]]</button><button id="attachments" type="button">[[t:Attachments]]</button><button id="jobs" type="button">[[t:Background jobs]]</button></div>
 <div id="work" class="line" role="group" aria-label="[[t:Changes]]" hidden><div id="workCommands" class="line"></div><span id="workSaveControls"></span></div>
 <div id="sampleGuide" hidden>
     <span id="sampleHint" role="status"></span>
@@ -157,4 +157,7 @@
 <footer><button type="button" id="cancel">[[t:Cancel]]</button><button hidden id="again">[[t:Add]]</button><button id="submit" class="primary">[[t:Save]]</button></footer>
 </form></dialog>
 <div id="toast" role="status" hidden></div>
+<dialog id="totalsDialog" aria-labelledby="totalsTitle"><h2 id="totalsTitle">[[t:Totals]]</h2><pre id="totalsText"></pre><div class="line"><button type="button" id="totalsClose">[[t:Close]]</button></div></dialog>
+<dialog id="attachmentsDialog" aria-labelledby="attachmentsTitle"><h2 id="attachmentsTitle">[[t:Attachments]]</h2><p id="attachmentsEmpty">[[t:No attachments.]]</p><ul id="attachmentList"></ul><pre id="attachmentPreview" hidden></pre><label>[[t:Attachment name]]<input id="attachmentName" autocomplete="off"></label><label>[[t:Attachment content]]<textarea id="attachmentContent" rows="8"></textarea></label><div class="line"><button type="button" id="attachmentAdd">[[t:Add attachment]]</button><button type="button" id="attachmentClose">[[t:Close]]</button></div></dialog>
+<dialog id="jobsDialog" aria-labelledby="jobsTitle"><h2 id="jobsTitle">[[t:Background jobs]]</h2><p id="jobsEmpty">[[t:No background jobs.]]</p><ul id="jobList"></ul><div class="line"><button type="button" id="jobStart">[[t:Run totals job]]</button><button type="button" id="jobsRefresh">[[t:Refresh]]</button><button type="button" id="jobsClose">[[t:Close]]</button></div></dialog>
 </html>

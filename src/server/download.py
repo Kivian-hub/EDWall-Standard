@@ -10,11 +10,14 @@ from src.adapters.revisions import publication
 from src.exchange.package import Package
 from src.exchange.synapse import blockers, limitations
 from src.model.profiles import DESTINATIONS
+from src.server.cancel import checkpoint
 
 
 def download(office, key, data):
+    checkpoint()
     destination, rev = data["destination"], data["revision"]
     snapshot = publication(office.store, key, rev)
+    checkpoint()
     version = data.get("schemaVersion", VERSION)
     if version == EDWALL and data.get("bundle"):
         raise ValueError(tr('Select CSV in ZIP or XLSX for EDWall-3D.'))
@@ -25,7 +28,9 @@ def download(office, key, data):
             if data["op"] == "inventory":
                 return dict(description=message, blocked=True)
             raise ValueError(message)
+    checkpoint()
     rows = Package(snapshot,destination,version).assemble()
+    checkpoint()
     if data["op"] == "inventory":
         lines = [rev + " · " + destination + " · " + version,
                  tr('Profile ') + rows["Manifest"][0]["profile_version"]]
@@ -43,18 +48,30 @@ def download(office, key, data):
     if data.get("bundle") == "3.0.0":
         from src.exchange.bundle import bundle
         return bundle(office.root, snapshot, rows, data["format"], rev)
+    checkpoint()
     return encode(office, rows, data["format"])
 
 
 def encode(office, rows, fmt):
+    checkpoint()
     if fmt not in ("CSV", "XLSX"):
         raise ValueError(tr("Choose Excel or CSV."))
+
+    def progress(n, name):
+        checkpoint()
+
     with TemporaryDirectory(dir=office.root) as folder:
-        path = save(rows, Path(folder) / "standard", fmt)
+        path = save(rows, Path(folder) / "standard", fmt, progress)
+        checkpoint()
         if fmt == "XLSX":
+            checkpoint()
             return path.read_bytes()
         archive = path.with_suffix(".zip")
+        checkpoint()
         with ZipFile(archive, "x", ZIP_DEFLATED) as output:
             for file in path.glob("*.csv"):
+                checkpoint()
                 output.write(file, file.name)
+            checkpoint()
+        checkpoint()
         return archive.read_bytes()
