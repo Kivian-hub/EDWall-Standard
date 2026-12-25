@@ -12,6 +12,7 @@ import json
 from .e22 import RECEIPT_VERSION, RECEIVER, IntakeConflict, IntakeRejected, _contracts, read_wire
 
 PROPOSAL_PURPOSES = ("E22", "E23", "E24")
+MAX_MANIFEST_BYTES = 1024 * 1024
 
 
 class ProposalInbox:
@@ -23,7 +24,14 @@ class ProposalInbox:
 
     def accept(self, raw_manifest, files, *, project_id, training=False):
         """Return accepted/duplicate and stable receipt, or reject the input."""
-        manifest = json.loads(raw_manifest.decode("utf-8"))
+        if not isinstance(raw_manifest, (bytes, bytearray)) or len(raw_manifest) > MAX_MANIFEST_BYTES:
+            raise IntakeRejected("PROFILE_RECIPIENT")
+        try:
+            manifest = json.loads(raw_manifest.decode("utf-8"))
+        except (UnicodeError, json.JSONDecodeError) as exc:
+            raise IntakeRejected("PROFILE_RECIPIENT") from exc
+        if not isinstance(manifest, dict):
+            raise IntakeRejected("PROFILE_RECIPIENT")
         purpose = manifest.get("purpose")
         if purpose not in PROPOSAL_PURPOSES:
             raise IntakeRejected("PROFILE_RECIPIENT")
@@ -35,6 +43,8 @@ class ProposalInbox:
         if profile is None or profile.recipient != RECEIVER:
             raise IntakeRejected("PROFILE_RECIPIENT")
         payload = json.loads(files["data/payload.json"])
+        if not isinstance(payload, dict):
+            payload = {}
         identity = (checked.project_id, checked.package_id, checked.revision)
         previous = self._records.get(identity)
         if previous is not None:
@@ -60,9 +70,9 @@ class ProposalInbox:
             "producer": manifest["producer"],
             "manifestSha256": checked.manifest_sha256,
             "payloadSha256": hashlib.sha256(files["data/payload.json"]).hexdigest(),
-            "subjectId": payload["subjectId"],
-            "actorId": payload["actorId"],
-            "changeCount": len(payload["changes"]),
+            "subjectId": payload.get("subjectId"),
+            "actorId": payload.get("actorId"),
+            "changeCount": len(payload.get("changes") or ()),
             "inputs": [
                 {"projectId": ref.project_id, "packageId": ref.package_id,
                  "revision": ref.revision, "kind": ref.kind,

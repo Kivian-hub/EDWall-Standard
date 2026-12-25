@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import zipfile
+import zlib
 
 from src.exchange.contract import EDWALL, UPLOAD_TABLES, specification, version_of
 from src.exchange.reader import read_package
@@ -29,11 +30,19 @@ def read_upload(raw, root):
                 try:
                     with zipfile.ZipFile(io.BytesIO(content)) as book:
                         entries = book.infolist()
-                        if len(entries) > 1000 or sum(x.file_size for x in entries) > 192*1024**2:
+                        limit = 192 * 1024**2
+                        if len(entries) > 1000 or sum(x.file_size for x in entries) > limit:
                             raise ValueError(tr('Workbook too large.'))
                         if any(x.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) for x in entries):
                             raise ValueError(tr('Corrupt workbook Excel.'))
-                except zipfile.BadZipFile as exc:
+                        total = 0
+                        for entry in entries:
+                            with book.open(entry) as stream:
+                                while chunk := stream.read(65536):
+                                    total += len(chunk)
+                                    if total > limit:
+                                        raise ValueError(tr('Workbook too large.'))
+                except (zipfile.BadZipFile, zlib.error, EOFError, OverflowError, RuntimeError) as exc:
                     raise ValueError(tr('Corrupt workbook Excel.')) from exc
                 target = target / "input.xlsx"
                 target.write_bytes(content)

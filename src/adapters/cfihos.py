@@ -9,9 +9,28 @@ import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
+import zlib
 
 PROFILE = Path(__file__).resolve().parents[2] / "schemas/cfihos/2.0.0/profile.json"
 RID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+MAX_WORKBOOK_BYTES = 64 * 1024 * 1024
+
+
+class _BoundedZip:
+    def __init__(self, book, limit=MAX_WORKBOOK_BYTES):
+        self._book = book
+        self._limit = limit
+        self._used = 0
+
+    def read(self, name):
+        chunks = []
+        with self._book.open(name) as stream:
+            while chunk := stream.read(65536):
+                self._used += len(chunk)
+                if self._used > self._limit:
+                    raise ValueError(tr('Content exceeds profile limit 64 MiB'))
+                chunks.append(chunk)
+        return b"".join(chunks)
 
 
 def check(label, expected, actual):
@@ -99,10 +118,11 @@ def table_info(book, path, sheet, spec, strings, output=None):
 
 
 def inspect_workbook(data, profile, output=None):
-    with ZipFile(io.BytesIO(data)) as book:
-        if sum(p.file_size for p in book.infolist()) > 64 * 1024 * 1024:
+    with ZipFile(io.BytesIO(data)) as raw_book:
+        if sum(p.file_size for p in raw_book.infolist()) > MAX_WORKBOOK_BYTES:
             raise ValueError(tr('Content exceeds profile limit 64 MiB'))
-        check(tr('Number of parts XLSX'), len(book.namelist()), len(set(book.namelist())))
+        check(tr('Number of parts XLSX'), len(raw_book.namelist()), len(set(raw_book.namelist())))
+        book = _BoundedZip(raw_book)
         part = "xl/workbook.xml"
         targets = relationships(book, part)
         sheets = ET.fromstring(book.read(part)).findall("{*}sheets/{*}sheet")
@@ -133,7 +153,7 @@ def verify(folder, profile, output=None):
                 inventory = inspect_workbook(data, profile, output)
             check("SHA-256", spec["sha256"], hashlib.sha256(data).hexdigest())
         except (OSError, BadZipFile, ET.ParseError, IndexError, KeyError, TypeError, ValueError,
-                RuntimeError, EOFError) as exc:
+                RuntimeError, EOFError, zlib.error, OverflowError) as exc:
             raise ValueError(f"{code} ({path.name}): {exc}") from exc
     return inventory
 

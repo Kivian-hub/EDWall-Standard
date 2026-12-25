@@ -416,7 +416,8 @@ const management=(()=>{
                     ...rows.map(r=>[p.id,p.generation,r.path,r.old,r.incoming,r.local,r.result,r.source,r.choice,report.pins])]
                     .map((row,i)=>row.map((v,j)=>{
                         // Keep column names and fixed identifiers literal. Typed values use JSON.
-                        const text=i&&((j>=2&&j<=6)||j===9)?JSON.stringify(v):String(v);
+                        const raw=i&&((j>=2&&j<=6)||j===9)?JSON.stringify(v):String(v);
+                        const text=/^\s*[=+\-@]|^[\t\r\n]/.test(raw)?"'"+raw:raw;
                         return '"'+text.replaceAll('"','""')+'"';
                     }).join(',')).join('\r\n');
                 const a=document.createElement('a');

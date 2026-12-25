@@ -1,6 +1,7 @@
 """Ordered Excel/CSV input for the ISM worksheet profile, X8–63."""
 from src.i18n import tr
 import base64
+import binascii
 from collections import Counter
 from copy import deepcopy
 import csv
@@ -10,6 +11,7 @@ import json
 import re
 from urllib.parse import unquote
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, BadZipFile
+import zlib
 from xml.etree.ElementTree import ParseError
 
 from src.model.profiles import digest
@@ -90,11 +92,17 @@ def sources(raw):
             elif name.lower().endswith(".xlsx"):
                 with ZipFile(stream) as z:
                     entries = z.infolist()
-                    size += sum(f.file_size for f in entries)
-                    if size>192*1024**2 or len(entries)>1500:
+                    limit = 192 * 1024**2
+                    if size + sum(f.file_size for f in entries) > limit or len(entries) > 1500:
                         raise ValueError(tr('Workbook size limit exceeded.'))
                     if any(f.compress_type not in (ZIP_STORED, ZIP_DEFLATED) for f in entries):
                         raise ValueError(tr('Corrupt workbook Excel.'))
+                    for entry in entries:
+                        with z.open(entry) as member:
+                            while chunk := member.read(65536):
+                                size += len(chunk)
+                                if size > limit:
+                                    raise ValueError(tr('Workbook size limit exceeded.'))
                 book = load_workbook(stream,read_only=True,data_only=False,keep_links=False)
                 try:
                     for sheet in book.worksheets:
@@ -103,7 +111,8 @@ def sources(raw):
                     book.close()
             else:
                 raise ValueError(tr('Only supported formats Excel (.xlsx) and CSV.'))
-        except (BadZipFile,InvalidFileException,ParseError,KeyError,IndexError,ValueError,csv.Error) as exc:
+        except (BadZipFile,InvalidFileException,ParseError,KeyError,IndexError,ValueError,csv.Error,
+                zlib.error,UnicodeError,EOFError,OverflowError,binascii.Error) as exc:
             raise ValueError(tr('{0} · read error · {1}').format(label, exc)) from exc
 
 
@@ -128,7 +137,7 @@ def column(title, allowed):
 def checked_rows(rows, place):
     try:
         yield from rows
-    except (csv.Error,ParseError,BadZipFile) as exc:
+    except (csv.Error,ParseError,BadZipFile,zlib.error,UnicodeError,EOFError,OverflowError) as exc:
         raise ValueError(f"{place} · {exc}") from exc
 
 

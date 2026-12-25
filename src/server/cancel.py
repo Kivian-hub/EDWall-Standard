@@ -8,6 +8,7 @@ lock, because the cancelled work is holding that lock.
 """
 from contextlib import contextmanager
 from contextvars import ContextVar
+import secrets
 import threading
 
 class Cancelled(Exception):
@@ -48,7 +49,7 @@ class Cancellations:
     def cancel(self, token, key):
         with self._lock:
             item = self._active.get(key)
-        if item is None or item[0] != token:
+        if item is None or not isinstance(token, str) or not secrets.compare_digest(item[0], token):
             raise ValueError("Unknown cancellation request.")
         item[1].set()
         return True

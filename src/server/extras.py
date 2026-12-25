@@ -16,6 +16,10 @@ from src.i18n import tr
 JOB_KINDS = ("totals",)
 ATTACHMENT_NAME_LIMIT = 120
 ATTACHMENT_BYTES_LIMIT = 40000
+ATTACHMENT_COUNT_LIMIT = 200
+ATTACHMENT_TOTAL_BYTES_LIMIT = 4 * 1024 * 1024
+MAX_ACTIVE_JOBS = 8
+_JOB_SLOTS = threading.BoundedSemaphore(MAX_ACTIVE_JOBS)
 
 
 def totals(office, key):
@@ -65,6 +69,11 @@ def add_attachment(office, key, user, data):
     created = timestamp()
     digest = _sha256(raw).hexdigest()
     with office.db:
+        count, used = office.db.execute(
+            "SELECT COUNT(*), COALESCE(SUM(size), 0) FROM attachments WHERE project=?",
+            (key,)).fetchone()
+        if count >= ATTACHMENT_COUNT_LIMIT or used + len(raw) > ATTACHMENT_TOTAL_BYTES_LIMIT:
+            raise ValueError(tr("The project attachment limit has been reached."))
         office.db.execute(
             "INSERT INTO attachments(id,project,name,size,sha256,content,author,created) "
             "VALUES(?,?,?,?,?,?,?,?)",
@@ -98,37 +107,46 @@ def list_jobs(office, key):
 
 def _run_job(service, token, key, ident):
     # RLock: request() re-enters this same lock in this worker thread.
-    with service.lock:
-        office = service.office
-        try:
-            with office.db:
-                office.db.execute("UPDATE jobs SET state='running' WHERE id=?", (ident,))
-            result = service.request(token, dict(op="totals", project=key))
-            with office.db:
-                office.db.execute(
-                    "UPDATE jobs SET state='done', finished=?, result=? WHERE id=?",
-                    (timestamp(), json.dumps(result, ensure_ascii=False), ident))
-        except Exception as exc:  # recorded for the polling client
-            with office.db:
-                office.db.execute(
-                    "UPDATE jobs SET state='error', finished=?, error=? WHERE id=?",
-                    (timestamp(), str(exc)[:1000], ident))
+    try:
+        with service.lock:
+            office = service.office
+            try:
+                with office.db:
+                    office.db.execute("UPDATE jobs SET state='running' WHERE id=?", (ident,))
+                result = service.request(token, dict(op="totals", project=key))
+                with office.db:
+                    office.db.execute(
+                        "UPDATE jobs SET state='done', finished=?, result=? WHERE id=?",
+                        (timestamp(), json.dumps(result, ensure_ascii=False), ident))
+            except Exception as exc:  # recorded for the polling client
+                with office.db:
+                    office.db.execute(
+                        "UPDATE jobs SET state='error', finished=?, error=? WHERE id=?",
+                        (timestamp(), str(exc)[:1000], ident))
+    finally:
+        _JOB_SLOTS.release()
 
 
 def start_job(service, token, key, user, data):
     kind = data.get("kind") or ""
     if kind not in JOB_KINDS:
         raise ValueError(tr("Unknown background job."))
+    if not _JOB_SLOTS.acquire(blocking=False):
+        raise ValueError(tr("Too many background jobs are running."))
     ident = secrets.token_hex(12)
     created = timestamp()
-    with service.office.db:
-        service.office.db.execute(
-            "INSERT INTO jobs(id,project,kind,state,author,created) VALUES(?,?,?,?,?,?)",
-            (ident, key, kind, "queued", user, created))
-    job = dict(id=ident, project=key, kind=kind, state="queued", author=user,
-               created=created, finished=None, result=None, error=None)
-    threading.Thread(target=_run_job, args=(service, token, key, ident),
-                     daemon=True, name="standard-job-" + ident).start()
+    try:
+        with service.office.db:
+            service.office.db.execute(
+                "INSERT INTO jobs(id,project,kind,state,author,created) VALUES(?,?,?,?,?,?)",
+                (ident, key, kind, "queued", user, created))
+        job = dict(id=ident, project=key, kind=kind, state="queued", author=user,
+                   created=created, finished=None, result=None, error=None)
+        threading.Thread(target=_run_job, args=(service, token, key, ident),
+                         daemon=True, name="standard-job-" + ident).start()
+    except Exception:
+        _JOB_SLOTS.release()
+        raise
     return job
 
 

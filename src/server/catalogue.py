@@ -184,6 +184,8 @@ def admin(db, user, data, office):
                 db.execute("DELETE FROM permissions WHERE subject=?", ("@"+team,))
                 db.execute("DELETE FROM place_permissions WHERE subject=?", ("@"+team,))
             elif op == "join":
+                if data["name"] not in users:
+                    raise ValueError(tr('Select a user.'))
                 db.execute("INSERT OR IGNORE INTO members VALUES(?,?)", (team, data["name"]))
             elif op == "leave":
                 db.execute("DELETE FROM members WHERE team=? AND name=?", (team, data["name"]))
@@ -276,6 +278,11 @@ def catalogue(office, user, allowed, role, data):
                     if owner and db.execute("SELECT 1 FROM place_permissions WHERE folder=? AND project=?",
                                             (old,key)).fetchone():
                         raise ValueError(tr("Remove shortcut permissions before moving to a personal folder."))
+                    db.execute("""DELETE FROM place_permissions WHERE folder=? AND project=?
+                                  AND (subject, capability) IN (
+                                      SELECT subject, capability FROM place_permissions
+                                      WHERE folder=? AND project=?)""",
+                               (folder, key, old, key))
                     db.execute("UPDATE place_permissions SET folder=? WHERE folder=? AND project=?",
                                (folder,old,key))
                 else:

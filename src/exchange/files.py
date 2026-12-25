@@ -68,7 +68,7 @@ def write_xlsx(data, path, progress):
         for part in source.infolist():
             content = source.read(part)
             if part.filename == "xl/sharedStrings.xml":
-                content = re.sub(rb"_x[0-9a-fA-F]{4}_",
+                content = re.sub(rb"(?:_x[0-9a-fA-F]{4})*_x000D_",
                                  lambda m: b"&#13;" if m[0] == b"_x000D_" else m[0], content)
             target.writestr(part, content)
 

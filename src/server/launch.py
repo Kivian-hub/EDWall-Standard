@@ -47,9 +47,17 @@ class LocalLogin:
             self.pending[role] = (nonce, time.monotonic() + 60)
             return nonce
 
+    def _has_token(self, token):
+        if not isinstance(token, str):
+            return False
+        matched = False
+        for expected in self.tokens.values():
+            matched |= secrets.compare_digest(expected, token)
+        return matched
+
     def request(self, token, data):
         if data["op"] != "redeem":
-            if self.single and token not in self.tokens.values():
+            if self.single and not self._has_token(token):
                 raise Denied
             result = self.service.request(token, data)
             if self.opened is not None and (
@@ -60,7 +68,7 @@ class LocalLogin:
             return result
         with self.service.lock:
             for role, (nonce, deadline) in list(self.pending.items()):
-                if nonce == token and time.monotonic() < deadline:
+                if isinstance(token, str) and secrets.compare_digest(nonce, token) and time.monotonic() < deadline:
                     del self.pending[role]
                     result = {"token": self.tokens[role]}
                     if self.project:
@@ -69,7 +77,7 @@ class LocalLogin:
             raise Denied
 
     def authorize_upload(self, token):
-        if self.single and token not in self.tokens.values():
+        if self.single and not self._has_token(token):
             raise Denied
         self.service.authorize_upload(token)
 

@@ -40,8 +40,9 @@ sealed class SomaService : ServiceBase {
     }
     string Command(string args) {
         using(var proc=Run(args)) {
+            var errorTask=proc.StandardError.ReadToEndAsync();
             string output=proc.StandardOutput.ReadToEnd();
-            string error=proc.StandardError.ReadToEnd();
+            string error=errorTask.GetAwaiter().GetResult();
             proc.WaitForExit();
             if(proc.ExitCode!=0) throw new IOException(error);
             return output.Trim();

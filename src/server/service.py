@@ -18,6 +18,8 @@ from src.adapters import classes
 from src.model.profiles import targets, check_profile
 from src.model.standard import UNITS, STATES, KINDS
 from src.model.tagging import compare
+from src.exchange.proposals import PROPOSAL_PURPOSES, ProposalInbox
+from src.exchange.e22 import RECEIPT_VERSION
 
 
 class Preview(Exception):
@@ -88,9 +90,13 @@ def record(db, generation, revision, user, data, changes):
 
 
 class Service:
+    MAX_PROPOSALS = 200
+
     def __init__(self, office):
         self.office = office
         self.lock = RLock()
+        self._proposal_inbox = ProposalInbox()
+        self._proposals = []
 
     def authorize_upload(self, token):
         with self.lock:
@@ -173,6 +179,10 @@ class Service:
             if op in ("catalogue","link","move","unlink","folder","renameFolder","removeFolder"):
                 visible = {k for k,r in grants.items() if r!="reviewer"}
                 return catalogue.catalogue(self.office,user,visible,role_name,data)
+            if op == "proposalSubmit":
+                return self._submit_proposal(db, user, grants, admin, data)
+            if op == "proposalsList":
+                return self._list_proposals(grants, admin, data)
             readable = create or bool({"editor","reader"}.intersection(grants.values()))
             if op == "list":
                 projects = []
@@ -339,24 +349,25 @@ class Service:
                 raise Denied
             if op in ("totals", "attachments", "attachment", "attach", "detach", "jobs", "jobStart"):
                 from src.server import extras
+                describe(store, key, grants[key])
                 if op == "totals":
                     return extras.totals(self.office, key)
                 if op == "attachments":
                     return extras.list_attachments(self.office, key)
                 if op == "attachment":
                     return extras.read_attachment(self.office, key, data.get("id", ""))
-                if op == "attach":
-                    if grants[key] != "editor":
-                        raise Denied
-                    return extras.add_attachment(self.office, key, user, data)
-                if op == "detach":
-                    if grants[key] != "editor":
-                        raise Denied
-                    return extras.remove_attachment(self.office, key, data.get("id", ""))
                 if op == "jobs":
                     return extras.list_jobs(self.office, key)
-                if grants[key] != "editor":
+                if grants[key] != "editor" or versions.retired(db, key):
                     raise Denied
+                lock = work.status(self.office, key)
+                active = lock and lock["owner"] == user and grants[key] == "editor"
+                if lock and not active:
+                    raise Denied
+                if op == "attach":
+                    return extras.add_attachment(self.office, key, user, data)
+                if op == "detach":
+                    return extras.remove_attachment(self.office, key, data.get("id", ""))
                 return extras.start_job(self, token, key, user, data)
             lock = work.status(self.office,key)
             active = lock and lock["owner"]==user and grants[key]=="editor"
@@ -579,3 +590,107 @@ class Service:
                 raise ValueError(tr('An administrator must assign a reviewer.'))
             transition(store, project, op, user, data["reason"])
         return dict(saved=True)
+
+    def _submit_proposal(self, db, user, grants, admin, data):
+        key = data.get("project")
+        if key:
+            if not admin and grants.get(key) != "editor":
+                raise Denied
+            if versions.retired(db, key):
+                raise Denied
+        elif not admin and "editor" not in grants.values():
+            raise Denied
+
+        purpose = data.get("purpose")
+        raw_manifest = data.get("manifest")
+        files = data.get("files")
+
+        if isinstance(raw_manifest, (bytes, bytearray)) and isinstance(files, dict):
+            if len(self._proposals) >= self.MAX_PROPOSALS:
+                raise ValueError("Proposal inbox limit reached.")
+            result = self._proposal_inbox.accept(
+                raw_manifest, files, project_id=key or "", training=bool(data.get("training", False))
+            )
+            receipt = dict(result["receipt"])
+            if result["accepted"]:
+                self._proposals.append(receipt)
+            return receipt
+
+        if purpose not in PROPOSAL_PURPOSES:
+            raise ValueError(f"Unsupported proposal purpose: {purpose!r}")
+
+        if isinstance(raw_manifest, str):
+            try:
+                manifest = json.loads(raw_manifest)
+            except json.JSONDecodeError as exc:
+                raise ValueError("Invalid proposal manifest JSON.") from exc
+        elif raw_manifest is None:
+            manifest = {}
+        elif isinstance(raw_manifest, dict):
+            manifest = raw_manifest
+        else:
+            raise ValueError("Invalid proposal manifest.")
+        if not isinstance(manifest, dict):
+            raise ValueError("Invalid proposal manifest.")
+
+        payload = {}
+        if isinstance(files, str):
+            try:
+                files = json.loads(files)
+            except json.JSONDecodeError as exc:
+                raise ValueError("Invalid proposal files JSON.") from exc
+        if isinstance(files, dict) and "data/payload.json" in files:
+            raw_payload = files["data/payload.json"]
+            if isinstance(raw_payload, (bytes, bytearray)):
+                raw_payload = raw_payload.decode("utf-8")
+            if isinstance(raw_payload, str):
+                try:
+                    parsed = json.loads(raw_payload)
+                except json.JSONDecodeError as exc:
+                    raise ValueError("Invalid proposal payload JSON.") from exc
+                if isinstance(parsed, dict):
+                    payload = parsed
+            elif isinstance(raw_payload, dict):
+                payload = raw_payload
+
+        if len(self._proposals) >= self.MAX_PROPOSALS:
+            raise ValueError("Proposal inbox limit reached.")
+
+        changes = data.get("changes")
+        if changes is None:
+            changes = payload.get("changes")
+        if changes is None:
+            changes = manifest.get("changes")
+        change_count = data.get("changeCount")
+        if change_count is None:
+            change_count = len(changes) if isinstance(changes, (list, tuple)) else 0
+        elif not isinstance(change_count, int) or isinstance(change_count, bool) or change_count < 0:
+            raise ValueError("Invalid proposal changeCount.")
+
+        subject_id = data.get("subjectId") or payload.get("subjectId") or manifest.get("subjectId")
+        actor_id = data.get("actorId") or payload.get("actorId") or manifest.get("actorId") or user
+
+        receipt = {
+            "receiptVersion": RECEIPT_VERSION,
+            "status": "received_for_review",
+            "purpose": purpose,
+            "subjectId": subject_id,
+            "actorId": actor_id,
+            "changeCount": change_count,
+        }
+        if key:
+            receipt["projectId"] = key
+        self._proposals.append(receipt)
+        return dict(receipt)
+
+    def _list_proposals(self, grants, admin, data):
+        key = data.get("project")
+        if key:
+            if not admin and key not in grants:
+                raise Denied
+            items = [dict(p) for p in self._proposals if p.get("projectId") == key]
+        elif admin:
+            items = [dict(p) for p in self._proposals]
+        else:
+            items = [dict(p) for p in self._proposals if not p.get("projectId") or p.get("projectId") in grants]
+        return {"proposals": items, "count": len(items)}

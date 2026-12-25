@@ -11,11 +11,15 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import stat
 import sys
 from pathlib import Path
 
 RECEIPT_VERSION = "0.1.0"
 RECEIVER = "Standard"
+MAX_WIRE_MANIFEST_BYTES = 1024 * 1024
+MAX_WIRE_FILE_BYTES = 16 * 1024 * 1024
+MAX_WIRE_TOTAL_BYTES = 64 * 1024 * 1024
 
 
 class IntakeRejected(ValueError):
@@ -44,12 +48,53 @@ def _contracts():
     return inspect_package, resolve_profile
 
 
+def _is_link_or_reparse(path):
+    if path.is_symlink():
+        return True
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    return bool(getattr(st, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+
+
+def _read_bounded_file(path, limit):
+    if _is_link_or_reparse(path):
+        raise ValueError(f"Symlink or reparse point rejected: {path}")
+    size = os.lstat(path).st_size
+    if size > limit:
+        raise ValueError(f"File exceeds size limit: {path}")
+    chunks = []
+    total = 0
+    with path.open("rb") as stream:
+        while chunk := stream.read(65536):
+            total += len(chunk)
+            if total > limit:
+                raise ValueError(f"File exceeds size limit: {path}")
+            chunks.append(chunk)
+    return b"".join(chunks)
+
+
 def read_wire(folder):
     """Read the original manifest bytes and its exact relative file inventory."""
     folder = Path(folder)
-    raw = (folder / "manifest.json").read_bytes()
-    files = {path.relative_to(folder / "files").as_posix(): path.read_bytes()
-             for path in (folder / "files").rglob("*") if path.is_file()}
+    if _is_link_or_reparse(folder):
+        raise ValueError(f"Symlink or reparse point rejected: {folder}")
+    manifest_path = folder / "manifest.json"
+    raw = _read_bounded_file(manifest_path, MAX_WIRE_MANIFEST_BYTES)
+    files_dir = folder / "files"
+    if _is_link_or_reparse(files_dir):
+        raise ValueError(f"Symlink or reparse point rejected: {files_dir}")
+    files = {}
+    total = len(raw)
+    for path in files_dir.rglob("*"):
+        if _is_link_or_reparse(path):
+            raise ValueError(f"Symlink or reparse point rejected: {path}")
+        if path.is_file():
+            remaining = MAX_WIRE_TOTAL_BYTES - total
+            content = _read_bounded_file(path, min(MAX_WIRE_FILE_BYTES, remaining))
+            total += len(content)
+            files[path.relative_to(files_dir).as_posix()] = content
     return raw, files
 
 
@@ -78,6 +123,8 @@ class E22Inbox:
         if profile is None or profile.recipient != RECEIVER:
             raise IntakeRejected("PROFILE_RECIPIENT")
         payload = json.loads(files["data/payload.json"])
+        if not isinstance(payload, dict):
+            payload = {}
         identity = (checked.project_id, checked.package_id, checked.revision)
         previous = self._records.get(identity)
         if previous is not None:
@@ -103,9 +150,9 @@ class E22Inbox:
             "producer": manifest["producer"],
             "manifestSha256": checked.manifest_sha256,
             "payloadSha256": hashlib.sha256(files["data/payload.json"]).hexdigest(),
-            "subjectId": payload["subjectId"],
-            "actorId": payload["actorId"],
-            "changeCount": len(payload["changes"]),
+            "subjectId": payload.get("subjectId"),
+            "actorId": payload.get("actorId"),
+            "changeCount": len(payload.get("changes") or ()),
             "inputs": [
                 {"projectId": ref.project_id, "packageId": ref.package_id,
                  "revision": ref.revision, "kind": ref.kind,
