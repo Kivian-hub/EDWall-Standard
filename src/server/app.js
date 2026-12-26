@@ -10,10 +10,10 @@ const states = {review:'[[t:Submitted]]', approved:'[[t:Approved]]', returned:'[
 (function initTheme(){
     const key='tectum.ui.theme';
     const valid=v=>v==='light'||v==='dark'||v==='system';
-    let mode='system';
+    let mode='light';
     const resolve=v=>v==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v;
     const apply=v=>{
-        mode=valid(v)?v:'system';
+        mode=valid(v)?v:'light';
         document.documentElement.dataset.theme=resolve(mode);
         document.documentElement.dataset.themePref=mode;
         el('headerTheme').value=mode;
@@ -24,7 +24,7 @@ const states = {review:'[[t:Submitted]]', approved:'[[t:Approved]]', returned:'[
     globalThis.tectumTheme={get,apply,resolve};
     el('headerTheme').onchange=event=>apply(event.target.value);
     try { apply(globalThis.standardPortable ? standardPortable.getTheme() : localStorage.getItem(key)); }
-    catch { apply('system'); }
+    catch { apply('light'); }
     try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(get()==='system')apply('system');});}catch{}
 })();
 const appearanceKey = 'tectum.ui.appearance';
@@ -34,7 +34,7 @@ function projectActionsLayout() {
 }
 compactHeader.addEventListener('change',projectActionsLayout);
 function setAppearance(value) {
-    const mode = value === 'atlas' ? 'atlas' : 'classic';
+    const mode = value === 'classic' ? 'classic' : 'atlas';
     if(document.documentElement.dataset.appearance!==mode){
         document.documentElement.dataset.appearance = mode;
         projectActionsLayout();
@@ -45,7 +45,7 @@ function setAppearance(value) {
 }
 try {
     setAppearance(globalThis.standardPortable ? standardPortable.getAppearance() : localStorage.getItem(appearanceKey));
-} catch { setAppearance('classic'); }
+} catch { setAppearance('atlas'); }
 let token, current, prepared;
 let availableProjects=[], canCreate=false;
 function warn(msg) {
@@ -64,7 +64,7 @@ function conflict() {
     }
     cancel();
     for (const b of el('actions').children) b.disabled = true;
-    warn('[[t:Conflict. The project has changed. Copy your edits and click «Refresh]]».');
+    warn('[[t:Conflict. The project has changed. Copy your edits and click]] "[[t:Refresh]]".');
 }
 function send(path, options) {
     return globalThis.standardPortable ? standardPortable.request(path, options) : fetch(path, options);
@@ -181,6 +181,8 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     management.work(p);
     el('usePart').hidden=el('useAll').hidden=!p.reference||!create;
     for(const button of el('bar').querySelectorAll('[data-page]'))button.hidden=!!p.reference;
+    const showCollab=!globalThis.standardPortable&&!p.reference;
+    for(const id of ['totals','attachments','jobs'])if(el(id))el(id).hidden=!showCollab;
     el('workflow').hidden=!!p.reference;
     const editions = p.events.filter(e => e.state === 'published').map(e => e.revision);
     el('inventory').disabled = p.role === 'reviewer' || !editions.length;
@@ -319,7 +321,7 @@ el('saveLanguage').onclick = run(async () => {
     el('preferences').close();
     if (code === document.documentElement.lang) return;
     if(globalThis.standardPortable) {
-        standardPortable.changeLanguage(code);
+        standardPortable.changeLanguage(code,current?{project:current.id,generation:current.generation,view:relationships.save()}:null);
         return;
     }
     if (!el('login').hidden) token = null;
@@ -468,9 +470,11 @@ el('sampleProject').onclick = run(async () => {
         activeIndex=Math.min(activeIndex,Math.max(0,items.length-1));
         if(!items.length){
             input.removeAttribute('aria-activedescendant');
-            list.innerHTML='<p class="paletteEmpty">[[t:No matching commands]]</p>';
+            list.replaceChildren();
+            if(el('paletteEmpty'))el('paletteEmpty').hidden=false;
             return;
         }
+        if(el('paletteEmpty'))el('paletteEmpty').hidden=true;
         list.replaceChildren(...items.map((it,idx)=>{
             const b=document.createElement('button');
             b.type='button';
@@ -599,7 +603,7 @@ if (!globalThis.standardPortable) window.addEventListener('beforeunload',event=>
 let polling=false;
 if (!globalThis.standardPortable) setInterval(async () => {
     const p = current;
-    if (!p||saving||polling) return;
+    if (!p||saving||polling||document.hidden) return;
     polling=true;
     try {
         const result = await api({op:'version',project:p.id});
@@ -629,8 +633,27 @@ if (!globalThis.standardPortable) setInterval(async () => {
 }, 1500);
 
 // EW-05 COL-03 training extras: totals, text attachments, background jobs.
+const totalLabels={classes:'[[t:Classes]]',attributes:'[[t:Attributes]]',requirements:'[[t:Requirements]]',
+    documents:'[[t:Documents]]',rules:'[[t:Masks]]',profiles:'[[t:Profiles]]',definitions:'[[t:Definitions]]'};
+const jobKinds={totals:'[[t:Totals]]'};
+const jobStates={queued:'[[t:Queued]]',running:'[[t:Running]]',done:'[[t:Done]]',error:'[[t:Error]]'};
+const canCollaborate=()=>!!current&&!globalThis.standardPortable&&!current.reference;
+const canEditCollab=()=>canCollaborate()&&current.role==='editor'&&!current.versions?.retired&&(!current.lock||current.actions.includes('edit'));
+function resumePortableView(resume){
+    if(resume?.view&&current?.id===resume.project&&resume.generation===current.generation)relationships.resume(resume.view);
+}
 let jobsPollTimer=null;
+function syncCollabControls(){
+    const writable=canEditCollab();
+    el('attachmentAdd').hidden=el('attachmentAdd').disabled=!writable;
+    el('attachmentName').closest('label').hidden=!writable;
+    el('attachmentContent').closest('label').hidden=!writable;
+    el('jobStart').hidden=el('jobStart').disabled=!writable;
+}
 async function refreshAttachmentList(){
+    if(!canCollaborate())return;
+    const writable=canEditCollab();
+    syncCollabControls();
     const r=await api({op:'attachments',project:current.id});
     const list=el('attachmentList'); list.replaceChildren();
     el('attachmentsEmpty').hidden=!!r.items.length;
@@ -638,24 +661,32 @@ async function refreshAttachmentList(){
         const li=document.createElement('li');
         const b=document.createElement('button'); b.type='button'; b.textContent=a.name+' · '+a.size+' B · '+a.author;
         b.onclick=run(async()=>{const got=await api({op:'attachment',project:current.id,id:a.id}); el('attachmentPreview').hidden=false; el('attachmentPreview').textContent=got.content;});
-        const d=document.createElement('button'); d.type='button'; d.textContent='×'; d.setAttribute('aria-label','Remove '+a.name);
-        d.onclick=run(async()=>{await api({op:'detach',project:current.id,id:a.id}); await refreshAttachmentList();});
-        li.append(b,d); list.append(li);
+        li.append(b);
+        if(writable){
+            const d=document.createElement('button'); d.type='button'; d.textContent='×'; d.setAttribute('aria-label','[[t:Remove]] '+a.name);
+            d.onclick=run(async()=>{await api({op:'detach',project:current.id,id:a.id}); await refreshAttachmentList();});
+            li.append(d);
+        }
+        list.append(li);
     }
 }
-el('totals').onclick=run(async()=>{const r=await api({op:'totals',project:current.id}); el('totalsText').textContent=Object.entries(r.counts).map(([k,v])=>k+': '+v).join('\n')+'\n\ntotal: '+r.total; el('totalsDialog').showModal();});
+el('totals').onclick=run(async()=>{if(!canCollaborate())return; const r=await api({op:'totals',project:current.id}); el('totalsText').textContent=Object.entries(r.counts).map(([k,v])=>(totalLabels[k]||k)+': '+v).join('\n')+'\n\n[[t:Total]]: '+r.total; el('totalsDialog').showModal();});
 el('totalsClose').onclick=()=>el('totalsDialog').close();
-el('attachments').onclick=run(async()=>{await refreshAttachmentList(); el('attachmentPreview').hidden=true; el('attachmentsDialog').showModal();});
+el('attachments').onclick=run(async()=>{if(!canCollaborate())return; await refreshAttachmentList(); el('attachmentPreview').hidden=true; el('attachmentsDialog').showModal();});
 el('attachmentClose').onclick=()=>el('attachmentsDialog').close();
-el('attachmentAdd').onclick=run(async()=>{await api({op:'attach',project:current.id,name:el('attachmentName').value,content:el('attachmentContent').value}); el('attachmentName').value=''; el('attachmentContent').value=''; await refreshAttachmentList();});
+el('attachmentAdd').onclick=run(async()=>{if(!canEditCollab())return; await api({op:'attach',project:current.id,name:el('attachmentName').value,content:el('attachmentContent').value}); el('attachmentName').value=''; el('attachmentContent').value=''; await refreshAttachmentList();});
 async function refreshJobs(){
+    if(!canCollaborate())return;
+    syncCollabControls();
     const r=await api({op:'jobs',project:current.id});
     const list=el('jobList'); list.replaceChildren(); el('jobsEmpty').hidden=!!r.items.length;
-    for(const j of r.items){const li=document.createElement('li'); li.textContent=j.kind+' · '+j.state+' · '+j.author+(j.result?' · total '+j.result.total:'')+(j.error?' · '+j.error:''); list.append(li);}
+    for(const j of r.items){const li=document.createElement('li'); li.textContent=(jobKinds[j.kind]||j.kind)+' · '+(jobStates[j.state]||j.state)+' · '+j.author+(j.result?' · [[t:Total]] '+j.result.total:'')+(j.error?' · '+j.error:''); list.append(li);}
     return r;
 }
-function scheduleJobsPoll(){clearTimeout(jobsPollTimer); if(!el('jobsDialog').open)return; jobsPollTimer=setTimeout(async()=>{try{await refreshJobs();}catch{} if(el('jobsDialog').open)scheduleJobsPoll();},500);}
-el('jobs').onclick=run(async()=>{await refreshJobs(); el('jobsDialog').showModal(); scheduleJobsPoll();});
+function scheduleJobsPoll(){clearTimeout(jobsPollTimer); if(!el('jobsDialog').open||!canCollaborate())return; jobsPollTimer=setTimeout(async()=>{if(!document.hidden){try{await refreshJobs();}catch{}} if(el('jobsDialog').open)scheduleJobsPoll();},500);}
+el('jobs').onclick=run(async()=>{if(!canCollaborate())return; await refreshJobs(); el('jobsDialog').showModal(); scheduleJobsPoll();});
 el('jobsRefresh').onclick=run(refreshJobs);
 el('jobsClose').onclick=()=>{el('jobsDialog').close(); clearTimeout(jobsPollTimer);};
-el('jobStart').onclick=run(async()=>{await api({op:'jobStart',project:current.id,kind:'totals'}); await refreshJobs();});
+el('jobsDialog').addEventListener('close',()=>clearTimeout(jobsPollTimer));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&el('jobsDialog').open&&canCollaborate()){refreshJobs().catch(()=>{}); scheduleJobsPoll();}});
+el('jobStart').onclick=run(async()=>{if(!canEditCollab())return; await api({op:'jobStart',project:current.id,kind:'totals'}); await refreshJobs();});

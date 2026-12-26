@@ -234,7 +234,12 @@ const discovery=(()=>{
         }
     }
     function star(k){
-        return favs?action(currentSet().includes(k)?'★':'☆','star',k,'star') :'';
+        if(!favs)return '';
+        const pressed=currentSet().includes(k);
+        const title=graph.nodes.get(k)?.title||k;
+        return '<button type="button" class="star" data-do="star" data-id="'+esc(k)+
+            '" aria-label="[[t:Favourites]] · '+esc(title)+'" aria-pressed="'+pressed+'">'+
+            (pressed?'★':'☆')+'</button>';
     }
     function token(n,extra=''){
         if(!n)return '';
@@ -375,7 +380,7 @@ const discovery=(()=>{
             [...new Set(currentSet().map(k=>k.split('/')[0]))].map(g=>action('[[t:Remove group]] · '+(names[g]||g),'ungroup',g)).join('')+
             report+sliced(currentSet(),k=>token(graph.nodes.get(k))||action('[[t:Remove unavailable entry]]','star',k));
     }
-    async function modify(op,key){
+    async function modify(op,key,trigger){
         if(!favs)return;
         const snapshot=current,lists=structuredClone(favs.lists),items=new Set(lists[list]);
         let next=list;
@@ -408,8 +413,16 @@ const discovery=(()=>{
         }
         const data=await api({op:'favourites',project:snapshot.id,version:favs.version,lists:JSON.stringify(lists)});
         if(current!==snapshot)return;
+        // The request can finish after the user has moved to a different control.
+        const restore=trigger&&document.activeElement===trigger;
+        const region=restore&&trigger.closest('#opened,#discovery');
         favs=data;list=next;updateCount();if(el('nodes')){drawTree();mark();}
         if(mode)show(mode,true);
+        if(region){
+            const replacement=Array.from(region.querySelectorAll('[data-do=star]'))
+                .find(button=>button.dataset.id===key);
+            (replacement||region.querySelector('[data-do=star]')||el('favTop')).focus();
+        }
     }
     function show(next,keep=false){
         if(next)setPanels(false);
@@ -422,7 +435,7 @@ const discovery=(()=>{
         const title=tools[mode]||'[[t:Where used]]';
         const scroll=keep?panel.scrollTop:0;
         panel.innerHTML='<div class="line"><h2>'+title+'</h2>'+action('×','hide')+'</div>'+
-            ({find:form,issues,stars,uses,help:()=>heading('EDWall-Standard')+hint('[[t:Select a class in the tree. The star saves a personal shortcut. Relationships and usage shows the source, stage and related objects]].')+
+            ({find:form,issues,stars,uses,help:()=>'<h2>EDWall-Standard</h2>'+hint('[[t:Select a class in the tree. The star saves a personal shortcut. Relationships and usage shows the source, stage and related objects]].')+
                 entries(status).map(([k,v])=>'<p class="result" data-state="'+k+'">'+v+'</p>').join('')+
                 hint('[[t:A dashed line means read-only. A wavy line indicates an issue with an object or its relationships. Open Validation for details]].')+
                 hint('[[t:Click a table heading to sort. Right-click to select columns]].')})[mode]();
@@ -535,7 +548,7 @@ const discovery=(()=>{
                 revision,format:k},'Favourites-'+revision.replace(/[^a-zA-Z0-9_.-]/g,'_'));
         }
         if(op==='starsTree'){starsOnly=!starsOnly;page='classes';show('');render();}
-        if(['list','ungroup','branch','unbranch','star'].includes(op))await modify(op,k);
+        if(['list','ungroup','branch','unbranch','star'].includes(op))await modify(op,k,op==='star'?b:null);
     }
     document.addEventListener('click',e=>{
         const b=e.target.closest('[data-do]');
@@ -563,8 +576,14 @@ function plainHeader(e){
     return th&&!th.closest('.byClass')&&th.closest('thead')?.rows.length===1?th:null;
 }
 document.addEventListener('click',e=>{
+    const trigger=e.target.closest('.columnTrigger');
+    if(trigger){
+        const head=trigger.closest('.grid')?.querySelector('table')?.tHead?.rows[0]?.cells[0];
+        if(head)head.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true}));
+        return;
+    }
     const th=plainHeader(e);
-    if(!th)return;
+    if(!th||!th.textContent.trim())return;
     const table=th.closest('table'),body=table.tBodies[0];
     if(!body)return;
     if(!originalRows.has(body))originalRows.set(body,[...body.rows]);
@@ -613,7 +632,9 @@ document.addEventListener('contextmenu',e=>{
     e.preventDefault();
     const table=th.closest('table');
     const box=document.createElement('dialog');
-    box.innerHTML='<h2>[[t:Columns]]</h2>';
+    box.className='columnDialog';
+    box.setAttribute('aria-labelledby','columnDialogTitle');
+    box.innerHTML='<h2 id="columnDialogTitle">[[t:Columns]]</h2>';
     document.body.append(box);
     for(const h of [...th.parentNode.cells]){
         const label=document.createElement('label'),input=document.createElement('input');

@@ -1,5 +1,7 @@
 """Offline checks for the repository, examples and exchange contract."""
 
+import argparse
+import os
 import re
 import subprocess
 import sys
@@ -136,11 +138,26 @@ def check_examples():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--with-integration", action="store_true",
+                        help="Require real local EDWall Contracts and Handover sources")
+    args = parser.parse_args()
+    env = dict(os.environ, STANDARD_TEST_RECEIVERS="1" if args.with_integration else "0")
+    if args.with_integration:
+        sources = []
+        for product, package in (("Contracts", "edwall_contracts"), ("Handover", "handover")):
+            path = Path(env.get(f"EDWALL_{product.upper()}_SRC", ROOT.parents[1] / product / "src")).resolve()
+            if not (path / package).is_dir():
+                parser.error(f"Missing integration source: {path / package}")
+            sources.append(str(path))
+        env["PYTHONPATH"] = os.pathsep.join(sources + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else []))
+        print("Wire tests: local Contracts and Handover", flush=True)
+    else:
+        print("Wire tests: independent training fixture checks only. Use --with-integration for receivers.", flush=True)
     try:
         check_files()
         check_plan()
         check_examples()
-        subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests/unit"],
-                       cwd=ROOT, check=True)
+        subprocess.run([sys.executable, "-B", "-m", "tests.run_unit"], cwd=ROOT, env=env, check=True)
     except (ValueError, KeyError, TypeError, IndexError, OSError, subprocess.CalledProcessError, re.error) as error:
         sys.exit(f"Check failed: {error}")

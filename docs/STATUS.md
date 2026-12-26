@@ -1,5 +1,7 @@
 # EDWall-Standard status
 
+**ST-EW08QA · 26 December 2026.** Offline checks now build three synthetic publications and run without archived workspaces. The [test guide](../tests/README.md) describes the separate receiver and historical lanes. Russian messages are grouped by source area and shared by all three clients. Independent Atlas acceptance remains separate.
+
 **RC10 candidate · 22 December 2026.** The change set adds ordered class masks and EDWall-3D 1.1.0 exchange, preserves quantities in Desktop and browser editing, and tightens Server access. Desktop remains a local candidate. See the [release changes](../CHANGELOG.md) and [supported exchange formats](EXPORT.md).
 
 **[ST-37](acceptance/ST-37.md) · 22 December 2026.** The repository screenshots, guided walkthrough and user guides were checked against the published Portable and Server RC9 packages.

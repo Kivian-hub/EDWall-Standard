@@ -176,7 +176,7 @@ function registerForm(key){
     if(g!=='allowed')body+=text('Name','[[t:Name]]')+area('Description','[[t:Description]]',r.Description);
     const aspects=current.registers.providers.map(a=>'Enumerations.'+a);
     body+=g==='enumeration'?text('Aspect','[[t:Aspect]]').replace('<input ','<input list="aspectNames" ')+
-        '<datalist id="aspectNames">'+aspects.map(a=>'<option>'+a+'</option>').join('')+'</datalist>':text('Aspect','[[t:Aspect]]');
+        '<datalist id="aspectNames">'+aspects.map(a=>'<option>'+esc(a)+'</option>').join('')+'</datalist>':text('Aspect','[[t:Aspect]]');
     return body+pair(text('SortOrder','[[t:Sort order]]'),select('Obsolete','[[t:Obsolete]]',flags,r.Obsolete))+
         (key?select('remove','[[t:Delete record]]',{no:'[[t:No]]',yes:'[[t:Yes]]'}):'');
 }

@@ -49,6 +49,7 @@
 <input id="paletteInput" type="search" aria-label="[[t:Search and commands]]" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="paletteList" autocomplete="off" placeholder="[[t:Search classes, attributes, actions…]]">
 </div>
 <div id="paletteList" role="listbox" aria-label="[[t:Search and commands]]"></div>
+<p id="paletteEmpty" class="paletteEmpty" role="status" hidden>[[t:No matching commands]]</p>
 <div class="paletteFoot"><span>↑↓ [[t:Navigate]]</span><span>Enter [[t:Open]]</span><span>Esc [[t:Close]]</span></div>
 </dialog>
 <dialog id="accessDialog" aria-labelledby="accessTitle"></dialog>
@@ -77,7 +78,7 @@
 <button id="refresh">[[t:Refresh]]</button>
 <button id="validate" aria-keyshortcuts="F8" title="F8">[[t:Validate model]]</button>
 <button data-page="revision">[[t:Revisions]]</button>
-<button data-page="export" class="primary">[[t:Export]]</button><button id="totals" type="button">[[t:Totals]]</button><button id="attachments" type="button">[[t:Attachments]]</button><button id="jobs" type="button">[[t:Background jobs]]</button></div>
+<button data-page="export" class="primary">[[t:Export]]</button><button id="totals" type="button" hidden>[[t:Totals]]</button><button id="attachments" type="button" hidden>[[t:Attachments]]</button><button id="jobs" type="button" hidden>[[t:Background jobs]]</button></div>
 <div id="work" class="line" role="group" aria-label="[[t:Changes]]" hidden><div id="workCommands" class="line"></div><span id="workSaveControls"></span></div>
 <div id="sampleGuide" hidden>
     <span id="sampleHint" role="status"></span>
@@ -128,8 +129,9 @@
 <div class="pair exchangeOptions">
 <label>[[t:Publication]]<select id="edition"></select></label>
 <label>[[t:Destination]]<select id="destination"><option>Synapse</option><option>EDWall-3D</option></select></label>
-<label>[[t:Exchange schema]]<select id="schemaVersion"><option value="1.0.0">[[t:Installed · 1.0.0]]</option><option value="2.0.0">[[t:Isolated copy · 2.0.0]]</option><option value="1.1.0" disabled hidden>[[t:Complete model · 1.1.0]]</option></select></label>
+<label>[[t:Exchange schema]]<select id="schemaVersion" aria-describedby="routeHint"><option value="1.0.0">[[t:Installed · 1.0.0]]</option><option value="2.0.0">[[t:Isolated copy · 2.0.0]]</option><option value="1.1.0" disabled hidden>[[t:Complete model · 1.1.0]]</option></select></label>
 </div>
+<p id="routeHint" class="hint">[[t:For EDWall-3D, choose complete model 1.1.0 in CSV or XLSX. Synapse 2.0.0 is for isolated testing only.]]</p>
 <button id="inventory">[[t:Check inventory]]</button>
 <div id="downloads" hidden>
 <pre id="manifest"></pre>
@@ -150,7 +152,7 @@
 </section>
 </main>
 <dialog id="viewer" aria-labelledby="viewerTitle"></dialog>
-<dialog id="dialog"><form id="editForm">
+<dialog id="dialog" aria-labelledby="dialogTitle"><form id="editForm">
 <div class="line"><h2 id="dialogTitle"></h2><button type="button" id="close" aria-label="[[t:Close]]">×</button></div>
 <div id="controls"></div>
 <label id="why">[[t:Reason for change]]<input name="reason" required></label>

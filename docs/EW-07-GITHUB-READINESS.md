@@ -1,5 +1,7 @@
 # EW-07 GitHub readiness — Standard
 
+> **Актуальный статус (26.12.2026, EW-08):** исторический снимок ниже относится к EW-07 (когда у source ещё не было `origin`). Сейчас репозиторий настроен на приватный `origin` (`Kivian-hub/EDWall-Standard`, ветка `main`) как закрытый pre-release / training-structural candidate; push и публичный выпуск не выполнялись.
+
 Статус: локальный кандидат к публикации; **не опубликован, не push, не product acceptance**.
 
 ## Канонический вход и Git

@@ -155,4 +155,4 @@ def recover_jobs(office):
         office.db.execute(
             "UPDATE jobs SET state='error', finished=?, error=? "
             "WHERE state IN ('queued','running')",
-            (timestamp(), "Server restarted before the job completed."))
+            (timestamp(), tr("Server restarted before the job completed.")))

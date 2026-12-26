@@ -391,7 +391,7 @@ function buildForm(action,key) {
         case 'restore':draft.key=obj;draft.layer=attr;return hint('[[t:Remove override and recalculate effective value]].');
         case 'delete':{
             const pos=key.indexOf(':');draft.group=key.slice(0,pos);draft.key=key.slice(pos+1);
-            return hint('[[t:Section]] «'+groupNames[draft.group]+'». [[t:The server checks dependencies before deletion]].');
+            return hint('[[t:Section]] "'+groupNames[draft.group]+'". [[t:The server checks dependencies before deletion]].');
         }
         case 'connect':return opt('tag','[[t:Functional position]]',classOptions('tag'),selected)+opt('equipment','[[t:Physical equipment]]',classOptions('equipment'),selected);
         case 'document':{
@@ -417,8 +417,8 @@ function buildForm(action,key) {
                 select('replace','[[t:Local exceptions]]',{no:'[[t:Save]]',yes:'[[t:Replace]]'}) :
                 req?opt('obj','[[t:Class]]',objOpts,obj||selected):'')+opt('attr','[[t:Attribute]]',attrOptions(),aid)+
                 pair(opt('stage','[[t:Stage]]',stages,sid),req?select('state','[[t:Requirement]]',current.states,old?.state||inherited?.value?.state||'required'):'')+
-                (inherited?hint('[[t:From class]] «'+titleOf(inherited.owner)+'». [[t:Saving creates a local exception]].'):'')+
-                hint('[[t:Responsibility is shared for this attribute at the selected stage. Configure lists in «Dictionaries]]».')+
+                (inherited?hint('[[t:From class]] "'+titleOf(inherited.owner)+'". [[t:Saving creates a local exception]].'):'')+
+                hint('[[t:Responsibility is shared for this attribute at the selected stage. Configure lists in]] "[[t:Dictionaries]]".')+
                 pair(select('discipline','[[t:Discipline]]',{'':'[[t:Unset]]',...M.disciplines}),select('source','[[t:Source]]',{'':'[[t:Unassigned]]',...M.sources}))+
                 (old?del('requirements'):!req?del('assignments'):'');
         }

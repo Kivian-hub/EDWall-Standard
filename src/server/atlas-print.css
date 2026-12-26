@@ -1,10 +1,17 @@
 /* Print the current workbench view with a light A4 palette in either theme. */
 @media print {
     @page { size: A4; margin: 15mm; }
-    :root[data-appearance=atlas], :root[data-appearance=atlas][data-theme=dark] {
+    :root, :root[data-theme=dark], :root[data-appearance=atlas], :root[data-appearance=atlas][data-theme=dark] {
         color-scheme: light;
-        --paper: #fff;
+        --bg: #fff;
         --surface: #fff;
+        --surface-2: #f4f6f8;
+        --surface-3: #eef1f4;
+        --text: #142033;
+        --sub: #475569;
+        --border: #cbd5e1;
+        --border-strong: #64748b;
+        --paper: #fff;
         --ink: #173b34;
         --muted: #51685f;
         --line: #c9d1c6;
@@ -24,10 +31,10 @@
         --badbg: #ffebe8;
         --bluebg: #e4f3fc;
     }
-    :root[data-appearance=atlas] :is(header,nav,button:not(td button.cell),dialog,#rail,#tree,#opened,#discovery,#work,#toast) {
+    :is(header,nav,button:not(td button.cell),dialog,#rail,#tree,#opened,#discovery,#work,#toast,.gridTools,.skip-link) {
         display: none !important;
     }
-    :root[data-appearance=atlas] :is(body,main,article,#workspace,#canvas,#inspector) {
+    :is(body,main,article,#workspace,#canvas,#inspector) {
         display: block;
         width: auto;
         min-width: 0;
@@ -38,20 +45,25 @@
         background: white;
         color: var(--ink);
     }
-    :root[data-appearance=atlas] [hidden] { display: none !important; }
-    :root[data-appearance=atlas] article .grid,
-    :root[data-appearance=atlas] article[data-page="matrix"] #rows:has(.byClass) .grid {
+    [hidden] { display: none !important; }
+    article .grid,
+    article[data-page="matrix"] #rows:has(.byClass) .grid {
         overflow: visible;
         max-height: none;
     }
-    :root[data-appearance=atlas] :is(thead,th,td) { position: static !important; }
-    :root[data-appearance=atlas] thead { display: table-header-group; }
-    :root[data-appearance=atlas] td button.cell {
+    :is(thead,th,td) { position: static !important; }
+    thead { display: table-header-group; }
+    #canvas .crumbs button.link {
+        display: inline !important;
+        padding: 0; margin: 0; border: 0; min-height: 0;
+        font: inherit; white-space: normal; color: var(--ink); background: transparent;
+    }
+    td button.cell {
         display: inline;
         padding: 0;
         border: 0;
         color: var(--ink);
         background: transparent;
     }
-    :root[data-appearance=atlas] tr { break-inside: avoid; }
+    tr { break-inside: avoid; }
 }

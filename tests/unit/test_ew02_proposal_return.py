@@ -1,37 +1,29 @@
 """EW-02: Standard receives E22-E24 proposal returns on training wire data."""
 import json
 import unittest
-from pathlib import Path
-
-from src.exchange.e22 import _contracts, read_wire
+from src.exchange.e22 import read_wire
 from src.exchange.proposals import ProposalInbox
+from tests.fixtures.training_wire import PARENT, proposal
+from tests.fixtures.wire_checks import configure_inbox, inspect_package, resolve_profile, verify_closure
 
-ROOT = Path(__file__).resolve().parents[2]
-FIXTURE_E22 = ROOT / "tests/fixtures/e22_wire"
-QA = ROOT.parent / ".local/codex/qa"
-WIRE_E23 = QA / "EW02-ST-D2-notApplicable-passport-E22-24-4287a0cbc99044c5/wire/E23"
-WIRE_E24 = QA / "EW02-ST-D2-notApplicable-passport-E22-24-4287a0cbc99044c5/wire/E24"
-PARENT = QA / "AU8-STD-2-L03-fixture-5b7fb28e10b041da/package"
 CASES = (
-    ("E22", FIXTURE_E22, "ccd183fcd6676fb90bd4de0192ce252116b93f9919d8e21e4900255451bca3f9",
+    ("E22", "ccd183fcd6676fb90bd4de0192ce252116b93f9919d8e21e4900255451bca3f9",
      "edwall-audit", "accepted"),
-    ("E23", WIRE_E23, "44edf9f0f26fdd02836c3f9d716ccd5c9c1d663000455900f2428eeb81c1de0a",
+    ("E23", "97f6cef88c9512d6871df957f57fef8f405b065faff3223d82e19f06661cb30d",
      "edwall-3d", "draft"),
-    ("E24", WIRE_E24, "eccc54b3550b42708e8d7abb218773febcc38a0472df8a40a719f538abaa1ccc",
+    ("E24", "f642bdfc39b6824a9d9d72c64f346fa6d2e5f34cbba53227f21329aaeae034d3",
      "edwall-handover", "draft"),
 )
 
 
-HAS_EVIDENCE = WIRE_E23.is_dir() and WIRE_E24.is_dir() and PARENT.is_dir()
-
-
-@unittest.skipUnless(HAS_EVIDENCE, 'optional local EW evidence fixtures are not present in a clean clone')
 class ProposalReturnTests(unittest.TestCase):
+    setUpClass = classmethod(configure_inbox)
+
     def test_all_three_purposes_get_received_for_review_receipts(self):
         inbox = ProposalInbox()
-        for purpose, folder, manifest_sha, producer, state in CASES:
+        for purpose, manifest_sha, producer, state in CASES:
             with self.subTest(purpose=purpose):
-                raw, files = read_wire(folder)
+                raw, files = proposal(purpose)
                 result = inbox.accept(raw, files, project_id="PS-01", training=True)
                 self.assertTrue(result["accepted"])
                 self.assertFalse(result["duplicate"])
@@ -47,8 +39,8 @@ class ProposalReturnTests(unittest.TestCase):
 
     def test_repeat_is_idempotent_and_conflict_does_not_add_event(self):
         inbox = ProposalInbox()
-        for purpose, folder, *_ in CASES:
-            raw, files = read_wire(folder)
+        for purpose, *_ in CASES:
+            raw, files = proposal(purpose)
             first = inbox.accept(raw, files, project_id="PS-01", training=True)
             again = inbox.accept(raw, files, project_id="PS-01", training=True)
             self.assertTrue(first["accepted"])
@@ -56,7 +48,7 @@ class ProposalReturnTests(unittest.TestCase):
             self.assertTrue(again["duplicate"])
             self.assertEqual(again["receipt"], first["receipt"])
         self.assertEqual(len(inbox.events), 3)
-        raw, files = read_wire(WIRE_E23)
+        raw, files = proposal("E23")
         changed = json.loads(raw)
         changed["scope"] = "equipment-loads conflict probe"
         with self.assertRaises(Exception) as caught:
@@ -65,14 +57,12 @@ class ProposalReturnTests(unittest.TestCase):
         self.assertEqual(len(inbox.events), 3)
 
     def test_e23_e24_closure_resolves_to_the_e03_parent(self):
-        inspect_package, resolve_profile = _contracts()
         raw_parent, files_parent = read_wire(PARENT)
         parent = inspect_package(raw_parent, files_parent, project_id="PS-01", purpose="E03", training=True)
         self.assertEqual(parent.manifest_sha256, "623ca932685b08f72db48f6f98346aa2ebe53541c7f31e1a76ab275a1a2b0ff2")
-        from edwall_contracts.package import verify_closure
-        for purpose, folder, manifest_sha, producer, state in CASES:
+        for purpose, manifest_sha, producer, state in CASES:
             with self.subTest(purpose=purpose):
-                raw, files = read_wire(folder)
+                raw, files = proposal(purpose)
                 root = inspect_package(raw, files, project_id="PS-01", purpose=purpose, training=True)
                 chain = verify_closure(root, lambda ref: parent if ref.identity == parent.identity else None,
                                        training=True)

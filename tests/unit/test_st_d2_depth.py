@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from src.adapters.projects import ProjectStore
+from tests.fixtures.station_revisions import setup_station
 from src.adapters.revisions import publication
 from src.exchange.contract import validate
 from src.exchange.edwall import verify
@@ -16,16 +16,11 @@ from src.exchange.package import Package
 from src.exchange.reader import read_package
 from src.model.tagging import Block
 
-ROOT = Path(__file__).resolve().parents[2]
-QA = ROOT.parent / ".local/codex/qa"
-EXPORTS = QA / "EW02-ST-D2-first-slice-238f2bd59e2b4e9b/exports"
-SEED = QA / "ST-AT06-5d0a230f/input/candidates/b688fbe17b9c4e72a9d3b7cdbda1f88c.soma.sqlite"
-KEY = "b688fbe17b9c4e72a9d3b7cdbda1f88c"
 LOGICAL_SHA = {
-    ("EDWall-3D", "R1"): "9c6f4042cc4479fab337135854ccb1c5a490997f093390481ccfff2f0f3b29b8",
-    ("EDWall-3D", "R2"): "8d3948a24ecd6b815d359aadf458aec47773d75cd7f39e3ccd50799e607a2833",
-    ("Synapse", "R1"): "6d18e15800cf520b1f123e317b6d36c79d3af894dc906e3580d83cc130445e77",
-    ("Synapse", "R2"): "d22227db89dae7349a76dd10a23682c57ec2630a69db73aa26655cc7636a12eb",
+    ("EDWall-3D", "R1"): "6265ff0b6bc89479ef9df11ee59ff8399bd5add30a83376c88887063114353dc",
+    ("EDWall-3D", "R2"): "d06628969e1d8335fa28957ee40057d8bdd90da1f72b50f6603b3be7e10918a6",
+    ("Synapse", "R1"): "7884ae0d12adc4ed612bd719abbf36235e27fb1f9b4b4ecbc2ecc54484be70f1",
+    ("Synapse", "R2"): "1205c4cdd962d77b2abf4efa3029520932d9f6edffe62f3bdd8ff6a4b529c51a",
 }
 
 
@@ -34,29 +29,32 @@ def logical_sha(data):
     return hashlib.sha256(raw).hexdigest()
 
 
-HAS_EVIDENCE = EXPORTS.is_dir() and SEED.is_file()
-
-
-@unittest.skipUnless(HAS_EVIDENCE, 'optional local EW evidence fixtures are not present in a clean clone')
 class ST_D2_Depth(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.r1 = read_package(EXPORTS / "portable_EDWall-3D_1.1.0_R1.xlsx")
-        cls.r2 = read_package(EXPORTS / "portable_EDWall-3D_1.1.0_R2.xlsx")
+        setup_station(cls)
+        cls.r1 = read_package(cls.exports / "EDWall-3D_R1.xlsx")
+        cls.r2 = read_package(cls.exports / "EDWall-3D_R2.xlsx")
 
     def pub(self, revision="R1"):
-        return copy.deepcopy(publication(ProjectStore(SEED.parent), KEY, revision))
+        return copy.deepcopy(publication(self.store, self.key, revision))
 
     def pump_id(self, pub):
         return next(c.id for c in pub.catalog.classes if c.code == "PUMP" and c.role == "tag")
 
     def test_control_logical_hashes(self):
-        self.assertEqual(logical_sha(self.r1), LOGICAL_SHA[("EDWall-3D", "R1")])
-        self.assertEqual(logical_sha(self.r2), LOGICAL_SHA[("EDWall-3D", "R2")])
-        self.assertEqual(logical_sha(read_package(EXPORTS / "portable_Synapse_1.0.0_R1.xlsx")),
-                         LOGICAL_SHA[("Synapse", "R1")])
-        self.assertEqual(logical_sha(read_package(EXPORTS / "portable_Synapse_1.0.0_R2.xlsx")),
-                         LOGICAL_SHA[("Synapse", "R2")])
+        for (target, revision), digest in LOGICAL_SHA.items():
+            for fmt in ("csv", "xlsx"):
+                with self.subTest(target=target, revision=revision, fmt=fmt):
+                    data = read_package(self.exports / f"{target}_{revision}.{fmt}")
+                    self.assertEqual(logical_sha(data), digest)
+
+    def test_changed_snapshot_is_rejected(self):
+        broken = copy.deepcopy(self.r2)
+        broken["StandardSnapshot"][0]["payload"] += " "
+        with self.assertRaisesRegex(ValueError, "package_id|checksum"):
+            verify(broken)
+        verify(self.r2)
 
     def test_dictionaries_units_and_exception_reasons_are_exported(self):
         self.assertEqual(len(self.r1["Lists"]), 1)
@@ -139,7 +137,7 @@ class ST_D2_Depth(unittest.TestCase):
         self.assertEqual(changed["state"], "notApplicable")
         self.assertTrue(any(row["field"] == "state" and row["new_value"] == "notApplicable"
                             and row["target_id"] == changed_key for row in rows["Overrides"]))
-        with TemporaryDirectory(prefix="st-d2-notApplicable-", dir=ROOT / ".local/tmp") as tmp:
+        with TemporaryDirectory(prefix="st-d2-notApplicable-") as tmp:
             path = Path(tmp) / "notApplicable.xlsx"
             save(rows, path, "XLSX")
             self.assertEqual(read_package(path), rows)

@@ -132,6 +132,8 @@ class Workspace:
                 for key, value in data.items()):
             raise TypeError("Invalid request fields.")
         op = data["op"]
+        if op in ("totals", "attachments", "attachment", "attach", "detach", "jobs", "jobStart"):
+            raise ValueError(tr("Collaboration features are available in Server only."))
         if op == "accept":
             key = data["project"]
             saved = self.office.db.execute(

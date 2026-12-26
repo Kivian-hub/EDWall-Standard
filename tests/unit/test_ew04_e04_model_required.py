@@ -1,104 +1,83 @@
-"""EW-04 alignment: re-confirm E04 PS-01/1 and the addressed model-required PS-01 variant."""
-import hashlib
+"""Compare the old and addressed E04 variants on the same tracked PS-01 parent."""
 import json
-import sys
 import unittest
-from pathlib import Path
 
-from src.exchange.e22 import _contracts
+from src.exchange.e22 import read_wire
+from src.exchange.reader import read_package
+from tests.fixtures.training_wire import PARENT, NATIVE, PAYLOAD, digest, model_wires
+from tests.fixtures.wire_checks import INTEGRATION, inspect_package, verify_closure
 
-ROOT = Path(__file__).resolve().parents[2]
-EDWALL = ROOT.parents[1]
-EV = ROOT.parent / ".local/codex/qa/EW04-alignment-model-E04-c5f6cfa2a0c24179"
-OLD = ROOT.parent / ".local/codex/qa/EW02-E04-wire-d203ba3bd5e04980/e04-package"
-E03 = ROOT.parent / ".local/codex/qa/AU8-STD-2-L03-fixture-5b7fb28e10b041da/package"
-NEW = EV / "e04-model-required"
-SHA = lambda b: hashlib.sha256(b).hexdigest()
-OLD_SHA = "02cfa8ec4807ac3a98e40831fab08013449fba33b3999a8e91a4b455107adf90"
-NEW_SHA = "4e9c6103f9a4a3be6e4b7d100a311a6d3e41980cf6bb1597479b70913a8ea938"
+OLD_SHA = "62db8082ec099a4397bc84c5ffaf49d5a2a861e79240c26297e495eeed4cbd69"
+NEW_SHA = "027b9d46bd74e080b48357a4e4a212c365802823e545d69d03ef7d46cc0e02d6"
 E03_SHA = "623ca932685b08f72db48f6f98346aa2ebe53541c7f31e1a76ab275a1a2b0ff2"
 
 
-def read(folder):
-    folder = Path(folder)
-    raw = (folder / "manifest.json").read_bytes()
-    files = {p.relative_to(folder / "files").as_posix(): p.read_bytes()
-             for p in (folder / "files").rglob("*") if p.is_file()}
-    return raw, files
-
-
-HAS_EVIDENCE = NEW.is_dir() and OLD.is_dir() and E03.is_dir()
-
-
-@unittest.skipUnless(HAS_EVIDENCE, 'optional local EW evidence fixtures are not present in a clean clone')
 class E04AlignmentModelTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        _contracts()
-        from edwall_contracts.package import inspect_package
-        cls.inspect_package = staticmethod(inspect_package)
+    def setUp(self):
+        self.old, self.new = model_wires()
+        self.parent = inspect_package(*read_wire(PARENT), project_id="PS-01", purpose="E03", training=True)
 
-    def parent(self):
-        raw, files = read(E03)
-        return self.inspect_package(raw, files, project_id="PS-01", purpose="E03", training=True)
-
-    def test_e04_ps01_1_is_reconfirmed_and_its_root_matches_the_common_root(self):
-        from edwall_contracts.package import verify_closure
-        raw, files = read(OLD)
-        self.assertEqual(SHA(raw), OLD_SHA)
+    def check_route(self, wire, pin, version, suffix):
+        raw, files = wire
+        self.assertEqual(digest(raw), pin)
         m = json.loads(raw)
         self.assertEqual((m["projectId"], m["packageId"], m["revision"], m["scope"]),
-                         ("PS-01", "STD-2-L03-fixture-E04", "1", "equipment-loads"))
-        self.assertEqual(m["profileVersion"], "0.1.0")
+                         ("PS-01", "STD-2-L03-fixture-E04" + suffix, "1", "equipment-loads"))
+        self.assertEqual((m["profileVersion"], m["payloadVersion"]), (version, version))
         self.assertEqual(m["inputs"][0]["manifestSha256"], E03_SHA)
-        checked = self.inspect_package(raw, files, project_id="PS-01", purpose="E04", training=True)
-        self.assertEqual(checked.manifest_sha256, OLD_SHA)
-        chain = verify_closure(checked, lambda ref: self.parent() if ref.identity == self.parent().identity else None,
-                               training=True)
-        self.assertEqual([p.package_id for p in chain], ["STD-2-L03-fixture", "STD-2-L03-fixture-E04"])
-        ledger = json.loads((EDWALL / ".local/ew04/alignment.json").read_text(encoding="utf-8"))
-        self.assertEqual(ledger["candidate"]["E04"]["manifestSha256"], OLD_SHA)
-        self.assertEqual(ledger["commonRoot"]["manifestSha256"], E03_SHA)
+        self.assertEqual(self.parent.manifest_sha256, E03_SHA)
+        checked = inspect_package(raw, files, project_id="PS-01", purpose="E04", training=True,
+                                  expected_profile_version=version, expected_scope="equipment-loads",
+                                  expected_manifest_sha256=pin)
+        self.assertEqual(checked.manifest_sha256, pin)
+        chain = verify_closure(checked, lambda ref: self.parent, training=True)
+        self.assertEqual([p.package_id for p in chain], ["STD-2-L03-fixture", m["packageId"]])
 
-    def test_model_required_e04_is_addressed_020_ps01_and_requires_geometry(self):
-        from edwall_contracts.package import verify_closure
-        raw, files = read(NEW)
-        self.assertEqual(SHA(raw), NEW_SHA)
-        m = json.loads(raw)
-        self.assertEqual((m["projectId"], m["packageId"], m["revision"], m["scope"], m["profileVersion"], m["payloadVersion"]),
-                         ("PS-01", "STD-2-L03-fixture-E04-MODEL", "1", "equipment-loads", "0.2.0", "0.2.0"))
-        self.assertEqual(m["inputs"][0]["manifestSha256"], E03_SHA)
-        payload = json.loads(files["data/payload.json"])
+    def test_original_route_with_common_parent(self):
+        self.check_route(self.old, OLD_SHA, "0.1.0", "")
+
+    def test_model_policy_matches_native_classes_stage_document_and_relation(self):
+        self.check_route(self.new, NEW_SHA, "0.2.0", "-MODEL")
+        raw, files = self.new
+        payload = json.loads(files[PAYLOAD])
         self.assertEqual(payload["recipient"], "Handover")
         self.assertEqual(payload["publicationSha256"], "655ec74e2cdf85b77155dbc7b81b3ceee8a29f23983b163b69bcd52bf3d30e0a")
+        self.assertEqual(digest(files[NATIVE]), "1b3d103631ea5371c9008efdc964c7e7b040cc4b31ff6955efc4bbc870c77f08")
+        native = read_package(PARENT / "files" / NATIVE)
         self.assertEqual(len(payload["geometry"]), 4)
+        self.assertEqual({g["classId"] for g in payload["geometry"]},
+                         {c["id"] for c in native["Classes"] if c["role"] != "document"})
         self.assertEqual({g["state"] for g in payload["geometry"]}, {"required"})
         self.assertEqual(next(c for c in payload["completeness"] if c["category"] == "geometry")["state"], "required")
-        self.assertEqual(len(payload["documents"]), 1)
-        self.assertEqual(len(payload["relations"]), 1)
-        changed = self.inspect_package(raw, files, project_id="PS-01", purpose="E04", training=True,
-                                       expected_profile_version="0.2.0", expected_scope="equipment-loads",
-                                       expected_manifest_sha256=NEW_SHA)
-        self.assertEqual(changed.manifest_sha256, NEW_SHA)
-        chain = verify_closure(changed, lambda ref: self.parent() if ref.identity == self.parent().identity else None,
-                               training=True)
-        self.assertEqual([p.package_id for p in chain], ["STD-2-L03-fixture", "STD-2-L03-fixture-E04-MODEL"])
-        self.assertNotEqual(NEW_SHA, OLD_SHA)
-        self.assertEqual(SHA(files["data/native.xlsx"]),
-                         "1b3d103631ea5371c9008efdc964c7e7b040cc4b31ff6955efc4bbc870c77f08")
+        doc, = payload["documents"]
+        rel, = payload["relations"]
+        self.assertEqual((doc["ruleId"], doc["stageId"]), (native["DocumentRequirements"][0]["id"], payload["stageId"]))
+        self.assertEqual(rel["ruleId"], native["Relations"][0]["id"])
 
-    def test_handover_draft_preview_accepts_the_model_required_variant(self):
-        raw, files = read(NEW)
-        if str(EDWALL / "Handover/src") not in sys.path:
-            sys.path.insert(0, str(EDWALL / "Handover/src"))
-        from handover.e04_draft import DraftE04Trust, inspect_draft_e04
-        preview = inspect_draft_e04(raw, files, trust=DraftE04Trust(
-            project_id="PS-01", scope="equipment-loads", manifest_sha256=NEW_SHA, profile_version="0.2.0"))
-        self.assertEqual(preview.scope, "equipment-loads")
-        self.assertEqual(preview.unknown, ())
-        self.assertEqual({g["state"] for g in preview.geometry}, {"required"})
-        preview.require_known_applicability()
+    def test_rejects_old_pin_scope_and_wrong_profile_before_preview(self):
+        trusted = dict(expected_scope="equipment-loads", expected_manifest_sha256=NEW_SHA,
+                       expected_profile_version="0.2.0")
+        for wrong in (dict(expected_scope="other"), dict(expected_manifest_sha256=OLD_SHA),
+                      dict(expected_profile_version="0.1.0")):
+            with self.subTest(wrong=wrong), self.assertRaises(ValueError):
+                inspect_package(*self.new, project_id="PS-01", purpose="E04", training=True, **(trusted | wrong))
+        self.check_route(self.new, NEW_SHA, "0.2.0", "-MODEL")
 
 
-if __name__ == "__main__":
-    unittest.main()
+if INTEGRATION:
+    from handover.e04_draft import DraftE04Trust, inspect_draft_e04
+
+    class HandoverPreviewTests(unittest.TestCase):
+        def test_receiver_requires_current_pin_and_known_applicability(self):
+            _, wire = model_wires()
+            def preview(pin):
+                trust = DraftE04Trust(project_id="PS-01", scope="equipment-loads", manifest_sha256=pin,
+                                      profile_version="0.2.0")
+                return inspect_draft_e04(*wire, trust=trust)
+            with self.assertRaises(ValueError):
+                preview(OLD_SHA)
+            checked = preview(NEW_SHA)
+            self.assertEqual(checked.scope, "equipment-loads")
+            self.assertEqual(checked.unknown, ())
+            self.assertEqual({g["state"] for g in checked.geometry}, {"required"})
+            checked.require_known_applicability()

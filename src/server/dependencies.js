@@ -255,7 +255,7 @@ function exploreNetwork(root,nodes,favourites,results,jump,toggle,check){
         const n=nodes.get(id);
         for(const row of view.querySelectorAll('[data-node]'))row.classList.toggle('picked',row.dataset.node===id);
         el('netActions').innerHTML='<strong>'+esc(n.title)+'</strong>'+
-            '<button id="netStar">'+(favourites().includes(id)?'★':'☆')+' [[t:Favourites]]</button>'+
+            '<button id="netStar" aria-label="[[t:Favourites]]" aria-pressed="'+favourites().includes(id)+'">'+(favourites().includes(id)?'★':'☆')+' [[t:Favourites]]</button>'+
             '<button id="netOpen">[[t:Details]]</button><button id="netExpand">[[t:Network]]</button>'+
             '<button id="netHide">[[t:Hide node]]</button><button id="netSiblings">[[t:Hide siblings]]</button>'+
             '<button id="netIssues">[[t:Validation]] · '+n.issues.length+'</button>';
@@ -264,7 +264,13 @@ function exploreNetwork(root,nodes,favourites,results,jump,toggle,check){
         el('netExpand').onclick=()=>{stack.push([state,prior]);state=fresh(id);prior=null;draw();};
         el('netOpen').onclick=()=>{dialog.close();run(()=>jump(id))();};
         el('netIssues').onclick=()=>{dialog.close();run(check)();};
-        el('netStar').onclick=run(async()=>{await toggle(id);if(dialog.open)draw();});
+        el('netStar').onclick=run(async()=>{
+            await toggle(id);
+            if(!dialog.open)return;
+            const restore=document.activeElement===el('netStar');
+            draw();
+            if(restore)el('netStar')?.focus();
+        });
         el('netHide').onclick=()=>{prior=structuredClone(state);state.hidden.add(id);draw();};
         el('netSiblings').onclick=()=>{
             prior=structuredClone(state);
@@ -333,7 +339,7 @@ function exploreNetwork(root,nodes,favourites,results,jump,toggle,check){
             const cards=[...points].map(([id,[x,y]])=>{
                 const n=nodes.get(id),info=tree.get(id);
                 const cut=t=>esc(t.length>23?t.slice(0,22)+'…':t);
-                return '<g tabindex="0" role="button" data-node="'+esc(id)+'" data-graph-root="'+String(id===state.id)+'" transform="translate('+x+','+y+')">'+
+                return '<g tabindex="0" role="button" aria-label="'+esc([n.title,n.code,info.reason].filter(Boolean).join(' · '))+'" data-node="'+esc(id)+'" data-graph-root="'+String(id===state.id)+'" transform="translate('+x+','+y+')">'+
                     '<title>'+esc([n.title,n.code,info.reason].filter(Boolean).join(' · '))+'</title>'+
                     '<rect x="-97" y="-35" width="194" height="70" rx="12"/><text y="-12">'+cut(n.title)+
                     '</text><text y="6">'+cut(n.code)+'</text><text y="24">'+cut(info.reason||'[[t:Network]]')+'</text></g>';
@@ -346,7 +352,7 @@ function exploreNetwork(root,nodes,favourites,results,jump,toggle,check){
     }
     view.onclick=view.oncontextmenu=view.ondblclick=view.onkeydown=e=>{
         const node=e.target.closest('[data-node]');
-        if(!node||e.type==='keydown'&&e.key!=='Enter')return;
+        if(!node||e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;
         e.preventDefault();choose(node.dataset.node);
         if(e.type==='dblclick'||e.type==='keydown')el(e.ctrlKey?'netExpand':'netOpen').click();
     };

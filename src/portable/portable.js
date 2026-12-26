@@ -72,13 +72,14 @@
     }
 
     const themeKey = 'tectum.ui.theme';
-    let theme = 'system';
+    let theme = 'light';
+    let pendingResume = null;
     function resolveTheme(pref) {
         if (pref === 'light' || pref === 'dark') return pref;
         try { return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch { return 'light'; }
     }
     function applyTheme(pref) {
-        const mode = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'system';
+        const mode = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'light';
         theme = mode;
         document.documentElement.dataset.theme = resolveTheme(mode);
         try { localStorage.setItem(themeKey, mode); } catch { /* Optional preference only. */ }
@@ -86,17 +87,17 @@
             frame.contentWindow.document.documentElement.dataset.theme = resolveTheme(mode);
         }
     }
-    try { applyTheme(localStorage.getItem(themeKey) || 'system'); } catch { applyTheme('system'); }
+    try { applyTheme(localStorage.getItem(themeKey)); } catch { applyTheme('light'); }
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
         if (theme === 'system') applyTheme(theme);
     });
     const appearanceKey = 'tectum.ui.appearance';
     function applyAppearance(value) {
-        const mode = value === 'atlas' ? 'atlas' : 'classic';
+        const mode = value === 'classic' ? 'classic' : 'atlas';
         document.documentElement.dataset.appearance = mode;
         try { localStorage.setItem(appearanceKey, mode); } catch { /* Optional preference. */ }
     }
-    try { applyAppearance(localStorage.getItem(appearanceKey)); } catch { applyAppearance('classic'); }
+    try { applyAppearance(localStorage.getItem(appearanceKey)); } catch { applyAppearance('atlas'); }
     const css = document.createElement('style');
     css.textContent = [
         ':root{color-scheme:light;font:14px "Inter","Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:#142033;background:#f4f6fa;--p-surface:#fff;--p-bar:#f8fafc;--p-border:#dbe2ec;--p-muted:#55657d;--p-accent:#2563eb;--p-accent-hover:#1d4ed8;--p-warn-bg:#fff5ed;--p-warn-fg:#803011}',
@@ -109,8 +110,9 @@
         '#portable p{line-height:1.55;margin:.6rem 0 1.1rem;color:var(--p-muted)}',
         '#portable .controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px}',
         '#portable button,#portable select{font:inherit;border:1px solid var(--p-border);border-radius:7px;padding:7px 12px;min-height:36px;background:var(--p-surface);color:inherit}',
-        '#portable button{cursor:pointer}#portable button:hover{background:var(--p-bar)}#portable button.primary{background:var(--p-accent);color:white;border-color:var(--p-accent)}#portable button.primary:hover{background:var(--p-accent-hover)}',
+        '#portable button{cursor:pointer}#portable button:hover{background:var(--p-bar)}#portable button.primary{background:var(--p-accent);color:white;border-color:var(--p-accent)}#portable button.primary:hover{background:var(--p-accent-hover);border-color:var(--p-accent-hover)}',
         ':root[data-theme="dark"] #portable button.primary{background:#1d4ed8;border-color:#3b82f6}',
+        ':root[data-theme="dark"] #portable button.primary:hover{background:#2563eb;border-color:#60a5fa}',
         '#portable button:disabled{cursor:wait;opacity:.65}#portable :focus-visible{outline:2px solid var(--p-accent);outline-offset:2px}',
         '#portable label{display:flex;align-items:center;gap:8px}',
         '#portable-toolbar{display:flex;gap:8px 12px;align-items:center;flex-wrap:nowrap;justify-content:space-between;background:var(--p-bar);border-bottom:1px solid var(--p-border);padding:4px 14px;min-height:34px;font-size:12.5px}',
@@ -211,9 +213,10 @@
         update();
     }
 
-    function changeLanguage(next) {
+    function changeLanguage(next, resumeState = null) {
         if (!Object.hasOwn(text, next) || language === next) return;
         language = next;
+        pendingResume = resumeState || null;
         try {
             localStorage.setItem('tectum.portable.language', next);
         } catch { /* Optional preference only. */ }
@@ -372,9 +375,14 @@
         attach(editor) {
             if (!session || frame?.contentWindow !== editor) return;
             editor.document.documentElement.dataset.theme = resolveTheme(theme);
+            editor.document.documentElement.dataset.appearance = document.documentElement.dataset.appearance;
             editor.document.getElementById('login').hidden = true;
             editor.document.getElementById('exit').style.display = 'none';
-            editor.refresh(session.project).catch(error => editor.warn(error.message));
+            const resume = pendingResume;
+            pendingResume = null;
+            editor.refresh(resume?.project || session.project)
+                .then(() => { if (resume?.view) editor.resumePortableView?.(resume); })
+                .catch(error => editor.warn(error.message));
         },
     };
     openButton.addEventListener('click', choose);

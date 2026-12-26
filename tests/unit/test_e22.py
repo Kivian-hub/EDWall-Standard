@@ -1,10 +1,10 @@
 """Minimal Standard E22 recipient slice tests on the AU8-E22-01 wire fixture."""
-import copy
 import json
 import unittest
 from pathlib import Path
 
-from src.exchange.e22 import E22Inbox, IntakeConflict, _contracts, read_wire
+from src.exchange.e22 import E22Inbox, IntakeConflict, read_wire
+from tests.fixtures.wire_checks import configure_inbox, resolve_profile
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tests/fixtures/e22_wire"
@@ -12,15 +12,9 @@ MANIFEST_SHA = "ccd183fcd6676fb90bd4de0192ce252116b93f9919d8e21e4900255451bca3f9
 PAYLOAD_SHA = "7e1215e0878e5c375b22e5a274917415a4723ab6f242a5028dfffc8f42e257b2"
 
 
-try:
-    _contracts()
-    HAS_CONTRACTS = True
-except ModuleNotFoundError:
-    HAS_CONTRACTS = False
-
-
-@unittest.skipUnless(HAS_CONTRACTS, 'optional local Contracts source is not present')
 class E22IntakeTests(unittest.TestCase):
+    setUpClass = classmethod(configure_inbox)
+
     def setUp(self):
         self.raw, self.files = read_wire(FIXTURE)
 
@@ -50,7 +44,6 @@ class E22IntakeTests(unittest.TestCase):
         self.assertEqual((receipt["kind"], receipt["purpose"], receipt["profileVersion"]),
                          ("proposal", "E22", "0.1.0"))
         self.assertEqual(receipt["receiver"], "Standard")
-        _, resolve_profile = _contracts()
         self.assertEqual(receipt["profileState"], resolve_profile("proposal", "edwall-audit", "0.1.0", "E22").state)
         self.assertEqual(receipt["subjectId"], "CFIHOS-30000550")
         self.assertEqual(receipt["actorId"], "audit-operator")

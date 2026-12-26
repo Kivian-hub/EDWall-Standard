@@ -8,7 +8,7 @@ import unittest
 
 from src.exchange.package import package
 from src.i18n import language, using_language, preference, save_language
-from src.ru_ui import MESSAGES
+from src.ru_ui import MESSAGES, merge
 from src.server.access import exclusive
 from src.server.http import ASSETS, listen
 from src.demo import station
@@ -34,6 +34,24 @@ class Languages(unittest.TestCase):
         folder = ROOT / ".local/tmp"
         folder.mkdir(parents=True, exist_ok=True)
         self.home = Path(self.enterContext(tempfile.TemporaryDirectory(dir=folder)))
+
+    def test_translation_sections_have_no_duplicate_keys(self):
+        import ast
+        for path in (ROOT / "src/translations").glob("*.py"):
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Dict):
+                    keys = [key.value for key in node.keys]
+                    self.assertEqual(len(keys), len(set(keys)), path)
+        with self.assertRaisesRegex(ValueError, "Duplicate translation keys"):
+            merge({"Table": "first"}, {"Table": "second"})
+
+    def test_portable_archive_includes_all_translation_sections(self):
+        from tools.build_portable import source_files
+        import openpyxl
+        sources = {name.as_posix() for name, _ in source_files(Path(openpyxl.__file__).parents[1])}
+        sections = {p.relative_to(ROOT).as_posix() for p in (ROOT / "src/translations").glob("*.py")}
+        self.assertTrue(sections)
+        self.assertFalse(sections - sources)
 
     def test_preferences(self):
         self.assertEqual(language(), "en")

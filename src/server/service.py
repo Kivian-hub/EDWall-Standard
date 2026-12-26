@@ -607,7 +607,7 @@ class Service:
 
         if isinstance(raw_manifest, (bytes, bytearray)) and isinstance(files, dict):
             if len(self._proposals) >= self.MAX_PROPOSALS:
-                raise ValueError("Proposal inbox limit reached.")
+                raise ValueError(tr("Proposal inbox limit reached."))
             result = self._proposal_inbox.accept(
                 raw_manifest, files, project_id=key or "", training=bool(data.get("training", False))
             )
@@ -617,28 +617,28 @@ class Service:
             return receipt
 
         if purpose not in PROPOSAL_PURPOSES:
-            raise ValueError(f"Unsupported proposal purpose: {purpose!r}")
+            raise ValueError(tr("Unsupported proposal purpose: {0}").format(repr(purpose)))
 
         if isinstance(raw_manifest, str):
             try:
                 manifest = json.loads(raw_manifest)
             except json.JSONDecodeError as exc:
-                raise ValueError("Invalid proposal manifest JSON.") from exc
+                raise ValueError(tr("Invalid proposal manifest JSON.")) from exc
         elif raw_manifest is None:
             manifest = {}
         elif isinstance(raw_manifest, dict):
             manifest = raw_manifest
         else:
-            raise ValueError("Invalid proposal manifest.")
+            raise ValueError(tr("Invalid proposal manifest."))
         if not isinstance(manifest, dict):
-            raise ValueError("Invalid proposal manifest.")
+            raise ValueError(tr("Invalid proposal manifest."))
 
         payload = {}
         if isinstance(files, str):
             try:
                 files = json.loads(files)
             except json.JSONDecodeError as exc:
-                raise ValueError("Invalid proposal files JSON.") from exc
+                raise ValueError(tr("Invalid proposal files JSON.")) from exc
         if isinstance(files, dict) and "data/payload.json" in files:
             raw_payload = files["data/payload.json"]
             if isinstance(raw_payload, (bytes, bytearray)):
@@ -647,14 +647,14 @@ class Service:
                 try:
                     parsed = json.loads(raw_payload)
                 except json.JSONDecodeError as exc:
-                    raise ValueError("Invalid proposal payload JSON.") from exc
+                    raise ValueError(tr("Invalid proposal payload JSON.")) from exc
                 if isinstance(parsed, dict):
                     payload = parsed
             elif isinstance(raw_payload, dict):
                 payload = raw_payload
 
         if len(self._proposals) >= self.MAX_PROPOSALS:
-            raise ValueError("Proposal inbox limit reached.")
+            raise ValueError(tr("Proposal inbox limit reached."))
 
         changes = data.get("changes")
         if changes is None:
@@ -665,7 +665,7 @@ class Service:
         if change_count is None:
             change_count = len(changes) if isinstance(changes, (list, tuple)) else 0
         elif not isinstance(change_count, int) or isinstance(change_count, bool) or change_count < 0:
-            raise ValueError("Invalid proposal changeCount.")
+            raise ValueError(tr("Invalid proposal changeCount."))
 
         subject_id = data.get("subjectId") or payload.get("subjectId") or manifest.get("subjectId")
         actor_id = data.get("actorId") or payload.get("actorId") or manifest.get("actorId") or user

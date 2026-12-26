@@ -156,7 +156,7 @@ class Handler(BaseHTTPRequestHandler):
         except Denied:
             return self.reply(403, {"error": tr('Access denied. Check your key and permissions.')})
         except Cancelled:
-            return self.reply(409, {"error": "Operation cancelled."})
+            return self.reply(409, {"error": tr("Operation cancelled.")})
         except Conflict as exc:
             return self.reply(409, {"error": str(exc)})
         except TimeoutError:

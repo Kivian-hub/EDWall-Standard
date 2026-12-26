@@ -17,12 +17,12 @@ const link = (label,action,key) => btn(label,action,key,'link');
 const add = (label,action,key='') => editBtn('＋ '+label,action,key,'primary');
 const code = text => '<code>'+esc(text)+'</code>';
 const options = (all, chosen='') => entries(all).map(([key,label]) => '<option value="'+esc(key)+'"'+(key===chosen?' selected':'')+'>'+esc(label)+'</option>').join('');
-const pick = (id,title,values,chosen) => '<select id="'+id+'" aria-label="'+title+'">'+options(values,chosen)+'</select>';
+const pick = (id,title,values,chosen) => '<select id="'+id+'" aria-label="'+esc(title)+'">'+options(values,chosen)+'</select>';
 const heading = (name, actions='') => '<div class="line ledgerHeading"><h1>'+esc(name)+'</h1>'+actions+'</div>';
 const empty = text => '<p class="empty">'+esc(text)+'</p>';
 const hint = text => '<p class="hint">'+esc(text)+'</p>';
 const tableView = (head,rows,none='[[t:No records yet]]') => rows.length ?
-    '<div class="grid"><table><thead><tr>'+head.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+
+    '<div class="grid"><div class="gridTools"><button type="button" class="columnTrigger" aria-label="[[t:Filter columns]]">[[t:Columns]]</button></div><table><thead><tr>'+head.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+
     '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+
     '</tbody></table></div>' : empty(none);
 let M, C, parents, selected, page='classes', tab='properties', filter='', stage='', dictionary='stages',
@@ -455,9 +455,9 @@ function matrix(canvas) {
         '<div class="line">'+searchBox()+pick('stage','[[t:Stage]]',M.stages,stage)+
         (!gridMode?btn(across?'[[t:One class]]':'[[t:Compare classes]]','across'):'')+
         btn(gridMode?'[[t:Attributes as rows]]':'[[t:Classes as rows]]','transpose')+'</div><div id="rows"></div>';
-    if (!stage) {canvas.innerHTML+=hint('[[t:Create a stage in «Dictionaries]]».');return;}
+    if (!stage) {canvas.innerHTML+=hint('[[t:Create a stage in]] "[[t:Dictionaries]]".');return;}
     el('rows').insertAdjacentHTML('beforebegin',matrixLegend());
-    if(stage===M.basis.stage)el('rows').insertAdjacentHTML('beforebegin',hint('[[t:Base properties have no project obligation. Select a project stage or create one in «Dictionaries]]».'));
+    if(stage===M.basis.stage)el('rows').insertAdjacentHTML('beforebegin',hint('[[t:Base properties have no project obligation. Select a project stage or create one in]] "[[t:Dictionaries]]".'));
     el('stage').onchange=e=>{stage=e.target.value;gridOffset=0;render();};
     if(gridMode)return classGrid();
     const cells=effective('requirements',selected);

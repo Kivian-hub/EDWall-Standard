@@ -1,21 +1,12 @@
 """Synthetic Standard wire parent inspection and E12/E16 verify_closure tests (training)."""
 import json
-import sys
 import unittest
 from pathlib import Path
 
-import os
-ROOT = Path(__file__).resolve().parents[2]
-CONTRACTS = Path(os.environ.get('EDWALL_CONTRACTS_SRC', str(ROOT.parent.parent / 'Contracts' / 'src')))
-if str(CONTRACTS) not in sys.path:
-    sys.path.insert(0, str(CONTRACTS))
-try:
-    from edwall_contracts.package import inspect_package, verify_closure  # noqa: E402
-    HAS_CONTRACTS = True
-except ModuleNotFoundError:
-    HAS_CONTRACTS = False
-from src.exchange.e22 import read_wire  # noqa: E402
+from src.exchange.e22 import read_wire
+from tests.fixtures.wire_checks import inspect_package, verify_closure
 
+ROOT = Path(__file__).resolve().parents[2]
 PARENT = ROOT / "tests/fixtures/standard_wire_ps01"
 CLOSURE = ROOT / "tests/fixtures/standard_wire_closure"
 PARENT_MANIFEST_SHA = "623ca932685b08f72db48f6f98346aa2ebe53541c7f31e1a76ab275a1a2b0ff2"
@@ -24,7 +15,6 @@ ROOT_SHA = {"E12": "06b61456088041e737b5756cfe75cca8016624e3b5cc8172b7f106fa1fe8
             "E16": "29a3c9d4b99864f1895475c2ef45c0c08d8f3d0ac66c9a44c8eef1a06703b7ba"}
 
 
-@unittest.skipUnless(HAS_CONTRACTS, 'optional local Contracts source is not present')
 class StandardWireParentTests(unittest.TestCase):
     def inspect_parent(self):
         raw, files = read_wire(PARENT)
@@ -65,6 +55,8 @@ class StandardWireParentTests(unittest.TestCase):
             chain = verify_closure(root, lambda reference: packages.get(reference.identity), training=True)
             self.assertEqual([item.package_id for item in chain],
                              ["STD-2-L03-fixture", "AU8-E11-01", "AU8-" + name + "-01"])
+            with self.assertRaisesRegex(ValueError, "DIGEST_MISMATCH|exact parent"):
+                verify_closure(root, lambda ref: parent, training=True)
             self.assertEqual(chain[0].reference, parent.reference)
             self.assertEqual(chain[0].manifest_sha256, PARENT_MANIFEST_SHA)
 

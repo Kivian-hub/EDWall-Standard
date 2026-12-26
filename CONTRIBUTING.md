@@ -31,7 +31,7 @@ python -B tools/check.py
 git diff --check
 ```
 
-**Expect zero failures and zero skips.** A missing `node` means the JavaScript checks for attribute edits, inheritance and tag patterns cannot run. Install Node.js 24, reopen the shell and check `node --version` before rerunning. A Python-only subset is insufficient for a pull request.
+**Expect zero failures and zero skips.** A clean clone runs the standalone checks. Use the [test guide](tests/README.md) to repeat the wire scenarios against local Contracts and Handover sources. Install Node.js 24 and check its availability with `node --version` before running the full suite.
 
 The Windows packaging check builds Server, then tests the editor through loopback using synthetic data in a fresh directory. It exercises EN/RU, keyboard focus, dark contrast, import and check-in at 1366 px and 390 px. See the Windows packaging job for the exact commands and dependencies.
 
@@ -47,7 +47,7 @@ Open the folder in Portable and compare the pump in R1 and R2 using the [sample 
 
 - Keep Portable usable offline and Server usable on a private network without internet access. Keep scripts and fonts local. Do not add calls to external services.
 - Keep `src/server/index.html` free of inline `style="..."` attributes so the Content Security Policy stays strict.
-- Add Russian translations to `src/ru_ui.py` for every new `[[t:...]]` string in `src/server/`. Avoid `'`, `"`, `\`, `<`, `>`, and newlines inside translated literals.
+- Add Russian translations to the appropriate section in `src/translations/` for every new `[[t:...]]` string in `src/server/`. Avoid `'`, `"`, `\`, `<`, `>`, and newlines inside translated literals.
 - Do not commit proprietary CFIHOS Extended data, real project databases, local credentials, or build artifacts.
 - Keep changes focused and include unit tests under `tests/unit/` for new behavior.
 

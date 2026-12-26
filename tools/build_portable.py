@@ -36,7 +36,7 @@ PYODIDE_FILES = (
     "pyodide.js", "pyodide.asm.mjs", "pyodide.asm.wasm", "pyodide-lock.json", "python_stdlib.zip",
 )
 DEPENDENCIES = ("openpyxl", "xlsxwriter", "et_xmlfile")
-SOURCE_PACKAGES = ("adapters", "exchange", "model", "portable", "server")
+SOURCE_PACKAGES = ("adapters", "exchange", "model", "portable", "server", "translations")
 EXCLUDED = {
     "model/ru.py", "server/browser.py", "server/http.py", "server/launch.py",
     "adapters/cfihos.py", "adapters/library.py", "adapters/postgres.py",

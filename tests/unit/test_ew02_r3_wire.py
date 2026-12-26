@@ -1,109 +1,86 @@
-"""EW-02 R3: corrected recheck basis and R3-addressed E02/E04 wire packages."""
-import hashlib
+"""Train the R2 to R3 pin transition without requiring old recipient workspaces."""
 import json
 import unittest
-from pathlib import Path
 
-from src.exchange.e22 import _contracts, read_wire
+from src.exchange.edwall import payload, verify
+from src.exchange.reader import read_package
+from tests.fixtures.station_revisions import setup_station
+from tests.fixtures.training_wire import digest, NATIVE, PAYLOAD, revision_wire, reference
+from tests.fixtures.wire_checks import INTEGRATION, inspect_package, verify_closure
 
-ROOT = Path(__file__).resolve().parents[2]
-QA = ROOT.parent / ".local/codex/qa"
-EV = QA / "EW02-R3-E02-E04-wire-f4137346f5ac407a"
-PREV = QA / "EW02-ST-D2-notApplicable-passport-E22-24-4287a0cbc99044c5"
-KEY = "b688fbe17b9c4e72a9d3b7cdbda1f88c"
-WIRE = EV / "r3-wire"
-SHA = lambda b: hashlib.sha256(b).hexdigest()
-
-
-HAS_EVIDENCE = (EV / 'r3-wire').is_dir()
+R3_PUBLICATION = "f02f161d75a17a0bf7283ebc34592ce2d7ad0ff3c3389e4b052833211555bebb"
+R3_PAYLOAD = "fe69283e43c49e80c169f6db47aa8111c22bd35cb5fadae08ba1c2e0698e2d9c"
+RECIPIENTS = {"3D": "E03", "Audit": "E02", "Handover": "E04"}
 
 
-@unittest.skipUnless(HAS_EVIDENCE, 'optional local EW evidence fixtures are not present in a clean clone')
+def require_response(response, recipient, raw):
+    expected = reference(raw)
+    if (response["recipient"] != recipient or response["pin"] != expected
+            or json.loads(raw)["purpose"] != RECIPIENTS[recipient]
+            or response["acknowledgedForR3"] is not True or response["recheckRequired"] is not True
+            or response["acceptedForR3"] is not False):
+        raise ValueError("Incorrect recipient, stale pin or acceptance claim")
+
+
 class R3WireTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        _contracts()
-        from edwall_contracts.package import inspect_package
-        from edwall_contracts.standard import inspect_standard
-        cls.inspect_package = staticmethod(inspect_package)
-        cls.inspect_standard = staticmethod(inspect_standard)
+        setup_station(cls)
+        cls.old = revision_wire(cls.exports, "R2")
+        cls.current = revision_wire(cls.exports, "R3")
 
-    def check(self, purpose, manifest_sha, old_manifest_sha):
-        raw, files = read_wire(WIRE / purpose)
-        self.assertEqual(SHA(raw), manifest_sha)
-        self.assertNotEqual(SHA(raw), old_manifest_sha)
-        manifest = json.loads(raw)
-        self.assertEqual((manifest["purpose"], manifest["projectId"], manifest["revision"]),
-                         (purpose, KEY, "R3"))
-        self.assertEqual(len(manifest), 16)
-        checked = self.inspect_package(raw, files, project_id=KEY, purpose=purpose, training=True)
-        self.assertEqual(checked.manifest_sha256, manifest_sha)
-        self.assertEqual(checked.revision, "R3")
-        std = self.inspect_standard(files["data/native.xlsx"], "xlsx",
-                                    expected_version="1.1.0", expected_project=KEY)
-        self.assertEqual(std.revision, "R3")
-        self.assertEqual(SHA(files["data/native.xlsx"]),
-                         "e035149e0686a3791f1ea3b66448a687864ab5d5bc66313e0e6b243ae482a9db")
-        self.assertEqual(std.publication_sha256,
-                         "d703f72a61a1b20c3365f58922020501b1d3cf2983e9f053d87132926d95004c")
-        return checked, manifest, files
+    def check(self, purpose, wire):
+        return inspect_package(*wire[purpose], project_id=self.key, purpose=purpose, training=True)
 
-    def test_e02_and_e04_share_the_same_r3_e03_parent_and_validate(self):
-        from edwall_contracts.package import verify_closure
-        e03 = self.check("E03", "696ce0bf8d6930f511606fbaa144e685c3d985475bdefed1045464578be58d0b",
-                         "623ca932685b08f72db48f6f98346aa2ebe53541c7f31e1a76ab275a1a2b0ff2")
-        parent = e03[0]
-        for purpose, manifest_sha, old in (
-                ("E02", "4ca1f70c62d781090149bc8550d814ac93ed3cc7633c182e20e00ddeddab7f74",
-                 "a87af484dd718eca06ab660f996fc34b7a7712e7846bca41ec3e7cac765a2731"),
-                ("E04", "6f7dee5c7b1f08391e261995bed17650a6976a2e5f41d600fd408d00f51df5d6",
-                 "02cfa8ec4807ac3a98e40831fab08013449fba33b3999a8e91a4b455107adf90")):
+    def test_e02_and_e04_share_a_verified_new_parent(self):
+        path = self.exports / "EDWall-3D_R3.xlsx"
+        rows = read_package(path)
+        verify(rows)
+        self.assertEqual(digest(payload(rows).encode()), R3_PUBLICATION)
+        parent = self.check("E03", self.current)
+        stale = self.check("E03", self.old)
+        for purpose, (raw, files) in self.current.items():
             with self.subTest(purpose=purpose):
-                checked, manifest, files = self.check(purpose, manifest_sha, old)
-                self.assertEqual(manifest["inputs"], [{
-                    "projectId": KEY, "packageId": "STD-2-L03-fixture", "revision": "R3",
-                    "kind": "standard", "manifestSha256": "696ce0bf8d6930f511606fbaa144e685c3d985475bdefed1045464578be58d0b"}])
-                chain = verify_closure(checked, lambda ref: parent if ref.identity == parent.identity else None,
-                                       training=True)
-                self.assertEqual([p.package_id for p in chain], ["STD-2-L03-fixture", checked.package_id])
-                self.assertEqual(SHA(files["data/payload.json"]),
-                                 "3b1a6659ad174139c3564b0b826613ef4766796b0da46aef97a4f19134b630ca")
-                self.assertEqual(json.loads(files["data/payload.json"])["publicationSha256"],
-                                 "d703f72a61a1b20c3365f58922020501b1d3cf2983e9f053d87132926d95004c")
+                manifest = json.loads(raw)
+                self.assertEqual(len(manifest), 16)
+                self.assertEqual((manifest["purpose"], manifest["projectId"], manifest["revision"]),
+                                 (purpose, self.key, "R3"))
+                self.assertNotEqual(digest(raw), digest(self.old[purpose][0]))
+                self.assertEqual(files[NATIVE], path.read_bytes())
+                self.assertEqual(digest(files[PAYLOAD]), R3_PAYLOAD)
+                self.assertEqual(json.loads(files[PAYLOAD])["publicationSha256"], R3_PUBLICATION)
+                checked = self.check(purpose, self.current)
+                self.assertEqual(checked.manifest_sha256, digest(raw))
+                if purpose != "E03":
+                    self.assertEqual(manifest["inputs"], [reference(self.current["E03"][0])])
+                    chain = verify_closure(checked, lambda ref: parent, training=True)
+                    self.assertEqual([p.package_id for p in chain], [parent.package_id, checked.package_id])
+                    with self.assertRaises(ValueError):
+                        verify_closure(checked, lambda ref: stale, training=True)
+        if INTEGRATION:
+            from edwall_contracts.standard import inspect_standard
+            native = inspect_standard(path.read_bytes(), "xlsx", expected_version="1.1.0", expected_project=self.key)
+            self.assertEqual((native.revision, native.publication_sha256), ("R3", R3_PUBLICATION))
 
-    def test_recheck_basis_corrected_to_r2_export_sha(self):
-        before = (EV / "recheck-basis.before-fix.json").read_bytes()
-        after = (PREV / "recheck-basis.json").read_bytes()
-        self.assertEqual(SHA(before), "0847bae98fe145a71f183f622d4e02f02ef0232069e8ff9051c29e62edbbacd6")
-        self.assertEqual(SHA(after), "51c0f301f6e80d88e724b0ecc80f85c1fb600edfa81d3cc739dcf4d64cf3e963")
-        a, b = json.loads(before), json.loads(after)
-        self.assertEqual(a["change"]["oldStandardFileSha256"],
-                         "482df01e37aafd197a643d14ed5ccb0ad596ffda748b03169a18e88d7680b73c")
-        self.assertEqual(b["change"]["oldStandardFileSha256"],
-                         "2b2b888970f80c384af96647816e31a457ca8928299df286c947f5b0ba80f80c")
-        r2 = QA / "EW02-ST-D2-first-slice-238f2bd59e2b4e9b/exports/portable_EDWall-3D_1.1.0_R2.xlsx"
-        self.assertEqual(SHA(r2.read_bytes()), b["change"]["oldStandardFileSha256"])
-        self.assertEqual({k: v for k, v in a.items() if k != "change"},
-                         {k: v for k, v in b.items() if k != "change"})
+    def test_old_standard_pin_requires_exact_r2_file(self):
+        expected = digest((self.exports / "EDWall-3D_R2.xlsx").read_bytes())
+        stale = (self.exports / "EDWall-3D_R1.xlsx").read_bytes()
+        for purpose, (raw, files) in self.old.items():
+            self.assertNotEqual(expected, digest(stale))
+            with self.assertRaises(ValueError):
+                inspect_package(raw, files | {NATIVE: stale}, project_id=self.key, purpose=purpose, training=True)
+            self.assertEqual(digest(files[NATIVE]), expected)
+            self.assertEqual(self.check(purpose, self.old).revision, "R2")
 
-    def test_three_independent_recheck_responses_hash_match(self):
-        cases = (
-            ("3D", QA.parents[3] / "3D/.local/codex/exchange/ew02-st-d2-r3-recheck/recheck-response.json",
-             "1dfa84afe8efddac0cedcf8b6e6b00f5aad31ef10e7e7d75be7fa7447c7cf4ac",
-             "ew02-3d-recheck-42143431239ba5402a231bf6"),
-            ("Audit", QA.parents[3] / "Audit/.local/checks/ew02-r3-recheck/recheck-response.json",
-             "3e725bf258a68d7a31961805ecd1e4f14e302f4699253ad11e078ae857657845",
-             "audit-recheck-r3-0847bae98fe145a7"),
-            ("Handover", QA.parents[3] / "Handover/.local/checks/ew02-r3-handover-recheck/recheck-response.json",
-             "ee727571add82cc33b40f277ecfadfd8c92555aeca3bee501b7c13a5b36756b8",
-             "HO-EW02-R3-RECHECK-01"),
-        )
-        for recipient, path, digest, response_id in cases:
-            with self.subTest(recipient=recipient):
-                body = path.read_bytes()
-                self.assertEqual(SHA(body), digest)
-                data = json.loads(body)
-                self.assertTrue(data["acknowledgedForR3"])
-                self.assertTrue(data["recheckRequired"])
-                self.assertFalse(data.get("acceptedForR3", data.get("r3Accepted", False)))
-                self.assertIn(response_id, body.decode("utf-8"))
+    def test_three_simulated_acknowledgements_are_not_acceptance(self):
+        for recipient, purpose in RECIPIENTS.items():
+            checked = self.check(purpose, self.current)
+            response = dict(recipient=recipient, acknowledgedForR3=True, recheckRequired=True,
+                            acceptedForR3=False, pin=dict(projectId=checked.project_id, packageId=checked.package_id,
+                            kind=checked.kind, revision=checked.revision, manifestSha256=checked.manifest_sha256))
+            raw = self.current[purpose][0]
+            for change in (dict(recipient="other"), dict(acceptedForR3=True), dict(acknowledgedForR3=False),
+                           dict(pin=reference(self.old[purpose][0]))):
+                with self.assertRaises(ValueError):
+                    require_response(response | change, recipient, raw)
+            require_response(response, recipient, raw)

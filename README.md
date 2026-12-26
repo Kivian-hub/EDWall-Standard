@@ -17,7 +17,7 @@
 
 </div>
 
-> **Private release candidate (25.12.2026).** Verified cleanly on `requirements.txt` (`249 passed`, `290 subtests passed`), SHA-pinned CI, `dependabot.yml`, skip-link navigation and escaped DOM helpers. See [EW-07 release notes](docs/EW-07-RELEASE-NOTES.md) for historical notes.
+> **EW-08 · private training candidate (26 December 2026).** Atlas Light is the default. Classic and Dark remain selectable. The [test guide](tests/README.md) distinguishes the standalone checks from local receiver integration and historical evidence. See the [EW-07 release notes](docs/EW-07-RELEASE-NOTES.md) for earlier results.
 
 Engineers and information managers can trace a requirement back to its source, compare revisions and hand over the approved rules as CSV or XLSX. Use **Portable** on one computer or **Server** with individual accounts over HTTPS on a private network. Neither edition needs an internet connection.
 
@@ -31,6 +31,19 @@ Engineers and information managers can trace a requirement back to its source, c
 4. Choose **Compare R1 and R2**, then **Prepare R2 export**. Download **XLSX** or **CSV in ZIP**.
 
 [Sample results](#sample-results) · [Screenshots](#screenshots) · [Guides](#documentation) · [Architecture](#architecture) · [Contribute](#development)
+
+## Why EDWall-Standard?
+
+Compared with ad-hoc spreadsheets and proprietary ISM suites, EDWall-Standard provides:
+
+- **Inheritance with full lineage** — propagate class, attribute and requirement rules down hierarchies while surfacing local overrides and their exact origin.
+- **Deterministic tag-mask compilation** — compose masks from reusable blocks, bind ordered masks per class and validate tags consistently across dialects.
+- **Immutable revisions & audit trail** — check-out, save, check-in, review, approve and publish snapshots with field-level comparison between revisions.
+- **Offline Apache-2.0 editions** — single-file **Portable** (browser + Pyodide) and team **Server** (local HTTP or private LAN HTTPS) with zero external network calls.
+
+## EDWall ecosystem
+
+[Repository map and cross-module responsibilities](https://github.com/Kivian-hub/EDWall-System#edwall-ecosystem) · Access requires membership while private.
 
 ## Sample results
 
@@ -67,8 +80,9 @@ Follow the [first launch](docs/STANDARD.md#english) and [team access instruction
 - **Requirements** · Use **Matrix** for stage-specific obligations. Define permitted values, units and ranges.
 - **Tags** · Build masks from reusable blocks, bind them to classes and test examples.
 - **Revisions** · Use **Check out**, **Save now** and **Check in** to work on a draft. Review, approve and compare published revisions.
-- **Exchange** · Use **Import definitions** for a preview of Excel or CSV input and **Open file** to inspect an exchange package. Export a published revision as Synapse CSV or XLSX. The separate local archive includes unit definitions.
-- **Interface** · Switch between English and Russian, choose a theme, and use **Search and commands** (`Ctrl+K`) to find classes and actions.
+- **Exchange** · Use **Import definitions** for a preview of Excel or CSV input and **Open file** to inspect an exchange package. Export a published revision as Synapse CSV/XLSX (`1.0.0`, isolated `2.0.0`) or **`EDWall-3D 1.1.0`**. The separate local archive (`3.0.0`) includes unit definitions.
+- **Collaboration & Proposal Inbox** · Server includes **COL-03** collaboration tools (**Totals**, UTF-8 text **Attachments**, and in-process **Background jobs**) gated to Server non-reference projects, plus the **Proposal Inbox (E22–E24)** for review receipts.
+- **Interface** · Defaults to **Atlas Light** with selectable **Classic** and **Dark** themes. Switch between English and Russian (preserving view and export selections in both Server and Portable), use the skip link, and open **Search and commands** (`Ctrl+K`) to find classes and actions.
 
 **Scope.** EDWall-Standard manages the rules for a project. Supplier registers and bulk inspection of delivered equipment records are outside its scope. The release includes mapping definitions for CFIHOS / RDL. A CFIHOS Extended database requires separate rights and is not included.
 
@@ -168,6 +182,12 @@ flowchart LR
 
 The [source tree](src/README.md) also contains the desktop editor for existing installations. The `soma*.py` launchers and the `.soma.sqlite` extension retain their original names for compatibility. To upgrade, back up the entire project folder, including hidden files. Run `EDWall-Standard-Server.exe` for the new Server edition. RC10 distributes Portable and Server.
 
+### CLI and HTTP RPC API
+
+`soma_server.py` exposes **11 subcommands**: `init`, `check`, `issue`, `rotate`, `role`, `grant`, `import`, `export`, `backup`, `restore`, and `serve` (supports `--stdin` and `--lan IP/PREFIX PORT CERT KEY`; global `--language en|ru`).
+
+When running, the browser and local clients communicate over a single JSON RPC endpoint **`POST /api`** (Bearer token authentication, `X-Soma-Language` header, same-origin check; file uploads use `POST /files`). Operations cover project lifecycle (`list`, `open`, `create`, `demo`, `version`, `edit`, `preview`), collaboration (`totals`, `attachments`, `attachment`, `attach`, `detach`, `jobs`, `jobStart`, Server only), proposals (E22–E24 inbox), validation (`diagnose`, `preflight`), cancellation (`cancel`), and exchange (`inventory`, `export`).
+
 ## Development
 
 [Product charter](docs/CONCEPT.md) · [Status](docs/STATUS.md) · [Roadmap](docs/ROADMAP.md)
@@ -180,7 +200,7 @@ python -B tools/check.py
 git diff --check
 ```
 
-The full local evidence run has no skipped tests. Optional acceptance-evidence tests skip with an explicit reason in a clean clone that does not include the local synthetic EW fixtures or the separate Contracts source; core tests still run. [GitHub Actions](.github/workflows/check.yml) checks Windows and Ubuntu. The original code is licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE), [community guidelines](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md).
+The offline unit suite runs in a clean checkout without EW archives or CFIHOS Extended. [GitHub Actions](.github/workflows/check.yml) checks Windows and Ubuntu. The original code is licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE), [community guidelines](CODE_OF_CONDUCT.md) and the [security policy](SECURITY.md).
 
 ---
 
@@ -188,7 +208,7 @@ The full local evidence run has no skipped tests. Optional acceptance-evidence t
 
 ## Русский
 
-> **Локальный кандидат EW-07 к публикации на GitHub (не опубликован).** Снимок подготовлен локально для проверки; push, удалённый тег и публикация не выполнялись, продуктовая приёмка не заявляется. Публичные ссылки RC10 ниже относятся к ранее выпущенному релизу и не включают эти изменения кандидата. Изменения, проверка и ограничения — в [EW-07 release notes](docs/EW-07-RELEASE-NOTES.md).
+> **Кандидат EW-08 · 26 декабря 2026 года.** По умолчанию используется тема **Atlas Light**, доступны **Classic** и **Dark**. Автономные тесты выполняются без архива EW и библиотеки CFIHOS Extended. [Порядок проверок](tests/README.md) разделяет автономные сценарии, запуск с модулями обмена и сверку старых доказательств. Ссылки RC10 ниже относятся к предыдущему выпуску.
 
 **EDWall-Standard** помогает инженерам определить требования к данным об оборудовании, проверить правила тегирования и выпустить стандарт проекта. Например, можно узнать, в какой редакции расчётная температура насоса стала обязательной и почему.
 

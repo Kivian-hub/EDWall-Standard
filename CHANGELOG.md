@@ -1,5 +1,14 @@
 # EDWall-Standard
 
+## EW-08 audit remediation (private pre-release candidate) · 26.12.2026
+
+- Regenerate synthetic R1–R3 exchange cases and run independent mapping checks without distributing CFIHOS Extended. Fail the unit check on skips. Keep receiver integration and archival replay explicit.
+- Split Russian interface translations by source area and reject duplicate keys. Preserve all existing translation values and package every section with Portable.
+- Default appearance and theme switched to **Atlas Light** (`Classic` and `Dark` remain selectable) in both Server and Portable.
+- Portable language switching preserves view and export selections; Server-only COL-03 tools (`#totals`, `#attachments`, `#jobs`) are hidden in Portable and on CFIHOS Extended reference projects, and write actions are gated to writable editor sessions.
+- Accessibility, contrast, responsive, and localization fixes: shared `.skip-link`, ARIA labels and keyboard controls on SVG graph nodes, single visible `<h1>`, clean command palette empty state, touch-discoverable column filtering, `@media print` and reduced-motion/coarse-pointer support, background poll pausing on hidden tabs, CSS variable contrast tokens, and Russian translations for remaining hardcoded strings.
+- Documentation, packaging, and CI alignment: updated wrapper/root/index READMEs, added 7-repo ecosystem table, `pyproject.toml`, `tools/check_links.py` in CI, and RC10 issue template placeholders. `.github/dependabot.yml` retains `open-pull-requests-limit: 0`.
+
 ## EW-07 local GitHub candidate (unpublished) · 25.12.2026
 
 - Consolidate EW-02–EW-06 source work into a clean local candidate: E22 proposal/wire closures, CFIHOS 2.0 property mappings, E04 model requirement and ST-D2 depth checks.
