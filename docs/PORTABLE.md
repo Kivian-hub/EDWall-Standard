@@ -6,6 +6,23 @@ Open the distributed HTML file directly from disk in Microsoft Edge or Google Ch
 
 A launch link such as `EDWall-Standard%20Portable.html?lang=ru&theme=dark` sets the language and theme for this opening. Supported values are `en` or `ru` and `light` or `dark`. Missing, repeated or unknown options leave that preference unchanged. Opening the file normally uses your saved choices. Select a different language or theme in the application to keep it. The link cannot select a project folder or grant access.
 
+## Send to 3D
+
+Use compatible, verified copies of both Portable apps, opened directly from disk. In the suite, keep the supplied `Apps/Standard` and `Apps/3D` layout. For a standalone pair, put `EDWall-3D.html` beside `EDWall-Standard Portable.html`. Keep this location under your control. A browser cannot authenticate a local HTML file by its name.
+
+1. In **Export**, choose a published revision (for example R2), **EDWall-3D**, and **Complete model · 1.1.0**.
+2. Click **Check inventory**. Review the tables and sources. **Send to 3D** transfers the full publication, including its 23 tables and class masks. Search filters do not restrict this export.
+3. Allow the new local tab to open. Keep Standard open on that selection until 3D checks the workbook. Standard displays the revision and SHA-256 on receipt.
+4. Check the preview in 3D and decide whether to apply it. A receipt confirms the preview only. If confirmation is missing, inspect the receiving tab before retrying.
+
+The button is available in Portable after the inventory check. Transfer uses the same XLSX producer as the workbook download. The browser sends the bytes over a dedicated channel to the opened tab. Project data stays out of the URL and no workbook download is required. The limit is 32 MiB per workbook. CSV and XLSX downloads remain available for other workflows.
+
+## Передать в 3D
+
+Используйте проверенные локальные копии. Сохраните расположение приложений в комплекте или положите `EDWall-3D.html` рядом с `EDWall-Standard Portable.html`. В разделе **Выгрузить** выберите публикацию, **EDWall-3D** и схему **1.1.0**. Нажмите **Проверить состав**, затем **Передать в 3D**. Разрешите открытие новой вкладки.
+
+Передаются все 23 таблицы публикации, включая маски классов. До получения квитанции оставьте вкладку Standard открытой и не меняйте выбор. Проверьте предварительный просмотр в 3D и отдельно решите, применять ли публикацию. Если подтверждения нет, проверьте окно 3D до повторной отправки. Для прямой передачи размер книги ограничен 32 МиБ.
+
 ## Guided sample
 
 Use **Sample model** to create or reopen the example in your folder. Follow the guide above the class card to check the pump tag, compare published revisions, and prepare the R2 inventory. Choose XLSX or CSV in ZIP to save the Synapse export. Close the guide at any time to explore on your own.

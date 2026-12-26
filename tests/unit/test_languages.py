@@ -57,6 +57,10 @@ class Languages(unittest.TestCase):
         import subprocess
         subprocess.run(["node", "tests/integration/portable_preferences.cjs"], cwd=ROOT, check=True)
 
+    def test_direct_3d_transfer_is_bound_to_the_opened_window_and_selection(self):
+        import subprocess
+        subprocess.run(["node", "tests/integration/portable_3d_transfer.cjs"], cwd=ROOT, check=True)
+
     def test_model_actions_wait_for_first_open(self):
         import subprocess
         subprocess.run(["node", "tests/integration/model_opening.cjs"], cwd=ROOT, check=True)

@@ -1,5 +1,10 @@
 # EDWall-Standard
 
+## EDWall-Standard 1.3.0-rc.14 · release candidate
+
+- Portable can send a published EDWall-3D 1.1.0 workbook directly to a verified local 3D tab. The tab checks the received publication before returning a preview receipt. Applying the preview remains a user decision.
+- Export continues to offer CSV and XLSX downloads. This release keeps the Server workflows and exchange schemas unchanged.
+
 ## EDWall-Standard 1.3.0-rc.13 · release candidate
 
 - Portable and Server show the opening status while reading the first model. Export and model actions become available once the model and its revisions have loaded. Refresh stays available after a read error.

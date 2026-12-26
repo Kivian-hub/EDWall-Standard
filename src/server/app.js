@@ -198,7 +198,7 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     el('inventory').disabled = p.role === 'reviewer' || !editions.length;
     el('edition').replaceChildren(...editions.reverse().map(r => new Option(r,r)));
     initComparison(editions);
-    el('downloads').hidden = true;
+    resetExchange();
     el('title').textContent = p.name + ' / ' + p.revision + ' · ' + p.state;
     el('context').textContent = labels[p.role] + (p.role==='reviewer'?'':' · '+(capacityNames[capacity]||capacity)) + ' · [[t:version]] ' + p.generation + (teaching ? ' · [[t:Training installation]]' : '');
     if(p.reference)el('context').textContent='[[t:Read only]] · '+p.catalog.classes.length+' [[t:classes]] · '+Object.keys(p.attributes).length+' [[t:attributes]]';
@@ -555,7 +555,52 @@ article.oninput = e=>{
     }
 };
 el('commit').onclick = run(() => save(prepared));
-el('exchange').onchange = () => { el('downloads').hidden = true; };
+let cancel3D;
+function resetExchange() {
+    cancel3D?.();
+    cancel3D = null;
+    el('downloads').hidden = el('direct3D').hidden = true;
+    el('send3D').disabled = false;
+    el('send3D').onclick = null;
+    el('send3DStatus').textContent = '';
+    delete el('send3DStatus').dataset.state;
+}
+el('exchange').onchange = resetExchange;
+window.addEventListener('pagehide', () => cancel3D?.());
+
+function offer3D(data, result) {
+    if (!globalThis.standardPortable || data.destination !== 'EDWall-3D' ||
+        data.schemaVersion !== '1.1.0' || result.blocked || Object.keys(result.tables || {}).length !== 23) return;
+    const button = el('send3D'), status = el('send3DStatus');
+    const messages = {
+        opening:'[[t:Opening 3D…]]',
+        preparing:'[[t:Preparing the published XLSX workbook…]]',
+        waiting:'[[t:Waiting for 3D to check the workbook…]]',
+        received:'[[t:3D confirmed the preview. Review it in 3D before applying.]]',
+        rejected:'[[t:3D rejected the workbook. Check the details in 3D.]]',
+        invalid:'[[t:Invalid receipt. Check the 3D window before trying again.]]',
+        unconfirmed:'[[t:Receipt unconfirmed. Check the 3D window before trying again.]]',
+        unavailable:'[[t:Cannot open 3D. Allow pop-ups and check the local suite or adjacent EDWall-3D.html.]]',
+        oversize:'[[t:Workbook exceeds 32 MiB. Use the regular export.]]',
+        failed:'[[t:Cannot prepare this workbook. Check the inventory and try again.]]',
+        changed:'[[t:Selection changed. Check the inventory again.]]',
+    };
+    const fresh = () => !!current && el('projects').value === data.project &&
+        !el('downloads').hidden && button.onclick === start &&
+        JSON.stringify(data) === JSON.stringify(selection());
+    function report(state, digest) {
+        button.disabled = ['opening','preparing','waiting'].includes(state);
+        status.dataset.state = state;
+        status.textContent = [data.revision, messages[state], digest ? 'SHA-256 ' + digest : ''].filter(Boolean).join(' · ');
+    }
+    function start() {
+        if (button.disabled) return;
+        if (!fresh()) return report('changed');
+        cancel3D = standardPortable.send3D(window, data, fresh, report);
+    }
+    button.onclick = start;
+    el('direct3D').hidden = false;
+}
 function syncExchangeSchema(){
     const schema=el('schemaVersion'),edwall=el('destination').value==='EDWall-3D';
     for(const option of schema.options)option.disabled=option.hidden=(option.value==='1.1.0')!==edwall;
@@ -567,7 +612,7 @@ function selection() {
 }
 el('inventory').onclick = run(async () => {
     const data = selection();
-    el('downloads').hidden=true;
+    resetExchange();
     const result = await api({...data,op:'inventory'});
     if (!current || JSON.stringify(data) !== JSON.stringify(selection())) return;
     el('manifest').textContent = result.description;
@@ -578,6 +623,7 @@ el('inventory').onclick = run(async () => {
         (sources?'<h3>[[t:Data sources]]</h3><ul>'+sources+'</ul>':'')+
         tableView(['[[t:Table]]','[[t:Rows]]'],entries(result.tables).map(([name,total])=>[code(name),String(total)]));
     el('downloads').hidden = false;
+    offer3D(data, result);
     el('csv').hidden=el('xlsx').hidden=!!result.blocked;
     el('unitDownloads').hidden=!!result.blocked||data.destination==='EDWall-3D';
     warn('');

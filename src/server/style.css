@@ -420,6 +420,12 @@ footer{bottom:0;justify-content:end;border-top:1px solid var(--border)}
 .pickRow input,.pickRow button{flex:none}
 #matches .pickRow button{padding:4px 8px;font-size:12.5px}
 #matches .pickRow span{overflow-wrap:break-word}
+
+#direct3D { padding-block: 10px; }
+#send3DHint { margin-block: 6px; }
+#send3DStatus { display: block; overflow-wrap: anywhere; }
+#send3DStatus[data-state=received] { color: var(--success); }
+#send3DStatus[data-state]:not(:is([data-state=received],[data-state=preparing],[data-state=opening],[data-state=waiting])) { font-weight: 650; }
 #bar #usePart{margin-left:auto}
 #bar #useAll{margin-right:4px}
 @media(max-width:740px){

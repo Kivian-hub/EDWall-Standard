@@ -175,7 +175,7 @@ def build(output, pyodide, packages, third_party_notices=None):
             html.write(data_tag("worker.js", (PORTABLE / "worker.js").read_bytes()) + "\n")
             html.write(data_tag("standard-sources.zip", source_archive(packages)) + "\n")
             html.write(inline_script(f"globalThis.portableAssets = {locales};") + "\n")
-            for name in ("runtime.js", "folder.js", "portable.js"):
+            for name in ("runtime.js", "folder.js", "transfer.js", "portable.js"):
                 html.write(inline_script((PORTABLE / name).read_text(encoding="utf-8")) + "\n")
             html.write("</body>\n</html>\n")
         pending.replace(output)

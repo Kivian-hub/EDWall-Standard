@@ -380,6 +380,19 @@
     globalThis.standardPortable = {
         request, changeLanguage, close, setTheme: applyTheme, getTheme: () => theme,
         setAppearance: applyAppearance, getAppearance: () => document.documentElement.dataset.appearance,
+        send3D(editor, data, fresh, report) {
+            const owner = session;
+            const current = () => owner && session === owner && !owner.stopped &&
+                frame?.contentWindow === editor && owner.project === data.project && fresh();
+            return open3DTransfer(data, async () => {
+                const response = await request('/api', {method: 'POST', body: JSON.stringify({
+                    op: 'export', format: 'XLSX', project: data.project, revision: data.revision,
+                    destination: 'EDWall-3D', schemaVersion: '1.1.0',
+                })});
+                if (!response.ok) throw Error('XLSX');
+                return response.arrayBuffer();
+            }, current, report);
+        },
         attach(editor) {
             if (!session || frame?.contentWindow !== editor) return;
             editor.document.documentElement.dataset.theme = resolveTheme(theme);

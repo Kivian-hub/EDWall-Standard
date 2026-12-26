@@ -1,5 +1,7 @@
 # EDWall-Standard status
 
+**RC14 candidate · 26 December 2026.** Use [Send to 3D](PORTABLE.md#send-to-3d) from a checked EDWall-3D 1.1.0 inventory in Portable. Review and application remain separate.
+
 **RC13 candidate · 26 December 2026.** Initial model loading now shows a status in both editors. Model controls appear after the first successful read. Exchange profiles are unchanged.
 
 **RC12 local candidate · 26 December 2026.** Portable now reads temporary Hub language and theme options. The [Portable guide](PORTABLE.md) describes their scope. Server and export profiles are unchanged.

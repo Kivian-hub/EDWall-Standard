@@ -134,6 +134,11 @@
 <p id="routeHint" class="hint">[[t:For EDWall-3D, choose complete model 1.1.0 in CSV or XLSX. Synapse 2.0.0 is for isolated testing only.]]</p>
 <button id="inventory">[[t:Check inventory]]</button>
 <div id="downloads" hidden>
+<section id="direct3D" hidden>
+<button type="button" id="send3D" class="primary" aria-describedby="send3DHint">[[t:Send to 3D]]</button>
+<p class="hint" id="send3DHint">[[t:Send the full publication to the verified local 3D app for preview. For standalone use, place EDWall-3D.html beside Standard.]]</p>
+<output id="send3DStatus" aria-live="polite"></output>
+</section>
 <pre id="manifest"></pre>
 <section id="exchangeInventory" aria-labelledby="exchangeInventoryTitle" hidden>
 <h2 id="exchangeInventoryTitle">[[t:Package contents]]</h2>

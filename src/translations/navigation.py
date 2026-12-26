@@ -1,6 +1,19 @@
 """Russian interface strings for navigation."""
 
 MESSAGES = {
+    "Opening 3D…": "Открываем 3D…",
+    "Preparing the published XLSX workbook…": "Готовим книгу XLSX для выбранной публикации…",
+    "Waiting for 3D to check the workbook…": "Ожидаем проверки книги в 3D…",
+    "3D confirmed the preview. Review it in 3D before applying.": "3D подтвердил получение. Проверьте предварительный просмотр в 3D перед применением.",
+    "3D rejected the workbook. Check the details in 3D.": "3D отклонил книгу. Проверьте подробности в 3D.",
+    "Invalid receipt. Check the 3D window before trying again.": "Неверная квитанция. Проверьте окно 3D перед повторной отправкой.",
+    "Receipt unconfirmed. Check the 3D window before trying again.": "Получение не подтверждено. Проверьте окно 3D перед повторной отправкой.",
+    "Cannot open 3D. Allow pop-ups and check the local suite or adjacent EDWall-3D.html.": "Не удалось открыть 3D. Разрешите всплывающие окна и проверьте комплект или файл EDWall-3D.html рядом со Standard.",
+    "Workbook exceeds 32 MiB. Use the regular export.": "Размер книги превышает 32 МиБ. Используйте обычную выгрузку.",
+    "Cannot prepare this workbook. Check the inventory and try again.": "Не удалось подготовить книгу. Проверьте состав и повторите попытку.",
+    "Selection changed. Check the inventory again.": "Выбор изменился. Проверьте состав ещё раз.",
+    "Send to 3D": "Передать в 3D",
+    "Send the full publication to the verified local 3D app for preview. For standalone use, place EDWall-3D.html beside Standard.": "Передайте публикацию целиком на просмотр в проверенное локальное приложение 3D. Для автономного запуска положите EDWall-3D.html рядом со Standard.",
     "A form is still open. Save or discard the current edits first.": "Форма ещё открыта. Сначала сохраните или отмените правки.",
     "Add attachment": "Добавить вложение",
     "All parameters": "Все параметры",
