@@ -808,6 +808,12 @@ function runButton(e) {
     } else if(act){run(()=>openForm(act,key))();return;}
     else return;
     render();
+    if(dest==='export'&&innerWidth<=900){
+        const heading=el('exchange').querySelector('h1');
+        heading.tabIndex=-1;
+        heading.focus({preventScroll:true});
+        heading.scrollIntoView({block:'start'});
+    }
     if(act==='pickClass'&&discovery.revealPane('model'))focusCanvas();
 }
 el('newProject').onclick=run(()=>{ if (confirmLeaveModel()) return openForm('create'); });

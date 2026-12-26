@@ -61,6 +61,20 @@ class Server(unittest.TestCase):
     def call(self, user, op, status=200, **data):
         return request(self.port, self.keys[user], op, status, **data)
 
+    def test_project_listing_reads_assigned_role_once_and_rechecks_next_request(self):
+        from src.server import catalogue
+        with patch.object(catalogue, "capacity", wraps=catalogue.capacity) as role:
+            first = self.call("guest", "list")
+            self.assertEqual(len(first["projects"]), 2)
+            self.assertTrue(first["create"])
+            self.assertEqual(role.call_count, 1)
+            with self.office.db:
+                self.office.db.execute("INSERT INTO capacities VALUES (?, ?)", ("guest", "Reader"))
+            second = self.call("guest", "list")
+            self.assertEqual(role.call_count, 2)
+            self.assertFalse(second["create"])
+            self.assertEqual({p["role"] for p in second["projects"]}, {"reader"})
+
     def test_graph_scope_generation_and_edit(self):
         info = self.call("guest", "open", project=self.a)
         fields = dict(project=self.a, generation=info["generation"], revision=info["revision"])

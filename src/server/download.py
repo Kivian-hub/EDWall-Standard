@@ -40,6 +40,8 @@ def download(office, key, data):
             lines.extend(mask_limitations(rows))
         else:
             lines.insert(1, tr(DESTINATIONS[destination]))
+        if data.get("bundle") == "3.0.0":
+            lines.insert(0, tr("Local archive with units") + " · 3.0.0")
         lines.extend(limitations(rows, snapshot.catalog))
         sources = [f"{item['name']} · {item['version']}" for item in rows["Sources"]]
         tables = {table: len(items) for table, items in rows.items()}

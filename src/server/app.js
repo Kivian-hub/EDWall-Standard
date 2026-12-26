@@ -121,6 +121,7 @@ function details(title, value) {
 }
 let refreshSerial=0;
 async function refresh(preferred,{discard=false,applied=null}={}) {
+    if(el('palette')?.open)el('palette').close();
     const serial=++refreshSerial;
     const previous = preferred || el('projects').value, prior=current, attr = el('attribute').value;
     const {user, projects, create, teaching, reference, capacity:role} = await api({op:'list'});
@@ -410,8 +411,8 @@ function startSampleGuide() {
         el('bar').querySelector('[data-page="export"]').click();
         el('edition').value = 'R2';
         el('destination').value = 'Synapse';
-        syncExchangeSchema();
         el('schemaVersion').value = '1.0.0';
+        syncExchangeSchema();
         el('inventory').click();
         step('[[t:Review the inventory, then choose XLSX or CSV in ZIP to download the standard.]]',
              '[[t:Finish tour]]', () => { guide.hidden = true; });
@@ -499,11 +500,11 @@ el('sampleProject').onclick = run(async () => {
         list.replaceChildren(...items.map((it,idx)=>{
             const b=document.createElement('button');
             b.type='button';
-            b.className='paletteItem'+(idx===activeIndex?' active':'');
+            b.className='paletteItem';
             b.id='palette-option-'+idx;
             b.tabIndex=-1;
             b.setAttribute('role','option');
-            b.setAttribute('aria-selected',String(idx===activeIndex));
+            b.setAttribute('aria-selected','false');
             const left=document.createElement('span');
             left.className='paletteTitle';
             left.textContent=it.title;
@@ -517,9 +518,22 @@ el('sampleProject').onclick = run(async () => {
             b.onclick=()=>{dlg.close();it.run();};
             return b;
         }));
+        markActive();
+    }
+    function markActive(){
         const active=list.children[activeIndex];
+        active.classList.add('active');
+        active.setAttribute('aria-selected','true');
         input.setAttribute('aria-activedescendant',active.id);
         if(dlg.open)active.scrollIntoView({block:'nearest'});
+    }
+    function move(delta){
+        if(!items.length)return;
+        const previous=list.children[activeIndex];
+        previous.classList.remove('active');
+        previous.setAttribute('aria-selected','false');
+        activeIndex=(activeIndex+delta+items.length)%items.length;
+        markActive();
     }
     function open(){
         if(el('workspace').hidden)return;
@@ -536,8 +550,8 @@ el('sampleProject').onclick = run(async () => {
     input.oninput=()=>{activeIndex=0;renderList();};
     input.onkeydown=e=>{
         if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dlg.close();}
-        else if(e.key==='ArrowDown'){e.preventDefault();if(items.length){activeIndex=(activeIndex+1)%items.length;renderList();}}
-        else if(e.key==='ArrowUp'){e.preventDefault();if(items.length){activeIndex=(activeIndex-1+items.length)%items.length;renderList();}}
+        else if(e.key==='ArrowDown'){e.preventDefault();move(1);}
+        else if(e.key==='ArrowUp'){e.preventDefault();move(-1);}
         else if(e.key==='Enter'){e.preventDefault();if(items[activeIndex]){dlg.close();items[activeIndex].run();}}
     };
     dlg.onclose=()=>{
@@ -613,42 +627,55 @@ function offer3D(data, result) {
     el('direct3D').hidden = false;
 }
 function syncExchangeSchema(){
-    const schema=el('schemaVersion'),edwall=el('destination').value==='EDWall-3D';
+    const schema=el('schemaVersion'), destination=el('destination').value;
+    const edwall=destination==='EDWall-3D';
+    el('schemaChoice').hidden=edwall;
+    el('routeHint').textContent=edwall?'[[t:Complete model · 1.1.0]]':
+        (destination==='archive'?'[[t:The archive contains the selected standard, unit definitions and a manifest.]] ':'')+
+        '[[t:Synapse 2.0.0 is for isolated testing only.]]';
     for(const option of schema.options)option.disabled=option.hidden=(option.value==='1.1.0')!==edwall;
     if(schema.selectedOptions[0]?.disabled)schema.value=edwall?'1.1.0':'1.0.0';
 }
 el('destination').onchange=syncExchangeSchema;
 function selection() {
-    return {project:current.id, revision:el('edition').value, destination:el('destination').value, schemaVersion:el('schemaVersion').value};
+    const destination=el('destination').value;
+    // The archive wraps the chosen Synapse publication without altering its schema.
+    const route=destination==='archive'?{destination:'Synapse',bundle:'3.0.0'}:{destination};
+    return {project:current.id, revision:el('edition').value, ...route, schemaVersion:el('schemaVersion').value};
 }
 el('inventory').onclick = run(async () => {
-    const data = selection();
+    const data = selection(), snapshot=current;
     resetExchange();
     const result = await api({...data,op:'inventory'});
-    if (!current || JSON.stringify(data) !== JSON.stringify(selection())) return;
-    el('manifest').textContent = result.description;
+    if (!current || current!==snapshot || JSON.stringify(data) !== JSON.stringify(selection())) return;
+    const error=el('inventoryError');
+    error.hidden=!!result.tables;
+    error.textContent=error.hidden?'':result.description;
+    el('inventoryText').textContent=result.description;
+    el('exchangeInventory').querySelector('details').open=false;
     const inventory=el('exchangeInventory');
     inventory.hidden=!result.tables;
     const sources=(result.sources||[]).map(value=>'<li>'+esc(value)+'</li>').join('');
-    el('exchangeContents').innerHTML=inventory.hidden?'':result.notes.map(hint).join('')+
+    el('inventoryNotes').innerHTML=inventory.hidden?'':result.notes.map(hint).join('');
+    el('exchangeContents').innerHTML=inventory.hidden?'':
         (sources?'<h3>[[t:Data sources]]</h3><ul>'+sources+'</ul>':'')+
         tableView(['[[t:Table]]','[[t:Rows]]'],entries(result.tables).map(([name,total])=>[code(name),String(total)]));
     el('downloads').hidden = false;
     offer3D(data, result);
-    el('csv').hidden=el('xlsx').hidden=!!result.blocked;
-    el('unitDownloads').hidden=!!result.blocked||data.destination==='EDWall-3D';
+    el('csv').hidden=el('xlsx').hidden=!!result.blocked||!!data.bundle;
+    el('unitDownloads').hidden=!!result.blocked||!data.bundle;
     warn('');
 });
-for (const fmt of ['csv','xlsx']) el(fmt).onclick = run(async () => {
-    const data = selection();
-    const suffix=data.schemaVersion==='2.0.0'?'-lab-v2':data.schemaVersion==='1.1.0'?'-1.1.0':'';
-    await downloadFile('/api',{...data,op:'export',format:fmt.toUpperCase()},data.destination+'-'+data.revision+suffix);
-});
-for (const format of ['CSV','XLSX']) el('bundle'+format).onclick=run(async()=>{
-    const data=selection();
-    await downloadFile('/api',{...data,op:'export',format,bundle:'3.0.0'},
-        'Standard-'+data.revision+'-'+format+'-3.0.0');
-});
+for (const format of ['CSV','XLSX']) {
+    const exportPublication=run(async () => {
+        const data=selection();
+        const suffix=data.schemaVersion==='2.0.0'?'-lab-v2':data.schemaVersion==='1.1.0'?'-1.1.0':'';
+        const name=data.bundle?'Standard-'+data.revision+'-'+format+'-'+data.bundle:
+            data.destination+'-'+data.revision+suffix;
+        await downloadFile('/api',{...data,op:'export',format},name);
+    });
+    el(format.toLowerCase()).onclick=el('bundle'+format).onclick=exportPublication;
+}
 async function downloadFile(path,request,name){
     const res = await send(path,{method:'POST',headers:{
         'X-Soma-Language':document.documentElement.lang, 'Content-Type':'application/json', Authorization:'Bearer ' + token
@@ -709,7 +736,7 @@ const canEditCollab=()=>canCollaborate()&&current.role==='editor'&&!current.vers
 function resumePortableView(resume){
     if(resume?.view&&current?.id===resume.project&&resume.generation===current.generation)relationships.resume(resume.view);
 }
-let jobsPollTimer=null;
+let jobsPollTimer=null, jobsActive=false;
 function syncCollabControls(){
     const writable=canEditCollab();
     el('attachmentAdd').hidden=el('attachmentAdd').disabled=!writable;
@@ -745,15 +772,37 @@ el('attachmentAdd').onclick=run(async()=>{if(!canEditCollab())return; await api(
 async function refreshJobs(){
     if(!canCollaborate())return;
     syncCollabControls();
-    const r=await api({op:'jobs',project:current.id});
+    const project=current;
+    const r=await api({op:'jobs',project:project.id});
+    if(project!==current)return;
+    jobsActive=r.items.some(job=>job.state==='queued'||job.state==='running');
     const list=el('jobList'); list.replaceChildren(); el('jobsEmpty').hidden=!!r.items.length;
     for(const j of r.items){const li=document.createElement('li'); li.textContent=(jobKinds[j.kind]||j.kind)+' · '+(jobStates[j.state]||j.state)+' · '+j.author+(j.result?' · [[t:Total]] '+j.result.total:'')+(j.error?' · '+j.error:''); list.append(li);}
     return r;
 }
-function scheduleJobsPoll(){clearTimeout(jobsPollTimer); if(!el('jobsDialog').open||!canCollaborate())return; jobsPollTimer=setTimeout(async()=>{if(!document.hidden){try{await refreshJobs();}catch{}} if(el('jobsDialog').open)scheduleJobsPoll();},500);}
-el('jobs').onclick=run(async()=>{if(!canCollaborate())return; await refreshJobs(); el('jobsDialog').showModal(); scheduleJobsPoll();});
-el('jobsRefresh').onclick=run(refreshJobs);
-el('jobsClose').onclick=()=>{el('jobsDialog').close(); clearTimeout(jobsPollTimer);};
+function scheduleJobsPoll(){
+    clearTimeout(jobsPollTimer);
+    if(!el('jobsDialog').open||!canCollaborate()||document.hidden)return;
+    jobsPollTimer=setTimeout(async()=>{
+        try{await refreshJobs();}catch{jobsActive=false;}
+        scheduleJobsPoll();
+    },jobsActive?500:5000);
+}
+el('jobs').onclick=run(async()=>{
+    if(!canCollaborate()||!await refreshJobs())return;
+    el('jobsDialog').showModal();
+    scheduleJobsPoll();
+});
+el('jobsRefresh').onclick=run(async()=>{await refreshJobs(); scheduleJobsPoll();});
+el('jobsClose').onclick=()=>el('jobsDialog').close();
 el('jobsDialog').addEventListener('close',()=>clearTimeout(jobsPollTimer));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&el('jobsDialog').open&&canCollaborate()){refreshJobs().catch(()=>{}); scheduleJobsPoll();}});
-el('jobStart').onclick=run(async()=>{if(!canEditCollab())return; await api({op:'jobStart',project:current.id,kind:'totals'}); await refreshJobs();});
+document.addEventListener('visibilitychange',()=>{
+    clearTimeout(jobsPollTimer);
+    if(!document.hidden&&el('jobsDialog').open)el('jobsRefresh').click();
+});
+el('jobStart').onclick=run(async()=>{
+    if(!canEditCollab())return;
+    await api({op:'jobStart',project:current.id,kind:'totals'});
+    await refreshJobs();
+    scheduleJobsPoll();
+});

@@ -130,10 +130,10 @@
 <div class="line ledgerHeading"><h1>[[t:Full standard]]</h1></div>
 <div class="pair exchangeOptions">
 <label>[[t:Publication]]<select id="edition"></select></label>
-<label>[[t:Destination]]<select id="destination"><option>Synapse</option><option>EDWall-3D</option></select></label>
-<label>[[t:Exchange schema]]<select id="schemaVersion" aria-describedby="routeHint"><option value="1.0.0">[[t:Installed · 1.0.0]]</option><option value="2.0.0">[[t:Isolated copy · 2.0.0]]</option><option value="1.1.0" disabled hidden>[[t:Complete model · 1.1.0]]</option></select></label>
+<label>[[t:Destination]]<select id="destination" aria-describedby="routeHint"><option>Synapse</option><option>EDWall-3D</option><option value="archive">[[t:Local archive with units]] · 3.0.0</option></select></label>
+<label id="schemaChoice">[[t:Exchange schema]]<select id="schemaVersion" aria-describedby="routeHint"><option value="1.0.0">[[t:Installed · 1.0.0]]</option><option value="2.0.0">[[t:Isolated copy · 2.0.0]]</option><option value="1.1.0" disabled hidden>[[t:Complete model · 1.1.0]]</option></select></label>
 </div>
-<p id="routeHint" class="hint">[[t:For EDWall-3D, choose complete model 1.1.0 in CSV or XLSX. Synapse 2.0.0 is for isolated testing only.]]</p>
+<p id="routeHint" class="hint" aria-live="polite">[[t:Synapse 2.0.0 is for isolated testing only.]]</p>
 <button id="inventory">[[t:Check inventory]]</button>
 <div id="downloads" hidden>
 <section id="direct3D" hidden>
@@ -141,17 +141,21 @@
 <p class="hint" id="send3DHint">[[t:Send the full publication to the verified local 3D app for preview. For standalone use, place EDWall-3D.html beside Standard.]]</p>
 <output id="send3DStatus" aria-live="polite"></output>
 </section>
-<pre id="manifest"></pre>
+<div id="manifest">
+<pre id="inventoryError" role="alert" hidden></pre>
 <section id="exchangeInventory" aria-labelledby="exchangeInventoryTitle" hidden>
 <h2 id="exchangeInventoryTitle">[[t:Package contents]]</h2>
-<div id="exchangeContents"></div>
-</section>
+<div id="inventoryNotes"></div>
 <div class="line downloadActions">
 <button id="csv">CSV [[t:in]] ZIP</button>
 <button id="xlsx">XLSX</button>
-<span id="unitDownloads">[[t:Local archive with units]] · 3.0.0
+<span id="unitDownloads" hidden>
 <button id="bundleCSV">CSV + ZIP</button>
 <button id="bundleXLSX">XLSX + ZIP</button></span>
+</div>
+<div id="exchangeContents"></div>
+<details><summary>[[t:Plain text for copying]]</summary><pre id="inventoryText"></pre></details>
+</section>
 </div>
 </div>
 </section>

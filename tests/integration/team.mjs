@@ -121,7 +121,7 @@ try {
         assert.equal(await again.locator('#sub [data-act=connect]').count(),0);
         await again.click('[data-page=export]');
         await again.selectOption('#edition','R1');
-        assert.deepEqual(await again.locator('#destination option').allTextContents(),['Synapse']);
+        assert.deepEqual(await again.locator('#destination option').evaluateAll(options=>options.map(o=>o.value)),['Synapse','EDWall-3D','archive']);
         await again.click('#inventory');
         await again.locator('#manifest:has-text("ClassRules")').waitFor();
     await again.screenshot({path:'export.png',animations:'disabled'});

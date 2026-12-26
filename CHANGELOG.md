@@ -1,5 +1,12 @@
 # EDWall-Standard
 
+## EDWall-Standard 1.3.0-rc.16 · release candidate
+
+- Export to EDWall-3D with the 1.1.0 schema selected automatically. Choose the local archive with units separately from Synapse. Atlas and EIMS share the inventory table and plain text.
+- Arrow keys move through search results without rebuilding the list. The job history refreshes less often while idle.
+- Resolve the class hierarchy once per graph projection and read the assigned role once per project listing. The next request reads permissions again.
+- E22 and E22–E24 keep their separate validators, events and snapshots while sharing receipt and duplicate handling.
+
 ## EDWall-Standard 1.3.0-rc.15 · release candidate
 
 - Atlas and EIMS now share the editor, with independent system, light and dark colors in Portable, Server and the Qt source client.

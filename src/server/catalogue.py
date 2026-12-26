@@ -62,12 +62,12 @@ def capacity(db, user):
     return row[0] if row else None
 
 
-def role_for(db, user, grants):
-    return capacity(db, user) or ("Creator" if "editor" in grants.values() else "Reader")
+def role_for(assigned, grants):
+    return assigned or ("Creator" if "editor" in grants.values() else "Reader")
 
 
-def resolve(db, user, grants):
-    role = role_for(db, user, grants)
+def resolve(db, user, grants, assigned):
+    role = role_for(assigned, grants)
     rules = {}
     for key, right, decision in db.execute("""
         SELECT project,capability,decision FROM permissions
@@ -89,7 +89,7 @@ def resolve(db, user, grants):
             continue
         writer = role != "Reader" and permitted("write", old == "editor")
         grants[key] = "editor" if writer else "reader"
-        if writer and permitted("profile", old == "editor" and capacity(db, user) is None):
+        if writer and permitted("profile", old == "editor" and assigned is None):
             profiles.add(key)
     return grants, profiles
 

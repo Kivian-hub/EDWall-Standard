@@ -2,7 +2,7 @@
 
 [Русский](#russian) · [Sample results](../README.md#sample-results) · [Schema files](../schemas/README.md)
 
-Open **Export**, select a **Publication** and the recipient’s **Exchange schema**, and click **Check inventory**. Choose **CSV in ZIP** or **XLSX** for Synapse. For the local archive with units, use **CSV + ZIP** or **XLSX + ZIP**. Use one XLSX workbook or the entire CSV set. Keep identifiers such as `001` as text when importing CSV into a spreadsheet. Draft changes are outside the published snapshot.
+Open **Export**, select **Publication** and **Destination**, then click **Check inventory**. EDWall-3D selects 1.1.0 automatically. For Synapse or the local archive, select 1.0.0 or the isolated test profile 2.0.0. Both interfaces show a table and expandable plain text. Choose **CSV in ZIP** or **XLSX** for Synapse. For **Local archive with units**, use **CSV + ZIP** or **XLSX + ZIP**. Use one XLSX workbook or the entire CSV set. Keep identifiers such as `001` as text when importing CSV into a spreadsheet. Draft changes are outside the published snapshot.
 
 | Destination | Profile | Deliverable |
 | --- | --- | --- |
@@ -27,9 +27,9 @@ Repeated exports preserve table content for the same inputs. Archive timestamps 
 
 ## Русский
 
-Нажмите **«Выгрузить»**, выберите **«Публикация»** и **«Схема обмена»**, затем нажмите **«Проверить состав»**. Выберите CSV в ZIP или XLSX для Synapse. Для обычного обмена Synapse 1.0.0 передайте книгу XLSX или весь комплект CSV из 22 таблиц. Схема 2.0.0 с 27 таблицами предназначена для отдельной тестовой копии. Архив 3.0.0 с единицами и манифестом служит для локальной проверки. Прямое развёртывание в SQL в этот сценарий не входит.
+Нажмите **«Выгрузить»**, выберите публикацию и получателя, затем нажмите **«Проверить состав»**. Оба интерфейса показывают таблицу и раскрываемый текст для копирования. Выберите CSV в ZIP или XLSX для Synapse. Для обычного обмена Synapse 1.0.0 передайте книгу XLSX или весь комплект CSV из 22 таблиц. Схема 2.0.0 с 27 таблицами предназначена для отдельной тестовой копии. Для локальной проверки выберите получателя **«Локальный архив с единицами»**. В архив 3.0.0 войдут выбранный стандарт, единицы и манифест. Прямое развёртывание в SQL в этот сценарий не входит.
 
-Для полного пакета выберите получателя **EDWall-3D** и схему **1.1.0**. В составе есть все маски каждого класса и снимок выбранной публикации. Проверьте состав и выгрузите XLSX либо CSV в ZIP. Получателю нужна поддержка схемы 1.1.0. В совместимых версиях Portable можно [передать публикацию прямо в 3D](PORTABLE.md#передать-в-3d). [Контракт обмена 1.1.0](../schemas/exchange/1.1.0/README.md)
+Для полного пакета выберите получателя **EDWall-3D**. Схема **1.1.0** выбирается автоматически. В составе есть все маски каждого класса и снимок выбранной публикации. Проверьте состав и выгрузите XLSX либо CSV в ZIP. Получателю нужна поддержка схемы 1.1.0. В совместимых версиях Portable можно [передать публикацию прямо в 3D](PORTABLE.md#передать-в-3d). [Контракт обмена 1.1.0](../schemas/exchange/1.1.0/README.md)
 
 Для сравнения повторных выгрузок сверьте проект, редакцию, схему и настройки. Сопоставьте таблицы и строки по ключам, затем значения, ссылки и единицы. Сохраняйте коды вроде `001` как текст. В примере R2 для схемы 1.0.0 ожидается 21 класс и 66 требований. На стадии FEED расчётная температура насоса обязательна.
 
@@ -40,7 +40,7 @@ Repeated exports preserve table content for the same inputs. Archive timestamps 
 <details>
 <summary>Исторические требования и сценарии приёмки, включая отложенный маршрут SQL</summary>
 
-Этот раздел описывает проектные требования и контрольные примеры. Доступные в RC15 форматы перечислены в таблице выше.
+Этот раздел описывает проектные требования и контрольные примеры. Доступные в RC16 форматы перечислены в таблице выше.
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
 

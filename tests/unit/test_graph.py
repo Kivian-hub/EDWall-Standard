@@ -30,6 +30,22 @@ class GraphContract(unittest.TestCase):
         cls.expected = load("graph_expected.json")
         cls.registry = relation_registry()
 
+    def test_parent_index_built_once_for_mask_resolution(self):
+        from dataclasses import replace
+
+        class ParentPairs(tuple):
+            scans = 0
+
+            def __iter__(self):
+                self.scans += 1
+                return super().__iter__()
+
+        pairs = ParentPairs(self.catalog.parents)
+        catalog = replace(self.catalog, parents=pairs)
+        project(self.model, catalog)
+        # One scan for class edges, another for the projection-local index.
+        self.assertEqual(pairs.scans, 2)
+
     def test_projection_fixture_exact(self):
         self.assertEqual(self.graph, self.expected["projection"])
         self.assertEqual(self.graph["contract"], CONTRACT)

@@ -463,19 +463,16 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     padding-inline: var(--step);
 }
 :root[data-appearance=atlas] #accessDialog output:not(:empty) { display: block; padding: var(--step); color: var(--muted); }
-#exchangeInventory { display: none; }
-:root[data-appearance=atlas] #exchangeInventory:not([hidden]) { display: block; }
-:root[data-appearance=atlas] #downloads:has(#exchangeInventory:not([hidden])) #manifest { display: none; }
 :root[data-appearance=atlas] #downloads {
     border-top: 1px solid var(--rule);
     padding-top: calc(var(--step)*3);
 }
-:root[data-appearance=atlas] #exchangeContents {
+#exchangeContents {
     display: grid;
-    gap: calc(var(--step)*2);
-    margin-block: calc(var(--step)*3);
+    gap: 8px;
+    margin-block: 12px;
 }
-:root[data-appearance=atlas] #exchangeContents :is(th,td):last-child {
+#exchangeContents :is(th,td):last-child {
     text-align: end;
     font-variant-numeric: tabular-nums;
 }
@@ -483,10 +480,15 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     margin-top: calc(var(--step)*3);
     align-items: baseline;
 }
-:root[data-appearance=atlas] #unitDownloads {
-    border-inline-start: 1px solid var(--rule);
-    padding-inline-start: calc(var(--step)*3);
-}
+#unitDownloads { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#exchangeInventory summary { cursor: pointer; padding: 12px 0; min-height: 44px; }
+#exchange .downloadActions { margin-block: 12px; }
+#inventoryNotes .hint { margin: 6px 0; }
+#exchange h1 { scroll-margin-top: 12px; }
+#exchangeContents ul { margin-block: 0 8px; }
+#exchangeContents > * { min-width: 0; overflow-wrap: anywhere; }
+.exchangeOptions > label:has(#destination) { flex-basis: 235px; }
+.exchangeOptions > label:has(#schemaVersion) { flex-basis: 185px; }
 
 @media screen {
     :root[data-appearance=atlas] :is(#navigation,#bar) button { font-size: 14px; min-height: 32px; }

@@ -293,7 +293,26 @@ class _Builder:
                       source_name="units.properties", value=unit.symbol)
 
     def build(self):
-        m, cat = self.model, self.catalog
+        self._metadata()
+        self._classes()
+        self._attributes()
+        definitions = self._definitions()
+        self._definition_edges(definitions)
+        parents = dict(self.catalog.parents)
+        self._naming(definitions, parents)
+        self._masks(parents)
+        self._requirements(parents)
+        self._mappings()
+        return {
+            "contract": CONTRACT,
+            "revision": {"project": self.project, "revision": self.revision,
+                         "checksum": self.checksum, "state": self.state},
+            "nodes": [self.nodes[key] for key in sorted(self.nodes)],
+            "edges": [self.edges[key] for key in sorted(self.edges)],
+        }
+
+    def _metadata(self):
+        m = self.model
         project_id = self.node("project", self.project, code="", title=self.project,
                                source="", status=self.state)
         revision_id = self.node("revision", self.revision, code=self.revision,
@@ -337,6 +356,8 @@ class _Builder:
                 source = level
             self.node("layer", level, code=level, title=level, source=source)
 
+    def _classes(self):
+        cat = self.catalog
         # Classes and installations.
         for c in cat.classes:
             changed = c.change is not None
@@ -365,6 +386,9 @@ class _Builder:
             self.add_edge("class_origin", f"class/{_quote(c.id)}", node_id,
                           source_name=c.origin.source, value=c.origin.record_id)
 
+    def _attributes(self):
+        m = self.model
+        basis = m.basis or {}
         # Attributes.
         for key, a in sorted(m.attributes.items()):
             chain = m.layers.get(key, {})
@@ -401,6 +425,8 @@ class _Builder:
                               source_name=str(copy.get("source", "CFIHOS")),
                               value=str(copy.get("uid", "")))
 
+    def _definitions(self):
+        m = self.model
         # Definitions.
         definitions = {}
         for key in sorted(m.definitions):
@@ -417,7 +443,9 @@ class _Builder:
             self.node(group, key.split("/", 1)[1], code=row.get("Id", key),
                       title=row.get("Name") or row.get("Symbol") or row.get("Id") or key,
                       role=row.get("Role", ""), source=row.get("Source", ""), status=status)
+        return definitions
 
+    def _definition_edges(self, definitions):
         def target_exists(node_id):
             return node_id is not None and node_id in self.nodes
 
@@ -529,8 +557,9 @@ class _Builder:
                 if target_exists(element):
                     self.add_edge("part_element", node_id, element, source_name=source_name)
 
+    def _naming(self, definitions, parents):
+        cat = self.catalog
         # Naming assignments: direct links plus nearest inherited links.
-        parents = dict(cat.parents)
         naming_links = {}
         for key, row in definitions.items():
             if key.startswith("naming/"):
@@ -562,6 +591,8 @@ class _Builder:
                                           inherited=True, direct=False,
                                           owner=f"class/{_quote(owner)}")
 
+    def _masks(self, parents):
+        m, cat = self.model, self.catalog
         # Tagging masks and bindings.
         for key, row in sorted(m.bindings.items()):
             owner, attr = key.split("/", 1)
@@ -569,8 +600,9 @@ class _Builder:
             if class_id in self.nodes and attr_id in self.nodes:
                 self.add_edge("tag_binding", class_id, attr_id, source_name="PROJECT",
                               value="enabled" if row.get("enabled") else "disabled")
+        memo = {"parents": parents}
         for c in cat.classes:
-            entries, owner = m.effective_masks(cat, c.id)
+            entries, owner = m.effective_masks(cat, c.id, memo)
             class_id = f"class/{_quote(c.id)}"
             inherited = owner != c.id
             for row in entries:
@@ -593,6 +625,8 @@ class _Builder:
                     self.add_edge("block_attribute", f"block/{_quote(key)}", attr_id,
                                   source_name="PROJECT")
 
+    def _requirements(self, parents):
+        m, cat = self.model, self.catalog
         # Requirement matrix and assignments.
         for key, row in sorted(m.assignments.items()):
             attr, stage = key.split("/", 1)
@@ -666,6 +700,8 @@ class _Builder:
                                           stage=stage, value=row["state"],
                                           owner=f"class/{_quote(ancestor)}")
 
+    def _mappings(self):
+        m = self.model
         # Profile mappings.
         for profile, config in sorted(m.profiles.items()):
             profile_id = f"profile/{_quote(profile)}"
@@ -697,14 +733,6 @@ class _Builder:
             old_id, new_id = f"attribute/{_quote(old)}", f"attribute/{_quote(new)}"
             if old_id in self.nodes and new_id in self.nodes:
                 self.add_edge("attribute_successor", old_id, new_id, source_name="PROJECT")
-
-        return {
-            "contract": CONTRACT,
-            "revision": {"project": self.project, "revision": self.revision,
-                         "checksum": self.checksum, "state": self.state},
-            "nodes": [self.nodes[key] for key in sorted(self.nodes)],
-            "edges": [self.edges[key] for key in sorted(self.edges)],
-        }
 
 
 def project(model, catalog, *, project="", revision="R1", checksum="", state="draft",

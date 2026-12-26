@@ -98,30 +98,14 @@ def read_wire(folder):
     return raw, files
 
 
-class E22Inbox:
-    """An idempotent, in-memory receipt register for one Standard intake."""
+class _ReceiptRegister:
+    """Record validated proposals. Each wire format owns its checks and event shape."""
 
     def __init__(self):
         self._records = {}
         self.events = []
 
-    def accept(self, raw_manifest, files, *, project_id, training=False):
-        """Return accepted/duplicate and the stable receipt, or reject the input.
-
-        The Contracts validator rejects malformed envelopes and syntax errors.
-        A repeat with the same manifest digest returns the original receipt.
-        A different manifest for the same identity raises IntakeConflict.
-        """
-        inspect_package, resolve_profile = _contracts()
-        checked = inspect_package(
-            raw_manifest, files, project_id=project_id, purpose="E22", training=training
-        )
-        manifest = json.loads(raw_manifest.decode("utf-8"))
-        profile = resolve_profile(
-            manifest["kind"], manifest["producer"], manifest["profileVersion"], manifest["purpose"]
-        )
-        if profile is None or profile.recipient != RECEIVER:
-            raise IntakeRejected("PROFILE_RECIPIENT")
+    def _record(self, checked, manifest, profile, files, *, include_purpose=False):
         payload = json.loads(files["data/payload.json"])
         if not isinstance(payload, dict):
             payload = {}
@@ -137,7 +121,7 @@ class E22Inbox:
             )
         receipt = {
             "receiptVersion": RECEIPT_VERSION,
-            "receiptId": "rcpt-e22-" + checked.manifest_sha256[:16],
+            "receiptId": "rcpt-" + checked.purpose.lower() + "-" + checked.manifest_sha256[:16],
             "receiver": RECEIVER,
             "status": "received_for_review",
             "projectId": checked.project_id,
@@ -163,9 +147,35 @@ class E22Inbox:
             "synthetic": checked.synthetic,
         }
         self._records[identity] = receipt
-        self.events.append({"packageId": checked.package_id, "revision": checked.revision,
-                            "manifestSha256": checked.manifest_sha256})
+        event = {"packageId": checked.package_id, "revision": checked.revision,
+                 "manifestSha256": checked.manifest_sha256}
+        if include_purpose:
+            event = {"purpose": checked.purpose, **event}
+        self.events.append(event)
         return {"accepted": True, "duplicate": False, "receipt": receipt}
+
+
+class E22Inbox(_ReceiptRegister):
+    """An idempotent, in-memory receipt register for one Standard intake."""
+
+    def accept(self, raw_manifest, files, *, project_id, training=False):
+        """Return accepted/duplicate and the stable receipt, or reject the input.
+
+        The Contracts validator rejects malformed envelopes and syntax errors.
+        A repeat with the same manifest digest returns the original receipt.
+        A different manifest for the same identity raises IntakeConflict.
+        """
+        inspect_package, resolve_profile = _contracts()
+        checked = inspect_package(
+            raw_manifest, files, project_id=project_id, purpose="E22", training=training
+        )
+        manifest = json.loads(raw_manifest.decode("utf-8"))
+        profile = resolve_profile(
+            manifest["kind"], manifest["producer"], manifest["profileVersion"], manifest["purpose"]
+        )
+        if profile is None or profile.recipient != RECEIVER:
+            raise IntakeRejected("PROFILE_RECIPIENT")
+        return self._record(checked, manifest, profile, files)
 
     def snapshot(self):
         return {"schema": "standard-e22-inbox-1",

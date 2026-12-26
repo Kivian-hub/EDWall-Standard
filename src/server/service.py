@@ -162,14 +162,67 @@ class Service:
             return result
         return dict(saved=True, key=key)
 
+    def _projects(self, user, grants, assigned):
+        store, db = self.office.store, self.office.db
+        projects = []
+        for key, role in grants.items():
+            try:
+                project, _, item = describe(store, key, role)
+                item["sample"] = (project.code == "DEMO-01" and
+                                  project.name == "North Sea Separator Unit" and
+                                  project.description == "Synthetic offshore processing unit standard")
+                lock = work.status(self.office, key)
+                if lock or assigned:
+                    if lock and lock["owner"]==user and role=="editor":
+                        item["generation"] = lock["generation"]
+                        item["actions"] = ["edit"]
+                    elif lock:
+                        item["actions"] = []
+                    elif "edit" in item["actions"]:
+                        item["actions"].remove("edit")
+                if versions.retired(db, key):
+                    item["actions"] = []
+                    item["retired"] = True
+                projects.append(item)
+            except Denied:
+                continue
+        return projects
+
+    def _collaboration(self, token, user, key, role, data):
+        store, db, op = self.office.store, self.office.db, data["op"]
+        from src.server import extras
+        describe(store, key, role)
+        if op == "totals":
+            return extras.totals(self.office, key)
+        if op == "attachments":
+            return extras.list_attachments(self.office, key)
+        if op == "attachment":
+            return extras.read_attachment(self.office, key, data.get("id", ""))
+        if op == "jobs":
+            return extras.list_jobs(self.office, key)
+        if role != "editor" or versions.retired(db, key):
+            raise Denied
+        lock = work.status(self.office, key)
+        active = lock and lock["owner"] == user and role == "editor"
+        if lock and not active:
+            raise Denied
+        if op == "attach":
+            return extras.add_attachment(self.office, key, user, data)
+        if op == "detach":
+            return extras.remove_attachment(self.office, key, data.get("id", ""))
+        return extras.start_job(self, token, key, user, data)
+
     def request(self, token, data):
         with self.lock:
             user, grants = self.office.identify(token)
             store = self.office.store
             op = data["op"]
             db = self.office.db
-            grants, profiles = catalogue.resolve(db, user, grants)
-            role_name = catalogue.role_for(db, user, grants)
+            # Read the assigned role once per locked request. The fallback role
+            # must reflect the effective grants after permission rules run.
+            assigned = catalogue.capacity(db, user)
+            grants, profiles = catalogue.resolve(db, user, grants, assigned)
+            role_name = catalogue.role_for(assigned, grants)
             if getattr(self.office, "desktop", False):
                 profiles.update(k for k, role in grants.items() if role == "editor")
             admin = role_name == "Administrator"
@@ -185,28 +238,7 @@ class Service:
                 return self._list_proposals(grants, admin, data)
             readable = create or bool({"editor","reader"}.intersection(grants.values()))
             if op == "list":
-                projects = []
-                for key, role in grants.items():
-                    try:
-                        project, _, item = describe(store, key, role)
-                        item["sample"] = (project.code == "DEMO-01" and
-                                          project.name == "North Sea Separator Unit" and
-                                          project.description == "Synthetic offshore processing unit standard")
-                        lock = work.status(self.office, key)
-                        if lock or catalogue.capacity(db,user):
-                            if lock and lock["owner"]==user and role=="editor":
-                                item["generation"] = lock["generation"]
-                                item["actions"] = ["edit"]
-                            elif lock:
-                                item["actions"] = []
-                            elif "edit" in item["actions"]:
-                                item["actions"].remove("edit")
-                        if versions.retired(db, key):
-                            item["actions"] = []
-                            item["retired"] = True
-                        projects.append(item)
-                    except Denied:
-                        continue
+                projects = self._projects(user, grants, assigned)
                 return dict(user=user, projects=projects, create=create, capacity=role_name,
                             reference=rdl.REFERENCE if readable and rdl.LIBRARY.is_file() else None,
                             teaching=getattr(self.office, "teaching", False))
@@ -348,27 +380,7 @@ class Service:
             if key not in grants:
                 raise Denied
             if op in ("totals", "attachments", "attachment", "attach", "detach", "jobs", "jobStart"):
-                from src.server import extras
-                describe(store, key, grants[key])
-                if op == "totals":
-                    return extras.totals(self.office, key)
-                if op == "attachments":
-                    return extras.list_attachments(self.office, key)
-                if op == "attachment":
-                    return extras.read_attachment(self.office, key, data.get("id", ""))
-                if op == "jobs":
-                    return extras.list_jobs(self.office, key)
-                if grants[key] != "editor" or versions.retired(db, key):
-                    raise Denied
-                lock = work.status(self.office, key)
-                active = lock and lock["owner"] == user and grants[key] == "editor"
-                if lock and not active:
-                    raise Denied
-                if op == "attach":
-                    return extras.add_attachment(self.office, key, user, data)
-                if op == "detach":
-                    return extras.remove_attachment(self.office, key, data.get("id", ""))
-                return extras.start_job(self, token, key, user, data)
+                return self._collaboration(token, user, key, grants[key], data)
             lock = work.status(self.office,key)
             active = lock and lock["owner"]==user and grants[key]=="editor"
             if op in ("tagRelease", "retireStandard"):
@@ -423,20 +435,20 @@ class Service:
             if lock and store.open(key).generation!=lock["base"] and op in ("apply","plan","preview","edit"):
                 raise Conflict(tr('Change set base changed. Complete check-in or save separately.'))
             if op in ("apply","plan","preview","edit"):
-                if (lock and not active) or (not lock and catalogue.capacity(db,user)):
+                if (lock and not active) or (not lock and assigned):
                     raise Denied
                 if (data.get("action")=="profile" or data.get("group")=="profiles") and key not in profiles:
                     raise Denied
             if lock and op in ("review","returned","approved","published"):
                 raise Denied
             with work.session(self.office,key,user,active,op) as store:
-                return self.project_request(store, user, grants, key, data, lock, active, key in profiles)
+                return self.project_request(store, user, grants, key, data, lock, active, key in profiles, assigned)
 
-    def project_request(self, store, user, grants, key, data, lock, active, profile):
+    def project_request(self, store, user, grants, key, data, lock, active, profile, assigned):
         db, op = self.office.db, data["op"]
         project, events, info = describe(store,key,grants[key])
         info.update(lock=lock, profile=profile, take="edit" in info["actions"])
-        if lock or catalogue.capacity(db,user) and info["take"]:
+        if lock or assigned and info["take"]:
             info["actions"] = ["edit"] if active else ([] if lock else [
                 a for a in info["actions"] if a!="edit"])
         stopped = versions.retired(db, key)
@@ -445,13 +457,13 @@ class Service:
         if op == "historyPage":
             if project.generation != data["generation"]:
                 raise Conflict(tr("Project changed. Refresh before comparing."))
-            return versions.page(db, project, catalogue.capacity(db, user) == "Administrator",
+            return versions.page(db, project, assigned == "Administrator",
                                  trail(store, key, events), int(data["before"]), int(data["remaining"]))[0]
         if op == "archive":
             if grants[key] == "reviewer":
                 raise Denied
             return versions.archive(self.office, store, key, user,
-                                    catalogue.capacity(db, user) == "Administrator", data)
+                                    assigned == "Administrator", data)
         reviewer = self.office.reviewer(key)
         if op == "version":
             return dict(generation=lock["generation"] if active else project.generation,
@@ -545,7 +557,7 @@ class Service:
             with db:
                 db.execute("""INSERT INTO visits VALUES(?,?,1,?) ON CONFLICT(name,project)
                               DO UPDATE SET visits=visits+1,last=excluded.last""", (user,key,timestamp()))
-            admin = catalogue.capacity(db, user) == "Administrator"
+            admin = assigned == "Administrator"
             history = trail(store, key, events)
             page_data, info["operations"] = versions.page(db, project, admin, history)
             info["versions"] = versions.details(self.office, project, user, grants[key], admin,

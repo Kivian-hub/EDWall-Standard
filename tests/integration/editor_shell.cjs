@@ -30,6 +30,12 @@ async function palette(frame, query, available=true) {
     await frame.locator('#openPalette').press('Control+k');
     const input=frame.locator('#paletteInput');
     await input.waitFor();
+    const first=frame.locator('#paletteList [role=option]').first();
+    await first.evaluate(row=>row.dataset.first='yes');
+    await input.press('ArrowUp');
+    await input.press('ArrowDown');
+    assert.equal(await input.getAttribute('aria-activedescendant'),'palette-option-0');
+    assert.equal(await frame.locator('#paletteList [aria-selected=true]').getAttribute('data-first'),'yes');
     await input.fill(query);
     const option=frame.locator('#paletteList [role=option]').filter({hasText:query}).first();
     assert.equal(await option.isVisible(),available,query);
@@ -127,6 +133,20 @@ async function exercise(page, frame, mode, output) {
     await frame.locator('#emptySample').click();
     await frame.locator('#sampleNext').waitFor();
     await frame.locator('#sampleDismiss').click();
+    await frame.locator('#bar [data-page=export]').click();
+    await frame.locator('#edition').selectOption('R2');
+    for(const destination of ['EDWall-3D','archive','Synapse']){
+        await frame.locator('#destination').selectOption(destination);
+        assert.ok(await frame.locator('#downloads').isHidden());
+        assert.equal(await frame.locator('#schemaVersion').isHidden(),destination==='EDWall-3D');
+        await frame.locator('#inventory').click();
+        await frame.locator('#manifest table').waitFor();
+        assert.equal(await frame.locator('#manifest tbody tr').count(),destination==='EDWall-3D'?23:22);
+        assert.equal(await frame.locator('#bundleCSV').isVisible(),destination==='archive');
+        assert.equal(await frame.locator('#csv').isVisible(),destination!=='archive');
+        if(destination==='archive')assert.match(await frame.locator('#inventoryNotes').innerText(),/3\.0\.0/);
+    }
+    await frame.locator('#navigation [data-page=classes]').click();
     const sampleGraph=await checkGraphZoom(page,frame,'en');
     assert.ok(sampleGraph.count>1 && sampleGraph.links>0);
     await frame.locator('#netZoomIn').click();

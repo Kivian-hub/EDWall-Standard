@@ -121,7 +121,7 @@ class Tagging:
         item = self.rules[rule]
         chains = memo.setdefault("chains", {})
         if obj not in chains:
-            chains[obj] = ancestors(catalog, obj)
+            chains[obj] = ancestors(catalog, obj, memo)
         lineage = chains[obj]
         parts = []
         for position, key in enumerate(item["order"], 1):
@@ -148,7 +148,7 @@ class Tagging:
             return [], None
         chains = {} if memo is None else memo.setdefault("chains", {})
         if obj not in chains:
-            chains[obj] = ancestors(catalog, obj)
+            chains[obj] = ancestors(catalog, obj, memo)
         for key in chains[obj]:
             if key in self.nominations:
                 return self.local_masks(key), key
@@ -261,8 +261,14 @@ class Tagging:
             self.save_rule(rule["name"], rule["order"], key)
 
 
-def ancestors(catalog, obj):
-    parents = dict(catalog.parents)
+def ancestors(catalog, obj, memo=None):
+    # An operation-scoped memo is shared by mask resolution and evaluation.
+    if memo is None:
+        parents = dict(catalog.parents)
+    else:
+        if "parents" not in memo:
+            memo["parents"] = dict(catalog.parents)
+        parents = memo["parents"]
     path = [obj]
     while obj in parents:
         obj = parents[obj]
