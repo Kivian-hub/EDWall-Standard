@@ -1,6 +1,8 @@
 # EDWall-Standard status
 
-**RC12 candidate · 26 December 2026.** Portable now reads temporary Hub language and theme options. The [Portable guide](PORTABLE.md) describes their scope. Server and export profiles are unchanged.
+**RC13 candidate · 26 December 2026.** Initial model loading now shows a status in both editors. Model controls appear after the first successful read. Exchange profiles are unchanged.
+
+**RC12 local candidate · 26 December 2026.** Portable now reads temporary Hub language and theme options. The [Portable guide](PORTABLE.md) describes their scope. Server and export profiles are unchanged.
 
 **RC11 candidate · 26 December 2026.** The release targets Portable with source and Windows x64 Server without bundled CFIHOS Extended. The existing RC10 tag is unchanged. See [what changed](../CHANGELOG.md) and [build instructions](../BUILD-FROM-SOURCE.md).
 

@@ -40,7 +40,7 @@ Repeated exports preserve table content for the same inputs. Archive timestamps 
 <details>
 <summary>Исторические требования и сценарии приёмки, включая отложенный маршрут SQL</summary>
 
-Этот раздел описывает проектные требования и контрольные примеры. Доступные в RC12 форматы перечислены в таблице выше.
+Этот раздел описывает проектные требования и контрольные примеры. Доступные в RC13 форматы перечислены в таблице выше.
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
 

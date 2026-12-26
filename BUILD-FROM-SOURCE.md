@@ -1,15 +1,15 @@
-# Build EDWall-Standard 1.3 RC12
+# Build EDWall-Standard 1.3 RC13
 
-For a ready-to-use HTML file, [download Portable](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.12/01-EDWall-Standard-1.3.0-rc.12-Portable-and-Source.zip). These steps are for contributors who want to build from the application source.
+For a ready-to-use HTML file, [download Portable](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.13/01-EDWall-Standard-1.3.0-rc.13-Portable-and-Source.zip). These steps are for contributors who want to build from the application source.
 
-Use a clean checkout of [the RC12 tag](https://github.com/Kivian-hub/EDWall-Standard/tree/v1.3.0-rc.12) for the published application or `main` for development. Run the commands below in PowerShell from its root with 64-bit Python 3.14. In the source archive, VERSION.txt identifies the release tag. The [CFIHOS mapping profile and keys](schemas/README.md) are present in the source. The proprietary Extended database is excluded.
+Use a clean checkout of [the RC13 tag](https://github.com/Kivian-hub/EDWall-Standard/tree/v1.3.0-rc.13) for the published application or `main` for development. Run the commands below in PowerShell from its root with 64-bit Python 3.14. In the source archive, VERSION.txt identifies the release tag. The [CFIHOS mapping profile and keys](schemas/README.md) are present in the source. The proprietary Extended database is excluded.
 
 ## Portable HTML
 
 ### Collect the inputs
 
 1. Download the upstream [Pyodide core 314.0.7 archive](https://github.com/pyodide/pyodide/releases/download/314.0.7/pyodide-core-314.0.7.tar.bz2) and the [LICENSE at the same tag](https://raw.githubusercontent.com/pyodide/pyodide/314.0.7/LICENSE). Save them in a new `.local/inputs` folder as `pyodide-core-314.0.7.tar.bz2` and `LICENSE`. Preserve the raw license bytes.
-2. Copy `THIRD-PARTY-NOTICES-Portable.txt` from the [main RC12 ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.12/01-EDWall-Standard-1.3.0-rc.12-Portable-and-Source.zip) into that folder. The separate [third-party sources](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.12/Portable-third-party-sources.zip) provide corresponding source code. They are not required as runtime input.
+2. Copy `THIRD-PARTY-NOTICES-Portable.txt` from the [main RC13 ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.13/01-EDWall-Standard-1.3.0-rc.13-Portable-and-Source.zip) into that folder. The separate [third-party sources](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.13/Portable-third-party-sources.zip) provide corresponding source code. They are not required as runtime input.
 3. On a connected build machine, download the three pinned pure-Python wheels. To build offline, transfer the inputs and wheels together.
 
 ```powershell

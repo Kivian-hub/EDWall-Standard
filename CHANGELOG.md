@@ -1,6 +1,11 @@
 # EDWall-Standard
 
-## EDWall-Standard 1.3.0-rc.12 · release candidate
+## EDWall-Standard 1.3.0-rc.13 · release candidate
+
+- Portable and Server show the opening status while reading the first model. Export and model actions become available once the model and its revisions have loaded. Refresh stays available after a read error.
+- Includes the temporary Hub preferences introduced in the local RC12 build below.
+
+## EDWall-Standard 1.3.0-rc.12 · local candidate
 
 - Portable accepts temporary Hub language and theme options. A normal launch reuses the stored preferences. No project or exchange schema changes.
 - The Windows Server package remains unsigned and excludes CFIHOS Extended. Keep the previous package and project backup together for rollback.

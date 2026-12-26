@@ -129,8 +129,12 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     el('emptyAccess').hidden = create;
     el('bar').hidden = !projects.length;
     el('projects').hidden = !projects.length;
-    el('navigation').hidden = !projects.length;
-    for (const field of el('bar').children) field.hidden = !projects.length && field.id !== 'refresh';
+    el('navigation').hidden = !projects.length || !prior;
+    // The project list arrives first. Model actions need the open response.
+    if (projects.length && !prior) {
+        for (const field of el('bar').children) field.hidden = field.id !== 'title' && field.id !== 'refresh';
+        el('title').textContent = '[[t:Opening]]…';
+    }
     document.body.dataset.demo = teaching ? 'yes' : '';
     warn('');
     el('login').hidden = true;
@@ -169,8 +173,14 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
         project=el('projects').value=projects[0].id;
         resetStudio();
         p=await api({op:'open',project});
+    } finally {
+        if (!prior && serial===refreshSerial) el('title').textContent = '';
     }
     if (serial!==refreshSerial || project !== el('projects').value) return;
+    if (!prior) {
+        for (const field of el('bar').children) field.hidden = false;
+        el('navigation').hidden = false;
+    }
     const keep=!discard && p.id===prior?.id && p.actions.includes('edit') &&
         p.lock?.started===prior.lock?.started && p.lock?.owner===prior.lock?.owner;
     // Keep the old form intact until the write and both readbacks have succeeded.
