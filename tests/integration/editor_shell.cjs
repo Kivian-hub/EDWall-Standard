@@ -166,12 +166,15 @@ async function exercise(page, frame, mode, output) {
             }
             assert.equal((await frame.locator('#openPalette').innerText()).includes(text[lang].search),true);
             const firstContrast=await checkContrast(frame);
+            const menu=frame.locator('#projectActions > summary');
+            if(narrow)await menu.click();
             await frame.locator('#importDefinitions').click();
             const importer=frame.getByRole('dialog',{name:text[lang].import});
             await importer.waitFor();
             assert.equal(await frame.locator('#previewQueue').isDisabled(),true);
             await snap(variant+'-import');
             await frame.locator('#dismiss').click();
+            if(narrow)await menu.click();
             await checkGraphZoom(page,frame,lang);
             await snap(variant+'-graph');
             await frame.locator('#netClose').click();
@@ -195,8 +198,12 @@ async function exercise(page, frame, mode, output) {
     await next.click();
     assert.equal(await frame.evaluate(()=>document.activeElement.id),'reason');
     assert.equal(await frame.locator('article').getAttribute('data-page'),'revision');
+    await frame.locator('#reason:visible').waitFor();
+    assert.equal(await frame.locator('#narrowPanes [data-pane=properties]').getAttribute('aria-pressed'),'true');
     await snap('ru-390-review');
     await frame.locator('#navigation [data-page=classes]').click();
+    await frame.locator('#narrowPanes [data-pane=browse]').click();
+    await frame.locator('#nodes:visible').waitFor();
     assert.match(await frame.locator('#nodes').innerText(),/Synthetic pump/);
     console.log(mode,'saved, checked in and opened review');
 }

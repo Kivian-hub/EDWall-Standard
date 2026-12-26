@@ -2,6 +2,7 @@
 
 ## EDWall-Standard 1.3.0-rc.11 · release candidate
 
+- On narrow Atlas screens, opening a review now reveals the decision panel and focuses the rationale field.
 - Portable and Windows Server now include Atlas Light and updated English and Russian editor labels. Classic and Dark remain available.
 - The training and export checks build reproducible R1–R3 publications. Exchange versions remain EDWall-3D 1.1.0 and Synapse 1.0.0 or 2.0.0. External receiver acceptance remains separate.
 - Server is unsigned. The package excludes the CFIHOS Extended library and a Desktop installer. Test on a copy first. For rollback, reopen the previous application with its pre-upgrade backup.

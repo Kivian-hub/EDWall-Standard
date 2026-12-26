@@ -49,6 +49,7 @@ const management=(()=>{
         if(op==='workflow'){
             document.querySelector('#bar [data-page="revision"]').click();
             if(article.classList.contains('hidePanels'))el('panels').click();
+            discovery.revealPane('properties',e.target);
             el('reason').focus();
         }else if(op)run(()=>execute(op))();
     };
