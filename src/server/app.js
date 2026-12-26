@@ -12,20 +12,20 @@ const states = {review:'[[t:Submitted]]', approved:'[[t:Approved]]', returned:'[
     const valid=v=>v==='light'||v==='dark'||v==='system';
     let mode='light';
     const resolve=v=>v==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v;
-    const apply=v=>{
+    const apply=(v,remember=true)=>{
         mode=valid(v)?v:'light';
         document.documentElement.dataset.theme=resolve(mode);
         document.documentElement.dataset.themePref=mode;
         el('headerTheme').value=mode;
-        if(globalThis.standardPortable) standardPortable.setTheme(mode);
-        else try{localStorage.setItem(key,mode);}catch{}
+        if(globalThis.standardPortable) standardPortable.setTheme(mode,remember);
+        else if(remember)try{localStorage.setItem(key,mode);}catch{}
     };
     const get=()=>globalThis.standardPortable?standardPortable.getTheme():mode;
     globalThis.tectumTheme={get,apply,resolve};
     el('headerTheme').onchange=event=>apply(event.target.value);
-    try { apply(globalThis.standardPortable ? standardPortable.getTheme() : localStorage.getItem(key)); }
-    catch { apply('light'); }
-    try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(get()==='system')apply('system');});}catch{}
+    try { apply(globalThis.standardPortable ? standardPortable.getTheme() : localStorage.getItem(key),false); }
+    catch { apply('light',false); }
+    try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(get()==='system')apply('system',false);});}catch{}
 })();
 const appearanceKey = 'tectum.ui.appearance';
 const compactHeader = matchMedia('(max-width:740px)');
@@ -316,7 +316,7 @@ el('cancelLanguage').onclick = () => el('preferences').close();
 el('saveLanguage').onclick = run(async () => {
     const code = el('language').value;
     if (code !== document.documentElement.lang && !confirmLeaveModel()) return;
-    if (el('theme')) globalThis.tectumTheme.apply(el('theme').value);
+    if (el('theme') && el('theme').value !== globalThis.tectumTheme.get()) globalThis.tectumTheme.apply(el('theme').value);
     setAppearance(el('appearance').value);
     el('preferences').close();
     if (code === document.documentElement.lang) return;

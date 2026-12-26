@@ -1,5 +1,7 @@
 # EDWall-Standard status
 
+**RC12 candidate · 26 December 2026.** Portable now reads temporary Hub language and theme options. The [Portable guide](PORTABLE.md) describes their scope. Server and export profiles are unchanged.
+
 **RC11 candidate · 26 December 2026.** The release targets Portable with source and Windows x64 Server without bundled CFIHOS Extended. The existing RC10 tag is unchanged. See [what changed](../CHANGELOG.md) and [build instructions](../BUILD-FROM-SOURCE.md).
 
 **ST-EW08QA · 26 December 2026.** Offline checks now build three synthetic publications and run without archived workspaces. The [test guide](../tests/README.md) describes the separate receiver and historical lanes. Russian messages are grouped by source area and shared by all three clients. Independent Atlas acceptance remains separate.

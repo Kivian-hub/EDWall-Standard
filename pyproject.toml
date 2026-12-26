@@ -1,6 +1,6 @@
 [project]
 name = "edwall-standard"
-version = "1.3.0rc11"
+version = "1.3.0rc12"
 description = "Engineering information standards, requirements matrix, tag-mask compilation, and offline exchange exports"
 readme = "README.md"
 requires-python = ">=3.14"

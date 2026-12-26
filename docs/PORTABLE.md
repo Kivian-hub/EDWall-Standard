@@ -2,6 +2,10 @@
 
 Open the distributed HTML file directly from disk in Microsoft Edge or Google Chrome (Chromium browsers with File System Access writable handles. Firefox and Safari are not supported). Choose **Open or create a project folder** and grant read and write access. Choose an empty folder for a new workspace and then use **New model** — or click **Sample model** (also available via `Ctrl+K`) to load a rich synthetic project (`DEMO-01`) with published `R1` and `R2` revisions immediately. Portable keeps the Standard interface (with **Light / Dark / System** themes under **Settings** and a `Ctrl+K` command palette) and the existing engineering model, revision workflow, and Synapse CSV/XLSX exports. Review and approval in this edition are local actions performed by the same operator.
 
+## Open from Hub
+
+A launch link such as `EDWall-Standard%20Portable.html?lang=ru&theme=dark` sets the language and theme for this opening. Supported values are `en` or `ru` and `light` or `dark`. Missing, repeated or unknown options leave that preference unchanged. Opening the file normally uses your saved choices. Select a different language or theme in the application to keep it. The link cannot select a project folder or grant access.
+
 ## Guided sample
 
 Use **Sample model** to create or reopen the example in your folder. Follow the guide above the class card to check the pump tag, compare published revisions, and prepare the R2 inventory. Choose XLSX or CSV in ZIP to save the Synapse export. Close the guide at any time to explore on your own.

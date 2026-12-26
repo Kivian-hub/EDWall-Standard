@@ -1,5 +1,10 @@
 # EDWall-Standard
 
+## EDWall-Standard 1.3.0-rc.12 · release candidate
+
+- Portable accepts temporary Hub language and theme options. A normal launch reuses the stored preferences. No project or exchange schema changes.
+- The Windows Server package remains unsigned and excludes CFIHOS Extended. Keep the previous package and project backup together for rollback.
+
 ## EDWall-Standard 1.3.0-rc.11 · release candidate
 
 - On narrow Atlas screens, opening a review now reveals the decision panel and focuses the rationale field.

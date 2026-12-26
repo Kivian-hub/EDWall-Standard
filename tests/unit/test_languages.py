@@ -53,6 +53,10 @@ class Languages(unittest.TestCase):
         self.assertTrue(sections)
         self.assertFalse(sections - sources)
 
+    def test_portable_startup_overrides_do_not_replace_preferences(self):
+        import subprocess
+        subprocess.run(["node", "tests/integration/portable_preferences.cjs"], cwd=ROOT, check=True)
+
     def test_preferences(self):
         self.assertEqual(language(), "en")
         self.assertEqual(preference(self.home), "en")

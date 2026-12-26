@@ -51,10 +51,16 @@
             error: 'Не удалось открыть папку проекта.',
         },
     };
-    let language = 'en';
-    try {
-        if (localStorage.getItem('tectum.portable.language') === 'ru') language = 'ru';
-    } catch { /* Folder access does not require browser preferences. */ }
+    // Hub options apply to this opening only. Ignore ambiguous or unknown values.
+    const launch = new URLSearchParams(location.search);
+    function initialPreference(name, choices, storageKey, fallback) {
+        const values = launch.getAll(name);
+        if (values.length === 1 && choices.includes(values[0])) return values[0];
+        try { return localStorage.getItem(storageKey) || fallback; }
+        catch { return fallback; }
+    }
+    let language = initialPreference('lang', ['en', 'ru'], 'tectum.portable.language', 'en');
+    if (!Object.hasOwn(text, language)) language = 'en';
     let session = null;
     let opening = false;
     let importing = false;
@@ -78,18 +84,20 @@
         if (pref === 'light' || pref === 'dark') return pref;
         try { return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch { return 'light'; }
     }
-    function applyTheme(pref) {
+    function applyTheme(pref, remember = true) {
         const mode = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'light';
         theme = mode;
         document.documentElement.dataset.theme = resolveTheme(mode);
-        try { localStorage.setItem(themeKey, mode); } catch { /* Optional preference only. */ }
+        if (remember) {
+            try { localStorage.setItem(themeKey, mode); } catch { /* Optional preference only. */ }
+        }
         if (frame?.contentWindow?.document?.documentElement) {
             frame.contentWindow.document.documentElement.dataset.theme = resolveTheme(mode);
         }
     }
-    try { applyTheme(localStorage.getItem(themeKey)); } catch { applyTheme('light'); }
+    applyTheme(initialPreference('theme', ['light', 'dark'], themeKey, 'light'), false);
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-        if (theme === 'system') applyTheme(theme);
+        if (theme === 'system') applyTheme(theme, false);
     });
     const appearanceKey = 'tectum.ui.appearance';
     function applyAppearance(value) {
