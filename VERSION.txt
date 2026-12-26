@@ -1,2 +1,2 @@
-1.3.0-rc.10
-ew08-standard-candidate-20261225
+1.3.0-rc.11
+v1.3.0-rc.11
