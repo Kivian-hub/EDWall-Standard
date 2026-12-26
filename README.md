@@ -7,17 +7,17 @@
 
 <p><strong>Define what data each equipment class needs, test tag rules and publish a versioned project standard.</strong></p>
 
-<p><a href="https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.14/01-EDWall-Standard-1.3.0-rc.14-Portable-and-Source.zip"><strong>Download Portable RC14 + source</strong></a> · <a href="#server">Server for teams</a> · <a href="SUPPORT.md">Help &amp; FAQ</a> · <a href="#russian">Русский</a></p>
+<p><a href="https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.15/01-EDWall-Standard-1.3.0-rc.15-Portable-and-Source.zip"><strong>Download Portable RC15 + source</strong></a> · <a href="#server">Server for teams</a> · <a href="SUPPORT.md">Help &amp; FAQ</a> · <a href="#russian">Русский</a></p>
 
 <p>
-  <a href="https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.14"><img alt="Pre-release 1.3 RC14" src="https://img.shields.io/badge/pre--release-1.3%20RC14-805500"></a>
+  <a href="https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.15"><img alt="Pre-release 1.3 RC15" src="https://img.shields.io/badge/pre--release-1.3%20RC15-805500"></a>
   <a href="https://github.com/Kivian-hub/EDWall-Standard/actions/workflows/check.yml"><img alt="Repository checks" src="https://github.com/Kivian-hub/EDWall-Standard/actions/workflows/check.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
 </p>
 
 </div>
 
-> **EW-08 · RC14 training candidate (26 December 2026).** Atlas Light is the default. Classic and Dark remain selectable. The [test guide](tests/README.md) distinguishes the standalone checks from local receiver integration and historical evidence. See the [EW-07 release notes](docs/EW-07-RELEASE-NOTES.md) for earlier results.
+> **RC15 training candidate (26 December 2026).** Choose **Atlas** or **EIMS** on the opening screen. Both support **Light**, **Dark** and **System**. The first launch uses Atlas and follows your system colors. The [test guide](tests/README.md) distinguishes the standalone checks from local receiver integration and historical evidence. See the [EW-07 release notes](docs/EW-07-RELEASE-NOTES.md) for earlier results.
 
 Engineers and information managers can trace a requirement back to its source, compare revisions and hand over the approved rules as CSV or XLSX. Use **Portable** on one computer or **Server** with individual accounts over HTTPS on a private network. Neither edition needs an internet connection.
 
@@ -25,7 +25,7 @@ Engineers and information managers can trace a requirement back to its source, c
 
 **Try the pump example.** See which requirement changed between two published revisions and why.
 
-1. [Download the Portable ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.14/01-EDWall-Standard-1.3.0-rc.14-Portable-and-Source.zip) and extract it. Double-click **EDWall-Standard Portable.html** in Edge or Chrome. No installation or Python required.
+1. [Download the Portable ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.15/01-EDWall-Standard-1.3.0-rc.15-Portable-and-Source.zip) and extract it. Double-click **EDWall-Standard Portable.html** in Edge or Chrome. No installation or Python required.
 2. Select **Open or create a project folder**, grant read and write access to an empty folder, and choose **Sample model** to open *North Sea Separator Unit*.
 3. Select **Check pump tag**. Try `2100-P-001`, then replace `P` with `X`. The rule flags character 6.
 4. Choose **Compare R1 and R2**, then **Prepare R2 export**. Download **XLSX** or **CSV in ZIP**. To preview the full publication in the local 3D app, choose **EDWall-3D**, check the inventory and use [Send to 3D](docs/PORTABLE.md#send-to-3d).
@@ -70,7 +70,7 @@ Keep one browser profile per open Portable folder. Close it before moving the **
 
 ### Server
 
-The [Server RC14 ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.14/EDWall-Standard-Server-1.3.0-rc.14-win64-no-rdl.zip) contains an **unsigned Windows x64 executable**. Read [the Windows warning](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.14/WINDOWS-UNSIGNED.md) and [check SHA-256](SECURITY.md#verify-a-download) before extracting it. The host requires Microsoft Visual C++ v14 x64.
+The [Server RC15 ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.15/EDWall-Standard-Server-1.3.0-rc.15-win64-no-rdl.zip) contains an **unsigned Windows x64 executable**. Read [the Windows warning](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.15/WINDOWS-UNSIGNED.md) and [check SHA-256](SECURITY.md#verify-a-download) before extracting it. The host requires Microsoft Visual C++ v14 x64.
 
 Follow the [first launch](docs/STANDARD.md#english) and [team access instructions](docs/STANDARD.md#team-access). Each colleague signs in through a browser. An editor checks out a project before changing it. Keep the database on the host.
 
@@ -82,18 +82,38 @@ Follow the [first launch](docs/STANDARD.md#english) and [team access instruction
 - **Revisions** · Use **Check out**, **Save now** and **Check in** to work on a draft. Review, approve and compare published revisions.
 - **Exchange** · Use **Import definitions** for a preview of Excel or CSV input and **Open file** to inspect an exchange package. Export a published revision as Synapse CSV/XLSX (`1.0.0`, isolated `2.0.0`) or **`EDWall-3D 1.1.0`**. The separate local archive (`3.0.0`) includes unit definitions.
 - **Collaboration & Proposal Inbox** · Server includes **COL-03** collaboration tools (**Totals**, UTF-8 text **Attachments**, and in-process **Background jobs**) gated to Server non-reference projects, plus the **Proposal Inbox (E22–E24)** for review receipts.
-- **Interface** · Defaults to **Atlas Light** with selectable **Classic** and **Dark** themes. Switch between English and Russian (preserving view and export selections in both Server and Portable), use the skip link, and open **Search and commands** (`Ctrl+K`) to find classes and actions.
+- **Interface** · Choose **Atlas** for document-style review or **EIMS** for grouped engineering panels. Both use the same project, permissions, checks and export commands. Switch between English and Russian (preserving view and export selections in both Server and Portable), use the skip link, and open **Search and commands** (`Ctrl+K`) to find classes and actions.
 
 **Scope.** EDWall-Standard manages the rules for a project. Supplier registers and bulk inspection of delivered equipment records are outside its scope. The release includes mapping definitions for CFIHOS / RDL. A CFIHOS Extended database requires separate rights and is not included.
 
 ## Screenshots
 
-Captured from the RC9 downloads using the synthetic **North Sea Separator Unit** sample. The screenshots show Portable and the Server editor with a demo account.
+These RC15 captures show the synthetic **North Sea Separator Unit** sample in Portable and a demonstration account on Server.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
-  <img alt="Portable RC9 showing the pump class card, project hierarchy and published R2 requirements" src="docs/images/editor-light.png" width="100%">
-</picture>
+### One pump, four views
+
+<table>
+  <tr>
+    <td width="50%"><b>Atlas · Light</b><br><img src="docs/images/editor-light.png" alt="Atlas Light with class hierarchy, pump properties and requirement card" width="100%"></td>
+    <td width="50%"><b>Atlas · Dark</b><br><img src="docs/images/compare-atlas-dark.png" alt="Atlas Dark on the same published pump class" width="100%"></td>
+  </tr>
+  <tr>
+    <td><b>EIMS · Light</b><br><img src="docs/images/compare-eims-light.png" alt="EIMS Light with labeled tools and grouped panes" width="100%"></td>
+    <td><b>EIMS · Dark</b><br><img src="docs/images/editor-dark.png" alt="EIMS Dark showing the same stages, properties and source" width="100%"></td>
+  </tr>
+</table>
+
+On compact screens, use **Explorer** for the hierarchy, **Model** for the selected class and **Properties** for the requirement. **More** opens secondary actions. **Folder actions** in Portable lets you import Desktop history or close the folder.
+
+<details>
+<summary>Compact editor in Russian, 390 CSS pixels</summary>
+<p>
+  <img src="docs/images/mobile-browse-eims.png" alt="EIMS Explorer and navigation tabs at phone width" width="310">
+  <img src="docs/images/mobile-properties-atlas.png" alt="Atlas requirement card at phone width" width="310">
+</p>
+</details>
+
+### Engineering checks
 
 <table>
   <tr>
@@ -124,7 +144,7 @@ Captured from the RC9 downloads using the synthetic **North Sea Separator Unit**
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/images/editor-palette.png" alt="Search and commands with model actions in dark mode" width="100%">
+      <img src="docs/images/editor-palette.png" alt="Search and commands matching the pump class and assembly" width="100%">
       <br><sub><b>Search and commands</b> (<code>Ctrl+K</code>)</sub>
     </td>
     <td width="50%" align="center">
@@ -146,12 +166,12 @@ Captured from the RC9 downloads using the synthetic **North Sea Separator Unit**
 </details>
 
 <details>
-<summary>Watch the guided walkthrough (GIF)</summary>
+<summary>Watch the 30-second guided walkthrough (GIF)</summary>
 
 <p align="center">
-  <img src="docs/images/demo-walkthrough.gif" alt="Portable RC9 guided sample showing the pump class, a tag validation error, the R1/R2 comparison and R2 export" width="960">
+  <img src="docs/images/demo-walkthrough.gif" alt="Portable RC15, four views of a pump, relationship graph, matrix, tag validation, revision comparison and R2 export" width="960">
   <br>
-  <sub>Open the sample, check the pump tag, compare R1 and R2, and prepare the R2 export.</sub>
+  <sub>Switch interface and theme, inspect the pump, check the tag, compare R1 and R2, and <a href="docs/images/feature-export.png">prepare the R2 export</a>.</sub>
 </p>
 
 </details>
@@ -180,7 +200,7 @@ flowchart LR
     E --> XLSX["XLSX workbook"]
 ```
 
-The [source tree](src/README.md) also contains the desktop editor for existing installations. The `soma*.py` launchers and the `.soma.sqlite` extension retain their original names for compatibility. To upgrade, back up the entire project folder, including hidden files. Run `EDWall-Standard-Server.exe` for the new Server edition. RC14 distributes Portable and Server.
+The [source tree](src/README.md) also contains the desktop editor for existing installations. The `soma*.py` launchers and the `.soma.sqlite` extension retain their original names for compatibility. To upgrade, back up the entire project folder, including hidden files. Run `EDWall-Standard-Server.exe` for the new Server edition. RC15 distributes Portable and Server.
 
 ### CLI and HTTP RPC API
 
@@ -208,11 +228,11 @@ The offline unit suite runs in a clean checkout without EW archives or CFIHOS Ex
 
 ## Русский
 
-> **Кандидат EW-08 RC14 · 26 декабря 2026 года.** По умолчанию используется тема **Atlas Light**, доступны **Classic** и **Dark**. Автономные тесты выполняются без архива EW и библиотеки CFIHOS Extended. [Порядок проверок](tests/README.md) разделяет автономные сценарии, запуск с модулями обмена и сверку старых доказательств.
+> **Кандидат RC15 · 26 декабря 2026 года.** При первом запуске открывается **Atlas** с системной темой. Выберите **EIMS** для работы с панелями инструментов. В обоих интерфейсах можно включить светлую или тёмную тему. Выбор доступен до открытия папки и в редакторе. Автономные тесты выполняются без архива EW и библиотеки CFIHOS Extended. [Порядок проверок](tests/README.md) разделяет автономные сценарии, запуск с модулями обмена и сверку старых доказательств.
 
 **EDWall-Standard** помогает инженерам определить требования к данным об оборудовании, проверить правила тегирования и выпустить стандарт проекта. Например, можно узнать, в какой редакции расчётная температура насоса стала обязательной и почему.
 
-**[Скачать Portable RC14 и исходники](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.14/01-EDWall-Standard-1.3.0-rc.14-Portable-and-Source.zip)** · [Комплект RC14](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.14) · [Справка и частые вопросы](SUPPORT.md#russian)
+**[Скачать Portable RC15 и исходники](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.15/01-EDWall-Standard-1.3.0-rc.15-Portable-and-Source.zip)** · [Комплект RC15](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.15) · [Справка и частые вопросы](SUPPORT.md#russian)
 
 ### Первый запуск
 
@@ -228,6 +248,6 @@ The offline unit suite runs in a clean checkout without EW archives or CFIHOS Ex
 
 **Server** запускается на одном компьютере с Windows x64. По умолчанию подключиться можно только с него. Для работы коллег через браузер [настройте HTTPS в частной сети](docs/STANDARD.md#team-access-ru). У каждого пользователя свой ключ и права на проект. Обе редакции работают без интернета.
 
-**Server RC14 поставляется без цифровой подписи.** До распаковки прочитайте [предупреждение](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.14/WINDOWS-UNSIGNED.md). База CFIHOS Extended в комплект не входит.
+**Server RC15 поставляется без цифровой подписи.** До распаковки прочитайте [предупреждение](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.15/WINDOWS-UNSIGNED.md). База CFIHOS Extended в комплект не входит.
 
-[Скриншоты RC9](#screenshots) · [Выгрузка стандарта](docs/EXPORT.md#russian) · [Правила тегирования](docs/TAGGING.md) · [Резервные копии и восстановление](SUPPORT.md#russian) · [Задать вопрос](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=question.yml) · [Сообщить об уязвимости конфиденциально](SECURITY.md#russian)
+[Скриншоты RC15](#screenshots) · [Выгрузка стандарта](docs/EXPORT.md#russian) · [Правила тегирования](docs/TAGGING.md) · [Резервные копии и восстановление](SUPPORT.md#russian) · [Задать вопрос](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=question.yml) · [Сообщить об уязвимости конфиденциально](SECURITY.md#russian)

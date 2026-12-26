@@ -151,7 +151,11 @@ async function exercise(page, frame, mode, output) {
     await frame.locator('[data-command=accept]').waitFor();
 
     for(const lang of ['en','ru']){
+        const family=lang==='ru'?'eims':'atlas';
+        await frame.locator('#headerInterface').selectOption(family);
         frame=await setAppearance(page,frame,lang,lang==='ru'?'dark':'light',mode);
+        assert.equal(await frame.locator('html').getAttribute('data-interface'),family);
+        assert.match(await frame.locator('#nodes').innerText(),/Synthetic pump/);
         for(const width of [1366,390]){
             const narrow=width===390;
             const variant=lang+'-'+width;

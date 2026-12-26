@@ -1,4 +1,4 @@
-"""Apply the bundled Atlas role colors to the existing Qt controls."""
+"""Apply the bundled Atlas and EIMS role colors to the existing Qt controls."""
 from functools import lru_cache
 from pathlib import Path
 import re
@@ -8,12 +8,14 @@ from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
 
-@lru_cache(maxsize=2)
-def tokens(scheme):
+@lru_cache(maxsize=4)
+def tokens(scheme, appearance="atlas"):
     source = (Path(__file__).resolve().parents[1] / "server/atlas-tokens.css").read_text("utf-8")
     rules = re.findall(r"(:root[^{}]+)\{([^{}]+)\}", source)
     values = {}
     for selector, declarations in rules:
+        if "data-interface=eims" in selector and appearance != "eims":
+            continue
         if selector.endswith("[data-density=compact]") or ("data-theme=dark" in selector and scheme != "dark"):
             continue
         values.update(re.findall(r"--([\w-]+):\s*(#[0-9a-fA-F]{3,8})\b", declarations))
@@ -56,6 +58,8 @@ def _stylesheet(source):
     source = re.sub(r"#[0-9a-fA-F]{6}\b", lambda item: color(item[0]), source)
     source = re.sub(r"(?<![-\w])color:\s*white\b", "color:" + theme.colors["on"], source)
     source = re.sub(r":\s*white\b", ":" + theme.colors["surface"], source)
+    if theme.appearance == "eims":
+        return source + '\nQLabel#title { font-family: "Segoe UI"; font-weight: 600; }'
     source += '\nQLabel#title { font-family: "Georgia", "Times New Roman"; font-weight: 400; }'
     return re.sub(r"border-radius:\s*[0-9]+px", "border-radius:1px", source)
 
@@ -69,21 +73,20 @@ class Theme:
     def __init__(self, app, root):
         self.app = app
         self.settings = QSettings(str(root / "appearance.ini"), QSettings.Format.IniFormat) if root is not None else None
-        self.appearance = self.settings.value("appearance", "classic") if self.settings else "classic"
+        self.appearance = self.settings.value("appearance", "atlas") if self.settings else "atlas"
         self.mode = self.settings.value("theme", "system") if self.settings else "system"
-        if self.appearance not in ("classic", "atlas"):
-            self.appearance = "classic"
+        if self.appearance not in ("eims", "atlas"):
+            self.appearance = "atlas"
         if self.mode not in ("light", "dark", "system"):
             self.mode = "system"
-        self.classic = QPalette(app.palette())
         self.colors = {}
         app.styleHints().colorSchemeChanged.connect(self.apply)
 
     def configure(self, *, appearance=None, mode=None):
         if appearance is not None:
-            self.appearance = appearance
+            self.appearance = "eims" if appearance == "eims" else "atlas"
         if mode is not None:
-            self.mode = mode
+            self.mode = mode if mode in ("light", "dark") else "system"
         if self.settings:
             self.settings.setValue("appearance", self.appearance)
             self.settings.setValue("theme", self.mode)
@@ -91,26 +94,22 @@ class Theme:
         self.apply()
 
     def apply(self):
-        if self.appearance == "classic":
-            self.colors = {}
-            self.app.setPalette(self.classic)
-        else:
-            system = self.app.styleHints().colorScheme()
-            scheme = ("dark" if system == Qt.ColorScheme.Dark else "light") if self.mode == "system" else self.mode
-            self.colors = tokens(scheme)
-            palette = QPalette()
-            mappings = {
-                "Window": "paper", "WindowText": "ink", "Base": "surface",
-                "AlternateBase": "wash", "Text": "ink", "Button": "surface",
-                "ButtonText": "ink", "Highlight": "accent", "HighlightedText": "on",
-                "ToolTipBase": "ink", "ToolTipText": "paper", "Link": "link",
-                "LinkVisited": "active", "PlaceholderText": "muted",
-            }
-            for role, token in mappings.items():
-                palette.setColor(getattr(QPalette.ColorRole, role), QColor(self.colors[token]))
-            for role in ("WindowText", "Text", "ButtonText"):
-                palette.setColor(QPalette.ColorGroup.Disabled, getattr(QPalette.ColorRole, role), QColor(self.colors["muted"]))
-            self.app.setPalette(palette)
+        system = self.app.styleHints().colorScheme()
+        scheme = ("dark" if system == Qt.ColorScheme.Dark else "light") if self.mode == "system" else self.mode
+        self.colors = tokens(scheme, self.appearance)
+        palette = QPalette()
+        mappings = {
+            "Window": "paper", "WindowText": "ink", "Base": "surface",
+            "AlternateBase": "wash", "Text": "ink", "Button": "surface",
+            "ButtonText": "ink", "Highlight": "accent", "HighlightedText": "on",
+            "ToolTipBase": "ink", "ToolTipText": "paper", "Link": "link",
+            "LinkVisited": "active", "PlaceholderText": "muted",
+        }
+        for role, token in mappings.items():
+            palette.setColor(getattr(QPalette.ColorRole, role), QColor(self.colors[token]))
+        for role in ("WindowText", "Text", "ButtonText"):
+            palette.setColor(QPalette.ColorGroup.Disabled, getattr(QPalette.ColorRole, role), QColor(self.colors["muted"]))
+        self.app.setPalette(palette)
         for widget in self.app.allWidgets():
             source = getattr(widget, "atlas_source_style", None)
             if source is not None:

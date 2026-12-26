@@ -17,7 +17,7 @@ def exercise(home, expected):
     from src.ui.appearance import configure_app
     from src.ui.workspace import Workspace
     app = QApplication([])
-    configure_app(app)
+    configure_app(app, home)
     window = Workspace(ProjectStore(home / "projects"))
     from PySide6.QtCore import Qt
     window.setAttribute(Qt.WA_DontShowOnScreen)
@@ -26,6 +26,24 @@ def exercise(home, expected):
     menu = window.menuBar().actions()[1].menu()
     assert menu.title() == ("Settings" if expected == "en" else "Настройки")
     assert window.grab().save(str(home / (expected + ".png")))
+    family = menu.actions()[1].menu().actions()
+    theme = menu.actions()[2].menu().actions()
+    assert [item.text() for item in family] == ["Atlas", "EIMS"]
+    palettes = set()
+    for index, name in enumerate(("atlas", "eims")):
+        family[index].trigger()
+        for choice, mode in enumerate(("light", "dark"), start=1):
+            theme[choice].trigger()
+            app.processEvents()
+            current = app.atlas_theme
+            assert (current.appearance, current.mode) == (name, mode)
+            assert current.settings.value("appearance") == name
+            assert current.settings.value("theme") == mode
+            palettes.add(current.colors["paper"])
+            assert window.grab().save(str(home / f"{expected}-{name}-{mode}.png"))
+    assert len(palettes) == 4
+    theme[0].trigger()
+    assert app.atlas_theme.mode == "system"
     actions = menu.actions()[0].menu().actions()
     assert actions[expected == "ru"].isChecked()
     with patch.object(QMessageBox, "information"):

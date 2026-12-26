@@ -5,7 +5,8 @@
         en: {
             title: 'EDWall-Standard', edition: 'Portable',
             open: 'Open or create a project folder', opening: 'Opening project folder…',
-            close: 'Close project folder', language: 'Interface language',
+            close: 'Close project folder', language: 'Language', folder: 'Folder actions',
+            family: 'Interface', theme: 'Theme', system: 'System', light: 'Light', dark: 'Dark',
             importHistory: 'Import Desktop history',
             importingHistory: 'Importing Desktop history…',
             historySaved: 'Desktop history imported.',
@@ -29,7 +30,8 @@
         ru: {
             title: 'EDWall-Standard', edition: 'Portable',
             open: 'Открыть или создать папку проекта', opening: 'Открывается папка проекта…',
-            close: 'Закрыть папку проекта', language: 'Язык интерфейса',
+            close: 'Закрыть папку проекта', language: 'Язык', folder: 'Действия с папкой',
+            family: 'Интерфейс', theme: 'Тема', system: 'Системная', light: 'Светлая', dark: 'Тёмная',
             importHistory: 'Перенести историю Desktop',
             importingHistory: 'Переносится история Desktop…',
             historySaved: 'История Desktop перенесена.',
@@ -78,16 +80,17 @@
     }
 
     const themeKey = 'tectum.ui.theme';
-    let theme = 'light';
+    let theme = 'system';
     let pendingResume = null;
     function resolveTheme(pref) {
         if (pref === 'light' || pref === 'dark') return pref;
         try { return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch { return 'light'; }
     }
     function applyTheme(pref, remember = true) {
-        const mode = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'light';
+        const mode = (pref === 'light' || pref === 'dark' || pref === 'system') ? pref : 'system';
         theme = mode;
         document.documentElement.dataset.theme = resolveTheme(mode);
+        document.documentElement.dataset.themePref = mode;
         if (remember) {
             try { localStorage.setItem(themeKey, mode); } catch { /* Optional preference only. */ }
         }
@@ -95,17 +98,20 @@
             frame.contentWindow.document.documentElement.dataset.theme = resolveTheme(mode);
         }
     }
-    applyTheme(initialPreference('theme', ['light', 'dark'], themeKey, 'light'), false);
+    applyTheme(initialPreference('theme', ['light', 'dark', 'auto'], themeKey, 'system'), false);
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
         if (theme === 'system') applyTheme(theme, false);
     });
-    const appearanceKey = 'tectum.ui.appearance';
-    function applyAppearance(value) {
-        const mode = value === 'classic' ? 'classic' : 'atlas';
-        document.documentElement.dataset.appearance = mode;
-        try { localStorage.setItem(appearanceKey, mode); } catch { /* Optional preference. */ }
+    const appearanceKey = 'edwall.interface.v1';
+    function applyAppearance(value, remember = true) {
+        const mode = value === 'eims' ? 'eims' : 'atlas';
+        document.documentElement.dataset.appearance = 'atlas'; // Both families use the accessible workbench.
+        document.documentElement.dataset.interface = mode;
+        if (remember) {
+            try { localStorage.setItem(appearanceKey, mode); } catch { /* Optional preference. */ }
+        }
     }
-    try { applyAppearance(localStorage.getItem(appearanceKey)); } catch { applyAppearance('atlas'); }
+    applyAppearance(initialPreference('ui', ['atlas', 'eims'], appearanceKey, 'atlas'), false);
     const css = document.createElement('style');
     css.textContent = [
         ':root{color-scheme:light;font:14px "Inter","Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:#142033;background:#f4f6fa;--p-surface:#fff;--p-bar:#f8fafc;--p-border:#dbe2ec;--p-muted:#55657d;--p-accent:#2563eb;--p-accent-hover:#1d4ed8;--p-warn-bg:#fff5ed;--p-warn-fg:#803011}',
@@ -158,6 +164,22 @@
     languageSelect.add(new Option('Русский', 'ru'));
     languageLabel.append(languageText, languageSelect);
     actions.append(openButton, languageLabel);
+    function preference(id, change) {
+        const label = document.createElement('label');
+        const caption = document.createElement('span');
+        const select = document.createElement('select');
+        select.id = id;
+        select.addEventListener('change', () => change(select.value));
+        label.append(caption, select);
+        actions.append(label);
+        return (title, options, selected) => {
+            caption.textContent = title;
+            select.replaceChildren(...Object.entries(options).map(([key, name]) => new Option(name, key)));
+            select.value = selected;
+        };
+    }
+    const familyOption = preference('portableInterface', applyAppearance);
+    const themeOption = preference('portableTheme', applyTheme);
     const notice = document.createElement('div');
     notice.id = 'portable-status';
     notice.setAttribute('role', 'status');
@@ -176,7 +198,22 @@
     closeButton.type = 'button';
     const importButton = document.createElement('button');
     importButton.type = 'button';
-    toolbar.append(folderName, review, importButton, closeButton);
+    const folderToggle = document.createElement('button');
+    const folderCommands = document.createElement('div');
+    folderCommands.id = 'folderCommands';
+    folderToggle.id = 'folderToggle';
+    folderToggle.type = 'button';
+    folderToggle.setAttribute('aria-controls', folderCommands.id);
+    const compact = matchMedia('(max-width: 900px)');
+    function folderMenu(expanded) {
+        folderCommands.hidden = !expanded;
+        folderToggle.setAttribute('aria-expanded', String(expanded));
+    }
+    folderToggle.addEventListener('click', () => folderMenu(folderCommands.hidden));
+    compact.addEventListener('change', () => folderMenu(!compact.matches));
+    folderMenu(!compact.matches);
+    folderCommands.append(review, importButton, closeButton);
+    toolbar.append(folderName, folderToggle, folderCommands);
     wrapper.append(home, toolbar);
     document.body.append(wrapper);
 
@@ -192,6 +229,8 @@
         languageText.textContent = labels.language;
         licensesLabel.textContent = labels.licenses;
         languageSelect.value = language;
+        familyOption(labels.family, {atlas: 'Atlas', eims: 'EIMS'}, document.documentElement.dataset.interface);
+        themeOption(labels.theme, {system: labels.system, light: labels.light, dark: labels.dark}, theme);
         openButton.disabled = opening;
         openButton.textContent = opening ? labels.opening : labels.open;
         toolbar.hidden = !session;
@@ -201,6 +240,7 @@
         importButton.disabled = importing || !!session?.stopped;
         importButton.textContent = importing ? labels.importingHistory : labels.importHistory;
         review.textContent = labels.review;
+        folderToggle.textContent = labels.folder;
         folderName.textContent = session?.name || '';
         notice.textContent = [labels[status], details].filter(Boolean).join(' ');
         notice.hidden = !notice.textContent;
@@ -379,7 +419,7 @@
 
     globalThis.standardPortable = {
         request, changeLanguage, close, setTheme: applyTheme, getTheme: () => theme,
-        setAppearance: applyAppearance, getAppearance: () => document.documentElement.dataset.appearance,
+        setAppearance: applyAppearance, getAppearance: () => document.documentElement.dataset.interface,
         send3D(editor, data, fresh, report) {
             const owner = session;
             const current = () => owner && session === owner && !owner.stopped &&
@@ -397,6 +437,7 @@
             if (!session || frame?.contentWindow !== editor) return;
             editor.document.documentElement.dataset.theme = resolveTheme(theme);
             editor.document.documentElement.dataset.appearance = document.documentElement.dataset.appearance;
+            editor.document.documentElement.dataset.interface = document.documentElement.dataset.interface;
             editor.document.getElementById('login').hidden = true;
             editor.document.getElementById('exit').style.display = 'none';
             const resume = pendingResume;

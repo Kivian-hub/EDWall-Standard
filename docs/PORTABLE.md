@@ -2,13 +2,19 @@
 
 Open the distributed HTML file directly from disk in Microsoft Edge or Google Chrome (Chromium browsers with File System Access writable handles. Firefox and Safari are not supported). Choose **Open or create a project folder** and grant read and write access. Choose an empty folder for a new workspace and then use **New model** — or click **Sample model** (also available via `Ctrl+K`) to load a rich synthetic project (`DEMO-01`) with published `R1` and `R2` revisions immediately. Portable keeps the Standard interface (with **Light / Dark / System** themes under **Settings** and a `Ctrl+K` command palette) and the existing engineering model, revision workflow, and Synapse CSV/XLSX exports. Review and approval in this edition are local actions performed by the same operator.
 
+## Choose your workspace
+
+Before opening a folder, select **Atlas** or **EIMS**, your language and **System**, **Light** or **Dark**. The initial selection is Atlas with system colors. A saved color choice is retained. Older Classic settings fall back to Atlas. Switch interface and theme in the editor toolbar without reloading the project. Save changes before changing language, which reloads the editor. If browser storage is unavailable, changes remain effective for this opening.
+
+In a narrow window, use **Folder actions** to close the folder or import history. **Project actions** includes file and sample commands. **More** reveals revision and validation controls. Use the lower tabs for the model, explorer and properties. Properties is disabled for sections without an inspector. The compact layout does not remove the writable-folder browser requirement.
+
 ## Open from Hub
 
-A launch link such as `EDWall-Standard%20Portable.html?lang=ru&theme=dark` sets the language and theme for this opening. Supported values are `en` or `ru` and `light` or `dark`. Missing, repeated or unknown options leave that preference unchanged. Opening the file normally uses your saved choices. Select a different language or theme in the application to keep it. The link cannot select a project folder or grant access.
+A launch link such as `EDWall-Standard%20Portable.html?lang=ru&theme=dark&ui=eims` sets preferences for this opening. Use `lang=en` or `lang=ru`, `ui=atlas` or `ui=eims`, and `theme=light`, `theme=dark` or `theme=auto`. Missing, repeated or unknown options leave that preference unchanged. Opening the file normally uses your saved choices. Select a different language, interface or theme in the application to keep it. The link cannot select a project folder or grant access.
 
 ## Send to 3D
 
-Use compatible, verified copies of both Portable apps, opened directly from disk. In the suite, keep the supplied `Apps/Standard` and `Apps/3D` layout. For a standalone pair, put `EDWall-3D.html` beside `EDWall-Standard Portable.html`. Keep this location under your control. A browser cannot authenticate a local HTML file by its name.
+The direct transfer includes the active interface, language and resolved color scheme. Use compatible, verified copies of both Portable apps, opened directly from disk. In the suite, keep the supplied `Apps/Standard` and `Apps/3D` layout. For a standalone pair, put `EDWall-3D.html` beside `EDWall-Standard Portable.html`. Keep this location under your control. A browser cannot authenticate a local HTML file by its name.
 
 1. In **Export**, choose a published revision (for example R2), **EDWall-3D**, and **Complete model · 1.1.0**.
 2. Click **Check inventory**. Review the tables and sources. **Send to 3D** transfers the full publication, including its 23 tables and class masks. Search filters do not restrict this export.

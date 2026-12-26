@@ -16,3 +16,15 @@
  --good:#94dfbd;--goodbg:#204139;--warn:#ffcf87;--warnbg:#49371e;--bad:#ffb19b;--badbg:#512f2a;
 }
 :root[data-appearance=atlas][data-density=compact]{--row:41px}
+
+/* EIMS shares semantic roles and status colors with Atlas and Qt. */
+:root[data-interface=eims]{
+ --radius:8px;--serif:var(--sans);--paper:#edf2f8;--wash:#f3f6fa;--surface:#ffffff;
+ --ink:#172339;--muted:#4f6078;--line:#d8e0eb;--rule:#7a8da6;--accent:#1556bc;--on:#ffffff;
+ --link:#1657bc;--tint:#e2edff;--sheet:#f4f8fe;--tone:#d5e3f4;--dim:#1659ae;--grid:#3c689014;
+}
+:root[data-interface=eims][data-theme=dark]{
+ --paper:#0c1017;--wash:#1b2331;--surface:#141b26;--ink:#eef4ff;--muted:#aab9d0;--line:#344157;
+ --rule:#7387a4;--accent:#93befe;--on:#081b37;--link:#97c1ff;--tint:#203a61;
+ --sheet:#101925;--tone:#293e5d;--dim:#9fcaff;--grid:#89b6f014;
+}

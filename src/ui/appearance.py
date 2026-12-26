@@ -4,7 +4,7 @@ from src.ui.atlas import Theme, color
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QSize
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF
-from PySide6.QtWidgets import QStyle, QStyledItemDelegate, QWidget
+from PySide6.QtWidgets import QApplication, QStyle, QStyledItemDelegate, QWidget
 
 BLUE = "#2454d6"
 INK = "#182641"
@@ -29,7 +29,7 @@ def mark(size):
     p = QPainter(pix)
     p.setRenderHint(QPainter.Antialiasing)
     ink = color("ink")
-    if ink != "ink":
+    if ink != "ink" and QApplication.instance().atlas_theme.appearance == "atlas":
         p.scale(size / 36, size / 36)
         p.setPen(Qt.NoPen)
         p.setBrush(QColor(ink))

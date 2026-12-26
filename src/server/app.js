@@ -7,13 +7,18 @@ const labels = {editor:'[[t:Editor]]', reader:'[[t:Reader]]', reviewer:'[[t:Revi
 const capacityNames = {Reader:'[[t:Reader]]',Author:'[[t:Author]]',Creator:'[[t:Creator]]',Administrator:'[[t:Administrator]]'};
 const states = {review:'[[t:Submitted]]', approved:'[[t:Approved]]', returned:'[[t:Returned]]',
     published:'[[t:Published]]', edit:'[[t:Modification]]'};
+function launchPreference(name, choices, key) {
+    const values = new URLSearchParams(location.search).getAll(name);
+    if (values.length === 1 && choices.includes(values[0])) return values[0];
+    try { return localStorage.getItem(key); } catch { return null; }
+}
 (function initTheme(){
     const key='tectum.ui.theme';
     const valid=v=>v==='light'||v==='dark'||v==='system';
-    let mode='light';
+    let mode='system';
     const resolve=v=>v==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v;
     const apply=(v,remember=true)=>{
-        mode=valid(v)?v:'light';
+        mode=valid(v)?v:'system';
         document.documentElement.dataset.theme=resolve(mode);
         document.documentElement.dataset.themePref=mode;
         el('headerTheme').value=mode;
@@ -23,29 +28,35 @@ const states = {review:'[[t:Submitted]]', approved:'[[t:Approved]]', returned:'[
     const get=()=>globalThis.standardPortable?standardPortable.getTheme():mode;
     globalThis.tectumTheme={get,apply,resolve};
     el('headerTheme').onchange=event=>apply(event.target.value);
-    try { apply(globalThis.standardPortable ? standardPortable.getTheme() : localStorage.getItem(key),false); }
-    catch { apply('light',false); }
+    apply(globalThis.standardPortable ? standardPortable.getTheme()
+        : launchPreference('theme', ['auto','light','dark'], key), false);
     try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(get()==='system')apply('system',false);});}catch{}
 })();
-const appearanceKey = 'tectum.ui.appearance';
-const compactHeader = matchMedia('(max-width:740px)');
+const appearanceKey = 'edwall.interface.v1';
+const compactHeader = matchMedia('(max-width:900px)');
 function projectActionsLayout() {
     el('projectActions').open = !compactHeader.matches || document.documentElement.dataset.appearance!=='atlas';
 }
 compactHeader.addEventListener('change',projectActionsLayout);
-function setAppearance(value) {
-    const mode = value === 'classic' ? 'classic' : 'atlas';
-    if(document.documentElement.dataset.appearance!==mode){
-        document.documentElement.dataset.appearance = mode;
-        projectActionsLayout();
-        if(typeof updateRequirementCard==='function')updateRequirementCard();
-    }
-    if(globalThis.standardPortable) standardPortable.setAppearance(mode);
-    else try { localStorage.setItem(appearanceKey, mode); } catch { /* Optional preference. */ }
+el('moreActions').onclick = event => {
+    const button = event.currentTarget;
+    button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+};
+function setAppearance(value, remember = true) {
+    const mode = value === 'eims' ? 'eims' : 'atlas';
+    const root = document.documentElement;
+    root.toggleAttribute('data-portable', Boolean(globalThis.standardPortable));
+    root.dataset.interface = mode;
+    el('headerInterface').value = mode;
+    if (globalThis.standardPortable) standardPortable.setAppearance(mode, remember);
+    else if (remember) try { localStorage.setItem(appearanceKey, mode); } catch { /* Optional preference. */ }
 }
-try {
-    setAppearance(globalThis.standardPortable ? standardPortable.getAppearance() : localStorage.getItem(appearanceKey));
-} catch { setAppearance('atlas'); }
+// The Atlas workbench includes responsive panels, actions and requirement cards in both interfaces.
+document.documentElement.dataset.appearance = 'atlas';
+projectActionsLayout();
+el('headerInterface').onchange = event => setAppearance(event.target.value);
+setAppearance(globalThis.standardPortable ? standardPortable.getAppearance()
+    : launchPreference('ui', ['atlas','eims'], appearanceKey), false);
 let token, current, prepared;
 let availableProjects=[], canCreate=false;
 function warn(msg) {
@@ -319,7 +330,7 @@ if (resume && !location.hash) {
 el('settings').onclick = () => {
     el('language').value = document.documentElement.lang;
     if (el('theme')) el('theme').value = globalThis.tectumTheme.get();
-    el('appearance').value = document.documentElement.dataset.appearance;
+    el('appearance').value = document.documentElement.dataset.interface;
     el('preferences').showModal();
 };
 el('cancelLanguage').onclick = () => el('preferences').close();
@@ -327,7 +338,7 @@ el('saveLanguage').onclick = run(async () => {
     const code = el('language').value;
     if (code !== document.documentElement.lang && !confirmLeaveModel()) return;
     if (el('theme') && el('theme').value !== globalThis.tectumTheme.get()) globalThis.tectumTheme.apply(el('theme').value);
-    setAppearance(el('appearance').value);
+    if (el('appearance').value !== document.documentElement.dataset.interface) setAppearance(el('appearance').value);
     el('preferences').close();
     if (code === document.documentElement.lang) return;
     if(globalThis.standardPortable) {

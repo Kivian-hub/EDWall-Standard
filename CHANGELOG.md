@@ -1,5 +1,12 @@
 # EDWall-Standard
 
+## EDWall-Standard 1.3.0-rc.15 · release candidate
+
+- Atlas and EIMS now share the editor, with independent system, light and dark colors in Portable, Server and the Qt source client.
+- Select language, interface and theme before choosing a folder. Hub launch options are temporary. The active interface is carried into the 3D preview.
+- Compact views use lower tabs, larger controls, grouped folder and project commands and a direct jump to the active pane.
+- Refreshed the English and Russian guide, screenshots and walkthrough. The exchange formats and permission checks are unchanged.
+
 ## EDWall-Standard 1.3.0-rc.14 · release candidate
 
 - Portable can send a published EDWall-3D 1.1.0 workbook directly to a verified local 3D tab. The tab checks the received publication before returning a preview receipt. Applying the preview remains a user decision.

@@ -26,7 +26,7 @@ function launch(options = {}) {
     };
     window.top = window;
     const location = new URL(options.url || 'file:///C:/Portable/EDWall-Standard%20Portable.html?target=https://example.invalid/#old');
-    const document = {documentElement:{lang:'ru',dataset:{theme:'dark'}}};
+    const document = {documentElement:{lang:'ru',dataset:{theme:'dark',interface:options.family}}};
     const start = vm.runInNewContext(source + '\nopen3DTransfer', {
         window, document, location, URL, crypto:webcrypto, ArrayBuffer,
         setTimeout(fn) { timers.add(fn); return fn; },
@@ -58,6 +58,12 @@ function launch(options = {}) {
 }
 
 async function check() {
+    const atlas = launch({family:'atlas'});
+    assert.equal(atlas.opened.search,'?lang=ru&theme=dark&ui=atlas');
+    atlas.cancel();
+    const eims = launch({family:'eims'});
+    assert.equal(eims.opened.search,'?lang=ru&theme=dark&ui=eims');
+    eims.cancel();
     const test = launch();
     assert.match(test.nonce,/^[0-9a-f]{32}$/);
     assert.equal(test.opened.href,'file:///C:/Portable/EDWall-3D.html?lang=ru&theme=dark#edwall-standard='+test.nonce);

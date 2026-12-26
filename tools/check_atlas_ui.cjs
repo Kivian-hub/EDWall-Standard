@@ -46,16 +46,25 @@ async function check() {
                 await page.click('#saveLanguage');
                 await page.waitForFunction(() => document.documentElement.lang === 'ru');
             }
-            for (const theme of ['light', 'dark']) {
+            for (const family of ['atlas', 'eims']) for (const theme of ['light', 'dark']) {
+                await page.selectOption('#headerInterface', family);
+                assert.equal(await page.locator('html').getAttribute('data-interface'), family);
+                assert.equal(await page.evaluate(() => localStorage.getItem('edwall.interface.v1')), family);
                 await page.selectOption('#headerTheme', theme);
                 for (const width of [1440, 1024, 720, 390, 320]) {
                     await page.setViewportSize({width, height: 860});
                     await page.waitForFunction(() => document.querySelector('#context')?.textContent.trim());
+                    const layout = await page.evaluate(() => ({
+                        width: document.documentElement.scrollWidth,
+                        height: document.querySelector('#headerInterface').offsetHeight,
+                    }));
+                    assert.ok(layout.width <= width + 1, JSON.stringify({width, family, theme, lang, layout}));
+                    if (width <= 740) assert.ok(layout.height >= 48);
                     const overflow = await page.evaluate(() => ['title','context'].filter(id => {
                         const e = document.getElementById(id);
                         return !e.clientWidth || e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1;
                     }));
-                    assert.deepEqual(overflow, [], [width, theme, lang].join(' '));
+                    assert.deepEqual(overflow, [], [width, family, theme, lang].join(' '));
                 }
                 const star = page.locator('#opened button.star');
                 assert.match(await star.getAttribute('aria-label'), /Electric Motor/);
@@ -66,12 +75,16 @@ async function check() {
                     const rect = await star.boundingBox();
                     assert.ok(rect.width >= 44 && rect.height >= 44);
                 }
+                await page.setViewportSize({width:1440,height:860});
                 await page.emulateMedia({media: 'print'});
                 const pathText = await page.locator('#canvas .crumbs').innerText();
                 assert.match(pathText, /Process Unit.*Rotating Equipment/s);
-                await page.pdf({format: 'A4', path: path.join(folder, lang + '-' + theme + '.pdf')});
+                await page.pdf({format: 'A4', path: path.join(folder, lang + '-' + family + '-' + theme + '.pdf')});
                 await page.emulateMedia({media: 'screen'});
-                console.log('PASS', lang, theme);
+                if (lang === 'ru' && family === 'atlas' && theme === 'light') {
+                    await page.screenshot({path:path.join(folder, 'server-ru.png')});
+                }
+                console.log('PASS', lang, family, theme);
             }
         }
         assert.deepEqual(errors, []);

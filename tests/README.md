@@ -4,6 +4,8 @@ Install the [Python dependencies and Node.js 24](../CONTRIBUTING.md). Both suppo
 
 ## Reproducible checks
 
+- For the [RC15 interface review](../docs/acceptance/RC15.md), run `node tests/integration/portable_preferences.cjs`, `node tests/integration/portable_3d_transfer.cjs`, `node tools/check_atlas_ui.cjs` and `python -B -m tests.integration.desktop_languages`. The web matrix requires Edge and Playwright Core already available. The Qt check uses Windows and a disposable workspace.
+
 - `python -B tools/check.py` runs the standalone suite. It publishes a synthetic station through R1, R2 and R3 in a temporary store, reads CSV and XLSX, compares fixed logical hashes and verifies inherited masks, overrides and passport changes. Exact workbook bytes are compared within one run because XLSX metadata includes creation time.
 - Standard's own E22–E24 inbox processes training returns. In this standalone lane only, the tests inject a narrow fixture inspector for route, project, inventory, parent and digest checks. This exercises the inbox without installing Contracts. Three recheck responses are simulated. They cannot certify any recipient.
 - `python -B tools/check.py --with-integration` reruns the suite against real local Contracts and adds the Handover draft preview, including rejection of an old pin. Put the two source trees in sibling `Contracts/src` and `Handover/src` directories alongside the Standard project, or set `EDWALL_CONTRACTS_SRC` and `EDWALL_HANDOVER_SRC` to the corresponding source directories. Missing modules fail this command. This lane runs offline on synthetic publications.

@@ -17,7 +17,7 @@ const discovery=(()=>{
     let lastMode='',lastPage=0,query={},issueLevel='',tabs=new Map(),dirty=new Map(),panelPage=0;
     const currentSet=()=>favs?.lists[list]||[];
     const panels=el('panels'), narrowPanes=el('narrowPanes'), workspace=el('workspace');
-    const narrowScreen=matchMedia('(max-width:740px)');
+    const narrowScreen=matchMedia('(max-width:900px)');
     const narrowAtlas=()=>narrowScreen.matches&&document.documentElement.dataset.appearance==='atlas';
     let panelTrigger=null;
 
@@ -40,6 +40,9 @@ const discovery=(()=>{
             if(el('tree').hidden)catalogueView(true);
         }
         revealPane(next,trigger);
+        // Keep the selected pane clear of sticky editing commands and bottom tabs.
+        const top = article.getBoundingClientRect().top + scrollY - el('work').offsetHeight;
+        scrollTo({top: Math.max(0, top)});
     };
 
     document.addEventListener('keydown',event=>{
@@ -115,6 +118,9 @@ const discovery=(()=>{
     }
     function sync(){
         if(!graph)return;
+        const properties = narrowPanes.querySelector('[data-pane=properties]');
+        properties.disabled = el('inspector').hidden;
+        if(properties.disabled && workspace.dataset.atlasPane === 'properties')revealPane('model');
         active=page==='classes'&&selected?'classes/'+selected:page==='attributes'&&el('attribute').value?'attributes/'+el('attribute').value:'';
         if(active&&!tabs.has(active))tabs.set(active,{filter,search,tab,attr:el('attribute').value});
         drawTabs();

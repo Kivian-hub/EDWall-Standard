@@ -92,7 +92,7 @@ class Workspace(QMainWindow):
         theme = getattr(QApplication.instance(), "atlas_theme", None)
         if theme:
             for title, property_name, modes in (
-                ("Appearance", "appearance", (("classic", "Classic"), ("atlas", "Atlas"))),
+                ("Appearance", "appearance", (("atlas", "Atlas"), ("eims", "EIMS"))),
                 ("Theme", "mode", (("system", "System"), ("light", "Light"), ("dark", "Dark"))),
             ):
                 menu = settings_menu.addMenu(tr(title))

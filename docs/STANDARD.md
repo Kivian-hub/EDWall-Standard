@@ -1,12 +1,14 @@
-# EDWall-Standard 1.3.0-rc.14 · Release candidate / Кандидат на выпуск
+# EDWall-Standard 1.3.0-rc.15 · Release candidate / Кандидат на выпуск
 
 ## English
+
+Choose **Atlas** or **EIMS** in the toolbar or **Settings**. Choose **System**, **Light** or **Dark** separately. The editor keeps the current model and edits when you change either choice. In a compact window use **More** for secondary commands. The lower tabs open the model, explorer and properties.
 
 Use **Search and commands** (Ctrl+K) for the actions your project role allows. **Import definitions** opens the preview for Excel and CSV. **Save now** and **Check in** stay in view while editing in a narrow window.
 
 [First steps and FAQ](../SUPPORT.md) · [Verify a download](../SECURITY.md#verify-a-download) · [Team access](#team-access)
 
-**Server RC14 for Windows x64 is unsigned.** Follow your organization’s software policy. The release includes Portable and Server. Desktop instructions apply only to existing local installations.
+**Server RC15 for Windows x64 is unsigned.** Follow your organization’s software policy. The release includes Portable and Server. Desktop instructions apply only to existing local installations.
 
 For Desktop or Server, check SHA256SUMS.txt with Get-FileHash -Algorithm SHA256 and extract the entire ZIP to a new writable directory on Windows x64. VERSION.txt identifies the source commit. The no-rdl builds omit CFIHOS Extended data and class translations.
 
@@ -61,11 +63,13 @@ Rollback — keep the original binaries and data separate. Before changes run ED
 
 ## Русский
 
+Выберите **Atlas** или **EIMS** на верхней панели или в настройках. Системная, светлая и тёмная темы переключаются отдельно. При смене интерфейса и темы сохраняются открытая модель и правки. В узком окне дополнительные команды находятся в разделе **Ещё**, а нижняя панель переключает модель, обзор и свойства.
+
 «Поиск и команды» (Ctrl+K) показывает действия, доступные вашей роли в проекте. «Импорт определений» открывает предпросмотр Excel и CSV. «Сохранить сейчас» и «Принять правки» остаются видимыми при прокрутке в узком окне.
 
 [Частые вопросы](../SUPPORT.md#russian) · [Проверка загрузки](../SECURITY.md#russian) · [Работа в команде](#team-access-ru)
 
-**Server RC14 для Windows x64 распространяется без цифровой подписи.** Соблюдайте правила установки ПО вашей организации. В комплекте есть Portable и Server. Инструкции Desktop относятся к ранее установленным локальным копиям.
+**Server RC15 для Windows x64 распространяется без цифровой подписи.** Соблюдайте правила установки ПО вашей организации. В комплекте есть Portable и Server. Инструкции Desktop относятся к ранее установленным локальным копиям.
 
 Для Desktop или Server сверьте SHA-256 файла с SHA256SUMS.txt командой Get-FileHash -Algorithm SHA256 и распакуйте весь ZIP в новую локальную папку Windows x64 с правом записи. Версия и коммит указаны в VERSION.txt. Варианты no-rdl поставляются без справочника CFIHOS Extended и переводов его классов.
 
