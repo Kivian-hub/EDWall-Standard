@@ -1,8 +1,8 @@
 # EDWall Standard
 
-**Alpha build for testing.** Approved synthetic exercises only. Keep source archives inside the development team.
+**Alpha build for testing.** This repository contains the source code and development releases. This version is not intended for production use. Use only approved synthetic data.
 
-[Workstation downloads](https://github.com/Kivian-hub/EDWall-Standard-Alpha/releases/latest) · [IT review](SECURITY.md)
+[Test distributions for workstations](https://github.com/Kivian-hub/EDWall-Standard-Test/releases/latest) · [IT review](SECURITY.md)
 
 [Portable and source](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.16/01-EDWall-Standard-1.3.0-rc.16-Portable-and-Source.zip) · [All downloads](https://github.com/Kivian-hub/EDWall-Standard/releases/latest) · <a href="#russian">Русский</a>
 
@@ -159,9 +159,9 @@ On compact screens, use **Explorer** for the hierarchy, **Model** for the select
 
 ## Русский
 
-**Альфа-версия для тестирования.** Только согласованные испытания на учебных данных. Архивы исходников остаются внутри команды разработки.
+**Альфа-версия для тестирования.** Здесь опубликованы исходный код и сборки для разработчиков. Эта версия не предназначена для промышленной эксплуатации. Используйте только согласованные учебные данные.
 
-[Версии для рабочего места](https://github.com/Kivian-hub/EDWall-Standard-Alpha/releases/latest) · [Проверка ИТ](SECURITY.md)
+[Дистрибутивы Test для рабочего места](https://github.com/Kivian-hub/EDWall-Standard-Test/releases/latest) · [Проверка ИТ](SECURITY.md)
 
 В Standard задают обязательные свойства оборудования и правила обозначений. В учебном проекте сравните две редакции требований к насосу. Во второй редакции для подбора уплотнения понадобилась расчётная температура.
 
