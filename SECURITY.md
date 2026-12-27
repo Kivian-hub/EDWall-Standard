@@ -10,18 +10,18 @@ Include the edition, release or commit, platform, impact and minimal steps with 
 
 For Portable, this is an optional integrity check. Start Portable by opening the extracted HTML file.
 
-1. On the [RC16 release page](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.16), download the desired ZIP and the **separate** [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.16/SHA256SUMS.txt) file. Keep both in one directory.
+1. On the [alpha download page](https://github.com/Kivian-hub/EDWall-Standard/releases/latest), download the desired ZIP and the **separate** [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.16/SHA256SUMS.txt) file. Keep both in one directory.
 2. In that directory run the following PowerShell commands. Substitute the exact archive name for another download.
 
 ```powershell
-$file = '01-EDWall-Standard-1.3.0-rc.16-Portable-and-Source.zip'
+$file = Read-Host 'Downloaded ZIP file name'
 Get-FileHash -Algorithm SHA256 -LiteralPath $file
 Get-Content -LiteralPath .\SHA256SUMS.txt
 ```
 
 3. Compare all 64 hexadecimal characters with the entry for that filename, ignoring letter case. If the entry is absent or differs, stop before extracting or running anything. Download both files again from the release page. The checksums cover the listed attachments only.
 
-**Server RC16 is unsigned.** A matching hash checks file integrity against the published list. It does not authenticate the publisher. Read [WINDOWS-UNSIGNED.md](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.16/WINDOWS-UNSIGNED.md) and follow your organization's policy.
+**Server is unsigned.** A matching hash checks file integrity against the published list. It does not authenticate the publisher. Read [WINDOWS-UNSIGNED.md](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.16/WINDOWS-UNSIGNED.md) and follow your organization's policy.
 
 ## Deployment
 
@@ -36,6 +36,6 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 
 **Дополнительная проверка архива Portable.** Для запуска достаточно открыть распакованный HTML.
 
-На [странице RC16](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v1.3.0-rc.16) скачайте ZIP и отдельно [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.16/SHA256SUMS.txt). Выполните [команды PowerShell](#verify-a-download) для своего файла. До распаковки сравните все 64 символа SHA-256 со строкой для этого имени. Если строки нет или значения отличаются, остановитесь и заново скачайте оба файла.
+На [странице загрузки](https://github.com/Kivian-hub/EDWall-Standard/releases/latest) скачайте ZIP и отдельно [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.16/SHA256SUMS.txt). Выполните [команды PowerShell](#verify-a-download) для своего файла. До распаковки сравните все 64 символа SHA-256 со строкой для этого имени. Если строки нет или значения отличаются, остановитесь и заново скачайте оба файла.
 
-**В Server RC16 нет цифровой подписи.** Совпадение SHA-256 подтверждает соответствие опубликованной сумме. Подлинность издателя оно не устанавливает. Прочитайте [предупреждение для Windows](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.16/WINDOWS-UNSIGNED.md). Для работы команды используйте [HTTPS в частной сети](docs/STANDARD.md#team-access-ru) и личные ключи доступа.
+**В Server нет цифровой подписи.** Совпадение SHA-256 подтверждает соответствие опубликованной сумме. Подлинность издателя оно не устанавливает. Прочитайте [предупреждение для Windows](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.16/WINDOWS-UNSIGNED.md). Для работы команды используйте [HTTPS в частной сети](docs/STANDARD.md#team-access-ru) и личные ключи доступа.
