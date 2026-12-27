@@ -39,3 +39,15 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 На [странице загрузки](https://github.com/Kivian-hub/EDWall-Standard/releases/latest) скачайте ZIP и отдельно [SHA256SUMS.txt](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.16/SHA256SUMS.txt). Выполните [команды PowerShell](#verify-a-download) для своего файла. До распаковки сравните все 64 символа SHA-256 со строкой для этого имени. Если строки нет или значения отличаются, остановитесь и заново скачайте оба файла.
 
 **В Server нет цифровой подписи.** Совпадение SHA-256 подтверждает соответствие опубликованной сумме. Подлинность издателя оно не устанавливает. Прочитайте [предупреждение для Windows](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.16/WINDOWS-UNSIGNED.md). Для работы команды используйте [HTTPS в частной сети](docs/STANDARD.md#team-access-ru) и личные ключи доступа.
+
+## Workstation evaluation
+
+Use an IT-approved local folder, individual test accounts and synthetic records. Keep monitoring and endpoint protection enabled. When blocked, preserve the rejection time and redacted message for IT. Never request broad exclusions. Compare the exact file and SHA-256 with an independently approved release record before use. Windows application builds are unsigned.
+
+The server prints a personal key during issue and rotation. Before issuance, agree on a protected session with IT. Never post console captures. Preserve the Data directory and confirm project permissions after restore. Folder write access in Portable is limited by the folder the operator chooses.
+
+For recovery, keep an untouched backup. Restore a separate copy, verify the original version, a known record and access rights, then obtain approval before switching. Review downloaded reports, browser storage and remaining files with the data owner. Follow retention rules even after uninstall.
+
+## Проверка на рабочем месте
+
+Используйте согласованную с ИТ локальную папку и учебные данные. Проверьте имя файла, версию и SHA-256 по одобренному перечню. Программы EDWall для Windows без подписи. При блокировке сообщите в ИТ время и обезличенный текст ошибки. Не отключайте защиту или мониторинг. Храните резервную копию отдельно. Перед заменой проверьте восстановление на копии, контрольную запись и права. Согласуйте сроки хранения выгрузок, журналов и данных браузера с владельцем данных.
