@@ -2,7 +2,7 @@
 
 <a href="#russian">Русский</a> · [All downloads](https://github.com/Kivian-hub/EDWall-Standard/releases/latest) · [Checksums](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/SHA256SUMS.txt) · [Help](SUPPORT.md)
 
-EDWall Standard defines the engineering data that a project owner expects from designers and suppliers. It records how equipment is classified, which properties each class needs, when those values become mandatory and how to express them. Everyone can work from the same published requirements, even when they use different engineering systems.
+EDWall Standard helps project owners define the engineering data they need from designers and suppliers. You can create **numbering rules for functional positions and physical equipment**, specify which properties each class needs and decide when they become mandatory. Everyone works from the same published requirements, even across different engineering systems.
 
 **[Download Portable (ZIP)](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip)** · [Server for Windows x64](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Server.zip)
 
@@ -11,7 +11,8 @@ EDWall Standard defines the engineering data that a project owner expects from d
 ## What goes into a project standard
 
 - **Equipment classes and properties.** Set common rules once for a parent class. Check which properties a subclass inherits and where a project requires an exception. The model keeps the relationship to the reference library, including CFIHOS definitions.
-- **Requirements by stage and discipline.** Use the matrix to see who supplies each characteristic and when. Define units, allowed values, ranges and equipment tag patterns so suppliers can check what a valid entry looks like.
+- **Numbering and tagging.** A functional class describes the role a position serves in the plant. A physical class describes the equipment installed there. You can give each class its own tag format. When a unit is replaced, the position can keep its tag while the replacement has its own identifier.
+- **Requirements by stage and discipline.** Use the matrix to see who supplies each characteristic and when. Define units, allowed values and ranges so suppliers can check their entries before delivery.
 - **Revisions.** Compare the draft with an earlier revision before issuing new instructions. A change to a shared property can affect several equipment classes. Review the affected requirements together and keep supporting notes with the model.
 - **A common basis for checking submissions.** Export a published revision as an Excel workbook or a ZIP of CSV tables. Choose **Basic format** (1.0.0) for the 22 exchange tables or **EDWall-3D** (1.1.0) to include a snapshot of the model. Load the export in [Audit](https://github.com/Kivian-hub/EDWall-Audit) alongside the data you received to find missing or inconsistent values.
 
@@ -20,6 +21,16 @@ EDWall Standard defines the engineering data that a project owner expects from d
 1. Extract the Portable ZIP. Open **EDWall-Standard Portable.html** in Microsoft Edge or Google Chrome. It works offline without an installer or Python.
 2. Choose **Try a sample without a folder** to explore the model. For your own work, choose **Open or create a project folder** and allow the browser to save files there.
 3. Open a class and review its properties in the requirements matrix. Use **Totals** to check the scope of the model, **Attachments** to keep text notes and **Background jobs** to follow work in progress. Keep the tab open until the job finishes.
+
+## Create a numbering rule
+
+1. Select **Check out** and open **Tagging**. Use **+ Block** to define a part of the tag using a class attribute or a regular expression.
+2. Select **+ Mask** and put the blocks in order. You can combine a unit code, an equipment type code, separators and a sequence number.
+3. Save the mask and choose **Link to class**. You can reuse a mask across classes. Subclasses inherit their parent’s masks until you assign their own.
+
+In **Classes → Mask**, [test a tag](docs/images/feature-tagging.png) to see which block and character need attention. Standard checks the format. The project team assigns the next available number.
+
+[How masks work and which rules are exported](docs/TAGGING.md#link-masks-to-a-class)
 
 <a id="sample-results"></a>
 
@@ -58,7 +69,7 @@ For separate editors and reviewers, use [Server on Windows x64](docs/STANDARD.md
 
 ## Русский
 
-EDWall Standard помогает заказчику сформулировать требования к инженерным данным и передать их проектировщикам и поставщикам. В стандарте проекта зафиксировано, как классифицировать оборудование, какие сведения о нём нужны, на каком этапе и в каком виде их передавать. У всех участников есть одна редакция требований, даже если они работают в разных программах.
+EDWall Standard помогает заказчику задать требования к инженерным данным и передать их проектировщикам и поставщикам. В программе можно создать **правила нумерации (тегирования) для функциональных и физических классов**, определить состав характеристик для каждого класса и указать, на какой стадии они обязательны. Все участники работают по одной редакции требований, даже если пользуются разными программами.
 
 **[Скачать Portable (ZIP)](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip)** · [Server для Windows x64](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Server.zip) · [Все файлы выпуска](https://github.com/Kivian-hub/EDWall-Standard/releases/latest)
 
@@ -67,7 +78,8 @@ EDWall Standard помогает заказчику сформулировать
 ### Что можно задать в стандарте
 
 - **Классы оборудования и их характеристики.** Общие свойства достаточно описать один раз для родительского класса. Для каждого подкласса видно, какие свойства он унаследовал и какие требования уточнили в проекте. Сохраняется связь с исходными определениями справочника, в том числе CFIHOS.
-- **Требования по стадиям и дисциплинам.** В матрице видно, кто и когда должен предоставить характеристику. Можно задать единицы измерения, диапазоны, перечни допустимых значений и правила обозначения оборудования.
+- **Нумерация позиций и оборудования.** Функциональный класс описывает назначение позиции в технологической схеме, физический — установленное на ней оборудование. Для каждого класса можно задать свой формат обозначения. При замене оборудования тег позиции может остаться прежним, а у нового агрегата будет собственный номер.
+- **Требования по стадиям и дисциплинам.** В матрице видно, кто и когда должен предоставить характеристику. Для проверки значений можно задать единицы измерения, диапазоны и перечни допустимых значений.
 - **Изменения требований.** Сравните редакции перед выпуском. Если изменилось общее свойство, проверьте, какие классы затронуты. Обоснование решения можно сохранить вместе с моделью.
 - **Правила для проверки поставки.** Выгрузите опубликованную редакцию в книгу Excel или в ZIP с таблицами CSV. Выберите **«Базовый формат»** (1.0.0) для обмена 22 таблицами или **EDWall-3D** (1.1.0), чтобы добавить снимок модели. Чтобы найти пропуски и отклонения в полученных данных, откройте эту выгрузку и реестр поставщика в [Audit](https://github.com/Kivian-hub/EDWall-Audit#русский).
 
@@ -76,6 +88,16 @@ EDWall Standard помогает заказчику сформулировать
 1. Распакуйте архив Portable. Откройте **EDWall-Standard Portable.html** в Microsoft Edge или Google Chrome. Программа работает без интернета, установка и Python не нужны.
 2. В списке **Language** выберите **Русский**. Для знакомства с программой нажмите **«Открыть пример без папки»**. Для своей модели выберите **«Открыть или создать папку проекта»** и разрешите запись.
 3. Откройте класс оборудования, посмотрите его свойства и матрицу требований. В разделе **«Итоги»** можно оценить объём модели, во **«Вложениях»** сохранить текстовые пояснения. За ходом обработки можно следить в разделе **«Фоновые задания»**. Дождитесь завершения работы перед закрытием вкладки.
+
+### Как создать правило нумерации
+
+1. Нажмите **«Взять в работу»** и откройте **«Тегирование»**. Кнопка **«+ Блок»** позволяет описать часть тега. Выберите атрибут класса или задайте допустимые символы с помощью регулярного выражения.
+2. Нажмите **«+ Маска»** и расположите блоки в нужном порядке. Так можно объединить код установки, код типа оборудования, разделители и порядковый номер.
+3. Сохраните маску и нажмите **«Привязать к классу»**. Одну маску можно использовать для нескольких классов. Подклассы наследуют маски родителя, пока вы не назначите им собственные.
+
+В разделе **«Классы → Маска»** введите тег. Если он нарушает правило, программа укажет блок и позицию ошибки. Standard проверяет формат обозначения. Следующий свободный номер выбирает проектная команда.
+
+[Как собрать маску и применить её к нескольким классам](docs/TAGGING.md#1-собрать-одну-маску-для-двух-классов)
 
 ![Свойства центробежного насоса и карточка расчётной температуры в редакции R2](docs/images/editor-ru.png)
 
