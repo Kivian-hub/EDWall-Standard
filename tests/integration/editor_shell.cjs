@@ -20,7 +20,9 @@ async function setAppearance(page, frame, lang, theme, mode) {
     await frame.locator('#language').selectOption(lang);
     await frame.locator('#theme').selectOption(theme);
     await frame.locator('#saveLanguage').click();
-    const selector='html[lang='+lang+'][data-theme='+theme+'] #navigation button';
+    // The previous language finishes at 390 px, where the section picker replaces the navigation buttons.
+    const navigation=page.viewportSize().width===390?'#sectionPicker':'#navigation button';
+    const selector='html[lang='+lang+'][data-theme='+theme+'] '+navigation;
     await (mode==='portable'?page.frameLocator('iframe'):frame).locator(selector).first().waitFor();
     return mode==='portable'?page.frames()[1]:frame;
 }
