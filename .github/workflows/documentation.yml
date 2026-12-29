@@ -1,0 +1,28 @@
+name: Release documentation
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  documentation:
+    name: README and downloads
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check product description and download destinations
+        shell: python
+        run: |
+          from pathlib import Path
+          import re
+          text = Path("README.md").read_text(encoding="utf-8-sig")
+          for pattern in (r"early alpha.{0,90}synthetic data", r"ранняя альфа.{0,90}синтетических данных"):
+              if len(re.findall(pattern, text, re.I)) != 1:
+                  raise SystemExit("Check the bilingual product description in README.md")
+          if re.search(r"github[.]com/[^/]+/EDWall-[a-z0-9]+-Test(?:[/?#]|$)", text, re.I):
+              raise SystemExit("Link downloads to the main product repository")
