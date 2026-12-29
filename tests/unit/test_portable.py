@@ -49,6 +49,50 @@ class PortableTest(unittest.TestCase):
         self.assertNotIn("files", reply)
         return reply["body"]["project"]
 
+    def test_project_tools_survive_reopen_without_editing_a_publication(self):
+        self.reopen()
+        key = self.api("demo")["id"]
+        other = self.send("new", name="Separate project")["body"]["id"]
+        published = self.files[f"{key}.soma.sqlite"]["bytes"]
+        totals = self.api("totals", project=key)
+        self.assertEqual(totals["counts"]["classes"], 21)
+        self.assertEqual(totals["total"], sum(totals["counts"].values()))
+        note = "Насос 001\nFLOW · 120 м³/ч"
+        entry = self.api("attach", project=key, name="Decision.txt", content=note)
+        self.assertEqual(entry["size"], len(note.encode()))
+        request = dict(project=key, kind="totals", operationId="sample-001")
+        with patch("threading.Thread.start", side_effect=AssertionError("No threads in a browser worker")):
+            job = self.api("jobStart", **request)
+        self.assertEqual(job["state"], "done")
+        self.assertEqual(job["result"], totals)
+        self.reopen()
+        self.assertEqual(self.api("jobStart", **request), job)
+        self.assertEqual(self.api("jobs", project=key)["items"], [job])
+        self.assertEqual(self.api("attachments", project=key)["items"], [entry])
+        self.assertEqual(self.api("attachment", project=key, id=entry["id"])["content"], note)
+        self.assertEqual(self.api("jobs", project=other)["items"], [])
+        self.assertEqual(self.api("attachments", project=other)["items"], [])
+        for op in ("attachment", "detach"):
+            self.send("api", 422, data=dict(op=op, project=other, id=entry["id"]))
+        self.api("detach", project=key, id=entry["id"])
+        self.reopen()
+        self.assertEqual(self.api("attachments", project=key)["items"], [])
+        self.assertEqual(self.files[f"{key}.soma.sqlite"]["bytes"], published)
+
+    def test_project_tools_reject_invalid_input_and_keep_permissions(self):
+        key = self.send("new", name="Local project")["body"]["id"]
+        self.send("api", 422, data=dict(op="jobStart", project=key, kind="other"))
+        self.send("api", 422, data=dict(op="attach", project=key, name=" ", content="x"))
+        self.send("api", 422, data=dict(op="attach", project=key, name="large", content="я"*20001))
+        self.send("api", 403, data=dict(op="totals", project="1"*32))
+        self.assertFalse(self.api("jobs", project=key)["items"])
+        self.assertFalse(self.api("attachments", project=key)["items"])
+        self.api("attach", project=key, name="exact", content="я"*20000)
+        with patch.object(versions, "retired", return_value=True):
+            self.send("api", 403, data=dict(op="attach", project=key, name="late", content="x"))
+            self.send("api", 403, data=dict(op="jobStart", project=key, kind="totals"))
+        self.assertEqual(len(self.api("attachments", project=key)["items"]), 1)
+
     def test_durable_checkout_publication_and_synapse_exports(self):
         self.assertIsNone(self.reopen())
         key = self.send("new", name="Synthetic local project", code="001")["body"]["id"]

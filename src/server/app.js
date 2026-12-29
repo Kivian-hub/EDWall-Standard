@@ -12,6 +12,10 @@ function actorLabel(name) {
     return globalThis.standardPortable && ['portable', 'portable-reviewer'].includes(name)
         ? '[[t:Local operator]]' : name;
 }
+let signedInUser = '';
+function ownsCheckout(lock) {
+    return !!lock && lock.owner === signedInUser;
+}
 function launchPreference(name, choices, key) {
     const values = new URLSearchParams(location.search).getAll(name);
     if (values.length === 1 && choices.includes(values[0])) return values[0];
@@ -246,7 +250,8 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     el('login').hidden = true;
     el('token').value = '';
     el('workspace').hidden = el('exit').hidden = false;
-    el('identity').textContent = user;
+    signedInUser = user;
+    el('identity').textContent = actorLabel(user);
     const labelsSeen = new Set();
     const duplicates = new Set();
     for (const project of projects) {
@@ -297,8 +302,7 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     management.work(p);
     el('usePart').hidden=el('useAll').hidden=!p.reference||!create;
     for(const button of el('bar').querySelectorAll('[data-page]'))button.hidden=!!p.reference;
-    const showCollab=!globalThis.standardPortable&&!p.reference;
-    for(const id of ['totals','attachments','jobs'])if(el(id))el(id).hidden=!showCollab;
+    for(const id of ['totals','attachments','jobs'])el(id).hidden=!!p.reference;
     el('workflow').hidden=!!p.reference;
     const editions = p.events.filter(e => e.state === 'published').map(e => e.revision);
     el('inventory').disabled = p.role === 'reviewer' || !editions.length;
@@ -847,12 +851,12 @@ if (!globalThis.standardPortable) setInterval(async () => {
     } finally {polling=false;}
 }, 1500);
 
-// EW-05 COL-03 training extras: totals, text attachments, background jobs.
+// Project tools use the same service in the local browser worker and on Server.
 const totalLabels={classes:'[[t:Classes]]',attributes:'[[t:Attributes]]',requirements:'[[t:Requirements]]',
     documents:'[[t:Documents]]',rules:'[[t:Masks]]',profiles:'[[t:Profiles]]',definitions:'[[t:Definitions]]'};
 const jobKinds={totals:'[[t:Totals]]'};
 const jobStates={queued:'[[t:Queued]]',running:'[[t:Running]]',done:'[[t:Done]]',error:'[[t:Error]]'};
-const canCollaborate=()=>!!current&&!globalThis.standardPortable&&!current.reference;
+const canCollaborate=()=>!!current&&!current.reference;
 const canEditCollab=()=>canCollaborate()&&current.role==='editor'&&!current.versions?.retired&&(!current.lock||current.actions.includes('edit'));
 function resumePortableView(resume){
     if(resume?.view&&current?.id===resume.project&&resume.generation===current.generation)relationships.resume(resume.view);
@@ -861,35 +865,104 @@ let jobsPollTimer=null, jobsActive=false;
 function syncCollabControls(){
     const writable=canEditCollab();
     el('attachmentAdd').hidden=el('attachmentAdd').disabled=!writable;
-    el('attachmentName').closest('label').hidden=!writable;
-    el('attachmentContent').closest('label').hidden=!writable;
+    el('attachmentFields').hidden=!writable;
     el('jobStart').hidden=el('jobStart').disabled=!writable;
+}
+let attachmentProject, attachmentRead=0;
+function clearAttachmentPreview(){
+    attachmentRead++;
+    el('attachmentPreview').hidden=el('attachmentDownload').hidden=true;
+    el('attachmentPreview').textContent='';
+    el('attachmentDownload').onclick=null;
+}
+function clearAttachmentInput(){
+    el('attachmentName').value=el('attachmentContent').value=el('attachmentFile').value='';
 }
 async function refreshAttachmentList(){
     if(!canCollaborate())return;
+    const project=current;
     const writable=canEditCollab();
     syncCollabControls();
-    const r=await api({op:'attachments',project:current.id});
+    const r=await api({op:'attachments',project:project.id});
+    if(current!==project)return;
+    if(attachmentProject!==project.id||!writable)clearAttachmentInput();
+    attachmentProject=project.id;
+    clearAttachmentPreview();
     const list=el('attachmentList'); list.replaceChildren();
     el('attachmentsEmpty').hidden=!!r.items.length;
     for(const a of r.items){
         const li=document.createElement('li');
         const b=document.createElement('button'); b.type='button'; b.textContent=a.name+' · '+a.size+' B · '+actorLabel(a.author);
-        b.onclick=run(async()=>{const got=await api({op:'attachment',project:current.id,id:a.id}); el('attachmentPreview').hidden=false; el('attachmentPreview').textContent=got.content;});
+        b.onclick=run(async()=>{
+            clearAttachmentPreview();
+            const read=attachmentRead;
+            const got=await api({op:'attachment',project:project.id,id:a.id});
+            if(current!==project||read!==attachmentRead||!el('attachmentsDialog').open)return;
+            const preview=el('attachmentPreview');
+            preview.textContent=got.content;
+            preview.hidden=el('attachmentDownload').hidden=false;
+            preview.focus();
+            el('attachmentDownload').onclick=()=>{
+                const link=document.createElement('a');
+                link.href=URL.createObjectURL(new Blob([got.content],{type:'text/plain;charset=utf-8'}));
+                link.download=(got.name.replace(/\.txt$/i,'').replace(/[^\p{L}\p{N}_ -]/gu,'_')||'attachment')+'.txt';
+                link.click();
+                setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+            };
+        });
         li.append(b);
         if(writable){
             const d=document.createElement('button'); d.type='button'; d.textContent='×'; d.setAttribute('aria-label','[[t:Remove]] '+a.name);
-            d.onclick=run(async()=>{await api({op:'detach',project:current.id,id:a.id}); await refreshAttachmentList();});
+            d.onclick=run(async()=>{
+                if(current!==project||!canEditCollab()||!confirm('[[t:Remove this attachment from the project?]]'))return;
+                await api({op:'detach',project:project.id,id:a.id});
+                if(current===project)await refreshAttachmentList();
+            });
             li.append(d);
         }
         list.append(li);
     }
+    return true;
 }
 el('totals').onclick=run(async()=>{if(!canCollaborate())return; const r=await api({op:'totals',project:current.id}); el('totalsText').textContent=Object.entries(r.counts).map(([k,v])=>(totalLabels[k]||k)+': '+v).join('\n')+'\n\n[[t:Total]]: '+r.total; el('totalsDialog').showModal();});
 el('totalsClose').onclick=()=>el('totalsDialog').close();
-el('attachments').onclick=run(async()=>{if(!canCollaborate())return; await refreshAttachmentList(); el('attachmentPreview').hidden=true; el('attachmentsDialog').showModal();});
+el('attachments').onclick=run(async()=>{
+    if(await refreshAttachmentList())el('attachmentsDialog').showModal();
+});
+el('attachmentsDialog').addEventListener('close',clearAttachmentPreview);
 el('attachmentClose').onclick=()=>el('attachmentsDialog').close();
-el('attachmentAdd').onclick=run(async()=>{if(!canEditCollab())return; await api({op:'attach',project:current.id,name:el('attachmentName').value,content:el('attachmentContent').value}); el('attachmentName').value=''; el('attachmentContent').value=''; await refreshAttachmentList();});
+el('attachmentChoose').onclick=()=>el('attachmentFile').click();
+el('attachmentFile').onchange=run(async()=>{
+    const file=el('attachmentFile').files[0], project=current;
+    el('attachmentFile').value='';
+    if(!file||!canEditCollab())return;
+    if(file.size>40000)throw Error('[[t:The attachment is too large.]]');
+    let text;
+    try{
+        text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+        if(text.includes('\0'))throw Error();
+    }catch{throw Error('[[t:Select a valid UTF-8 text file.]]');}
+    if(project!==current||!el('attachmentsDialog').open||!canEditCollab())return;
+    if((el('attachmentName').value||el('attachmentContent').value)&&
+        !confirm('[[t:Replace the current attachment name and text?]]'))return;
+    el('attachmentName').value=file.name;
+    el('attachmentContent').value=text;
+    el('attachmentContent').focus();
+});
+el('attachmentAdd').onclick=run(async()=>{
+    if(!canEditCollab()||el('attachmentAdd').disabled)return;
+    const project=current;
+    el('attachmentAdd').disabled=el('attachmentFields').disabled=true;
+    try{
+        await api({op:'attach',project:project.id,name:el('attachmentName').value,content:el('attachmentContent').value});
+        if(project!==current)return;
+        clearAttachmentInput();
+        await refreshAttachmentList();
+    }finally{
+        el('attachmentFields').disabled=false;
+        syncCollabControls();
+    }
+});
 async function refreshJobs(){
     if(!canCollaborate())return;
     syncCollabControls();
@@ -898,12 +971,22 @@ async function refreshJobs(){
     if(project!==current)return;
     jobsActive=r.items.some(job=>job.state==='queued'||job.state==='running');
     const list=el('jobList'); list.replaceChildren(); el('jobsEmpty').hidden=!!r.items.length;
-    for(const j of r.items){const li=document.createElement('li'); li.textContent=(jobKinds[j.kind]||j.kind)+' · '+(jobStates[j.state]||j.state)+' · '+actorLabel(j.author)+(j.result?' · [[t:Total]] '+j.result.total:'')+(j.error?' · '+j.error:''); list.append(li);}
+    const time=new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'short',timeStyle:'medium'});
+    for(const j of r.items){
+        const li=document.createElement('li');
+        const summary=[jobKinds[j.kind]||j.kind,jobStates[j.state]||j.state,actorLabel(j.author)];
+        const started=Date.parse(j.created);
+        if(Number.isFinite(started))summary.push(time.format(started));
+        if(j.result)summary.push('[[t:version]] '+j.result.generation,'[[t:Total]] '+j.result.total);
+        if(j.error)summary.push(j.error);
+        li.textContent=summary.join(' · ');
+        list.append(li);
+    }
     return r;
 }
 function scheduleJobsPoll(){
     clearTimeout(jobsPollTimer);
-    if(!el('jobsDialog').open||!canCollaborate()||document.hidden)return;
+    if(!el('jobsDialog').open||!canCollaborate()||document.hidden||globalThis.standardPortable)return;
     jobsPollTimer=setTimeout(async()=>{
         try{await refreshJobs();}catch{jobsActive=false;}
         scheduleJobsPoll();
@@ -922,8 +1005,11 @@ document.addEventListener('visibilitychange',()=>{
     if(!document.hidden&&el('jobsDialog').open)el('jobsRefresh').click();
 });
 el('jobStart').onclick=run(async()=>{
-    if(!canEditCollab())return;
-    await api({op:'jobStart',project:current.id,kind:'totals'});
-    await refreshJobs();
-    scheduleJobsPoll();
+    if(!canEditCollab()||el('jobStart').disabled)return;
+    el('jobStart').disabled=true;
+    try{
+        await api({op:'jobStart',project:current.id,kind:'totals'});
+        await refreshJobs();
+        scheduleJobsPoll();
+    }finally{syncCollabControls();}
 });

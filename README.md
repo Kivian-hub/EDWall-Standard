@@ -2,22 +2,30 @@
 
 <a href="#russian">Русский</a> · [All downloads](https://github.com/Kivian-hub/EDWall-Standard/releases/latest) · [Checksums](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/SHA256SUMS.txt) · [Help](SUPPORT.md)
 
-A supplier asks which pump properties to include in a data sheet. In EDWall Standard you can define requirements for each class of equipment, compare revisions and send the supplier an Excel workbook or a set of CSV files.
+EDWall Standard defines the engineering data that a project owner expects from designers and suppliers. It records how equipment is classified, which properties each class needs, when those values become mandatory and how to express them. Everyone can work from the same published requirements, even when they use different engineering systems.
 
 **[Download Portable (ZIP)](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip)** · [Server for Windows x64](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Server.zip)
 
 **This is an early alpha version of the product, tested on synthetic data.** Start with the built-in example or a copy of your project.
 
+## What goes into a project standard
+
+- **Equipment classes and properties.** Set common rules once for a parent class. Check which properties a subclass inherits and where a project requires an exception. The model keeps the relationship to the reference library, including CFIHOS definitions.
+- **Requirements by stage and discipline.** Use the matrix to see who supplies each characteristic and when. Define units, allowed values, ranges and equipment tag patterns so suppliers can check what a valid entry looks like.
+- **Revisions.** Compare the draft with an earlier revision before issuing new instructions. A change to a shared property can affect several equipment classes. Review the affected requirements together and keep supporting notes with the model.
+- **A common basis for checking submissions.** Export a published revision as an Excel workbook or CSV tables in a ZIP for Synapse or EDWall 3D. Load the export in [Audit](https://github.com/Kivian-hub/EDWall-Audit) alongside the data you received to find missing or inconsistent values.
+
 ## Quickstart
 
 1. Extract the Portable ZIP. Open **EDWall-Standard Portable.html** in Microsoft Edge or Google Chrome. It works offline without an installer or Python.
-2. Choose **Try a sample without a folder**. The *North Sea Separator Unit* project opens on the centrifugal pump. You can try the whole tour without giving the browser access to your files.
-3. Select **Check pump tag**. Change `2100-P-001` to `2100-X-001`. The rule flags the sixth character because this pump needs a `P`.
-4. Choose **Compare R1 and R2**, then **Prepare R2 export**. Choose **XLSX** for one workbook or **CSV in ZIP** for separate tables.
+2. Choose **Try a sample without a folder** to explore the model. For your own work, choose **Open or create a project folder** and allow the browser to save files there.
+3. Open a class and review its properties in the requirements matrix. Use **Totals** to check the scope of the model, **Attachments** to keep text notes and **Background jobs** to follow work in progress. Keep the tab open until the job finishes.
 
-## Sample results
+<a id="sample-results"></a>
 
-At the preliminary design stage (FEED), the pump’s design temperature was optional in R1. In R2 it became mandatory because the engineer needs it to select a seal. The sample export for Synapse 1.0.0 contains **22 tables, 21 classes and 66 requirements**.
+## Reviewing a revision
+
+The comparison shows which rules changed between two publications. Check the stage and the class before sending the revised requirements to suppliers.
 
 ![Comparison of two published revisions of the sample standard](docs/images/feature-revisions.png)
 
@@ -60,19 +68,24 @@ You can change the layout and colour scheme separately. In a narrow window use t
 
 ## Русский
 
-Поставщик спрашивает, какие характеристики насоса указать в паспорте. В EDWall Standard можно задать требования для каждого класса оборудования, сравнить две редакции и отправить поставщику таблицы в Excel или CSV.
+EDWall Standard помогает заказчику сформулировать требования к инженерным данным и передать их проектировщикам и поставщикам. В стандарте проекта зафиксировано, как классифицировать оборудование, какие сведения о нём нужны, на каком этапе и в каком виде их передавать. У всех участников есть одна редакция требований, даже если они работают в разных программах.
 
 **[Скачать Portable (ZIP)](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip)** · [Server для Windows x64](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Server.zip) · [Все файлы выпуска](https://github.com/Kivian-hub/EDWall-Standard/releases/latest)
 
 **Ранняя альфа-версия продукта, протестированная на синтетических данных.** Начните со встроенного примера или копии проекта.
 
+### Что можно задать в стандарте
+
+- **Классы оборудования и их характеристики.** Общие свойства достаточно описать один раз для родительского класса. Для каждого подкласса видно, какие свойства он унаследовал и какие требования уточнили в проекте. Сохраняется связь с исходными определениями справочника, в том числе CFIHOS.
+- **Требования по стадиям и дисциплинам.** В матрице видно, кто и когда должен предоставить характеристику. Можно задать единицы измерения, диапазоны, перечни допустимых значений и правила обозначения оборудования.
+- **Изменения требований.** Сравните редакции перед выпуском. Если изменилось общее свойство, проверьте, какие классы затронуты. Обоснование решения можно сохранить вместе с моделью.
+- **Правила для проверки поставки.** Опубликованную редакцию можно выгрузить для Synapse или EDWall 3D в книгу Excel или в архив с таблицами CSV. Чтобы найти пропуски и отклонения в полученных данных, откройте эту выгрузку и реестр поставщика в [Audit](https://github.com/Kivian-hub/EDWall-Audit#русский).
+
 ### Первый запуск
 
 1. Распакуйте архив Portable. Откройте **EDWall-Standard Portable.html** в Microsoft Edge или Google Chrome. Программа работает без интернета, установка и Python не нужны.
-2. В списке **Language** выберите **Русский** и нажмите **«Открыть пример без папки»**. Появится карточка центробежного насоса в проекте *North Sea Separator Unit*. Разрешение на доступ к папке не понадобится.
-3. Нажмите **«Проверить тег насоса»**. Замените `2100-P-001` на `2100-X-001`. Программа покажет ошибку в шестой позиции. По правилам проекта здесь должна стоять буква `P`.
-4. Нажмите **«Сравнить R1 и R2»**. На стадии предварительного проектирования (FEED) расчётную температуру насоса раньше можно было не указывать. Во второй редакции она стала обязательной для подбора уплотнения.
-5. Выберите **«Подготовить выгрузку R2»**, затем **XLSX** или **CSV в ZIP**. В примере для Synapse 1.0.0 получится 22 таблицы, 21 класс и 66 требований.
+2. В списке **Language** выберите **Русский**. Для знакомства с программой нажмите **«Открыть пример без папки»**. Для своей модели выберите **«Открыть или создать папку проекта»** и разрешите запись.
+3. Откройте класс оборудования, посмотрите его свойства и матрицу требований. В разделе **«Итоги»** можно оценить объём модели, во **«Вложениях»** сохранить текстовые пояснения. За ходом обработки можно следить в разделе **«Фоновые задания»**. Дождитесь завершения работы перед закрытием вкладки.
 
 ![Карточка центробежного насоса в русском интерфейсе](docs/images/editor-ru.png)
 

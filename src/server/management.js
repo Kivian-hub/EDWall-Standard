@@ -24,7 +24,7 @@ const management=(()=>{
         return [location,recipient,rights[right],decisions[decision]].filter(Boolean).join(' · ');
     }
     function work(p){
-        const l=p.lock, mine=l?.owner===el('identity').textContent;
+        const l=p.lock, mine=ownsCheckout(l);
         const next=!l&&p.actions.find(op=>['review','approved','published'].includes(op));
         el('work').hidden=p.reference||!p.take&&!l&&!next;
         el('workCommands').innerHTML=l?'<strong>'+esc('[[t:Checked out]] · '+actorLabel(l.owner))+'</strong>'+
@@ -336,7 +336,7 @@ const management=(()=>{
         host.append(panel);
         let pins=(saved?.pins||[]).map(r=>({...r})), abstract=!!p.model.definitions?.abstract;
         const box=panel.querySelector('section');
-        const edit=p.take&&p.lock?.owner===el('identity').textContent;
+        const edit=p.take&&ownsCheckout(p.lock);
         let items,choices={},sequence=0;
         panel.ontoggle=run(async()=>{
             if(!panel.open||items)return;

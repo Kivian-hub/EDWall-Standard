@@ -1,8 +1,7 @@
-"""Minimal Server collaboration features: totals, text attachments, background jobs.
+"""Project totals, text attachments and calculation history.
 
-These are training features for EW-05 COL-03. They do not change the standard
-model or its revision history. Attachments and job records are stored in the
-permissions database and are included in its backups.
+These records live in the local office database, separate from the published
+model. Portable keeps it in the project folder and Server includes it in backups.
 """
 from hashlib import sha256 as _sha256
 import json
@@ -112,24 +111,37 @@ def list_jobs(office, key):
     return dict(items=[_one_job(row) for row in rows])
 
 
+def _saved_job(office, key, ident):
+    row = office.db.execute(
+        "SELECT id,project,kind,state,author,created,finished,result,error "
+        "FROM jobs WHERE project=? AND id=?", (key, ident)).fetchone()
+    if row is None:
+        raise ValueError(tr("Unknown background job."))
+    return _one_job(row)
+
+
 def _run_job(service, token, key, ident):
-    # RLock: request() re-enters this same lock in this worker thread.
+    # Recheck the same permissions as an interactive totals request.
+    with service.lock:
+        office = service.office
+        try:
+            with office.db:
+                office.db.execute("UPDATE jobs SET state='running' WHERE id=?", (ident,))
+            result = service.request(token, dict(op="totals", project=key))
+            with office.db:
+                office.db.execute(
+                    "UPDATE jobs SET state='done', finished=?, result=? WHERE id=?",
+                    (timestamp(), json.dumps(result, ensure_ascii=False), ident))
+        except Exception as exc:  # recorded for the polling client
+            with office.db:
+                office.db.execute(
+                    "UPDATE jobs SET state='error', finished=?, error=? WHERE id=?",
+                    (timestamp(), str(exc)[:1000], ident))
+
+
+def _thread_job(service, token, key, ident):
     try:
-        with service.lock:
-            office = service.office
-            try:
-                with office.db:
-                    office.db.execute("UPDATE jobs SET state='running' WHERE id=?", (ident,))
-                result = service.request(token, dict(op="totals", project=key))
-                with office.db:
-                    office.db.execute(
-                        "UPDATE jobs SET state='done', finished=?, result=? WHERE id=?",
-                        (timestamp(), json.dumps(result, ensure_ascii=False), ident))
-            except Exception as exc:  # recorded for the polling client
-                with office.db:
-                    office.db.execute(
-                        "UPDATE jobs SET state='error', finished=?, error=? WHERE id=?",
-                        (timestamp(), str(exc)[:1000], ident))
+        _run_job(service, token, key, ident)
     finally:
         _JOB_SLOTS.release()
 
@@ -140,8 +152,10 @@ def start_job(service, token, key, user, data):
         raise ValueError(tr("Unknown background job."))
     attempt = retries.start(service.office.db, user, data)
     if attempt and attempt.previous:
+        if service.run_jobs_inline:
+            return _saved_job(service.office, key, attempt.previous["id"])
         return attempt.previous
-    if not _JOB_SLOTS.acquire(blocking=False):
+    if not service.run_jobs_inline and not _JOB_SLOTS.acquire(blocking=False):
         raise ValueError(tr("Too many background jobs are running."))
     ident = secrets.token_hex(12)
     created = timestamp()
@@ -153,10 +167,14 @@ def start_job(service, token, key, user, data):
             job = dict(id=ident, project=key, kind=kind, state="queued", author=user,
                        created=created, finished=None, result=None, error=None)
             retries.record(service.office.db, attempt, job)
-        threading.Thread(target=_run_job, args=(service, token, key, ident),
+        if service.run_jobs_inline:
+            _run_job(service, token, key, ident)
+            return _saved_job(service.office, key, ident)
+        threading.Thread(target=_thread_job, args=(service, token, key, ident),
                          daemon=True, name="standard-job-" + ident).start()
     except Exception:
-        _JOB_SLOTS.release()
+        if not service.run_jobs_inline:
+            _JOB_SLOTS.release()
         raise
     return job
 

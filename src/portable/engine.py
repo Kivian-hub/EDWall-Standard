@@ -76,7 +76,9 @@ class Workspace:
                     digest BLOB NOT NULL) STRICT""")
             self.office.desktop = True
             self.office.install_project = install_virtual_project
-            self.service = Service(self.office)
+            # This worker already runs off the UI thread. Commit a job and its
+            # result in the same folder update, before the worker can close.
+            self.service = Service(self.office, run_jobs_inline=True)
             self.tokens = {}
             for name, role in IDENTITIES.items():
                 existing = self.office.db.execute("SELECT 1 FROM users WHERE name=?", (name,)).fetchone()
@@ -132,8 +134,6 @@ class Workspace:
                 for key, value in data.items()):
             raise TypeError("Invalid request fields.")
         op = data["op"]
-        if op in ("totals", "attachments", "attachment", "attach", "detach", "jobs", "jobStart"):
-            raise ValueError(tr("Collaboration features are available in Server only."))
         if op == "accept":
             key = data["project"]
             saved = self.office.db.execute(
