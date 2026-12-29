@@ -8,8 +8,8 @@ The Portable application works in Edge or Chrome. Try the temporary example or c
 
 | Route | Scope |
 | --- | --- |
-| CSV → Synapse | Export a ZIP with separate tables. Check the receiving system after import. |
-| XLSX → Synapse | Export a workbook with the same tables. Verify identifiers, units and references. |
+| CSV → Basic format | Export a ZIP with separate tables. Check the receiving system after import. |
+| XLSX → Basic format | Export a workbook with the same tables. Verify identifiers, units and references. |
 | CSV → SQL | A separate integration exercise. Database deployment is outside the current distribution. |
 | XLSX → SQL | A separate integration exercise with the same limits. |
 
@@ -17,4 +17,4 @@ For the model viewer select EDWall-3D and check the inventory before sending. Se
 
 ## Русский
 
-Для знакомства откройте временный пример в [Portable](../README.md#russian). Для сохранения изменений выберите папку проекта. Для совместной работы и отдельного согласования используйте [Server](STANDARD.md). Экспорт для Synapse доступен в CSV и XLSX. Загрузка в SQL остаётся отдельной проверкой интеграции. После импорта сверяйте результат в системе получателя.
+Для знакомства откройте временный пример в [Portable](../README.md#russian). Для сохранения изменений выберите папку проекта. Для совместной работы и отдельного согласования используйте [Server](STANDARD.md). Базовый формат 1.0.0 доступен в CSV и XLSX. Загрузка в SQL остаётся отдельной проверкой интеграции. После импорта сверяйте результат в системе получателя.

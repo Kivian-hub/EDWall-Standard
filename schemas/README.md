@@ -2,9 +2,9 @@
 
 | Каталог / файл | Назначение |
 |---|---|
-| `exchange/1.0.0/` | [Базовый полный экспорт](../docs/EXPORT.md) для Synapse ([описание](exchange/1.0.0/README.md), [JSON-схема](exchange/1.0.0/schema.json)): 22 таблицы для CSV и XLSX |
+| `exchange/1.0.0/` | [Базовый полный экспорт](../docs/EXPORT.md) ([описание](exchange/1.0.0/README.md), [JSON-схема](exchange/1.0.0/schema.json)): 22 таблицы для CSV и XLSX |
 | `exchange/1.1.0/` | Полный снимок опубликованного стандарта для `EDWall-3D` ([описание](exchange/1.1.0/README.md), [JSON-схема](exchange/1.1.0/schema.json)) |
-| `exchange/2.0.0/` | Расширенная схема для изолированной лаборатории Synapse 2 ([описание](exchange/2.0.0/README.md), [JSON-схема](exchange/2.0.0/schema.json)) |
+| `exchange/2.0.0/` | Расширенная схема для изолированных испытаний ([описание](exchange/2.0.0/README.md), [JSON-схема](exchange/2.0.0/schema.json)) |
 | `exchange/3.0.0.md` | [Локальный архив стандарта с единицами измерения](exchange/3.0.0.md) (`3.0.0`) |
 | `units/1.0.0/` | [Схема реестра единиц измерения](units/1.0.0/schema.json) |
 | `graph/1.0.0/` | [Схема графа связей](graph/1.0.0/schema.json) |

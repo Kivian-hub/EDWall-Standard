@@ -188,10 +188,10 @@ def run(archive=None):
         request(port, keys["guest"], "export", 422, project=key, revision="R3", destination="Synapse", format="CSV")
         browser(base, port, keys, key, "R3")
         downloads = base / "Браузер"
-        with ZipFile(downloads / "Synapse-R1.zip") as bundle:
+        with ZipFile(downloads / "Standard-R1-1.0.0.zip") as bundle:
             bundle.extractall(downloads / "CSV")
         assert indexed(read_csv(downloads / "CSV")) == indexed(expected["Synapse", "R1"])
-        assert indexed(read_xlsx(downloads / "Synapse-R1.xlsx")) == indexed(expected["Synapse", "R1"])
+        assert indexed(read_xlsx(downloads / "Standard-R1-1.0.0.xlsx")) == indexed(expected["Synapse", "R1"])
         receive(base / "Получатели", port, keys["guest"], key, expected)
     final = base / "С журналом"
     secondary.cli("export", key, final / "Soma/.local/projects")

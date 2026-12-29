@@ -49,6 +49,19 @@ class PortableTest(unittest.TestCase):
         self.assertNotIn("files", reply)
         return reply["body"]["project"]
 
+    def test_basic_format_label_preserves_the_wire_profile(self):
+        self.reopen()
+        key = self.api("demo")["id"]
+        for language, title in (("en", "Basic format"), ("ru", "Базовый формат")):
+            for schema in ("1.0.0", "2.0.0"):
+                request = dict(op="inventory", project=key, revision="R2",
+                               destination="Synapse", schemaVersion=schema)
+                result = self.send("api", data=request, language=language)["body"]
+                self.assertEqual(result["transfer"]["profile"], "Synapse")
+                self.assertEqual(result["notes"][0], f"R2 · {title} · {schema}")
+                self.assertNotIn("Synapse", result["description"])
+                self.assertNotIn("Synapse", str(result["notes"]))
+
     def test_project_tools_survive_reopen_without_editing_a_publication(self):
         self.reopen()
         key = self.api("demo")["id"]

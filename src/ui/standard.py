@@ -417,7 +417,7 @@ class Matrix(QWidget):
         requirement.addWidget(self.state, 1)
         self.evidence = combo({"": tr("Not specified"), **labels(EVIDENCE)})
         self.criticality = combo({"": tr("By obligation"), **labels(CRITICALITY)})
-        self.evidence.setToolTip(tr("Synapse cannot transfer evidence requirements. Use the EDWall-3D publication to retain them."))
+        self.evidence.setToolTip(tr("The basic format omits evidence requirements. Choose EDWall-3D to include them."))
         self.evidence.currentIndexChanged.connect(self.evidence_changed)
         for label, field in ((tr("Evidence type"), self.evidence), (tr("Criticality"), self.criticality)):
             text = caption(label)

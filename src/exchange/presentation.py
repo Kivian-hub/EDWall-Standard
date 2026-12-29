@@ -229,6 +229,8 @@ class Reading:
         return " / ".join(parts) or tr("Included in the file")
 
     def cell(self, table, row, field, value):
+        if field == "profile" and value == "Synapse":
+            return tr("Basic format")
         if value is None:
             return "—"
         if isinstance(value, list):

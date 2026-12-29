@@ -19,7 +19,7 @@ The CSV comparison checks the uncompressed bytes and names of all 22 tables. The
     & 'C:\StandardCheck\visible\Soma\Soma.exe'
 
 1. Open the seeded station in the Workspace and open the full editor. Record that the editor loads in the local browser and the English UI is usable. Change the UI to Russian using Settings, reopen the application and verify that the language persists and the project identifier is unchanged.
-2. In the project standard export, choose Synapse and export R1, R2 and R1 again as CSV and XLSX. Save each in its own destination. Compare each actual result with the corresponding revision using the command below. Inspect the two revisions of the tag mask and retain the observed identifiers, versions and screenshots.
+2. In the project standard export, choose **Basic format** (1.0.0) and export R1, R2 and R1 again as CSV and XLSX. Save each in its own destination. Compare each actual result with the corresponding revision using the command below. Inspect the two revisions of the tag mask and retain the observed identifiers, versions and screenshots.
 3. Close both the application and its editor. Record the project SHA-256. Copy the closed Soma application directory, including .local, to a new directory inside the stand. Open the copy, confirm the same published revisions and repeat one R1 export. Compare the copied project hash before reopening and after export. This checks recovery of a closed copy of the same build.
 
     .\Compare-Export.ps1 -Actual 'C:\StandardCheck\exports\R1.xlsx' -Revision R1
@@ -68,4 +68,4 @@ Record expected behavior, actual result, PASS/FAIL/PENDING, and evidence for eac
 | Visible Server | Loopback sign-in, reader scope, four downloads, both allowed library imports, formula rejection and restored R1 reproduce. |
 | Stand and isolation | Separate Windows x64 without developer tools, local browser and external networking disconnected for the whole run. |
 
-The sample project and libraries are synthetic. Each reference revision has 22 tables and 253 data rows in Synapse 1.0.0. The samples exercise local library import on the no-RDL candidates. They do not exercise a proprietary library, a migration from a previous installed build, or the distinct Standard → 3D exchange fixture. The files in provenance preserve the original test commit and receipt.
+The sample project and libraries are synthetic. Each reference revision has 22 tables and 253 data rows in version 1.0.0 of the basic format. The samples exercise local library import on the no-RDL candidates. They do not exercise a proprietary library, a migration from a previous installed build, or the distinct Standard → 3D exchange fixture. The files in provenance preserve the original test commit and receipt.

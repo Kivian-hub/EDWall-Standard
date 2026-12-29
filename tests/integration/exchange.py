@@ -24,7 +24,8 @@ def indexed(data):
 
 def generate(out, destinations=("SQL", "Synapse")):
     store = ProjectStore(out / "projects")
-    p = publish(store, station(store))
+    # Keep the historical receiver fixture independent of the current demo labels.
+    p = publish(store, station(store, flow_name="Synapse_flow", pump_name="Synapse-T-PUMP"))
     results = {}
 
     def export(rev, suffix=""):

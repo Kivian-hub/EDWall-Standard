@@ -1,6 +1,6 @@
 """Collect findings for a single revision without altering the project."""
 from src.i18n import tr
-from src.model.profiles import DESTINATIONS, checked_settings, mask_errors, targets
+from src.model.profiles import DESTINATIONS, profile_label, checked_settings, mask_errors, targets
 from src.model.standard import UNITS
 
 
@@ -53,7 +53,7 @@ def diagnose(model, catalog):
             issue("profiles", dest, "dialect", str(exc))
             continue
         for missing in sorted(config["mappings"].keys() - available.keys()):
-            issue("profiles", dest, "mappings", tr('{0} · obsolete mapping {1}.').format(dest, missing))
+            issue("profiles", dest, "mappings", tr('{0} · obsolete mapping {1}.').format(profile_label(dest), missing))
         for obj, rule, pos, message in mask_errors(model, catalog, dest, config, masks):
             issue("rules", rule, "order", message, obj=obj, position=pos, profile=dest)
     order = ("error", "warning", "suggestion", "hint")

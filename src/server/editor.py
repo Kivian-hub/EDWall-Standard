@@ -321,7 +321,7 @@ def command(m, writer, d, user):
         if config["mappings"].keys() - targets(m, classes.catalog(db)).keys():
             raise ValueError(tr('Missing field reference.'))
         if d["dialect"] == "ECMAScript" and (d["destination"] != "Synapse" or config["limit"] > 2048):
-            raise ValueError(tr('ECMAScript available only for Synapse to 2048 chars.'))
+            raise ValueError(tr('ECMAScript is available only in the basic format, up to 2048 characters.'))
         m.profiles[d["destination"]] = config
     elif action == "delete":
         group = d["group"]

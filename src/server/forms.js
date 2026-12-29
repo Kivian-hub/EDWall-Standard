@@ -431,7 +431,7 @@ function buildForm(action,key) {
                 (inherited?hint('[[t:From class]] "'+titleOf(inherited.owner)+'". [[t:Saving creates a local exception]].'):'')+
                 (req&&!multi?pair(select('evidence','[[t:Evidence type]]',{'':'[[t:Not specified]]',...evidenceTypes}),
                     select('criticality','[[t:Criticality]]',{'':'[[t:By obligation]]',...criticalityNames}))+
-                    hint('[[t:Synapse cannot transfer evidence requirements. Use the EDWall-3D publication to retain them.]]'):'')+
+                    hint('[[t:The basic format omits evidence requirements. Choose EDWall-3D to include them.]]'):'')+
                 hint('[[t:Responsibility is shared for this attribute at the selected stage. Configure lists in]] "[[t:Dictionaries]]".')+
                 pair(select('discipline','[[t:Discipline]]',{'':'[[t:Unset]]',...M.disciplines}),select('source','[[t:Source]]',{'':'[[t:Unassigned]]',...M.sources}))+
                 (old?del('requirements'):!req?del('assignments'):'');
@@ -544,7 +544,7 @@ async function openForm(action,key='') {
     const titles={designSchema:'[[t:Design form]]',activateSchema:'[[t:Activate configuration]]',migrateSchema:'[[t:Change schema]]',orderTemplate:'[[t:Reorder elements]]',policy:'[[t:Validation policy]]',configuration:action==='configuration'?registerTitle(key):'',range:'[[t:Edit range]]',register:registerNames[key?sectionOf(key):registerSection],permissible:'[[t:Permissible attribute]]',constraints:'[[t:Attribute constraints]]',metadata:'[[t:Model settings]]',class:'[[t:Class]]',child:'[[t:Child class]]',attribute:'[[t:Attribute]]',term:'[[t:Dictionary]]',connect:'[[t:Relationship]]',
         document:'[[t:Document requirement]]',assignment:'[[t:Responsibility]]',requirement:'[[t:Attribute requirement]]',bind:'[[t:Class format]]',
         nominate:'[[t:Assign mask]]',attachMask:'[[t:Link mask]]',detachMask:'[[t:Unlink mask]]',
-        rule:'[[t:Mask designer]]',copyRule:'[[t:Copy mask]]',block:'[[t:Mask block]]',profile:'[[t:Profile]] '+key,
+        rule:'[[t:Mask designer]]',copyRule:'[[t:Copy mask]]',block:'[[t:Mask block]]',profile:'[[t:Profile]] '+profileLabel(key),
         restore:'[[t:Restore inheritance]]'};
     popup(titles[action]||'[[t:Confirm change]]',buildForm(action,key),!editable()||action==='profile'&&!current.profile);
     const immutable={requirement:['obj','attr','stage'],assignment:['attr','stage'],

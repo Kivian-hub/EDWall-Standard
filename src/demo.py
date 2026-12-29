@@ -28,7 +28,7 @@ def setup_model(m, pump, motor):
     return rule, order
 
 
-def station(store, profiles=True):
+def station(store, profiles=True, *, flow_name="pump_flow", pump_name="T-PUMP"):
     p = store.create("Условная станция", "001")
     with store.edit_classes(p) as w:
         pump = w.create("tag", "PUMP", "Насос").id
@@ -61,8 +61,8 @@ def station(store, profiles=True):
         m.require_document(pump, doc, delivery, mech, "Поставка с паспортом")
         if profiles:
             m.profiles["SQL"] = settings({"Attributes/" + flow: "SQL_flow"})
-            m.profiles["Synapse"] = settings({"Attributes/" + flow: "Synapse_flow",
-                                              "Classes/" + pump: "Synapse-T-PUMP"}, "ECMAScript", 2048)
+            m.profiles["Synapse"] = settings({"Attributes/" + flow: flow_name,
+                                              "Classes/" + pump: pump_name}, "ECMAScript", 2048)
     return store.open(p.id)
 
 
@@ -241,10 +241,10 @@ def sample_plant(store):
             "Attributes/" + pressure: "SQL_design_pressure",
         })
         m.profiles["Synapse"] = settings({
-            "Attributes/" + flow: "Synapse_design_flow",
-            "Attributes/" + pressure: "Synapse_design_pressure",
-            "Classes/" + pump: "Synapse-T-PUMP",
-            "Classes/" + separator: "Synapse-T-SEP",
+            "Attributes/" + flow: "design_flow",
+            "Attributes/" + pressure: "design_pressure",
+            "Classes/" + pump: "T-PUMP",
+            "Classes/" + separator: "T-SEP",
         }, "ECMAScript", 2048)
 
     p = store.open(p.id)

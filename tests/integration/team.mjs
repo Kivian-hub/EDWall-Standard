@@ -127,7 +127,7 @@ try {
     await again.screenshot({path:'export.png',animations:'disabled'});
         for (const ext of ['csv','xlsx']) {
             const [download] = await Promise.all([again.waitForEvent('download'),again.click('#'+ext)]);
-            assert.equal(download.suggestedFilename(),'Synapse-R1.'+(ext==='csv'?'zip':ext));
+            assert.equal(download.suggestedFilename(),'Standard-R1-1.0.0.'+(ext==='csv'?'zip':ext));
             await download.saveAs(resolve(download.suggestedFilename()));
         }
     }

@@ -10,13 +10,14 @@ from src.exchange.contract import EDWALL, EDWALL_PROFILE, VERSION
 from src.adapters.revisions import publication
 from src.exchange.package import Package
 from src.exchange.synapse import blockers, limitations
-from src.model.profiles import DESTINATIONS
+from src.model.profiles import DESTINATIONS, profile_label
 from src.server.cancel import checkpoint
 
 
 def download(office, key, data):
     checkpoint()
     destination, rev = data["destination"], data["revision"]
+    label = profile_label(destination)
     snapshot = publication(office.store, key, rev)
     checkpoint()
     version = data.get("schemaVersion", VERSION)
@@ -25,7 +26,7 @@ def download(office, key, data):
     if destination == "Synapse":
         issues = blockers(snapshot.model, snapshot.catalog, version)
         if issues:
-            message = "\n".join([rev+" · Synapse · "+version, *issues])
+            message = "\n".join([rev + " · " + label + " · " + version, *issues])
             if data["op"] == "inventory":
                 return dict(description=message, blocked=True)
             raise ValueError(message)
@@ -33,7 +34,7 @@ def download(office, key, data):
     rows = Package(snapshot,destination,version).assemble()
     checkpoint()
     if data["op"] == "inventory":
-        lines = [rev + " · " + destination + " · " + version,
+        lines = [rev + " · " + label + " · " + version,
                  tr('Profile ') + rows["Manifest"][0]["profile_version"]]
         if destination == EDWALL_PROFILE:
             from src.exchange.edwall import limitations as mask_limitations
@@ -51,7 +52,7 @@ def download(office, key, data):
         notes = [lines[0], tr("Profile ") + rows["Manifest"][0]["profile_version"],
                  *coverage(rows, snapshot, status)]
         if data.get("bundle") == "3.0.0":
-            notes.insert(1, rev + " · " + destination + " · " + version)
+            notes.insert(1, rev + " · " + label + " · " + version)
         return dict(description="\n".join(description), notes=notes, tables=tables,
                     transfer=status, ruleReport=rule_report(rows, snapshot, status),
                     sources=source_titles(rows, snapshot, office.store.open(key).name),

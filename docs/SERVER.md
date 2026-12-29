@@ -89,7 +89,7 @@ Interface and theme preferences belong to the browser profile. Moving the server
 - In Queue, validate the sources and select Details to inspect one record at a time. Review the previous and new values before applying. Readers can close the preview without creating a project.
 - Use the aspect register to inspect the backing list and dependent fields. Template metadata does not override the validation policy.
 
-- Matrix reports include every filtered row across pages, with the supplying class, assignment and stable keys. Choose CSV or Excel and narrow the filter for more than 1,048,575 rows. For a complete published standard use the Synapse export.
+- Matrix reports include every filtered row across pages, with the supplying class, assignment and stable keys. Choose CSV or Excel and narrow the filter for more than 1,048,575 rows. For a complete published standard, open **Export** and choose **Basic format**.
 - In the permissible attribute form, add other eligible classes to assign the same constraints. Existing direct assignments are protected. In the library, opt in to update matching constraints. Local labels and changed constraint groups stay local. Check the preview before saving.
 - Check maturity uses the selected class cycle. The nearest permissible assignment supplies the property. Document requirements follow the standard's inheritance setting. Stage requirements stay independent.
 
@@ -101,13 +101,13 @@ Interface and theme preferences belong to the browser profile. Moving the server
 
 ## Reviewing a standard
 
-- In Favourites, open Selection report and choose the published revision. Download the visible list as an Excel sheet or a single CSV file. Missing records keep their position with available set to no. The report cannot be loaded as a Synapse standard.
+- In Favourites, open Selection report and choose the published revision. Download the visible list as an Excel sheet or a single CSV file. Missing records keep their position with available set to no. The report contains only your selection. To transfer the full standard, use **Export**.
 - To reorder a shared template, open it under Reference data or on the class tagging tab. Move occurrences with the arrows or drag a row. Review the impact before saving. All classes that use this template see its order.
 - Validation history shows up to 50 recorded runs, their effective policies and counts. Checks on a private working copy remain personal. Run validation on the shared copy after check-in for a shared result.
 
-## Export a published standard to Synapse
+## Export a published standard
 
-Choose a published revision and select **Synapse** in **Export**. Choose **Check inventory** and inspect the table list and the rule transfer report. Download the XLSX workbook or extract the entire CSV ZIP into an empty folder. Use the matching receiver. The default 1.0.0 format has 22 tables. The 2.0.0 profile has 27 and requires a separate compatible test receiver. [Compare exports and check restrictions](EXPORT.md)
+Choose a published revision and select **Basic format** in **Export**. Choose **Check inventory** and inspect the table list and the rule transfer report. Download the XLSX workbook or extract the entire CSV ZIP into an empty folder. Use the matching receiver. The default 1.0.0 format has 22 tables. The 2.0.0 profile has 27 and requires a separate compatible test receiver. [Compare exports and check restrictions](EXPORT.md)
 
 ## Composing standards
 

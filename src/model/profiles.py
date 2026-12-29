@@ -9,9 +9,14 @@ from src.model.expressions import UNIVERSAL, parse
 
 DESTINATIONS = {
     "SQL": 'PostgreSQL stores the expression. The client checks full matches.',
-    "Synapse": 'Synapse requires ECMAScript with a limit of 2048 characters.',
+    "Synapse": 'The basic format requires ECMAScript expressions of up to 2048 characters.',
 }
 DIALECTS = ("Soma-1", "Soma-1 без альтернатив", "ECMAScript")
+
+
+def profile_label(key):
+    """Keep the stored exchange identifier independent of its translated label."""
+    return tr("Basic format") if key == "Synapse" else key
 
 
 def digest(data):
@@ -51,11 +56,11 @@ def check_profile(model, catalog, destination):
     if pending:
         raise ValueError(tr('Check dictionaries CFIHOS without exact reference ({0}). Open «Attributes» → «Resolve lists». ').format(len(pending)) + ", ".join(sorted(pending)[:3]))
     if destination not in DESTINATIONS or destination not in model.profiles:
-        raise ValueError(tr('Configure profile {0}.').format(destination))
+        raise ValueError(tr('Configure profile {0}.').format(profile_label(destination)))
     config = checked_settings(model, destination)
     missing = config["mappings"].keys() - targets(model, catalog).keys()
     if missing:
-        raise ValueError(tr('{0} · remove obsolete mapping {1}.').format(destination, min(missing)))
+        raise ValueError(tr('{0} · remove obsolete mapping {1}.').format(profile_label(destination), min(missing)))
     evaluated = list(model.resolved_masks(catalog))
     for _, _, _, message in mask_errors(model, catalog, destination, config, evaluated):
         raise ValueError(message)
@@ -69,7 +74,7 @@ def checked_settings(model, destination):
     config = settings(**model.profiles[destination])
     if config["dialect"] == "ECMAScript":
         if destination != "Synapse" or config["limit"] > 2048:
-            raise ValueError(tr('ECMAScript available for Synapse with limit up to 2048 chars.'))
+            raise ValueError(tr('The basic format supports ECMAScript up to 2048 characters.'))
     return config
 
 
@@ -78,7 +83,7 @@ def mask_errors(model, catalog, destination, config, masks):
     for key, rule, _, mask in masks:
         length = 2
         for i, fragment in enumerate(mask.fragments, 1):
-            context = tr('{0} · {1} · {2} · block {3}').format(destination, names[key], model.rules[rule]['name'], i)
+            context = tr('{0} · {1} · {2} · block {3}').format(profile_label(destination), names[key], model.rules[rule]['name'], i)
             if config["dialect"] == "ECMAScript":
                 # Judge the exported form, not the typed one: canonical ranges travel, raw shorthands do not.
                 portable = fragment.expression.replace(UNIVERSAL, "")

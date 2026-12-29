@@ -1,9 +1,10 @@
-"""Personal selection reports from published snapshots, outside the Synapse contract."""
+"""Personal selection reports from published snapshots, outside the standard exchange tables."""
 import csv
 import io
 
 from src.adapters.revisions import publication
 from src.i18n import tr
+from src.model.profiles import profile_label
 from src.model.registers import FIELDS
 from src.model.requirement_preview import effective_cell
 from src.server.favourites import favourites
@@ -34,7 +35,7 @@ def records(snapshot, name, keys):
             rule = model.rules[uid]
             title, detail = rule["name"], " / ".join(rule["order"])
         elif group == "profiles" and uid in model.profiles:
-            title, detail = uid, model.profiles[uid]["dialect"]
+            title, detail = profile_label(uid), model.profiles[uid]["dialect"]
         elif group in FIELDS and key in model.definitions:
             row = model.definitions[key]
             code, title = row["Id"], row.get("Name", row["Id"])

@@ -8,7 +8,7 @@ In the [built-in example](../README.md#quickstart), choose **Check pump tag**. T
 
 In **Classes → Mask**, click **+ Link mask** and choose a saved mask. **Tagging → Masks** and the mask designer also offer **Link to class**. Use **Mask to test** to check a sample against one linked mask. **Unlink** removes the selected link from the class. It keeps the mask available in the library.
 
-A class inherits the nearest ancestor's list until it has a mask of its own. Removing its last local link restores inheritance. Synapse schemas 1.0.0 and 2.0.0 allow one direct or inherited mask per class in `ClassRules`. Draft checks and export inventory identify classes with multiple masks before producing a file.
+A class inherits the nearest ancestor's list until it has a mask of its own. Removing its last local link restores inheritance. Both versions of the basic format (1.0.0 and 2.0.0) allow one direct or inherited mask per class in `ClassRules`. Draft checks and export inventory identify classes with multiple masks before producing a file.
 
 Select [EDWall-3D schema 1.1.0](../schemas/exchange/1.1.0/README.md) to export the complete list with each mask's identity, position and source class.
 

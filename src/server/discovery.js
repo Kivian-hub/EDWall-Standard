@@ -399,7 +399,7 @@ const discovery=(()=>{
         const editions=Array.from(el('edition').options,o=>o.value);
         const report=currentSet().length&&editions.length&&current.role!=='reviewer'&&!current.versions?.retired?
             '<details id="selectionReport"><summary>[[t:Selection report]] · '+currentSet().length+'</summary>'+
-            hint('[[t:Lists published records in saved order. Missing entries are marked. Use Full standard for Synapse.]]')+
+            hint('[[t:Lists published records in saved order. Missing entries are marked. For all records, choose Full standard.]]')+
             '<div class="line">'+pick('reportEdition','[[t:Publication]]',Object.fromEntries(editions.map(r=>[r,r])),editions[0])+
             action('Excel','report','XLSX')+action('CSV','report','CSV')+'</div></details>':'';
         return pick('favList','[[t:Current list]]',Object.fromEntries(Object.keys(favs.lists).map(k=>[k,k])),list)+
@@ -768,7 +768,7 @@ el('viewFile').onclick=()=>{
             error.textContent='';
             const head=tables.Manifest[0],history=[],edwall=head.profile==='EDWall-3D';
             const canCopy=canCreate&&!edwall;
-            area.innerHTML=heading(head.profile+' · '+head.schema_version+' · '+head.revision)+
+            area.innerHTML=heading(profileLabel(head.profile)+' · '+head.schema_version+' · '+head.revision)+
                 transferNotes.map(hint).join('')+
                 '<div class="line"><button id="prevTable">← [[t:Back]]</button>'+
                 pick('fileTable','[[t:Package table]]',Object.fromEntries(entries(tables).map(([k,v])=>
@@ -789,8 +789,7 @@ el('viewFile').onclick=()=>{
                         button.disabled=true;
                         try{
                             await downloadFile('/files',{op:'convertFile',files,fingerprint,format},
-                                head.profile+'-'+(edwall?'1.1.0-':head.schema_version==='2.0.0'?'2.0.0-':'')+
-                                head.revision.replace(/[^a-zA-Z0-9_.-]/g,'_'));
+                                standardFileName(head.profile,head.revision,head.schema_version));
                         }catch(e){error.textContent=e.message;}
                         finally{button.disabled=false;}
                     };

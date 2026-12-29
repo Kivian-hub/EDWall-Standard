@@ -1,8 +1,8 @@
-# Synapse 2.0.0 · local receiver only
+# Basic format 2.0.0 · isolated testing only
 
-Use profile Synapse / 2. Select **Isolated copy** in the draft check and the published inventory. Send one Excel workbook or extract all 27 CSV files to a clean directory. The lab receiver accepts only this version. Keep [1.0.0](../1.0.0/README.md) for the existing portal.
+Select **Basic format** and **Isolated testing · 2.0.0** in the draft check and the published inventory. Send one Excel workbook or extract all 27 CSV files to a clean directory. The lab receiver accepts only this version. Keep [1.0.0](../1.0.0/README.md) for the existing portal.
 
-The [schema](schema.json) retains the original 22 table layouts, adds the general class role and restricts the destination to Synapse. Existing cell escaping, null markers and typed strings are unchanged. There is no third exchange format.
+The [schema](schema.json) retains the original 22 table layouts, adds the general class role and restricts the destination to the basic format. Existing cell escaping, null markers and typed strings are unchanged.
 
 | Additional table | Meaning |
 |---|---|

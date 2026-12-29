@@ -232,7 +232,7 @@ def validate(package):
     check_names([row["table_name"] for row in manifest], tables, "Manifest")
     header = manifest[0]
     if version == EXTENDED and (header["profile"], header["profile_version"]) != ("Synapse", "2"):
-        raise PackageError("Manifest: expected Synapse profile 2")
+        raise PackageError("Manifest: expected basic format profile 2")
     if version == EDWALL and header["profile_version"] != "1":
         raise PackageError("Manifest: expected EDWall-3D profile 1")
     if header["schema_version"] != version:

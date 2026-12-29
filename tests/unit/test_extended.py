@@ -212,7 +212,8 @@ class Extended(unittest.TestCase):
         from src.i18n import using_language
         p = plant(self.store,limited=True)
         self.office.grant(p.id,"owner","editor")
-        for lang,warning in (("en","syntax outside"),("ru","не поддерживает")):
+        for lang,warning in (("en","The basic format does not support this expression syntax."),
+                             ("ru","Базовый формат не поддерживает такой синтаксис выражения.")):
             with using_language(lang):
                 result = self.svc.request(self.token,dict(op="inventory",destination="Synapse",
                     project=p.id, revision="R1",schemaVersion=EXTENDED))

@@ -709,10 +709,10 @@ function terms(canvas) {
 function profiles(canvas) {
     const schemas=Object.fromEntries([...el('schemaVersion').options].filter(option=>option.value!=='1.1.0')
         .map(option=>[option.value,option.textContent]));
-    canvas.innerHTML=heading('[[t:Export profiles]]')+hint('Synapse 1.0.0 / 2.0.0 · ECMAScript · 2048')+
+    canvas.innerHTML=heading('[[t:Export profiles]]')+hint('[[t:Basic format]] 1.0.0 / 2.0.0 · ECMAScript · 2048')+
         '<label>[[t:Exchange schema]]<select id="draftSchema">'+options(schemas)+'</select></label>'+
-        '<button id="checkDraft">[[t:Check draft for Synapse]]</button><pre id="draftStatus" aria-live="polite"></pre>'+tableView(['[[t:System]]','[[t:Dialect]]','[[t:Limit]]','[[t:Mappings]]',''],
-        ['Synapse'].map(dest=>{const p=M.profiles[dest];return [esc(dest),esc(p?.dialect||'—'),esc(p?.limit),
+        '<button id="checkDraft">[[t:Check draft for basic format]]</button><pre id="draftStatus" aria-live="polite"></pre>'+tableView(['[[t:System]]','[[t:Dialect]]','[[t:Limit]]','[[t:Mappings]]',''],
+        ['Synapse'].map(dest=>{const p=M.profiles[dest];return [esc(profileLabel(dest)),esc(p?.dialect||'—'),esc(p?.limit),
             count(p?.mappings),btn(p?'[[t:Open]]':'[[t:Configure]]','profile',dest)];}));
     el('draftSchema').onchange=()=>{el('draftStatus').textContent='';};
     el('checkDraft').onclick=run(async()=>{

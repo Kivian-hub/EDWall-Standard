@@ -334,7 +334,7 @@ class Service:
                     head = rows["Manifest"][0]
                     if (head["profile"],head["schema_version"],head["profile_version"]) not in (
                             ("Synapse","1.0.0","1"),("Synapse","2.0.0","2"),("EDWall-3D","1.1.0","1")):
-                        raise ValueError(tr("Select a Synapse or EDWall-3D package."))
+                        raise ValueError(tr("Select a package in basic format or EDWall-3D format."))
                     return encode(self.office, rows, data["format"])
                 return self._create(user, grants, data, package=rows)
             if op == "demo":
