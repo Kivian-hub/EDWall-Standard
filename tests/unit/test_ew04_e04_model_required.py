@@ -1,6 +1,7 @@
 """Compare the old and addressed E04 variants on the same tracked PS-01 parent."""
 import json
 import unittest
+from unittest.mock import patch
 
 from src.exchange.e22 import read_wire
 from src.exchange.reader import read_package
@@ -35,6 +36,17 @@ class E04AlignmentModelTests(unittest.TestCase):
 
     def test_original_route_with_common_parent(self):
         self.check_route(self.old, OLD_SHA, "0.1.0", "")
+
+    def test_both_pins_are_independent_of_directory_order(self):
+        parent, files = read_wire(PARENT)
+        for order in ((NATIVE, PAYLOAD), (PAYLOAD, NATIVE)):
+            with self.subTest(order=order):
+                listing = {name: files[name] for name in order}
+                with patch("tests.fixtures.training_wire.read_wire", return_value=(parent, listing)):
+                    old, new = model_wires()
+                self.assertEqual(digest(old[0]), OLD_SHA)
+                self.assertEqual(digest(new[0]), NEW_SHA)
+                self.assertEqual(digest(new[1][NATIVE]), digest(files[NATIVE]))
 
     def test_model_policy_matches_native_classes_stage_document_and_relation(self):
         self.check_route(self.new, NEW_SHA, "0.2.0", "-MODEL")

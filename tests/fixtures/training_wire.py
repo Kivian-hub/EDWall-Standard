@@ -60,6 +60,8 @@ def revision_wire(exports, revision):
 
 def model_wires():
     raw, files = read_wire(PARENT)
+    # The original E04 pin uses lexical file order. Directory traversal varies by filesystem.
+    files = dict(sorted(files.items()))
     old = envelope(raw, files, purpose="E04", packageId="STD-2-L03-fixture-E04", inputs=[reference(raw)])
     rows = read_package(PARENT / "files" / NATIVE)
     document, = rows["DocumentRequirements"]
