@@ -1,35 +1,41 @@
 # EDWall Standard
 
+[English](#english) · [Русский](#russian)
+
 ## English
-
-Choose **Atlas** or **EIMS** in the toolbar or **Settings**. Choose **System**, **Light** or **Dark** separately. The editor keeps the current model and edits when you change either choice. In a compact window use **More** for secondary commands. The lower tabs open the model, explorer and properties.
-
-Use **Search and commands** (Ctrl+K) for the actions your project role allows. **Import definitions** opens the preview for Excel and CSV. **Save now** and **Check in** stay in view while editing in a narrow window.
 
 [First steps and FAQ](../SUPPORT.md) · [Verify a download](../SECURITY.md#verify-a-download) · [Team access](#team-access)
 
-**Server for Windows x64 is unsigned.** Follow your organization’s software policy. The release includes Portable and Server. Desktop instructions apply only to existing local installations.
+### First start on Windows
 
-For Desktop or Server, check SHA256SUMS.txt with Get-FileHash -Algorithm SHA256 and extract the entire ZIP to a new writable directory on Windows x64. VERSION.txt identifies the source commit. The Server download omits CFIHOS Extended data and class translations.
+**Server for Windows x64 is unsigned.** Follow your organization’s software policy. Check the archive against `SHA256SUMS.txt`, then extract the whole ZIP to a new local folder. Keep the executable and its supporting files together. The computer needs [Microsoft Visual C++ Redistributable v14 for x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/). The download excludes CFIHOS Extended data.
 
-Desktop and Server require the Microsoft Visual C++ v14 Redistributable for x64. Install the current supported version directly from Microsoft before launching them. On an offline computer, transfer that installer separately from a connected computer. Windows supplies the Universal CRT. [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/)
+Open PowerShell in the folder containing **EDWall-Standard-Server.exe**. Run the following commands one at a time and stop if any command fails. `DATA` is a new local folder for this server. To use another location, replace `DATA` throughout. The second command displays the personal key for the account `engineer` once. Store it privately before continuing.
 
-The original application code is under Apache-2.0. Consult LICENSE, NOTICE and the edition's third-party notices. Portable shows its notices and upstream source information under **Licenses and source code**.
+```powershell
+.\EDWall-Standard-Server.exe DATA init
+.\EDWall-Standard-Server.exe DATA issue engineer
+.\EDWall-Standard-Server.exe DATA role engineer Creator
+.\EDWall-Standard-Server.exe DATA serve
+```
 
-Portable — double-click **EDWall-Standard Portable.html** in Microsoft Edge or Google Chrome. Choose Open or create a project folder, grant write access, then choose New model in an empty folder. Use one browser profile at a time. The same local operator reviews and approves revisions. Close the folder before copying it. Back up the complete folder, including .tectum-portable.sqlite (drafts and history) and any pending recovery file. For rollback open a copy of that backup with the matching HTML. To transfer a committed model to Desktop, copy its ID-named .soma.sqlite file into the closed Desktop projects directory. If a save conflicts, keep both copies and restore the original checkout base before checking in.
+Open the address printed by the last command in your browser. Enter the key and choose **Sign in**. Select **Sample model** to try the pump example, or **New model** for your own project. Keep PowerShell open while working.
 
-Desktop — run Soma.exe. Projects live under .local/projects beside the executable. Close other copies before copying a test project there. Choose **Open full editor…** or **Open read-only view…** on the project card to open the browser workspace. A local Chrome or Edge installation is required. Use Settings for Russian. Restart the native window after changing language.
+To stop Server, press **Ctrl+C** in PowerShell and wait for the prompt. Stop it before managing access or making a backup. To restart, run only the last command with the same data folder.
 
-Server — in PowerShell run the commands below from the extracted directory. Replace DATA with a new local directory. Keep the issued key private. Paste it into the sign-in page at the loopback URL. Stop the server before administration or backup.
+### Portable on one computer
 
-    .\EDWall-Standard-Server.exe DATA init
-    .\EDWall-Standard-Server.exe DATA issue engineer
-    .\EDWall-Standard-Server.exe DATA role engineer Creator
-    .\EDWall-Standard-Server.exe DATA serve
+If you downloaded Portable instead, open **EDWall-Standard Portable.html** in Edge or Chrome. Choose **Try a sample without a folder** to explore the example. It resets when closed or reloaded. To save work, use **Open or create a project folder**, grant read and write access and choose **New model** or **Sample model** in an empty folder.
+
+Use a single browser profile for an open project. The same person reviews and approves revisions in Portable. Close the folder before copying it. Keep all files, including `.tectum-portable.sqlite` for local drafts and history and any pending recovery file. To roll back, open a copy of the backup with the matching HTML file. If there is a save conflict, keep both versions and check the original project before resuming work.
+
+### Editor
+
+Choose **Atlas** or **EIMS** and the light, dark or system theme separately. In a compact window, use **More** for secondary actions and the lower tabs to switch panels. **Search and commands** (Ctrl+K) shows the actions your role allows. **Import definitions** previews Excel and CSV files.
 
 ### Team access
 
-The plain `serve` command above starts HTTP on the host's loopback address. For team access, stop that instance and run the following **instead of** the plain `serve` command. Keep DATA on the server computer. Each user needs an individual access key and the appropriate project permissions.
+The plain `serve` command above starts HTTP on the host's loopback address. For team access, stop that instance and start the server with `--lan` as shown below. Keep the data folder on the server computer. Each user needs an individual access key and the appropriate project permissions.
 
 ```powershell
 .\EDWall-Standard-Server.exe DATA serve --lan 192.168.5.16/24 8743 .\server-cert.pem .\server-key.pem
@@ -53,41 +59,52 @@ Run `check` again to verify the grant, then restart Server with the same `--lan`
 
 A verified CFIHOS Extended 2.0.0 database requires separate access rights. With Server stopped, place the authorized file named `cfihos-2.0.0.sqlite` in `.local/library` beside EDWall-Standard-Server.exe and restart. Back up the library separately. Standard project files and the guided sample work without it.
 
+Before upgrading, stop Server and [back up your data](../SUPPORT.md#test-backup). Keep the previous version of the program and record the SHA-256 for the backup separately. Restore into a fresh folder and verify the project list and permissions before reopening access.
+
+### Save and export
+
 Before leaving an attribute, choose **Check changes** and **Save changes**. Pending fields are marked with a dot in the attribute list. **Go to unsaved attribute** takes you back to them. **Save now** and **Check in** wait until you confirm all pending edits. Unconfirmed fields only live in the current session. To discard them, choose **Refresh** and confirm.
 
 Use Relationships to explore the selected class. Reference data → Measure units → Convert a value shows an exact preview. This does not change stored values. Only compatible catalogue units can be converted. Use Export → Check inventory for a published revision. For Synapse choose plain CSV or XLSX. The additional Standard 3.0 ZIP includes unit tables for local checks. Do not submit the whole ZIP to Synapse.
-
-Rollback — keep the original binaries and data separate. Before changes run EDWall-Standard-Server.exe DATA backup backup.zip and record the printed SHA-256. Restore with EDWall-Standard-Server.exe NEW restore backup.zip SHA256 into a new directory, then run EDWall-Standard-Server.exe NEW check. For Desktop preserve the closed .local folder with its matching version and reopen that copy.
 
 <a id="russian"></a>
 
 ## Русский
 
-Выберите **Atlas** или **EIMS** на верхней панели или в настройках. Системная, светлая и тёмная темы переключаются отдельно. При смене интерфейса и темы сохраняются открытая модель и правки. В узком окне дополнительные команды находятся в разделе **Ещё**, а нижняя панель переключает модель, обзор и свойства.
-
-«Поиск и команды» (Ctrl+K) показывает действия, доступные вашей роли в проекте. «Импорт определений» открывает предпросмотр Excel и CSV. «Сохранить сейчас» и «Принять правки» остаются видимыми при прокрутке в узком окне.
-
 [Частые вопросы](../SUPPORT.md#russian) · [Проверка загрузки](../SECURITY.md#russian) · [Работа в команде](#team-access-ru)
 
-**Server для Windows x64 распространяется без цифровой подписи.** Соблюдайте правила установки ПО вашей организации. В комплекте есть Portable и Server. Инструкции Desktop относятся к ранее установленным локальным копиям.
+### Первый запуск в Windows
 
-Для Desktop или Server сверьте SHA-256 файла с SHA256SUMS.txt командой Get-FileHash -Algorithm SHA256 и распакуйте весь ZIP в новую локальную папку Windows x64 с правом записи. Версия и коммит указаны в VERSION.txt. Сервер поставляется без справочника CFIHOS Extended и переводов его классов.
+**Server для Windows x64 распространяется без цифровой подписи.** Соблюдайте правила установки ПО вашей организации. Сверьте контрольную сумму архива с `SHA256SUMS.txt`. Распакуйте архив целиком в новую локальную папку. Оставьте программу и все её файлы вместе. На компьютере должен быть установлен [Microsoft Visual C++ Redistributable v14 для x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/). Справочник CFIHOS Extended в комплект не входит.
 
-Desktop и Server требуют Microsoft Visual C++ Redistributable v14 для x64. Установите актуальную поддерживаемую версию от Microsoft. Для компьютера без сети перенесите установщик отдельно. Universal CRT входит в Windows. [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/)
+Откройте PowerShell в папке с **EDWall-Standard-Server.exe**. Выполняйте команды по одной. Если команда завершилась с ошибкой, остановитесь. `DATA` — новая папка для данных. Чтобы разместить её в другом месте, замените `DATA` во всех командах на нужный путь. Вторая команда один раз покажет личный ключ пользователя `engineer`. Сохраните его в защищённом месте.
 
-Оригинальный код приложения распространяется по Apache-2.0. Условия указаны в LICENSE, NOTICE и уведомлениях для соответствующей редакции. В Portable сведения об исходниках и лицензиях доступны в пункте «Лицензии и исходный код».
+```powershell
+.\EDWall-Standard-Server.exe DATA init
+.\EDWall-Standard-Server.exe DATA issue engineer
+.\EDWall-Standard-Server.exe DATA role engineer Creator
+.\EDWall-Standard-Server.exe DATA serve
+```
 
-Portable — откройте **EDWall-Standard Portable.html** двойным щелчком в Microsoft Edge или Google Chrome. Выберите русский язык, откройте папку проекта и разрешите запись. В пустой папке нажмите «Новая модель». Работайте с папкой в одном профиле браузера. Проверку и утверждение выполняет тот же локальный пользователь. Перед копированием закройте папку. Сохраняйте её целиком, включая .tectum-portable.sqlite с черновиками и историей и файл незавершённой записи, если он есть. Для отката откройте копию резервной папки в соответствующей версии HTML. Для передачи сохранённой модели в Desktop скопируйте файл .soma.sqlite с исходным именем в папку проектов при закрытом Desktop. При конфликте сохраните обе копии и восстановите исходную модель перед сдачей правок.
+Откройте в браузере адрес, который покажет последняя команда. Введите ключ и нажмите **Sign in**. В **Settings → Interface language** выберите **Русский** и нажмите **Save**. Для знакомства с программой откройте **«Пример модели»**, для своего проекта выберите **«Новая модель»**. Во время работы оставьте окно PowerShell открытым.
 
-Desktop — запустите Soma.exe. Проекты находятся в .local/projects рядом с программой. Копируйте тестовый проект при закрытом приложении. Для запуска в Chrome или Edge выберите **«Открыть полный редактор…»** или **«Открыть для чтения…»** на карточке проекта. Выберите русский в Settings и перезапустите окно Desktop.
+Для остановки нажмите **Ctrl+C** в PowerShell и дождитесь появления командной строки. Остановите сервер перед изменением прав или резервным копированием. Для повторного запуска выполните только последнюю команду с прежней папкой данных.
 
-Server — выполните команды выше в PowerShell из папки программы. Вместо DATA укажите новую локальную папку. Сохраните ключ в тайне и введите его на странице по локальному адресу из консоли. Перед администрированием и резервным копированием остановите сервер.
+### Portable на одном компьютере
+
+Если вы скачали Portable, откройте **EDWall-Standard Portable.html** в Edge или Chrome. В списке **Language** выберите **Русский**. Нажмите **«Открыть пример без папки»**, чтобы попробовать программу. При закрытии или обновлении страницы пример сбрасывается. Для постоянной работы нажмите **«Открыть или создать папку проекта»**, разрешите чтение и запись. В пустой папке выберите **«Новая модель»** или **«Пример модели»**.
+
+Работайте с открытой папкой в одном профиле браузера. Проверку и утверждение в Portable выполняет один человек. Перед копированием закройте проект. Скопируйте всю папку, включая `.tectum-portable.sqlite` с черновиками и историей и файл незавершённой записи, если он есть. Для отката откройте копию резервной папки в соответствующей версии HTML. При конфликте сохраните обе версии и проверьте исходный проект.
+
+### Редактор
+
+Выберите **Atlas** или **EIMS** и отдельно светлую, тёмную или системную тему. В узком окне дополнительные команды находятся в разделе **«Ещё»**, а нижняя панель переключает модель, обзор и свойства. **«Поиск и команды»** (Ctrl+K) показывает доступные вам действия. **«Импорт определений»** открывает предварительный просмотр файлов Excel и CSV.
 
 <a id="team-access-ru"></a>
 
 ### Доступ для команды
 
-Команда `serve` без дополнительных параметров запускает HTTP только на компьютере с Server. Для командной работы остановите этот экземпляр и выполните следующую команду вместо обычного запуска. Папку DATA храните на сервере. Выдайте каждому пользователю отдельный ключ доступа и назначьте права на проект.
+Команда `serve` без дополнительных параметров запускает HTTP только на компьютере с Server. Для командной работы остановите этот экземпляр и запустите сервер с параметром `--lan`, как в примере ниже. Папку данных храните на сервере. Выдайте каждому пользователю отдельный ключ доступа и назначьте права на проект.
 
 ```powershell
 .\EDWall-Standard-Server.exe DATA serve --lan 192.168.5.16/24 8743 .\server-cert.pem .\server-key.pem
@@ -111,8 +128,16 @@ Server — выполните команды выше в PowerShell из пап�
 
 Для подключения проверенной базы CFIHOS Extended 2.0.0 требуются отдельные права. При остановленном Server поместите разрешённый файл `cfihos-2.0.0.sqlite` в папку `.local/library` рядом с EDWall-Standard-Server.exe и перезапустите приложение. Сохраняйте резервную копию библиотеки отдельно. Проекты и пример модели доступны без неё.
 
+Перед обновлением остановите сервер и [создайте резервную копию](../SUPPORT.md#test-backup). Сохраните прежнюю версию программы. Контрольную сумму SHA-256 запишите отдельно от архива. Восстанавливайте данные в новую папку. Перед открытием доступа сверьте список проектов и права.
+
+### Сохранение и выгрузка
+
 Для каждого атрибута нажмите **«Проверить изменения»** и **«Сохранить изменения»**. Точкой в списке отмечены атрибуты с неподтверждёнными полями. К ним можно вернуться по кнопке **«Перейти к несохранённому атрибуту»**. «Сохранить сейчас» и «Принять правки» доступны после подтверждения всех полей. До подтверждения ввод хранится только в текущем сеансе. Чтобы сбросить все неподтверждённые правки, нажмите «Обновить» и подтвердите действие.
 
 Откройте связи выбранного класса. В справочниках единиц выберите «Пересчитать значение». Предпросмотр показывает точный пересчёт совместимых величин без изменения исходных данных. Для опубликованной редакции проверьте состав экспорта. Выбирайте обычный CSV или XLSX для Synapse. Дополнительный ZIP версии 3.0 с таблицами единиц предназначен для локальной сверки.
 
-Возврат — сохраните прежнюю программу и её данные отдельно. Для Server до изменений выполните EDWall-Standard-Server.exe DATA backup backup.zip и запишите SHA-256. Восстановите в новую папку командой EDWall-Standard-Server.exe NEW restore backup.zip SHA256 и проверьте через EDWall-Standard-Server.exe NEW check. Для Desktop сохраните .local при закрытой программе и откройте эту копию в соответствующей версии.
+---
+
+See LICENSE, NOTICE and the third-party notices for licensing terms. In Portable, choose **Licenses and source code**.
+
+Условия использования приведены в LICENSE, NOTICE и уведомлениях о сторонних компонентах. В Portable откройте **«Лицензии и исходный код»**.

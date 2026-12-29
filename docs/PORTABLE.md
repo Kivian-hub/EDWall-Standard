@@ -1,12 +1,23 @@
 # EDWall-Standard Portable
 
+[Download Portable (ZIP)](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip) · [Первый запуск](#первый-запуск) · [Help](../SUPPORT.md)
+
+Extract the archive and open **EDWall-Standard Portable.html** in Microsoft Edge or Google Chrome. No installer or Python is needed.
+
 ## Try the guided sample
 
-Choose **Try a sample without a folder** to explore the synthetic model and its published revisions in memory. This mode needs no folder access. The toolbar identifies the temporary sample. Desktop history import is unavailable. Closing the sample or reloading the page discards all changes, including edits saved inside the temporary model. You can cancel the close prompt to keep working. After declining a folder permission request, you can still start a sample.
+Choose **Try a sample without a folder** to explore the [pump example](../README.md#quickstart) and compare its two published revisions. This mode needs no folder access. The toolbar identifies the temporary sample. Desktop history import is unavailable. Closing the sample or reloading the page discards all changes, including edits saved inside the temporary model. You can cancel the close prompt to keep working. After declining a folder permission request, you can still start a sample.
 
 ## Work with a saved project
 
-Open the distributed HTML file directly from disk in Microsoft Edge or Google Chrome (Chromium browsers with File System Access writable handles. Firefox and Safari are not supported). Choose **Open or create a project folder** and grant read and write access. Choose an empty folder for a new workspace and then use **New model** — or click **Sample model** (also available via `Ctrl+K`) to load a rich synthetic project (`DEMO-01`) with published `R1` and `R2` revisions immediately. Portable keeps the Standard interface (with **Light / Dark / System** themes under **Settings** and a `Ctrl+K` command palette) and the existing engineering model, revision workflow, and Synapse CSV/XLSX exports. Review and approval in this edition are local actions performed by the same operator.
+Choose **Open or create a project folder** and grant read and write access. In an empty folder, choose **New model** to start your own project or **Sample model** for the pump example. Review and approval in this edition are performed by the same person. Firefox and Safari do not support the required folder access.
+
+## Первый запуск
+
+Распакуйте архив и откройте **EDWall-Standard Portable.html** в Microsoft Edge или Google Chrome. В списке **Language** выберите **Русский**.
+
+- **«Открыть пример без папки»** позволяет [пройти пример с насосом](../README.md#russian) без доступа к папке проекта. Выгрузки останутся у вас. Изменения в самом примере исчезнут после закрытия или обновления страницы.
+- **«Открыть или создать папку проекта»** подходит для постоянной работы. Разрешите чтение и запись, затем в пустой папке выберите **«Новая модель»** или **«Пример модели»**. Перед переносом закройте проект и скопируйте папку целиком. [Как восстановить данные](../SUPPORT.md#russian)
 
 ## Choose your workspace
 

@@ -1,12 +1,14 @@
 # EDWall Standard · Changes
 
-Back up your project before upgrading. Сохраните резервную копию проекта перед обновлением.
+**[Get the current version](README.md#quickstart)** · **[Скачать текущую версию](README.md#russian)**
+
+Back up the whole project folder before upgrading. Перед обновлением сохраните копию всей папки проекта.
 
 ## 1.3 · build 16 · Export by destination
 
 Choose a published revision and the receiving application in Export. For 3D the format is selected automatically. Expand the table list to check the contents before sending. The archive with units has its own menu item.
 
-В разделе «Экспорт» выберите опубликованную редакцию и получателя. Для 3D формат подставится автоматически. Перед отправкой раскройте список таблиц. Архив с единицами можно выгрузить отдельно.
+Нажмите «Выгрузить» и выберите опубликованную редакцию и получателя. Для 3D формат подставится автоматически. Перед отправкой раскройте список таблиц. Архив с единицами можно выгрузить отдельно.
 
 ## 1.3 · build 15 · Editor layouts
 
@@ -18,7 +20,7 @@ Choose Atlas to read a requirement or EIMS to work with the hierarchy and proper
 
 Open a published revision in Export, choose EDWall 3D and check the table list. Send it to the new tab and inspect the preview before applying it. Keep a copy of the previous project.
 
-Откройте опубликованную редакцию в разделе «Экспорт», выберите EDWall 3D и проверьте состав таблиц. Передайте их в новую вкладку и изучите данные перед применением. Сохраните копию предыдущего проекта.
+Нажмите «Выгрузить», выберите опубликованную редакцию и EDWall-3D, затем проверьте состав таблиц. Передайте их в новую вкладку и изучите данные перед применением. Сохраните копию предыдущего проекта.
 
 ## 1.3 · build 13 · Opening a model
 
@@ -58,12 +60,12 @@ Tectum Standard теперь называется EDWall Standard. Закрой�
 
 ## 1.3 · build 6 · Getting started in either language
 
-The updated guides explain how to open a project and compare exports in English and Russian. For offline work, extract the Portable ZIP and open Tectum Standard Portable.html. If you have the earlier ZIP, download the updated checksums with the guides.
+The English and Russian guides now explain how to open a project offline and compare two exports. Updated checksums accompany the guides.
 
-Обновлены инструкции на русском и английском языках по открытию проекта и сравнению выгрузок. Для работы без сети распакуйте Portable и откройте Tectum Standard Portable.html. Вместе с обновлённым архивом скачайте новые контрольные суммы.
+В руководствах на русском и английском языках описаны открытие проекта без сети и сравнение двух выгрузок. Вместе с инструкциями обновлены контрольные суммы.
 
 ## 1.3 · build 5 · First project and sample model
 
-Open Tectum Standard Portable.html, choose an empty writable folder and select Sample model. Check a pump tag and compare the requirements in two revisions. The editor asks before discarding unsaved changes. Download the corrected Russian guide and checksums together.
+The sample model lets you check a pump tag and compare the requirements in two revisions. The editor asks before discarding unsaved changes.
 
-Откройте Tectum Standard Portable.html, выберите пустую папку с правом записи и загрузите пример модели. Проверьте тег насоса и сравните требования двух редакций. При смене проекта редактор предупредит о несохранённых правках. Обновите архив с русской инструкцией и контрольные суммы вместе.
+В примере модели можно проверить тег насоса и сравнить требования двух редакций. При смене проекта редактор предупредит о несохранённых правках.

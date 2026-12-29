@@ -8,6 +8,10 @@
 
 Use [Portable ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip). Extract it and double-click **EDWall-Standard Portable.html**. The two GitHub *Source code* downloads are for building the application. You only need Edge or Chrome to run the HTML.
 
+**Can I try it without sharing a folder?**
+
+Choose **Try a sample without a folder** on the start screen. You can check the pump tag and download the sample export. Reloading or closing the sample discards edits. To keep a project, select **Open or create a project folder** at the start and choose **Sample model** or **New model** in an empty folder.
+
 **Why can't I choose a folder?**
 
 Open the extracted file directly in Edge or Chrome. Firefox and Safari are unsupported. Select a new local folder you can write to and grant read and write access. If your browser or organization blocks folder access, ask the administrator about the permission. Do not put database files on a shared drive for team editing.
@@ -73,7 +77,7 @@ For the standard Synapse profile, send one XLSX or the complete CSV set for the 
 
 ## Get help
 
-In the local Portable build, if opening a folder, sample or EDWall reference fails, choose **Review details for support**. Inspect the version, reference number, time, action and reason before choosing **Save text file**. The reference number identifies this attempt in the text file. No support request is sent automatically.
+If Portable cannot open a folder, sample or EDWall reference, choose **Review details for support**. Inspect the version, reference number, time, action and reason before choosing **Save text file**. The reference number identifies this attempt in the text file. No support request is sent automatically.
 
 Search [existing issues](https://github.com/Kivian-hub/EDWall-Standard/issues) first. Include the edition, version, browser or operating system and a short synthetic example. Remove keys, internal paths, names and project data. **Public issues are visible to everyone.**
 
@@ -89,9 +93,11 @@ Search [existing issues](https://github.com/Kivian-hub/EDWall-Standard/issues) f
 
 ### Portable на одном компьютере
 
-**Как сохранить сведения об ошибке?** В локальной сборке после отказа открыть папку, пример или ссылку EDWall нажмите **«Посмотреть сведения для поддержки»**. Проверьте версию, номер обращения, время, действие и причину. Нажмите **«Сохранить текстовый файл»**. В файле будет только показанный текст. Номер помогает различать попытки. Программа ничего не отправляет и не регистрирует заявку.
-
 **Какой файл открыть?** Скачайте [основной архив](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip) и распакуйте его. Двойным щелчком откройте **EDWall-Standard Portable.html** в Edge или Chrome. Архивы *Source code* предназначены для самостоятельной сборки.
+
+**Можно обойтись без доступа к папке?** Да. На стартовом экране выберите **Language → Русский**, затем **«Открыть пример без папки»**. Можно проверить тег насоса и скачать выгрузку. При закрытии или обновлении страницы изменения в примере пропадут. Для постоянного проекта сначала нажмите **«Открыть или создать папку проекта»**, укажите пустую папку и выберите **«Пример модели»** или **«Новая модель»**.
+
+**Как сохранить сведения об ошибке?** Если Portable не открывает папку, пример или ссылку EDWall, нажмите **«Посмотреть сведения для поддержки»**. Проверьте версию, номер обращения, время, действие и причину. Нажмите **«Сохранить текстовый файл»**. В файле будет только показанный текст. Номер помогает различать попытки. Программа ничего не отправляет и не регистрирует заявку.
 
 **Не открывается папка.** Используйте распакованный HTML и локальную папку с правом записи. Разрешите чтение и запись в браузере. Firefox и Safari не поддерживаются. Если выбор папки блокирует политика организации, обратитесь к администратору.
 

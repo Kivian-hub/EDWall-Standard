@@ -4,13 +4,13 @@ Install the [Python dependencies and Node.js 24](../CONTRIBUTING.md). Both suppo
 
 ## Reproducible checks
 
-- For the [RC15 interface review](../docs/acceptance/RC15.md), run `node tests/integration/portable_preferences.cjs`, `node tests/integration/portable_3d_transfer.cjs`, `node tools/check_atlas_ui.cjs` and `python -B -m tests.integration.desktop_languages`. The web matrix requires Edge and Playwright Core already available. The Qt check uses Windows and a disposable workspace.
+- For the [interface review](../docs/PORTABLE.md), run `node tests/integration/portable_preferences.cjs`, `node tests/integration/portable_3d_transfer.cjs`, `node tools/check_atlas_ui.cjs` and `python -B -m tests.integration.desktop_languages`. The web matrix requires Edge and Playwright Core already available. The Qt check uses Windows and a disposable workspace.
 
 - `python -B tools/check.py` runs the standalone suite. It publishes a synthetic station through R1, R2 and R3 in a temporary store, reads CSV and XLSX, compares fixed logical hashes and verifies inherited masks, overrides and passport changes. Exact workbook bytes are compared within one run because XLSX metadata includes creation time.
 - Standard's own E22–E24 inbox processes training returns. In this standalone lane only, the tests inject a narrow fixture inspector for route, project, inventory, parent and digest checks. This exercises the inbox without installing Contracts. Three recheck responses are simulated. They cannot certify any recipient.
 - `python -B tools/check.py --with-integration` reruns the suite against real local Contracts and adds the Handover draft preview, including rejection of an old pin. Put the two source trees in sibling `Contracts/src` and `Handover/src` directories alongside the Standard project, or set `EDWALL_CONTRACTS_SRC` and `EDWALL_HANDOVER_SRC` to the corresponding source directories. Missing modules fail this command. This lane runs offline on synthetic publications.
 - The mapping checks use the existing project mapping and synthetic E12/E16 values. No CFIHOS Extended library is included. For an authorized local library plus the Audit reference files, run `python -B -m unittest -v tests.historical.ew03_cfihos_power_mapping` separately. This verifies the original library digest and assignments.
-- For archival work only, `python -B -m unittest discover -s tests/historical -p "*.py" -v` requires the original EW02, EW03, EW04 and ST-D2 workspaces and receivers. Missing or mismatching evidence fails that replay. Its exact historical hashes are preserved separately from current regression checks. A synthetic run makes no claim about recovery of those files.
+- For archival work only, `python -B -m unittest discover -s tests/historical -p "*.py" -v` requires the original exchange workspaces and receivers. Missing or mismatching evidence fails that replay. Its exact historical hashes are preserved separately from current regression checks. A synthetic run makes no claim about recovery of those files.
 
 ## Test areas
 

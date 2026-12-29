@@ -1,186 +1,91 @@
 # EDWall Standard
 
-**This is an early alpha version of the product, tested on synthetic data.**
+<a href="#russian">Русский</a> · [All downloads](https://github.com/Kivian-hub/EDWall-Standard/releases/latest) · [Checksums](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/SHA256SUMS.txt) · [Help](SUPPORT.md)
 
-[Server for Windows](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Server.zip) · [All EDWall Portable apps](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) · [IT review](SECURITY.md)
+A supplier asks which pump properties to include in a data sheet. In EDWall Standard you can define requirements for each class of equipment, compare revisions and send the supplier an Excel workbook or a set of CSV files.
 
-[Download Portable](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip) · [All downloads](https://github.com/Kivian-hub/EDWall-Standard/releases/latest) · <a href="#russian">Русский</a>
+**[Download Portable (ZIP)](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip)** · [Server for Windows x64](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Server.zip)
 
-Standard records which properties a project requires for each equipment class. You can check a proposed tag against the naming rules, compare two published revisions and export the requirements for another application.
-
-In the sample project, a pump's design temperature becomes mandatory in the second revision. The engineer needs it to select the seal.
+**This is an early alpha version of the product, tested on synthetic data.** Start with the built-in example or a copy of your project.
 
 ## Quickstart
 
-1. [Download the Portable ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip) and extract it. Double-click **EDWall-Standard Portable.html** in Edge or Chrome. No installation or Python required.
-2. Select **Open or create a project folder**, grant read and write access to an empty folder, and choose **Sample model** to open *North Sea Separator Unit*.
-3. Select **Check pump tag**. Try `2100-P-001`, then replace `P` with `X`. The rule flags character 6.
-4. Choose **Compare R1 and R2**, then **Prepare R2 export**. Download **XLSX** or **CSV in ZIP**. To preview the full publication in the local 3D app, choose **EDWall-3D**, check the inventory and use [Send to 3D](docs/PORTABLE.md#send-to-3d).
+1. Extract the Portable ZIP. Open **EDWall-Standard Portable.html** in Microsoft Edge or Google Chrome. It works offline without an installer or Python.
+2. Choose **Try a sample without a folder**. The *North Sea Separator Unit* project opens on the centrifugal pump. You can try the whole tour without giving the browser access to your files.
+3. Select **Check pump tag**. Change `2100-P-001` to `2100-X-001`. The rule flags the sixth character because this pump needs a `P`.
+4. Choose **Compare R1 and R2**, then **Prepare R2 export**. Choose **XLSX** for one workbook or **CSV in ZIP** for separate tables.
 
 ## Sample results
 
-The synthetic `DEMO-01` project has two published revisions. The CSV and XLSX exports of R2 for Synapse 1.0.0 each contain **22 tables, 21 classes and 66 requirements**.
+At the preliminary design stage (FEED), the pump’s design temperature was optional in R1. In R2 it became mandatory because the engineer needs it to select a seal. The sample export for Synapse 1.0.0 contains **22 tables, 21 classes and 66 requirements**.
 
-| FEED requirement | R1 | R2 | Engineering decision |
-| --- | --- | --- | --- |
-| Centrifugal pump · Design temperature | Optional | Required | Select the seal |
-| Three-phase separator · Fluid service | Undetermined | Required | Sour service confirmed |
+![Comparison of two published revisions of the sample standard](docs/images/feature-revisions.png)
 
-Compare the **data** for the same revision, schema and export settings. ZIP and XLSX timestamps can change file hashes. See [how to compare exports](docs/EXPORT.md#compare-exports).
+## Keep your work
 
-## Choose an edition
+Closing or reloading a temporary sample discards edits, including those saved inside the sample. Downloaded files stay on disk.
 
-| | Portable | Server |
-| --- | --- | --- |
-| Best for | One operator | A team with separate permissions |
-| Start | Open the HTML in Edge or Chrome | Run the Windows x64 host, then connect by browser |
-| Storage | A folder you choose | The host's data directory |
-| Review | The same person edits, reviews and approves | Individual keys and project roles |
-| Network | Works offline | Local HTTP by default, HTTPS on a private LAN with `--lan` |
+To save a project on disk, start with **Open or create a project folder**. Choose an empty folder, allow reading and writing, then select **New model** or **Sample model**. Use one browser profile at a time. Close the project before copying the whole folder, including hidden files. [Portable guide](docs/PORTABLE.md)
 
-Keep one browser profile per open Portable folder. Close it before moving the **whole folder**. The project file alone leaves out local workspaces and the Portable activity log. [Move from Desktop](docs/PORTABLE.md#move-from-desktop) if you have an earlier installation.
-
-### Server
-
-The [Server ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Server.zip) contains an **unsigned Windows x64 executable**. Read [the Windows security guidance](SECURITY.md#workstation-evaluation) and [check SHA-256](SECURITY.md#verify-a-download) before extracting it. The host requires Microsoft Visual C++ v14 x64.
-
-Follow the [first launch](docs/STANDARD.md#english) and [team access instructions](docs/STANDARD.md#team-access). Each colleague signs in through a browser. An editor checks out a project before changing it. Keep the database on the host.
-
-The download excludes CFIHOS Extended. For 3D, the export screen selects version 1.1.0. For Synapse use 1.0.0 unless you have a separate test receiver for 2.0.0. The archive with units uses format 3.0.0.
+For separate editors and reviewers, use [Server on Windows x64](docs/STANDARD.md#english). The executable is unsigned and requires Microsoft Visual C++ Redistributable v14 x64. [Verify the archive](SECURITY.md#verify-a-download) before extracting it. The host accepts local connections by default. [Set up HTTPS](docs/STANDARD.md#team-access) for colleagues on a private network.
 
 ## Screenshots
 
-The images show the North Sea Separator Unit example. Choose Atlas or EIMS independently of the light or dark theme.
-
-<table>
-  <tr>
-    <td width="50%"><b>Atlas · Light</b><br><img src="docs/images/editor-light.png" alt="Atlas Light with class hierarchy, pump properties and requirement card" width="100%"></td>
-    <td width="50%"><b>Atlas · Dark</b><br><img src="docs/images/compare-atlas-dark.png" alt="Atlas Dark on the same published pump class" width="100%"></td>
-  </tr>
-  <tr>
-    <td><b>EIMS · Light</b><br><img src="docs/images/compare-eims-light.png" alt="EIMS Light with labeled tools and grouped panes" width="100%"></td>
-    <td><b>EIMS · Dark</b><br><img src="docs/images/editor-dark.png" alt="EIMS Dark showing the same stages, properties and source" width="100%"></td>
-  </tr>
-</table>
-
-On compact screens, use **Explorer** for the hierarchy, **Model** for the selected class and **Properties** for the requirement. **More** opens secondary actions. **Folder actions** in Portable lets you import Desktop history or close the folder.
+[Watch the walkthrough (GIF)](docs/images/demo-walkthrough.gif) · [Pump properties](docs/images/editor-light.png) · [Relationships](docs/images/feature-graph.png) · [Requirements matrix](docs/images/feature-matrix.png) · [Export](docs/images/feature-export.png)
 
 <details>
-<summary>More examples, including the compact editor and Server</summary>
+<summary>Atlas and EIMS layouts, light and dark themes, narrow screens</summary>
 
-<details>
-<summary>Compact editor in Russian, 390 CSS pixels</summary>
-<p>
-  <img src="docs/images/mobile-browse-eims.png" alt="EIMS Explorer and navigation tabs at phone width" width="310">
-  <img src="docs/images/mobile-properties-atlas.png" alt="Atlas requirement card at phone width" width="310">
-</p>
-</details>
+You can change the layout and colour scheme separately. In a narrow window use the lower tabs to switch between the model, class hierarchy and properties.
 
-### Engineering checks
+| Layout | Light | Dark |
+| --- | --- | --- |
+| Atlas | [Pump properties](docs/images/editor-light.png) | [Pump properties](docs/images/compare-atlas-dark.png) |
+| EIMS | [Pump properties](docs/images/compare-eims-light.png) | [Pump properties](docs/images/editor-dark.png) |
 
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/images/feature-matrix.png" alt="Requirements matrix across project stages" width="100%">
-      <br><sub><b>Requirements matrix</b> — per-stage obligations across classes</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/images/feature-graph.png" alt="Relationship graph window with Depth selector, list view and zoom controls" width="100%">
-      <br><sub><b>Relationship graph</b> — follow links, adjust depth and zoom with the wheel or + and −</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/images/feature-tagging.png" alt="Pump tag validation showing the mask and the incorrect sixth character" width="100%">
-      <br><sub><b>Tagging rules</b> — reusable blocks and class assignments</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/images/feature-revisions.png" alt="Published R1 and R2 compared field by field" width="100%">
-      <br><sub><b>Revisions and comparison</b> — field-level changes between R1 and R2</sub>
-    </td>
-  </tr>
-</table>
-
-<details>
-<summary>Search and commands, import, and the Russian interface</summary>
-<br>
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/images/editor-palette.png" alt="Search and commands matching the pump class and assembly" width="100%">
-      <br><sub><b>Search and commands</b> (<code>Ctrl+K</code>)</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/images/editor-ru.png" alt="Russian interface" width="100%">
-      <br><sub><b>Portable in Russian</b></sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/images/feature-import.png" alt="Definition import dialog in Russian showing a synthetic CSV record and its proposed changes" width="100%">
-      <br><sub><b>Import definitions</b> — preview changes before applying them</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/images/server-ru.png" alt="Server editor in Russian signed in with a synthetic Creator account" width="100%">
-      <br><sub><b>Server in Russian</b> — project actions for a signed-in demo account</sub>
-    </td>
-  </tr>
-</table>
-</details>
-
-<details>
-<summary>Watch the 30-second guided walkthrough (GIF)</summary>
-
-<p align="center">
-  <img src="docs/images/demo-walkthrough.gif" alt="Portable, four views of a pump, relationship graph, matrix, tag validation, revision comparison and R2 export" width="960">
-  <br>
-  <sub>Switch interface and theme, inspect the pump, check the tag, compare R1 and R2, and <a href="docs/images/feature-export.png">prepare the R2 export</a>.</sub>
-</p>
-
-</details>
+[Class hierarchy at phone width](docs/images/mobile-browse-eims.png) · [Property card at phone width](docs/images/mobile-properties-atlas.png) · [Tag check](docs/images/feature-tagging.png) · [Search](docs/images/editor-palette.png)
 
 </details>
 
 ## Documentation
 
-| I want to… | Start here |
-| --- | --- |
-| Open a folder, move from Desktop or recover a save | [Portable guide](docs/PORTABLE.md) · [Help and FAQ](SUPPORT.md) |
-| Set permissions, share a project or restore a backup | [Server guide](docs/STANDARD.md) · [Team access](docs/STANDARD.md#team-access) |
-| Choose the right exchange format | [Export guide](docs/EXPORT.md) |
-| Check how tag rules change between revisions | [Tagging scenarios in Russian](docs/TAGGING.md) |
-| Check an archive against SHA-256 | [Optional download verification](SECURITY.md#verify-a-download) |
+- [Choose an export format](docs/EXPORT.md) or [send the publication to EDWall 3D](docs/PORTABLE.md#send-to-3d). The CFIHOS Extended library is licensed separately and is not required for the example.
+- [Get all EDWall Portable apps](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip), [restore a backup](SUPPORT.md#test-backup) or [ask a question](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=question.yml).
 
 <a id="development"></a>
 
-[Changes](CHANGELOG.md) · [License](LICENSE) · [Notices](NOTICE) · [Security](SECURITY.md)
+[Build from source](BUILD-FROM-SOURCE.md) · [Contribute](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [License](LICENSE) · [Notices](NOTICE) · [Security](SECURITY.md)
 
 <a id="russian"></a>
 
 ## Русский
 
-**Ранняя альфа-версия продукта, протестированная на синтетических данных.**
+Поставщик спрашивает, какие характеристики насоса указать в паспорте. В EDWall Standard можно задать требования для каждого класса оборудования, сравнить две редакции и отправить поставщику таблицы в Excel или CSV.
 
-[Server для Windows](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Server.zip) · [Все приложения EDWall Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip) · [Проверка ИТ](SECURITY.md#russian)
+**[Скачать Portable (ZIP)](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip)** · [Server для Windows x64](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Server.zip) · [Все файлы выпуска](https://github.com/Kivian-hub/EDWall-Standard/releases/latest)
 
-В Standard задают обязательные свойства оборудования и правила обозначений. В учебном проекте сравните две редакции требований к насосу. Во второй редакции для подбора уплотнения понадобилась расчётная температура.
-
-**[Скачать Portable](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip)** · [Все файлы выпуска](https://github.com/Kivian-hub/EDWall-Standard/releases/latest) · [Справка и частые вопросы](SUPPORT.md#russian)
+**Ранняя альфа-версия продукта, протестированная на синтетических данных.** Начните со встроенного примера или копии проекта.
 
 ### Первый запуск
 
-1. Распакуйте архив и двойным щелчком откройте **EDWall-Standard Portable.html** в Edge или Chrome. Установка и Python не требуются.
-2. Выберите русский язык в настройках. Нажмите **«Открыть или создать папку проекта»**, разрешите запись в пустую папку и выберите **«Пример модели»**.
-3. Нажмите **«Проверить тег насоса»**. В теге `2100-P-001` замените `P` на `X`. Проверка укажет ошибку в шестой позиции.
-4. Нажмите **«Сравнить R1 и R2»**. В R2 на стадии FEED расчётная температура насоса стала обязательной для подбора уплотнения.
-5. Нажмите **«Подготовить выгрузку R2»**, выберите XLSX или CSV в ZIP. В примере Synapse 1.0.0 получится 22 таблицы, 21 класс и 66 требований. При повторной выгрузке сравнивайте данные. Время создания файла может изменить его контрольную сумму. Для прямого обмена выберите **EDWall-3D**, проверьте состав и нажмите [Передать в 3D](docs/PORTABLE.md#передать-в-3d).
+1. Распакуйте архив Portable. Откройте **EDWall-Standard Portable.html** в Microsoft Edge или Google Chrome. Программа работает без интернета, установка и Python не нужны.
+2. В списке **Language** выберите **Русский** и нажмите **«Открыть пример без папки»**. Появится карточка центробежного насоса в проекте *North Sea Separator Unit*. Разрешение на доступ к папке не понадобится.
+3. Нажмите **«Проверить тег насоса»**. Замените `2100-P-001` на `2100-X-001`. Программа покажет ошибку в шестой позиции. По правилам проекта здесь должна стоять буква `P`.
+4. Нажмите **«Сравнить R1 и R2»**. На стадии предварительного проектирования (FEED) расчётную температуру насоса раньше можно было не указывать. Во второй редакции она стала обязательной для подбора уплотнения.
+5. Выберите **«Подготовить выгрузку R2»**, затем **XLSX** или **CSV в ZIP**. В примере для Synapse 1.0.0 получится 22 таблицы, 21 класс и 66 требований.
 
-### Работа одному и в команде
+![Карточка центробежного насоса в русском интерфейсе](docs/images/editor-ru.png)
 
-**Portable** работает без сети. Один оператор редактирует, проверяет и утверждает изменения. Открывайте проект в одном профиле браузера. Перед переносом закройте проект и скопируйте папку целиком, включая скрытые файлы.
+### Как сохранить проект
 
-**Server** запускается на одном компьютере с Windows x64. По умолчанию подключиться можно только с него. Для работы коллег через браузер [настройте HTTPS в частной сети](docs/STANDARD.md#team-access-ru). У каждого пользователя свой ключ и права на проект. Обе редакции работают без интернета.
+При закрытии или обновлении страницы временный пример сбрасывается. Это касается и изменений, сохранённых внутри примера. Скачанные файлы останутся на диске.
 
-**Server поставляется без цифровой подписи.** До распаковки прочитайте [инструкцию по проверке](SECURITY.md#russian). База CFIHOS Extended в комплект не входит.
+Чтобы продолжить работу позже, на стартовом экране выберите **«Открыть или создать папку проекта»**. Укажите пустую папку, разрешите чтение и запись. Нажмите **«Новая модель»** для своего проекта или **«Пример модели»** для учебного. Работайте с папкой в одном профиле браузера. Перед переносом закройте проект и скопируйте папку целиком, включая скрытые файлы.
 
-[Скриншоты](#screenshots) · [Выгрузка стандарта](docs/EXPORT.md#russian) · [Правила тегирования](docs/TAGGING.md) · [Резервные копии и восстановление](SUPPORT.md#russian) · [Задать вопрос](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=question.yml) · [Сообщить об уязвимости конфиденциально](SECURITY.md#russian)
+### Для команды
+
+[Server](docs/STANDARD.md#russian) позволяет разделить работу редактора и согласующего. Для него нужны Windows x64 и Microsoft Visual C++ Redistributable v14 x64. Программа без цифровой подписи. До распаковки [проверьте архив](SECURITY.md#russian). По умолчанию подключиться можно только с компьютера, где запущен сервер. Для коллег [настройте HTTPS в локальной сети](docs/STANDARD.md#team-access-ru).
+
+Для справочника CFIHOS Extended нужны отдельные права доступа. Для первого запуска и работы с примером он не нужен.
+
+[Скриншоты и GIF](#screenshots) · [Выгрузка](docs/EXPORT.md#russian) · [Передача в 3D](docs/PORTABLE.md#передать-в-3d) · [Справка](SUPPORT.md#russian) · [Все приложения Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip)

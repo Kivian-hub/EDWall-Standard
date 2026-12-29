@@ -1,6 +1,6 @@
-# Миграция единиц на стабильные ID (ST-03)
+# Миграция единиц на стабильные ID
 
-Карточка ST-03, редакция 1.3. Контракты: [UNITS.md](UNITS.md), [GRAPH.md](GRAPH.md). Код: [src/model/unit_migration.py](../src/model/unit_migration.py), обмен: [src/exchange/unit_bridge.py](../src/exchange/unit_bridge.py), граф: `project(..., registry=...)` в [src/model/graph.py](../src/model/graph.py), проверки: [tests/unit/test_unit_migration.py](../tests/unit/test_unit_migration.py).
+Контракты: [UNITS.md](UNITS.md), [GRAPH.md](GRAPH.md). Код: [src/model/unit_migration.py](../src/model/unit_migration.py), обмен: [src/exchange/unit_bridge.py](../src/exchange/unit_bridge.py), граф: `project(..., registry=...)` в [src/model/graph.py](../src/model/graph.py), проверки: [tests/unit/test_unit_migration.py](../tests/unit/test_unit_migration.py).
 
 ## 1. Правила
 
@@ -17,8 +17,4 @@
 
 ## 3. Граф
 
-Если передан реестр, `project` добавляет к легаси-ребру `attribute_unit_symbol` рёбра `attribute_measure`, `attribute_unit` и `measure_unit` со стабильными ID. Без реестра проекция совпадает с ST-02 побайтно.
-
-## 4. Границы
-
-Серверные операции, экран графа, редактор единиц и включение таблиц в версионный пакет 3.x (отдельная схема) переданы владельцу интеграции ST-05. PostgreSQL/Synapse и испытания на Desktop/Server не запускались.
+Если передан реестр, `project` добавляет к легаси-ребру `attribute_unit_symbol` рёбра `attribute_measure`, `attribute_unit` и `measure_unit` со стабильными ID. Без реестра проекция сохраняет прежнее представление.

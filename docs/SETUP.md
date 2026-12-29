@@ -1,6 +1,8 @@
-# Soma Setup · private Windows x64 candidate
+# Existing Soma Setup installations
 
-Run SomaSetup.exe on Windows with .NET Framework 4.8, a graphical desktop and at least 1 GB free for installation. The offline installer includes Desktop rc.3, Server and training preview.21 and the CFIHOS Extended 2.0.0 library. No separate Python, Office or database installation is required. Use a current Edge or Chrome browser for the full editor. Keep this unsigned installer private. No Synapse installation is included or modified.
+This page applies only to the earlier Windows installer. The current [EDWall Standard release](https://github.com/Kivian-hub/EDWall-Standard/releases/latest) provides Portable and Server separately. For a first launch, extract the Portable ZIP and open EDWall-Standard Portable.html in Edge or Chrome.
+
+Keep the original installation media and a separate backup of the installation and its data. Check the version before following these maintenance instructions. The old installer and its optional library are not included in the current release.
 
 ## Install
 

@@ -1,6 +1,6 @@
 # EDWall-Standard · Инвентаризация связей и контракт проекции графа
 
-Карточка ST-02, редакция 1.3. Документ фиксирует фактическую инвентаризацию связей модели Soma 9fa9e3b, контракт `soma.graph/1` и эталонную реализацию проекции. Полная серверная поверхность и её подключение к интерфейсу и обмену выполняются в ST-03 и ST-04 на этом контракте. Код: [src/model/graph.py](../src/model/graph.py), схема: [schemas/graph/1.0.0/schema.json](../schemas/graph/1.0.0/schema.json), фикстуры: [tests/fixtures/release13/graph_project.json](../tests/fixtures/release13/graph_project.json), [tests/fixtures/release13/graph_expected.json](../tests/fixtures/release13/graph_expected.json), проверки: [tests/unit/test_graph.py](../tests/unit/test_graph.py).
+Проекция графа использует контракт `soma.graph/1`. [src/model/graph.py](../src/model/graph.py), схема: [schemas/graph/1.0.0/schema.json](../schemas/graph/1.0.0/schema.json), фикстуры: [tests/fixtures/release13/graph_project.json](../tests/fixtures/release13/graph_project.json), [tests/fixtures/release13/graph_expected.json](../tests/fixtures/release13/graph_expected.json), проверки: [tests/unit/test_graph.py](../tests/unit/test_graph.py).
 
 ## 1. Инвентаризация связей
 
@@ -22,7 +22,7 @@
 | `source_assignment` | `properties_assignments` | `model.assignments.source` | Data source → Attributes | many/many | проекция; `stage` сохраняется |
 | `attribute_measure` | `dictionaries_units` | `definitions attribute/property.measure` | Quantity → Attributes | one/many | проекция |
 | `attribute_unit` | `dictionaries_units` | `definitions attribute/property.unit` | Unit → Attributes | many/many | проекция стабильной ссылки `unit/...` |
-| `attribute_unit_symbol` | `dictionaries_units` | `model.attributes.unit` | Legacy unit symbol → Legacy attributes | many/many | проекция до миграции ST-03; узел `unit_symbol` помечен `legacy` |
+| `attribute_unit_symbol` | `dictionaries_units` | `model.attributes.unit` | Legacy unit symbol → Legacy attributes | many/many | проекция до миграции единиц; узел `unit_symbol` помечен `legacy` |
 | `measure_unit` | `dictionaries_units` | `definitions allowed` | Allowed unit → Quantity | many/many | проекция |
 | `attribute_dictionary` | `dictionaries_units` | `definitions attribute/property.enumeration` | Dictionary → Attributes | many/many | проекция |
 | `dictionary_item` | `dictionaries_units` | `definitions item.Parent` | Parent dictionary → Dictionary items | many/many | проекция |
@@ -104,8 +104,6 @@
 
 Фикстуры прав и отказов: `permissions` и `refusals` в [graph_expected.json](../tests/fixtures/release13/graph_expected.json).
 
-## 5. Версии и границы ST-03
+## 5. Версии и границы
 
 Ревизия фиксируется в `revision` узла/ребра, корневых узлах `project/...` и `revision/...`, рёбрах версий и слоёв. Смена редакции R1→R2 меняет ревизию и статус, набор сущностей и типов связей сохраняется; смена языка интерфейса и повторный вызов дают идентичные байты. Контрольный SHA-256 канонической проекции R1 хранится в фикстуре.
-
-ST-03 подключает `project`/`neighbors`/`find_path` к серверным операциям, заменяет клиентскую сборку `dependencies.js` на серверную проекцию, переводит легаси-строку `Attribute.unit` на стабильные ID единиц и добавляет типы связей в обменный пакет, если они нужны получателю.

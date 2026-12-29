@@ -1,6 +1,10 @@
-# EDWall-Standard Server on Windows
+# EDWall Standard Server on Windows
 
-Installed applications use the chosen local folder. The training launcher and regular console server use loopback. Only the managed service enables HTTPS for other computers. See [Setup](SETUP.md) for service access. Earlier example paths below describe a development workspace and are optional.
+[Install and start Server](STANDARD.md#english) · [Первый запуск](STANDARD.md#russian) · [Team access](STANDARD.md#team-access) · [Доступ для команды](STANDARD.md#team-access-ru)
+
+A plain `serve` command listens on this computer only. For colleagues on the same private network, use `serve --lan` with a trusted certificate and give each person a separate key and project permissions. Keep the data folder on the server.
+
+По умолчанию сервер доступен только на компьютере, где он запущен. Для работы в локальной сети используйте `serve --lan` с доверенным сертификатом. Каждому сотруднику нужны свой ключ и доступ к проекту. Папку данных храните на сервере.
 
 ## Retry an action after a connection problem
 
@@ -103,15 +107,9 @@ Interface and theme preferences belong to the browser profile. Moving the server
 
 ## Export a published standard to Synapse
 
-1. In Profiles choose the exchange schema and check the draft. Set ECMAScript, a limit up to 2048 characters and the class and attribute mappings.
-2. Publish the revision. In Full standard select the publication and schema. Check the inventory. The default Installed option uses 1.0.0 and blocks extended records. Isolated copy uses 2.0.0 and lists templates that cannot run in the receiver. Review these limitations before transfer.
-3. Download Excel or extract the CSV ZIP to an empty folder. Select the workbook or the whole folder in the matching receiver. Version 1 has 22 tables. Version 2 has 27 and requires the separate local Synapse lab.
-4. Check the active revision, class, discipline and stage again after restart. In the synthetic R1 example, 1140-UP-001 matches the pump rule and 1140-EM-001 belongs to a different class.
-5. To convert a file, open the package and choose CSV or Excel. Filters do not change the exported standard. Save copy creates a new editable draft from effective requirements without the original approvals or live library links.
+Choose a published revision and select **Synapse** in **Export**. Choose **Check inventory** and inspect the table list and the rule transfer report. Download the XLSX workbook or extract the entire CSV ZIP into an empty folder. Use the matching receiver. The default 1.0.0 format has 22 tables. The 2.0.0 profile has 27 and requires a separate compatible test receiver. [Compare exports and check restrictions](EXPORT.md)
 
-The lab only validates supported expressions. It does not reserve sequence numbers. Keep lab files and projects separate from the installed portal.
-
-## Preview.10 · Composing standards
+## Composing standards
 
 Open Revisions → Composition. Choose published revisions from the catalogue. Lower rows win for the same record ID. Preview compares the previous base, the new base and the current project. Choose a result for each conflict. Check out the project before applying, then check in to make the result visible. Creators may save a separate copy. The abstract flag marks fragments for reuse. The current exchange schema cannot export these extra definitions.
 
@@ -119,54 +117,19 @@ Use Compare packages for one Excel workbook or 22 CSV files against another pack
 
 ## Interface language
 
-The server and CLI default to English. Use `SomaServer.exe --language ru ROOT serve` for Russian as the default or put `--language ru` before the installation path for another command. In the browser choose **Settings → Interface language → Save**. The local browser preference takes precedence over the server default. API clients can request English or Russian with `X-Soma-Language` set to `en` or `ru`. Codes, uploaded data and exchange contracts remain unchanged.
+The server and command line default to English. To start in Russian, run `.\EDWall-Standard-Server.exe --language ru DATA serve`, using your own data directory. In the browser choose **Settings → Interface language → Save**. The browser preference takes precedence over the server default. API clients can request English or Russian with `X-Soma-Language` set to `en` or `ru`. Project codes, uploaded data and exchange formats stay unchanged.
 
-Отдельная поставка для испытаний в рабочей папке на NTFS (исторически `D:\Soma`). Схема обмена 1.0.0. Сервер слушает только 127.0.0.1 на случайном порту. Для разных пользователей откройте отдельные окна браузера с разными ключами. Сборка не предназначена для сети организации. Нет TLS, SSO и защиты от администратора ПК. Только доверенные файлы и условные данные. Запускать из обычной PowerShell. Не передавайте ключи в аргументах команд, не записывайте их в журнал. Доступ к папкам установки, данных и копий должен быть только у администратора испытания. Архивы не зашифрованы.
+## Каталог и доступ
 
-В preview.7 личное избранное хранится в access.sqlite и попадает в общую резервную копию. Для читателя и редактора доступен временный просмотр пакета Soma 1.0.0 через «Открыть файл». Редактор может создать отдельный проект с действующими значениями. Входные XLSX и CSV до 47 МиБ разбираются во временном каталоге установки. Для испытаний используйте доверенные выгрузки.
-
-## Каталог и доступ в preview.9
-
-При остановленном сервере после создания пользователя команда `& $exe $root role alex Author` назначает единственную роль. Поддерживаются Reader, Author, Creator и Administrator. Для первого администратора также назначьте доступ к нужным проектам через grant. Старые установки без явных ролей сохраняют прежний порядок работы редактора и согласующего. Назначайте явные роли для обязательной блокировки перед правкой.
+Роль определяет, какие операции доступны пользователю. Например, для пользователя `alex` выполните `.\EDWall-Standard-Server.exe DATA role alex Author` при остановленном сервере. Замените `DATA` путём к своей папке данных. Поддерживаются роли Reader, Author, Creator и Administrator. Назначайте доступ к конкретному проекту командой `grant`. [Пример настройки](STANDARD.md#team-access-ru)
 
 В разделе «Доступ» администратор управляет группами, чтением, изменением и настройками получателя. Права применяются к перечисленным стандартам. Запрет имеет приоритет. Настройки получателя требуют отдельного разрешения для явных ролей. Согласование остаётся отдельным назначением grant reviewer. Системные папки нельзя удалить. Перетащите ярлык в другую папку или добавьте ярлык текущей модели кнопкой в папке. После удаления последнего ярлыка стандарт виден в «Без размещения».
 
 «Взять в работу» создаёт личную копию. Подтверждённые команды сохраняются автоматически, поля незавершённого диалога в набор не входят. Можно отменить последнюю команду. «Принять правки» переносит изменения в общий проект, «Отбросить правки» удаляет набор. При снятии чужой блокировки администратор обязан дать имя архивной копии. Учитывайте место под проект, рабочую и предыдущую копии и архивы в access.sqlite. Общая серверная резервная копия включает все эти данные. Перенос отдельного файла проекта включает только принятые правки.
 
-## Подготовка
+## Справочник и связи
 
-Сверьте Get-FileHash -Algorithm SHA256 для ZIP с SHA256SUMS.txt рядом с ним. Распакуйте в новый каталог `.local\preview`. Внутри SomaServer находятся EXE, _internal, README.md и VERSION.txt с ревизией. Оставьте их вместе. Закройте Desktop. Подготовьте отдельную проверенную копию одного учебного проекта с классами, атрибутами и профилем Synapse в `.local\input`. Сохраните исходное имя файла из 32 символов идентификатора и .soma.sqlite. Пример использует новые папки. Остановитесь при любой ошибке команды.
-
-```powershell
-# Выполняйте из корня установки EDWall-Standard
-$env:TEMP = "$pwd\.local\tmp"
-$env:TMP = $env:TEMP
-$env:TMPDIR = $env:TEMP
-$exe = "$pwd\.local\preview\SomaServer\SomaServer.exe"
-$root = "$pwd\.local\team"
-$files = @(Get-ChildItem .local\input -Filter *.soma.sqlite -File)
-if ($files.Count -ne 1) { throw "Нужна одна копия проекта" }
-& $exe $root init
-$id = & $exe $root import $files[0].FullName
-& $exe $root issue alex
-& $exe $root issue bob
-& $exe $root issue guest
-& $exe $root issue ira
-& $exe $root grant $id alex editor
-& $exe $root grant $id bob editor
-& $exe $root grant $id guest reader
-& $exe $root grant $id ira reviewer
-& $exe $root check
-& $exe $root serve
-```
-
-Каждая команда issue однократно выводит ключ своего пользователя. Сохраните его в защищённом месте. В базе прав остаётся SHA-256 случайного ключа. Замена ключа выполняется командой rotate вместо issue. Для снятия прав укажите none вместо роли. На один проект назначается один согласующий. Назначение действует для всех его следующих редакций до смены прав. Для другого проекта повторите import и grant с его идентификатором. По умолчанию доступ отсутствует. Менять права, переносить данные и создавать копии можно при остановленном сервере. Для остановки нажмите Ctrl+C в окне сервера и дождитесь возврата командной строки. Не открывайте папку projects сервера через Desktop.
-
-## Изменения веб-редактора
-
-У класса без атрибутов на вкладке «Свойства» показаны связанные классы и число атрибутов у каждого. Нажмите «Открыть свойства», затем «Назад» для возврата с сохранением поиска. Для проверки выберите в эталоне оборудование CFIHOS-30000350. У связанной позиции четыре атрибута.
-
-Эта локальная поставка включает проверенную базу CFIHOS Extended 2.0.0. Не распространяйте архив. Эталон появляется первым в списке у редактора и читателя после назначения прав хотя бы на один проект в соответствующей роли. Согласующему доступны только переданные ему редакции. Для работы с «Условной станцией» выберите её в списке проектов.
+Публичная поставка не содержит базу CFIHOS Extended. Если у вас есть права на её использование, [подключите свою копию](STANDARD.md#библиотека-и-резервные-копии). Пример модели работает и без этой базы.
 
 В эталоне редактор нажимает «Использовать весь стандарт» для наследования действующей модели или «Выбрать часть» для набора классов, ветвей и отдельных атрибутов. В карточке класса доступна команда «В проект…». Укажите новый или существующий редактируемый проект. В последнем случае проверьте состав и укажите основание перед сохранением. При наследовании область правок ограничена проектными решениями. Независимый перенос даёт проектные идентификаторы, коды с суффиксом -LOCAL и изменяемые назначения. Исходная редакция доступна только для чтения. Обновления автоматически не применяются.
 
@@ -176,44 +139,13 @@ $id = & $exe $root import $files[0].FullName
 
 ## Работа в браузере
 
-Откройте напечатанный адрес и введите ключ. Закрытие страницы или «Выйти» завершает работу в этом окне. При сохранении выгрузок выбирайте папку внутри рабочей директории. Настройте браузер на запрос расположения загрузок.
+Откройте адрес, который показала команда `serve`, и введите личный ключ. Для завершения сеанса нажмите «Выйти».
 
 - Читатель видит состояние проекта, текущий стандарт и журнал. В разделе «Полный стандарт» выберите публикацию и получателя, проверьте состав и сохраните XLSX или ZIP с CSV. Для импорта CSV распакуйте в новую папку.
-- Редактор выбирает атрибут, меняет название, определение, длину или пример и указывает основание. Для унаследованного атрибута создаётся переопределение проекта. «Проверить изменения» показывает последствия для масок. «Сохранить изменения» записывает правку. В условной R1 попробуйте изменить длину UNIT с 4 до 5 и пример с 1140 до 01140. После выпуска следующая правка открывает новый черновик.
+- Редактор выбирает атрибут, меняет название, определение, длину или пример и указывает основание. Для унаследованного атрибута создаётся переопределение проекта. «Проверить изменения» показывает последствия для масок. «Сохранить изменения» записывает правку. После выпуска следующая правка открывает новый черновик.
 - При конфликте скопируйте свой вариант, обновите данные, сверьте журнал и повторите нужную часть изменения. Записи сериализованы. Контроль версии относится ко всему проекту.
 - «На согласование» блокирует правки. Согласующий нажимает «Обновить», проверяет редакцию, классы и журнал, указывает основание, выбирает «Вернуть» или «Согласовать». После исправления требуется повторная передача. Редактор публикует согласованную редакцию внутри проекта. Публикация не отправляет файлы получателям.
 
-Веб-клиент поддерживает создание моделей, классов, атрибутов, матрицы, связей, документов, блоков, масок и профилей. Редактор может создать новую модель с нуля, от текущей публикации или из локальной CFIHOS Extended 2.0.0. В обычной установке права на новый проект изначально есть только у создателя. Назначьте согласующего через grant после остановки сервера. В учебной установке SomaStart три роли доступны автоматически. Один проект переносится как независимая копия, автоматического слияния нет. Журнал правок остаётся в проекте, Desktop отображает свой журнал согласования. В этой локальной сборке эталон хранится в _internal и отделён от данных пользователей и резервных копий. Для новых моделей с расширенными единицами CFIHOS и наследованием свойств используйте текущий Server. Совместимость этих расширений со старым Desktop не подтверждена.
+## Резервная копия и восстановление
 
-## Возврат на Desktop и резервирование
-
-После остановки сервера выполните нужные команды. Для Desktop укажите отдельную пустую папку, затем используйте восстановление проекта в Desktop. При совпадении идентификатора перезапись отклоняется.
-
-```powershell
-& $exe $root export $id "$pwd\.local\return"
-$zip = "$pwd\.local\team-backup.zip"
-$sha = & $exe $root backup $zip
-if ($LASTEXITCODE -ne 0 -or (Get-FileHash -Algorithm SHA256 $zip).Hash -ne $sha) { throw "Ошибка копии" }
-$sha
-```
-
-Сохраните полученную сумму отдельно от архива. В копии находятся проекты, история, публикации и база прав. Создание копии включает пробное восстановление. Для отката используйте сохранённую версию поставки и совместимую копию. Не перезаписывайте прежнюю установку.
-
-## Восстановление
-
-Распакуйте проверенную поставку в новый каталог. В PowerShell задайте пути и введите сохранённую сумму из доверенной записи. Восстановление не требует init. При ошибке остановитесь и проверьте, что выбран правильный архив и новый каталог.
-
-```powershell
-# Выполняйте из корня установки EDWall-Standard
-$exe = "$pwd\.local\recovery\SomaServer\SomaServer.exe"
-$zip = "$pwd\.local\team-backup.zip"
-$sha = Read-Host "Сохранённая SHA-256"
-$new = "$pwd\.local\recovered"
-& $exe $new restore $zip $sha
-if ($LASTEXITCODE -ne 0) { throw "Восстановление не выполнено" }
-& $exe $new check
-if ($LASTEXITCODE -ne 0) { throw "Проверка не пройдена" }
-& $exe $new serve
-```
-
-До запуска сверьте показанные идентификаторы и права со списком на дату копии. Учтите, что восстановятся старые ключи и назначения. Повторите последующие отзывы и замены при необходимости. После запуска проверьте вход каждой роли, историю и обе выгрузки прежней публикации. Оставьте исходную установку остановленной.
+Перед резервным копированием остановите сервер. Сохраните архив и отдельно его контрольную сумму. Для восстановления выберите новую папку. Восстанавливать данные поверх рабочего проекта нельзя. Перед открытием доступа сравните список проектов, права и историю, затем повторите изменения ключей и назначений, сделанные после создания копии. [Команды резервного копирования и проверки](../SUPPORT.md#test-backup)

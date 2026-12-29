@@ -35,7 +35,7 @@ python -B tools/build_portable.py --pyodide .local/runtime/pyodide --packages .l
 
 The builder checks all six input hashes and the package versions. It creates a separate standard library archive for the HTML, leaving the local runtime unchanged. The copy excludes two maintenance scripts, two type-checker settings files and a directory guide. The complete macholib notice moves into the embedded licenses. All Python modules retain their original contents. Use the pinned list to verify the inputs before packaging.
 
-Open the resulting HTML directly from disk in Edge or Chrome and run [the sample](README.md#quickstart). Compare the [expected results](README.md#sample-results) before using a real project.
+Open the resulting HTML directly from disk in Edge or Chrome. Choose **Try a sample without a folder** and [check the pump tag](README.md#quickstart). Compare the [expected results](README.md#sample-results) with the R2 export.
 
 ## Server for Windows x64
 
@@ -48,4 +48,4 @@ python -m pip install -r requirements.txt PyInstaller==6.22.3 pyinstaller-hooks-
 python -B tools/server_candidate.py
 ```
 
-The unsigned ZIP is written to `artifacts/server/<revision>/no-rdl`. This build includes the editor, Server notices, license and instructions. It omits CFIHOS Extended reference data. See [Server instructions](docs/STANDARD.md) for startup, backup and recovery.
+The ZIP containing the unsigned executable is written to `artifacts/server/<revision>/no-rdl`. This build includes the editor, Server notices, license and instructions. It omits CFIHOS Extended reference data. See [Server instructions](docs/STANDARD.md) for startup, backup and recovery.
