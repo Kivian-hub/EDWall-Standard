@@ -117,4 +117,3 @@ class Retries(unittest.TestCase):
         folder = self.call("folder", folder="", title="Models")["id"]
         twice("renameFolder", folder=folder, title="Revised")
         twice("link", folder=folder)
-

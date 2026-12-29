@@ -47,4 +47,3 @@ def record(db, attempt, reply):
         db.execute("INSERT INTO action_receipts VALUES(?,?,?,?)",
                    (attempt.user, attempt.key, attempt.digest, json.dumps(reply, ensure_ascii=False)))
     return reply
-

@@ -186,4 +186,3 @@ def rule_report(rows, snapshot, status=None):
         lines.append(tr(title) + " · " + str(len(items)))
         lines.extend("• " + line for line in sorted(items))
     return lines
-
