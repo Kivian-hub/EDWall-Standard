@@ -25,9 +25,9 @@ EDWall Standard defines the engineering data that a project owner expects from d
 
 ## Reviewing a revision
 
-The comparison shows which rules changed between two publications. Check the stage and the class before sending the revised requirements to suppliers.
+In the sample, the pump’s design temperature was optional at the FEED stage in R1. In R2 it became mandatory. The comparison shows why the rule changed and which equipment it affects.
 
-![Comparison of two published revisions of the sample standard](docs/images/feature-revisions.png)
+![Design temperature for the centrifugal pump at FEED changes from Optional in R1 to Required in R2](docs/images/feature-revisions.png)
 
 ## Keep your work
 
@@ -39,21 +39,11 @@ For separate editors and reviewers, use [Server on Windows x64](docs/STANDARD.md
 
 ## Screenshots
 
-[Watch the walkthrough (GIF)](docs/images/demo-walkthrough.gif) · [Pump properties](docs/images/editor-light.png) · [Relationships](docs/images/feature-graph.png) · [Requirements matrix](docs/images/feature-matrix.png) · [Export](docs/images/feature-export.png)
+[Watch the sample walkthrough (GIF)](docs/images/demo-walkthrough.gif) to see how to check a pump tag, compare R1 and R2 and prepare the export. The screenshots show Portable in the light Atlas theme.
 
-<details>
-<summary>Atlas and EIMS layouts, light and dark themes, narrow screens</summary>
-
-You can change the layout and colour scheme separately. In a narrow window use the lower tabs to switch between the model, class hierarchy and properties.
-
-| Layout | Light | Dark |
-| --- | --- | --- |
-| Atlas | [Pump properties](docs/images/editor-light.png) | [Pump properties](docs/images/compare-atlas-dark.png) |
-| EIMS | [Pump properties](docs/images/compare-eims-light.png) | [Pump properties](docs/images/editor-dark.png) |
-
-[Class hierarchy at phone width](docs/images/mobile-browse-eims.png) · [Property card at phone width](docs/images/mobile-properties-atlas.png) · [Tag check](docs/images/feature-tagging.png) · [Search](docs/images/editor-palette.png)
-
-</details>
+- [Find the pump](docs/images/editor-palette.png), [inspect its properties](docs/images/editor-en.png) and [explore its relationships](docs/images/feature-graph.png).
+- [Check the tag](docs/images/feature-tagging.png), [compare requirements at FEED](docs/images/feature-matrix.png) and [export R2](docs/images/feature-export.png).
+- In a narrow window, use the lower tabs to switch between the [class hierarchy](docs/images/mobile-browse-atlas.png) and the [design temperature card](docs/images/mobile-properties-atlas.png).
 
 ## Documentation
 
@@ -87,7 +77,9 @@ EDWall Standard помогает заказчику сформулировать
 2. В списке **Language** выберите **Русский**. Для знакомства с программой нажмите **«Открыть пример без папки»**. Для своей модели выберите **«Открыть или создать папку проекта»** и разрешите запись.
 3. Откройте класс оборудования, посмотрите его свойства и матрицу требований. В разделе **«Итоги»** можно оценить объём модели, во **«Вложениях»** сохранить текстовые пояснения. За ходом обработки можно следить в разделе **«Фоновые задания»**. Дождитесь завершения работы перед закрытием вкладки.
 
-![Карточка центробежного насоса в русском интерфейсе](docs/images/editor-ru.png)
+![Свойства центробежного насоса и карточка расчётной температуры в редакции R2](docs/images/editor-ru.png)
+
+[Посмотрите пример в действии (GIF)](docs/images/demo-walkthrough-ru.gif). Проверьте тег насоса, сравните редакции и подготовьте выгрузку. В редакции R1 на стадии FEED расчётную температуру можно было не указывать. В R2 она стала обязательной.
 
 ### Как сохранить проект
 
@@ -101,4 +93,4 @@ EDWall Standard помогает заказчику сформулировать
 
 Для справочника CFIHOS Extended нужны отдельные права доступа. Для первого запуска и работы с примером он не нужен.
 
-[Скриншоты и GIF](#screenshots) · [Выгрузка](docs/EXPORT.md#russian) · [Передача в 3D](docs/PORTABLE.md#передать-в-3d) · [Справка](SUPPORT.md#russian) · [Все приложения Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip)
+[Снимки экрана на английском](#screenshots) · [Выгрузка](docs/EXPORT.md#russian) · [Передача в 3D](docs/PORTABLE.md#передать-в-3d) · [Справка](SUPPORT.md#russian) · [Все приложения Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip)
