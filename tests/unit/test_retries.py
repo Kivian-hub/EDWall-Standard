@@ -74,12 +74,15 @@ class Retries(unittest.TestCase):
                                   ("jobStart", dict(kind="totals"), "jobs")]:
             fields["operationId"] = "start-" + op
             result = self.call(op, **fields)
-            self.assertEqual(result, self.call(op, **fields))
-            self.assertEqual(self.db.execute(f"SELECT count(*) FROM {table}").fetchone()[0], 1)
-            self.office.grant(self.key, "alex", "reader")
-            with self.assertRaises(Denied):
-                self.call(op, **fields)
-            self.office.grant(self.key, "alex", "editor")
+            # The fixture changes grants directly on the worker's connection.
+            # Keep the worker from observing a grant halfway through replacement.
+            with self.service.lock:
+                self.assertEqual(result, self.call(op, **fields))
+                self.assertEqual(self.db.execute(f"SELECT count(*) FROM {table}").fetchone()[0], 1)
+                self.office.grant(self.key, "alex", "reader")
+                with self.assertRaises(Denied):
+                    self.call(op, **fields)
+                self.office.grant(self.key, "alex", "editor")
             if op == "attach":
                 self.call("detach", id=result["id"])
                 with self.assertRaises(Conflict):
