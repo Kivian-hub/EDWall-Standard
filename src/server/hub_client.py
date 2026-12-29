@@ -1,0 +1,172 @@
+"""Optional server connection to a single local Hub. No dependency on a running Hub."""
+from contextlib import closing
+from hashlib import sha256
+import http.client
+import json
+import logging
+import os
+from pathlib import Path
+import sqlite3
+from threading import Event, Thread
+from time import time
+
+LOG = logging.getLogger(__name__)
+LIMIT = 64 * 1024 * 1024
+
+
+def encode(data):
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def connect(module, project=None, scope=None):
+    path = os.environ.get("EDWALL_HUB_CONFIG")
+    if not path:
+        return None
+    p = Path(path).resolve(strict=True)
+    config = json.loads(p.read_bytes())
+    if (config["module"] != module or type(config["port"]) is not int or
+            not 1 <= config["port"] <= 65535 or (project is not None and config["project"] != project)
+            or (scope is not None and config["scope"] != scope)):
+        raise ValueError("Check the Hub module, project and scope.")
+    return Peer(p.parent,config)
+
+
+class Peer:
+    def __init__(self, folder, config):
+        self.config = config
+        self.projects = []
+        self.path = folder/"exchange.sqlite3"
+        self.stop, self.wake = Event(), Event()
+        self.worker = None
+        self.online = False
+        self.error = ""
+        self.last = 0
+        self.binding = encode([config[k] for k in ("module","installation","project","scope")])
+        with closing(self.db()) as db, db:
+            db.execute("""CREATE TABLE IF NOT EXISTS state(
+                id INTEGER PRIMARY KEY, binding TEXT NOT NULL, version INTEGER NOT NULL,
+                sent TEXT NOT NULL, pending TEXT, stamp TEXT)""")
+            db.execute("CREATE TABLE IF NOT EXISTS acknowledged(id INTEGER PRIMARY KEY,version INTEGER,body TEXT)")
+            db.execute("CREATE TABLE IF NOT EXISTS received(source TEXT PRIMARY KEY,version INTEGER,stamp TEXT,data TEXT)")
+            db.execute("INSERT OR IGNORE INTO state VALUES(1,?,0,'',NULL,NULL)",(self.binding,))
+            if db.execute("SELECT binding FROM state WHERE id=1").fetchone()[0] != self.binding:
+                raise ValueError("Use a separate Hub connection directory for each project.")
+
+    def db(self):
+        return sqlite3.connect(self.path, timeout=5)
+
+    def queued_revision(self):
+        with closing(self.db()) as db:
+            return db.execute("SELECT stamp FROM state").fetchone()[0]
+
+    def queue(self, item, stamp=None):
+        raw = encode(item)
+        if len(raw.encode()) > LIMIT-4096:
+            raise ValueError("Project data exceeds the Hub exchange limit.")
+        with closing(self.db()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            sent,pending = db.execute("SELECT sent,pending FROM state").fetchone()
+            if pending == raw or (pending is None and sha256(raw.encode()).hexdigest() == sent):
+                return
+            db.execute("UPDATE state SET pending=?, stamp=?",(raw,stamp))
+        self.wake.set()
+
+    def received(self, source):
+        with closing(self.db()) as db:
+            row = db.execute("SELECT version,stamp,data FROM received WHERE source=?",(source,)).fetchone()
+        return dict(version=row[0],at=row[1],data=json.loads(row[2])) if row else None
+
+    def status(self):
+        return dict(online=self.online, last=self.last, problem=self.error,projects=self.projects,
+                    id=self.config["installation"],scope=self.config["scope"])
+
+    def exchange(self):
+        with closing(self.db()) as db:
+            base,raw = db.execute("SELECT version,pending FROM state").fetchone()
+            seen = dict(db.execute("SELECT source,version FROM received"))
+            previous=db.execute("SELECT body FROM acknowledged WHERE id=1 AND version=?",(base,)).fetchone()
+        message = {k:self.config[k] for k in ("installation","project","scope")}
+        message.update(base=base, seen=seen, publish=json.loads(raw) if raw is not None else None)
+        message["incremental"]=True
+        if previous and raw and self.config["module"]=="Audit":
+            old=json.loads(previous[0])
+            item=message["publish"]
+            if all(item.get(k,[])[:len(old.get(k,[]))]==old.get(k,[]) for k in ("events","editions")):
+                message["publish"]=dict(append=base,events=item["events"][len(old["events"]):],
+                                        editions=item.get("editions",[])[len(old.get("editions",[])):])
+        if self.config.get("host"):
+            import ssl
+            context=ssl.create_default_context()
+            if self.config.get("ca"):
+                context.load_verify_locations(cadata=self.config["ca"])
+            conn=http.client.HTTPSConnection(self.config["host"],self.config["port"],timeout=15,context=context)
+        else:
+            conn=http.client.HTTPConnection("127.0.0.1",self.config["port"],timeout=5)
+        try:
+            conn.request("POST","/api/project-sync",encode(message).encode(),
+                         {"Authorization":"Bearer "+self.config["key"],"Content-Type":"application/json"})
+            response = conn.getresponse()
+            if response.status != 200:
+                self.error = "conflict" if response.status == 409 else "unavailable"
+                self.online = False
+                return
+            content = response.read(2*LIMIT+1)
+            if len(content) > 2*LIMIT:
+                raise ValueError("Hub response too large")
+            result = json.loads(content)
+        finally:
+            conn.close()
+        if result["installation"] != self.config["installation"] or result["version"] < base:
+            raise ValueError("Hub identity or version changed")
+        with closing(self.db()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            for source,entry in result["incoming"].items():
+                if type(entry["version"]) is not int or entry["version"] <= seen.get(source,0):
+                    raise ValueError("Hub version conflict")
+                delta=entry["data"]
+                if source=="Audit" and "append" in delta:
+                    saved=db.execute("SELECT version,data FROM received WHERE source='Audit'").fetchone()
+                    if not saved or saved[0]!=delta["append"]:
+                        raise ValueError("Review version changed")
+                    updated=json.loads(saved[1])
+                    for key in ("events","editions"):
+                        if delta[key]:
+                            updated.setdefault(key,[]).extend(delta[key])
+                    entry["data"]=updated
+                db.execute("INSERT OR REPLACE INTO received VALUES(?,?,?,?)",
+                           (source,entry["version"],entry["at"],encode(entry["data"])))
+            if raw is not None:
+                if self.config["module"]=="Audit":
+                    db.execute("INSERT OR REPLACE INTO acknowledged VALUES(1,?,?)",(result["version"],raw))
+                db.execute("UPDATE state SET version=?, sent=?, pending=CASE WHEN pending=? THEN NULL ELSE pending END",
+                           (result["version"],sha256(raw.encode()).hexdigest(),raw))
+        self.projects=result.get("projects",[])
+        self.last = time()
+        self.online, self.error = True,""
+
+    def start(self, source=None, refresh=None):
+        def run():
+            while not self.stop.is_set():
+                try:
+                    if source:
+                        item = source()
+                        if item is not None:
+                            self.queue(item)
+                    self.wake.clear()
+                    self.exchange()
+                    if refresh:
+                        refresh(self)
+                except (OSError, http.client.HTTPException):
+                    self.online, self.error = False,"unavailable"
+                except Exception:
+                    self.online, self.error = False,"invalid"
+                    LOG.exception("Local project synchronization failed")
+                self.wake.wait(3 if self.online else 6)
+        self.worker = Thread(target=run,daemon=True,name="Hub exchange")
+        self.worker.start()
+
+    def close(self):
+        self.stop.set()
+        self.wake.set()
+        if self.worker:
+            self.worker.join(12)

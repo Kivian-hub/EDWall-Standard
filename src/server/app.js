@@ -164,6 +164,240 @@ const run = fn => async event => {
         notice.scrollIntoView({block:'nearest'});
     }
 };
+  function projectPicker(host,name,connection,ru){
+    const select=document.createElement("select"),label=document.createElement("label");
+    label.textContent=ru?"\u041f\u0440\u043e\u0435\u043a\u0442 ":"Project ";
+    const current=connection?.id||"";
+    select.append(new Option([name,connection?.scope].filter(Boolean).join(" \xb7 "),current));
+    const targets=new Map();
+    for(const entry of connection?.projects||[]){
+      if(entry.id===current)continue;
+      const url=new URL(entry.url);
+      if(url.protocol!=="https:"&&!(url.protocol==="http:"&&url.hostname==="127.0.0.1"))continue;
+      targets.set(entry.id,url.href);
+      select.append(new Option(entry.project+" \xb7 "+entry.scope,entry.id));
+    }
+    select.onchange=()=>{
+      const target=targets.get(select.value);
+      select.value=current;
+      if(target)location.assign(target);
+    };
+    label.append(select);host.append(label);
+    return select;
+  }
+  function makeDossiers(){
+  const field=(v,limit)=>typeof v==="string"&&v.length>0&&v.length<=limit;
+  function compile(rule) {
+    const expr=rule.expression;
+    if (!field(expr,240) || expr[0]!=="^" || !expr.endsWith("$") || (rule.limitation && rule.limitation!=="\\N") ||
+        (rule.dialect && rule.dialect!=="ECMAScript") || (rule.match_mode && rule.match_mode!=="full")) return null;
+    const insensitive=[false,"false",0].includes(rule.case_sensitive);
+    const sequence=[];
+    let source=expr.slice(1,-1),min=0;
+    while(source) {
+      const atom=/^(\[[\p{L}\p{N}_\-.\/:]+\]|\\[dws.\-\/:_]|[\p{L}\p{N}_\-/:])(\?|\+|\*|\{(\d{1,3})(?:,(\d{0,3}))?\})?/u.exec(source);
+      if (!atom) return null;
+      const lower=["?","*"].includes(atom[2])?0:Number(atom[3]||1);
+      const upper=atom[4]==="" || ["+","*"].includes(atom[2])?128:Number(atom[4]||atom[3]||1);
+      if (upper<lower || upper>128 || !upper || sequence.length+upper>512) return null;
+      let re;
+      // The token above is exactly one literal, escape or flat character class.
+      try {re=new RegExp("^(?:"+atom[1]+")$",insensitive?"iu":"u");} catch {return null;}
+      for(let j=0;j<upper;j++) sequence.push({re,optional:j>=lower});
+      min+=lower;
+      source=source.slice(atom[0].length);
+    }
+    if(!min || min>128) return null;
+    return {min,max:sequence.length,sequence};
+  }
+  function distance(word,rule,cap) {
+    if(word.length<rule.min-cap || word.length>rule.max+cap) return cap+1;
+    let a=new Uint16Array(word.length+1),b=new Uint16Array(a.length);
+    for(let i=0;i<a.length;i++)a[i]=i;
+    for(const {re,optional} of rule.sequence) {
+      const cost=optional?0:1;
+      b[0]=a[0]+cost;
+      let best=b[0];
+      for(let i=1;i<a.length;i++) {
+        b[i]=Math.min(a[i]+cost,b[i-1]+1,a[i-1]+Number(!re.test(word[i-1])));
+        if(b[i]<best)best=b[i];
+      }
+      if(best>cap)return best;
+      [a,b]=[b,a];
+    }
+    return a[word.length];
+  }
+  // This is a read-only projection. No proof or decision is copied to another
+  // document or revision. Absent sources stay unknown until a snapshot arrives.
+  function dossier(state,sources={}){
+    const map=new Map(),byObject=new Map();
+    function get(tag){
+      if(!map.has(tag))map.set(tag,{tag,links:[],history:[],attributes:[],issues:[],rules:[],required:[],missing:[],aliases:[]});
+      return map.get(tag);
+    }
+    const std=sources.Standard?.data,model=sources["3D"]?.data,delivery=sources.Handover?.data;
+    const rules=std?.rules;
+    const timeline=projectTimeline(state);
+    for(const e of state.events)get(e.tag).history.push(e);
+    for(const row of timeline.leaves){
+      const p=get(row.tag),edition=timeline.editions.get(timeline.byId.get(row.id));
+      p.links.push({...row,number:edition?.number||row.document,publication:edition?.publication});
+    }
+    for(const asset of model?.records||[]){
+      const p=get(asset.tag);
+      p.model=asset;
+      p.attributes.push(...(asset.properties||[]).map(a=>({...a,source:"3D"})));
+      for(const id of asset.ids){
+        if(!byObject.has(id))byObject.set(id,new Set());
+        byObject.get(id).add(p.tag);
+      }
+    }
+    for(const tag of delivery?.tags||[])get(tag).delivery=true;
+    for(const entry of delivery?.entries||[]){
+      const p=get(entry.tag);
+      p.classId=entry.classId;p.retired=entry.retired;
+      p.attributes.push(...entry.properties.map(a=>({...a,source:"Handover"})));
+    }
+    const classes=new Map((rules?.classes||[]).map(c=>[c.id,c]));
+    const requirements=new Map();
+    for(const att of rules?.required||[]){
+      if(!requirements.has(att.classId))requirements.set(att.classId,[]);
+      requirements.get(att.classId).push(att);
+    }
+    const masks=(rules?.masks||[]).map(m=>({...m,rule:compile(m)})).filter(m=>m.rule);
+    for(const p of map.values()){
+      const add=(en,ru)=>p.issues.push([en,ru]);
+      const active=p.links.filter(e=>!e.historic&&e.action!=="remove"&&e.module!=="3D");
+      const approved=active.filter(e=>!e.conflict&&e.action==="confirm");
+      if(active.length&&model&&!p.model)add("Missing from model","\u041d\u0435\u0442 \u0432 \u043c\u043e\u0434\u0435\u043b\u0438");
+      if(p.model&&delivery&&!p.delivery)add("Missing from delivery register","\u041d\u0435\u0442 \u0432 \u0440\u0435\u0435\u0441\u0442\u0440\u0435 \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0438");
+      if(p.model&&p.model.ids.length>1)add("Several model objects","\u041d\u0435\u0441\u043a\u043e\u043b\u044c\u043a\u043e \u043e\u0431\u044a\u0435\u043a\u0442\u043e\u0432 \u043c\u043e\u0434\u0435\u043b\u0438");
+      if(p.model)for(const id of p.model.ids)for(const code of byObject.get(id))
+        if(code!==p.tag&&!p.aliases.includes(code))p.aliases.push(code);
+      if(p.aliases.length)add("Object has other tags","\u0423 \u043e\u0431\u044a\u0435\u043a\u0442\u0430 \u0435\u0441\u0442\u044c \u0434\u0440\u0443\u0433\u0438\u0435 \u043e\u0431\u043e\u0437\u043d\u0430\u0447\u0435\u043d\u0438\u044f");
+      if(p.retired&&active.length)add("Document refers to a retired asset","\u0421\u0441\u044b\u043b\u043a\u0430 \u043d\u0430 \u0432\u044b\u0432\u0435\u0434\u0435\u043d\u043d\u043e\u0435 \u043e\u0431\u043e\u0440\u0443\u0434\u043e\u0432\u0430\u043d\u0438\u0435");
+      if(active.some(r=>r.conflict))add("Conflicting decisions","\u041f\u0440\u043e\u0442\u0438\u0432\u043e\u0440\u0435\u0447\u0438\u0432\u044b\u0435 \u0440\u0435\u0448\u0435\u043d\u0438\u044f");
+      if(active.some(r=>r.action==="reject"))add("Review remarks","\u0415\u0441\u0442\u044c \u0437\u0430\u043c\u0435\u0447\u0430\u043d\u0438\u044f");
+      if((p.model||p.delivery)&&!approved.length)add("No current approved link","\u041d\u0435\u0442 \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043d\u043d\u043e\u0439 \u0441\u0432\u044f\u0437\u0438 \u0432 \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u044e\u0449\u0435\u0439 \u0440\u0435\u0434\u0430\u043a\u0446\u0438\u0438");
+      if(rules&&active.some(e=>e.publication&&e.publication!==rules.publication))
+        add("Recheck after Standard change","\u041f\u0435\u0440\u0435\u043f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u043f\u043e\u0441\u043b\u0435 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f Standard");
+      p.standard=std?.revision;
+      p.deliveryRevision=delivery?.revision;
+      p.className=classes.get(p.classId)?.name||p.classId;
+      if(p.tag.length<=128)for(const m of masks){
+        if(p.tag.length<m.rule.min||p.tag.length>m.rule.max||distance(p.tag,m.rule,0))continue;
+        p.rules.push({code:classes.get(m.classId)?.code||m.classId,expression:m.expression,classId:m.classId});
+      }
+      if(p.classId&&p.rules.length&&!p.rules.some(m=>m.classId===p.classId))
+        add("Matches another class","\u0421\u043e\u043e\u0442\u0432\u0435\u0442\u0441\u0442\u0432\u0443\u0435\u0442 \u043c\u0430\u0441\u043a\u0435 \u0434\u0440\u0443\u0433\u043e\u0433\u043e \u043a\u043b\u0430\u0441\u0441\u0430");
+      const values=new Map();
+      const norm=v=>String(v).trim().toLowerCase();
+      for(const att of p.attributes){
+        if(!String(att.value??"").trim())continue;
+        const key=norm(att.attributeId);
+        if(!values.has(key))values.set(key,new Set());
+        values.get(key).add(norm(att.value)+" "+norm(att.unit||""));
+      }
+      if([...values.values()].some(v=>v.size>1))add("Inconsistent values or units","\u0420\u0430\u0441\u0445\u043e\u0436\u0434\u0435\u043d\u0438\u0435 \u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0439 \u0438\u043b\u0438 \u0435\u0434\u0438\u043d\u0438\u0446");
+      const ids=p.classId?[p.classId]:[...new Set(p.rules.map(m=>m.classId))];
+      if(ids.length===1)p.required=requirements.get(ids[0])||[];
+      p.missing=p.required.filter(a=>!values.has(norm(a.id))&&!values.has(norm(a.name)));
+      if(p.missing.length)add("Missing required properties","\u041d\u0435 \u0437\u0430\u043f\u043e\u043b\u043d\u0435\u043d\u044b \u043e\u0431\u044f\u0437\u0430\u0442\u0435\u043b\u044c\u043d\u044b\u0435 \u0445\u0430\u0440\u0430\u043a\u0442\u0435\u0440\u0438\u0441\u0442\u0438\u043a\u0438");
+      p.ready=!!p.delivery&&!!approved.length&&!p.issues.length&&!!rules&&!!p.model;
+    }
+    return map;
+  }
+  function showDossier(target,p,ru,go={}){
+    const tr=(en,local)=>ru?local:en;
+    target.replaceChildren();
+    const line=(title,values)=>{
+      const div=document.createElement("p"),b=document.createElement("strong");
+      b.textContent=title+"  ";div.append(b,values.filter(x=>x!==null&&x!==undefined&&x!=="").join(" \xb7 ")||"\u2014");
+      target.append(div);return div;
+    };
+    const action=(node,text,fn)=>{
+      const b=document.createElement("button");b.type="button";b.textContent=text;b.onclick=fn;node.append(" ",b);
+    };
+    const a=p.model;
+    const head=line(p.tag,[a?.name,p.className,a?.class,a?.system,a?.storey]);
+    if(a&&go.model)action(head,tr("Show in 3D","\u041f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u0432 3D"),()=>go.model(p.tag));
+    line("3D",[...(a?.ids||[]),...p.aliases]);
+    line("Standard",[p.standard,...p.rules.map(r=>r.code+" "+r.expression)]);
+    if(p.required.length)line(tr("Required","\u041e\u0431\u044f\u0437\u0430\u0442\u0435\u043b\u044c\u043d\u044b\u0435"),p.required.map(r=>r.name+(r.stage?" \xb7 "+r.stage:"")));
+    for(const v of p.attributes)line(v.attributeId,[v.value,v.unit,v.source]);
+    if(p.missing.length)line(tr("Missing","\u041d\u0435 \u0437\u0430\u043f\u043e\u043b\u043d\u0435\u043d\u043e"),p.missing.map(r=>r.name));
+    line("Handover",[p.deliveryRevision,p.ready?tr("Checks passed","\u0421\u0432\u0435\u0440\u043a\u0430 \u043f\u0440\u043e\u0439\u0434\u0435\u043d\u0430"):
+      p.delivery?tr("Check readiness","\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u0433\u043e\u0442\u043e\u0432\u043d\u043e\u0441\u0442\u044c"):tr("No delivery record","\u041d\u0435\u0442 \u0437\u0430\u043f\u0438\u0441\u0438 \u043e \u043f\u0435\u0440\u0435\u0434\u0430\u0447\u0435")]);
+    for(const reason of p.issues)line("\u26a0",[reason[Number(ru)]]);
+    for(const e of p.links){
+      const node=line(e.number,[e.revision||e.sha256?.slice(0,10),e.number!==e.document?e.document:"",e.page?tr("p. ","\u0441\u0442\u0440. ")+e.page:"",
+        e.historic?tr("Earlier revision","\u041f\u0440\u0435\u0434\u044b\u0434\u0443\u0449\u0430\u044f \u0440\u0435\u0432\u0438\u0437\u0438\u044f"):"",e.note]);
+      if(go.pdf&&e.page)action(node,tr("Open page","\u041e\u0442\u043a\u0440\u044b\u0442\u044c \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0443"),()=>go.pdf(e));
+    }
+    const actions={confirm:["Accepted","\u041f\u0440\u0438\u043d\u044f\u0442\u043e"],reject:["Rejected","\u041e\u0442\u043a\u043b\u043e\u043d\u0435\u043d\u043e"],remove:["Removed","\u0423\u0434\u0430\u043b\u0435\u043d\u043e"],
+      found:["Found","\u041d\u0430\u0439\u0434\u0435\u043d\u043e"],linked:["Linked","\u0421\u0432\u044f\u0437\u0430\u043d\u043e"]};
+    const history=document.createElement("details"),summary=document.createElement("summary");
+    summary.textContent=tr("Decision history","\u0418\u0441\u0442\u043e\u0440\u0438\u044f \u0440\u0435\u0448\u0435\u043d\u0438\u0439")+" \xb7 "+p.history.length;
+    history.append(summary);
+    for(const e of p.history){
+      const row=document.createElement("p");
+      row.textContent=[e.document,e.revision,e.module,e.at,e.author,actions[e.action]?.[Number(ru)],e.note].filter(Boolean).join(" \xb7 ");
+      history.append(row);
+    }
+    target.append(history);
+  }
+  function catalogPanel(parent,load,ru,go={}){
+    const panel=document.createElement("details"),summary=document.createElement("summary");
+    const tr=(en,local)=>ru?local:en;
+    summary.textContent=tr("Tag passports and checks","\u041f\u0430\u0441\u043f\u043e\u0440\u0442\u0430 \u0442\u0435\u0433\u043e\u0432 \u0438 \u0441\u0432\u0435\u0440\u043a\u0430");
+    panel.append(summary);parent.append(panel);
+    panel.ontoggle=()=>{
+      if(!panel.open)return;
+      const map=load(),search=document.createElement("input"),toggle=document.createElement("input");
+      const filter=document.createElement("label"),list=document.createElement("div"),detail=document.createElement("div");
+      search.placeholder=tr("Search by tag","\u041f\u043e\u0438\u0441\u043a \u043f\u043e \u0442\u0435\u0433\u0443");search.type="search";search.setAttribute("aria-label",search.placeholder);
+      toggle.type="checkbox";filter.append(toggle,tr(" With issues"," \u0421 \u0437\u0430\u043c\u0435\u0447\u0430\u043d\u0438\u044f\u043c\u0438"));
+      const entries=Array.from(map.values());
+      summary.textContent=tr("Tag passports and checks","\u041f\u0430\u0441\u043f\u043e\u0440\u0442\u0430 \u0442\u0435\u0433\u043e\u0432 \u0438 \u0441\u0432\u0435\u0440\u043a\u0430")+" \xb7 "+entries.length+" \xb7 \u26a0 "+entries.filter(p=>p.issues.length).length;
+      const render=()=>{
+        list.replaceChildren();detail.replaceChildren();
+        for(const p of entries.filter(p=>(!toggle.checked||p.issues.length)&&p.tag.toLowerCase().includes(search.value.trim().toLowerCase())).slice(0,50)){
+          const b=document.createElement("button");b.type="button";b.textContent=p.tag+(p.issues.length?" \u26a0 "+p.issues.length:"");
+          b.onclick=()=>showDossier(detail,p,ru,go);list.append(b," ");
+        }
+        if(!list.childElementCount)list.textContent=tr("No matches","\u0421\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439 \u043d\u0435\u0442");
+      };
+      search.oninput=toggle.onchange=render;render();
+      panel.replaceChildren(summary,search,filter,list,detail);
+    };
+  }
+
+    return {dossier,showDossier,catalogPanel};
+  }
+  const passports=makeDossiers();
+
+function projectTimeline(state){
+  const byId=new Map(),editions=new Map(),tips=new Map(),latest=new Map();
+  for(const item of state.editions||[]){
+    const key=JSON.stringify([item.document,item.revision,item.sha256,item.publication]);
+    editions.set(key,item);
+    const prior=latest.get(item.number);
+    if(!prior||item.revision.localeCompare(prior.revision,'en',{numeric:true})>0||
+       (item.revision===prior.revision&&item.at>prior.at))latest.set(item.number,item);
+  }
+  for(const e of state.events){
+    if(e.parent)byId.set(e.id,byId.get(e.parent));
+    else if(e.id.startsWith('review-pdf:')){
+      try{byId.set(e.id,JSON.stringify([e.document,e.revision,e.sha256,JSON.parse(e.id.slice(11))[4]]));}catch{}
+    }
+    tips.delete(e.parent);tips.set(e.id,e);
+  }
+  const leaves=Array.from(tips.values(),e=>{
+    const item=editions.get(byId.get(e.id));
+    return {...e,historic:item&&latest.get(item.number)!==item};
+  });
+  return {editions,byId,leaves};
+}
 function showAttribute() {
     cancel();
     const a = current.attributes[el('attribute').value];
@@ -317,6 +551,16 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     el('edition').replaceChildren(...editions.reverse().map(r => new Option(r,r)));
     initComparison(editions);
     resetExchange();
+    document.getElementById('tag-passports')?.remove();
+    if(p.linkSources){
+        const node=document.createElement('section');
+        node.id='tag-passports';
+        el('context').after(node);
+        const con=p.linkSources.connection;
+        if(con?.projects?.length)projectPicker(node,con.project,con,document.documentElement.lang==='ru');
+        const state=p.linkSources.Audit?.data||{events:[]};
+        passports.catalogPanel(node,()=>passports.dossier(state,p.linkSources),document.documentElement.lang==='ru');
+    }
     el('title').textContent = p.name + ' / ' + p.revision + ' · ' + p.state;
     el('context').textContent = labels[p.role] + (p.role==='reviewer'?'':' · '+(capacityNames[capacity]||capacity)) + ' · [[t:version]] ' + p.generation + (teaching ? ' · [[t:Training installation]]' : '');
     if(p.reference)el('context').textContent='[[t:Read only]] · '+p.catalog.classes.length+' [[t:classes]] · '+Object.keys(p.attributes).length+' [[t:attributes]]';

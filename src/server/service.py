@@ -99,6 +99,60 @@ class Service:
         self.office = office
         self.lock = RLock()
         self.run_jobs_inline = run_jobs_inline
+        self.project_peer = None
+        self.link_rules = None
+
+    def link_sources(self, key):
+        peer = self.project_peer
+        if not peer or peer.config["standard"] != key:
+            return None
+        sources = {"connection":dict(peer.status(),project=peer.config["project"])}
+        for module in ("3D","Audit","Handover"):
+            item = peer.received(module)
+            if item:
+                sources[module] = item
+        if self.link_rules:
+            sources["Standard"] = dict(data=self.link_rules)
+        return sources
+
+    def hub_publication(self, peer):
+        """Publish only immutable revisions of the administrator-selected project."""
+        from base64 import b64encode
+        from src.exchange.contract import EDWALL, EDWALL_PROFILE
+        self.project_peer = peer
+        from src.exchange.package import package
+        key = peer.config["standard"]
+        previous = None
+
+        def send():
+            nonlocal previous
+            with self.lock:
+                if versions.retired(self.office.db,key):
+                    return
+                project = self.office.store.open(key)
+                events = events_for(self.office.store,project)
+                last = next((e for e in reversed(events) if e.state == "published"),None)
+                if not last or previous == (last.generation,last.revision):
+                    return
+                stamp = json.dumps([key,last.generation,last.revision])
+                tables = package(self.office.store, key, last.revision, EDWALL_PROFILE, EDWALL)
+                attrs = {a["id"]:a["name"] for a in tables["Attributes"]}
+                rules = dict(publication=tables["Manifest"][0]["package_id"],
+                    classes=[dict(id=c["id"],code=c["code"],name=c["name"]) for c in tables["Classes"]],
+                    masks=[dict(classId=r["class_id"],expression=r["expression"],case_sensitive=r["case_sensitive"])
+                           for r in tables["ClassRules"] if not r.get("limitation") and r.get("expression")],
+                    required=[dict(classId=r["class_id"],id=r["attribute_id"],name=attrs.get(r["attribute_id"],r["attribute_id"]),
+                                   stage=r["stage_id"]) for r in tables["Requirements"] if r["state"]=="required"])
+                self.link_rules = dict(revision=last.revision,rules=rules)
+                if peer.queued_revision() == stamp:
+                    previous = (last.generation,last.revision)
+                    return
+                raw = download(self.office,key,dict(op="download",destination=EDWALL_PROFILE,
+                              revision=last.revision, schemaVersion=EDWALL,format="XLSX"))
+                peer.queue(dict(revision=last.revision,rules=rules,workbook=b64encode(raw).decode(),
+                                sha256=sha256(raw).hexdigest()),stamp)
+                previous = (last.generation,last.revision)
+        return send
 
     def authorize_upload(self, token):
         with self.lock:
@@ -567,7 +621,7 @@ class Service:
                                                 lock, history, page_data)
             if grants[key] == "reviewer":
                 info["versions"]["archives"] = []
-            return dict(**info, reviewer=reviewer, code=project.code, description=project.description,
+            return dict(**info, linkSources=self.link_sources(key), reviewer=reviewer, code=project.code, description=project.description,
                 validation=validation.previous(db,project,model,catalog,user if active else None), policy=policy.settings(model),
                 validationHistory=validation.history(db, project, user),
                 configurations=extensions.validate(model,catalog), naming=naming.assignments(model, catalog),

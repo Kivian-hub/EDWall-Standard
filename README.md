@@ -116,3 +116,19 @@ EDWall Standard помогает заказчику задать требова�
 Для справочника CFIHOS Extended нужны отдельные права доступа. Для первого запуска и работы с примером он не нужен.
 
 [Снимки экрана на английском](#screenshots) · [Выгрузка](docs/EXPORT.md#russian) · [Передача в 3D](docs/PORTABLE.md#передать-в-3d) · [Справка](SUPPORT.md#russian) · [Все приложения Portable](https://github.com/Kivian-hub/EDWall-Hub/releases/latest/download/EDWall-Portable.zip)
+
+## Sharing published rules
+
+A server can publish the selected project's issued revision to a local Hub. Set `EDWALL_HUB_CONFIG` only in the server process, using the private Standard connection file created by the Hub administrator. Draft edits remain local. Without Hub, including Portable, export the published EDWall profile in Excel or as the complete ZIP of CSV tables. Load a complete publication in Audit or 3D. Preserve the project, revision, units and codes.
+
+## Передача правил
+
+Сервер может передавать опубликованную редакцию выбранного проекта в локальный Hub. Задайте `EDWALL_HUB_CONFIG` только для процесса сервера. Укажите закрытый файл подключения Standard, созданный администратором Hub. Черновые изменения останутся в Standard. Без Hub, включая Portable, выгрузите профиль EDWall в Excel или в виде полного ZIP с таблицами CSV. Загрузите публикацию целиком в Audit или 3D. Сохраните проект, редакцию, единицы и коды.
+
+## Project selection and revisions
+
+Choose a project to view its published rules in the tag passports. Review proposed patterns from Audit under Tagging. Inspect the block, add it to a mask and assign the mask to the intended class. Publish a new revision to make the change available to the project.
+
+## Выбор проекта и ревизии
+
+Выберите проект для просмотра его опубликованных правил в паспортах тегов. Проверьте предложения из Audit в разделе тегирования. Добавьте проверенный блок в маску, назначьте её классу и опубликуйте новую редакцию.
