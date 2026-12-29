@@ -1,7 +1,6 @@
-# SomaStart · Windows x64 · 1.0.0-preview.21
+# SomaStart · Existing Windows installations
 
-Installed applications use the chosen local folder. The training launcher and regular console server use loopback. Only the managed service enables HTTPS for other computers. See [Setup](SETUP.md) for service access. Earlier example paths below describe a development workspace and are optional.
-
+This guide covers the older preview.21 launcher. New users can [download EDWall Standard Portable](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip), extract the ZIP and open EDWall-Standard Portable.html. The current Server instructions are in the Server archive.
 
 ## Working with preview.21
 
@@ -46,7 +45,7 @@ Use Compare packages for one Excel workbook or 22 CSV files against another pack
 
 Soma starts in English. In the launcher choose **Settings → Русский** or **English**. This choice is saved next to the private browser profile. In the editor use **Settings → Interface language → Save**. Save pending edits first. The browser remembers its own choice on 127.0.0.1 across port changes. The language of the project, including the bundled synthetic station, stays unchanged.
 
-Дважды щёлкните SomaStart.exe. Сервер работает на 127.0.0.1 со случайным портом. В Chrome или Edge первым открывается проект **CFIHOS Extended 2.0.0 · Эталон**. Условная станция с вымышленными требованиями и ранее созданные проекты остаются в верхнем списке. Python и отдельная загрузка справочника не нужны. Эта локальная сборка для данного ПК содержит проверенную базу CFIHOS, использует D:\Soma\.local\tmp и не предназначена для распространения.
+Дважды щёлкните SomaStart.exe. Сервер работает на 127.0.0.1 со случайным портом. В Chrome или Edge первым открывается проект **CFIHOS Extended 2.0.0 · Эталон**. Условная станция с вымышленными требованиями и ранее созданные проекты остаются в верхнем списке. Python и отдельная загрузка справочника не нужны. Эта локальная сборка для данного ПК содержит проверенную базу CFIHOS, использует .local\tmp и не предназначена для распространения.
 
 ## Правка и импорт в preview.9
 
@@ -105,6 +104,6 @@ Soma starts in English. In the launcher choose **Settings → Русский** o
 - Отправьте черновик на согласование. В окне Soma Server нажмите «Открыть · Согласующий». До передачи черновика список согласующего пуст. После решения обновите окно редактора.
 - Повторно открыть страницу после выхода или обновления можно кнопкой нужной роли в окне сервера. Ссылка для автовхода одноразовая. Роли учебной установки доступны всем, кто может запустить EXE на этом компьютере.
 - Папка выгрузок открывается из окна сервера. При закрытии веб-интерфейса сервер продолжает работать. Чтобы остановить его, закройте окно Soma Server или нажмите «Остановить сервер». Оставшиеся страницы можно закрыть.
-- При следующем запуске учебные правки сохраняются. Проект находится в D:\Soma\.local\SomaStart\demo, профиль браузера в browser, выгрузки в exports рядом с demo. Не добавляйте в demo рабочие проекты.
+- При следующем запуске учебные правки сохраняются. Проект находится в .local\SomaStart\demo, профиль браузера в browser, выгрузки в exports рядом с demo. Не добавляйте в demo рабочие проекты.
 
-Для запуска другой подготовленной тестовой установки сначала остановите её сервер. Перетащите на SomaStart.exe папку установки внутри D:\Soma с access.sqlite и projects. В этом режиме используйте ранее выданный личный ключ. Создание пользователей, импорт и восстановление доступны в отдельной консольной поставке SomaServer.exe. Для возврата к ней достаточно остановить SomaStart. Не передавайте EXE файлы неизвестного происхождения.
+Для запуска другой подготовленной тестовой установки сначала остановите её сервер. Перетащите на SomaStart.exe папку установки внутри . с access.sqlite и projects. В этом режиме используйте ранее выданный личный ключ. Создание пользователей, импорт и восстановление доступны в отдельной консольной поставке SomaServer.exe. Для возврата к ней достаточно остановить SomaStart. Не передавайте EXE файлы неизвестного происхождения.

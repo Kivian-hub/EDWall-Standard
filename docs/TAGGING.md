@@ -1,6 +1,8 @@
-# Soma · Проверка конструктора правил тегирования
+# EDWall Standard · Правила обозначения оборудования
 
-**Pump tag example / Пример тега насоса** · In [DEMO-01](../README.md#quickstart), use **Check pump tag** to compare `2100-P-001` and `2100-X-001`. Нажмите **«Проверить тег насоса»**. При замене `P` на `X` ошибка появляется в позиции 6. Ниже приведён отдельный контрольный пример для тестирования конструктора.
+In the [built-in example](../README.md#quickstart), choose **Check pump tag**. The tag `2100-P-001` matches the pump rule. Changing `P` to `X` produces an error at position 6.
+
+Во [встроенном примере](../README.md#russian) нажмите **«Проверить тег насоса»**. Обозначение `2100-P-001` соответствует правилу. При замене `P` на `X` ошибка появляется в шестой позиции.
 
 ## Link masks to a class
 
@@ -10,9 +12,7 @@ A class inherits the nearest ancestor's list until it has a mask of its own. Rem
 
 Select [EDWall-3D schema 1.1.0](../schemas/exchange/1.1.0/README.md) to export the complete list with each mask's identity, position and source class.
 
-Приложение к [конституции](CONCEPT.md) · 15 декабря 2026 года
-
-Этот сценарий задаёт критерии приёмки будущего редактора. Все коды, названия атрибутов и ограничения ниже условны и выбраны для демонстрации. Они не являются требованиями CFIHOS.
+В следующем примере используются другие правила, чтобы показать, как одна маска применяется к нескольким классам. Все обозначения и ограничения условны. В проектах с CFIHOS сверяйте требования со своей редакцией стандарта.
 
 ## 1. Собрать одну маску для двух классов
 

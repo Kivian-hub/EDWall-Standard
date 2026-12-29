@@ -15,7 +15,7 @@
 | [C-DM-001 Data Model](https://www.jip36-cfihos.org/wp-content/uploads/2024/10/C-DM-001-CFIHOS-Data-Model-V2.0-FINAL.pptx) | 2.0 | Слайды 13–16, 105, 109–110 для различения общих классов, ролей и их свойств |
 | [C-SP-001 Specification](https://www.jip36-cfihos.org/wp-content/uploads/2024/11/v.2.0-CFIHOS-Specification-Document.docx) | 2.0 | Приложение A.3 для интерпретации полей словаря |
 
-В Git хранятся только описание структуры и результаты проверки. Файлы размещены в `D:\Soma\.local\sources\cfihos-2.0`. Для повторной проверки из корня проекта с настройками [локальной среды](DESKTOP.md) выполнить
+В Git хранятся только описание структуры и результаты проверки. Файлы размещены в `.local\sources\cfihos-2.0`. Для повторной проверки из корня проекта с настройками [локальной среды](DESKTOP.md) выполнить
 
 ```powershell
 python -B tools/check_cfihos.py

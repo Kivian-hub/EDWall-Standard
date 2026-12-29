@@ -1,6 +1,6 @@
 # EDWall-Standard · Модель единиц измерения
 
-Карточка ST-02, редакция 1.3. Документ задаёт управляемые справочники величин и единиц, явное преобразование, версии, отказы и канонический обмен. Реализация: [src/model/units.py](../src/model/units.py), обмен: [src/exchange/units.py](../src/exchange/units.py), схема таблиц: [schemas/units/1.0.0/schema.json](../schemas/units/1.0.0/schema.json), фикстура: [tests/fixtures/release13/units_scenario.json](../tests/fixtures/release13/units_scenario.json), проверки: [tests/unit/test_units.py](../tests/unit/test_units.py). Подключение к `Standard.attributes`, UI и версионному обмену 3.x выполняется в ST-03.
+Документ задаёт управляемые справочники величин и единиц, явное преобразование, версии, отказы и канонический обмен. Реализация: [src/model/units.py](../src/model/units.py), обмен: [src/exchange/units.py](../src/exchange/units.py), схема таблиц: [schemas/units/1.0.0/schema.json](../schemas/units/1.0.0/schema.json), фикстура: [tests/fixtures/release13/units_scenario.json](../tests/fixtures/release13/units_scenario.json), проверки: [tests/unit/test_units.py](../tests/unit/test_units.py).
 
 ## 1. Справочники величин и единиц
 
@@ -54,6 +54,5 @@
 
 `INVALID_IDENTIFIER`, `INVALID_TEXT`, `INVALID_DIMENSION`, `INVALID_STATUS`, `INVALID_UNIT`, `INVALID_VALUE`, `NONFINITE_VALUE`, `DUPLICATE_ID`, `DUPLICATE_CODE`, `UNKNOWN_QUANTITY`, `UNKNOWN_UNIT`, `UNIT_RETIRED`, `AMBIGUOUS_ALIAS`, `ALIAS_CONFLICT`, `INCOMPATIBLE_DIMENSION`, `INCOMPATIBLE_SEMANTIC`, `INCOMPATIBLE_QUANTITY`, `CONVERSION_VERSION_MISMATCH`, `EXCEPTION_REASON_REQUIRED`, `INVALID_ROUNDING`, `IMPLICIT_ROUNDING`, `INVALID_RANGE`, `OUT_OF_RANGE`, `INVALID_PROPERTY`, `UNKNOWN_PROPERTY`, `UNIT_NOT_ALLOWED`, `PREFERRED_NOT_ALLOWED`, `UNIT_IN_USE`, `IMMUTABLE_ID`.
 
-## 7. Границы ST-03
 
-Текущая модель `Attribute.unit`/`Attribute.quantity` в `Standard` хранит строки и проверяется по словарю `UNITS`; эта карточка вводит целевую модель и контракт, не ломая существующий обмен 1.0.0/2.0.0. В ST-03 нужно: связать `Attribute` с `PropertyUnitSpec` и стабильным `unit_id`, перенести данные 1.2 с сохранением идентификаторов, добавить таблицы единиц в следующую версию обменной схемы, подключить UI EN/RU и проверить миграцию редакций и совместный обмен Standard → 3D.
+[Перенос единиц на стабильные идентификаторы](UNIT-MIGRATION.md)

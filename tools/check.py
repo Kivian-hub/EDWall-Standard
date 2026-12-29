@@ -30,7 +30,7 @@ def read(name):
 def check_files():
     tracked = set(git("ls-files", "-z").split("\0")) - {""}
     required = {
-        "README.md", "AGENTS.md", "CHANGELOG.md", "docs/CONCEPT.md",
+        "README.md", "CONTRIBUTING.md", "BUILD-FROM-SOURCE.md", "CHANGELOG.md", "docs/CONCEPT.md",
         "docs/TAGGING.md", "docs/EXPORT.md", "docs/STATUS.md", "docs/ROADMAP.md",
         "tests/fixtures/demo_package.py", "tests/integration/postgres_04.py",
         "tests/integration/synapse_05.py", "tests/integration/synapse_05.mjs", "docs/SYNAPSE.md",

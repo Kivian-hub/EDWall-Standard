@@ -1,40 +1,14 @@
-# Git и выпуск Soma на GitHub
+# EDWall Standard releases
 
-## Что версионируется
+The [download page](https://github.com/Kivian-hub/EDWall-Standard/releases/latest) lists the current packages and their checksums. The public release date, application version, project revision and exchange schema are separate identifiers. Compare each one with the information for the file you received.
 
-- **Программа.** Ветка `main` содержит проверенные изменения. Рабочие ветки называем, например, `feat/19-tag-blocks`, `fix/30-csv-quotes` и `docs/01-environment`. Для небольших изменений достаточно одного осмысленного коммита. В описании изменения указываем этап и проверку.
-- **Поставка.** Аннотированный тег `vX.Y.Z` обозначает конкретный проверенный коммит. Для кандидатов используем форму `vX.Y.Z-rc.1`. Исправление увеличивает третье число, совместимое расширение — второе, несовместимое изменение — первое. Опубликованный тег не перемещаем.
-- **Другие номера.** Редакция конституции, версия CFIHOS, редакция стандарта предприятия R1/R2 и версия схемы обмена не задают версию приложения. Подготовка репозитория не требует тега приложения.
+## Before updating
 
-## Перед первым подключением GitHub
+1. Close the project and stop the local server. Back up your complete project folder or server data directory, including hidden files. Keep the originals.
+2. [Verify the download](../SECURITY.md#verify-a-download) and extract into a new folder. Follow the [Portable](PORTABLE.md) or [Server](STANDARD.md) instructions.
+3. Open the sample first. Check a copy of an existing project, a published revision and access permissions before moving other users to the new version.
+4. If recovery is needed, use the previous application with an untouched copy of its data. See [support](../SUPPORT.md) for recovery checks.
 
-Согласовать владельца, адрес и видимость репозитория. Предпочтителен закрытый репозиторий до проверки состава материалов. Если удалённый репозиторий уже содержит историю, сначала сравнить её с локальной. Принудительная перезапись исключена.
+## For maintainers
 
-Проверить автора коммитов, `git remote -v`, журнал и файлы во всей публикуемой истории. В Git храним исходный код, схемы, инструкции и проверенные синтетические данные. Оригиналы CFIHOS, частные модели, ключи, базы, выгрузки, архивы и журналы остаются локально. Перед распространением сторонних материалов отдельно проверить условия их поставки. Лицензия собственного кода EDWall-Standard указана в [LICENSE](../LICENSE).
-
-После решения о подключении добавить проверенный адрес как `origin`, отправить `main` и проверить результат GitHub Actions. Если `origin` уже есть, сначала сверить адрес. Для основной ветки рекомендуется проверка изменений до слияния. Текущий [сценарий](../.github/workflows/check.yml) запускает проверки репозитория на Windows и Linux с правом чтения. При появлении кода добавить сборку и испытания продукта.
-
-## Подготовка выпуска
-
-1. В [истории изменений](../CHANGELOG.md) разделить новые возможности, исправления, несовместимости и известные ограничения. Указать версию приложения, схему, версии реально испытанных получателей и способ возврата к предыдущей поставке.
-2. Проверить `git status --short`, `git diff --check` и `python -B tools/check.py`. Для выпуска нужны чистое дерево, успешные проверки приложения и отчёт приёмки именно этой ревизии. Получить идентификатор командой `git rev-parse HEAD`.
-3. Из чистой копии проверенного коммита собрать пакет в `artifacts/<тег>/`. Включить только нужные пользователю файлы. Проверить установку или запуск, чтение предыдущего проекта, выпуск и откат по [плану](ROADMAP.md). Команды сборки появятся вместе с выбранным стеком.
-4. Для каждого архива записать SHA-256 в `SHA256SUMS.txt`. На Windows для расчёта использовать `Get-FileHash -Algorithm SHA256`. Сверить имя, версию в поставке, идентификатор коммита и фактические суммы.
-5. После решения о загрузке создать аннотированный тег на проверенном коммите. Отправить только этот тег после сверки адреса и наличия коммита в удалённой основной ветке. Проверить успешность проверок тега.
-6. Создать черновик выпуска, сверить владельца, тег, заметки, пакет и контрольные суммы. Для кандидата установить отметку предварительного выпуска. Публикация — отдельное действие. Скачать опубликованные файлы и проверить суммы, запуск и открытие тестового проекта.
-7. При дефекте пометить проблемный выпуск, вернуть пользователям предыдущую рабочую поставку и восстановить совместимую резервную копию проекта. Исправление выпускается с новым тегом.
-
-### Шаблон команд для будущего выпуска
-
-Команды ниже выполняются по отдельности после подготовки пакета и выбора адресата. Переменные означают проверенные значения. `$repo` задаётся в виде `владелец/репозиторий`. Для первого подключения удалённого репозитория используются первые две команды. При любой ошибке остановиться и проверить её причину.
-
-```powershell
-git remote add origin $url
-git push -u origin main
-
-git tag -a $tag $commit -m "Soma $tag"
-git push origin "refs/tags/$tag"
-gh release create $tag $package $checksums --repo $repo --verify-tag --draft --title "Soma $tag" --notes-file $notes
-```
-
-Команда подготовки черновика требует существующего удалённого тега. Поведение параметров описано в [справке GitHub CLI](https://cli.github.com/manual/gh_release_create). Версия шага загрузки репозитория закреплена по [коммиту actions/checkout](https://github.com/actions/checkout/commit/3d3c42e5aac5ba805825da76410c181273ba90b1).
+Build from a clean revision using [the source guide](../BUILD-FROM-SOURCE.md). Run [the repository checks](../CONTRIBUTING.md) and exercise both languages using the packaged files. Keep the source revision, checksums, licenses and dependency versions with the build record. Leave published tags and archives intact.

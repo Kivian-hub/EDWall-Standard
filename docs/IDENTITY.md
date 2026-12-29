@@ -30,7 +30,7 @@
 
 ## Как повторить
 
-Из `D:\Soma` с [локальными настройками среды](DESKTOP.md) выполните
+Из `.` с [локальными настройками среды](DESKTOP.md) выполните
 
 ```powershell
 python -B -m unittest tests.unit.test_identity -v

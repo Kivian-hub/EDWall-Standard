@@ -4,14 +4,14 @@
 
 ## Повтор на подготовленном ПК
 
-В отдельном окне PowerShell из корня проверяемой копии под `D:\Soma` выполнить
+В отдельном окне PowerShell из корня проверяемой копии выполнить
 
 ```powershell
-$env:TEMP = $env:TMP = $env:TMPDIR = 'D:\Soma\.local\tmp'
+$env:TEMP = $env:TMP = $env:TMPDIR = Join-Path $PWD '.local\tmp'
 $env:PYTHONUTF8 = '1'
 $env:PYTHONDONTWRITEBYTECODE = '1'
-$env:PYTHONPATH = 'D:\Soma\.local\qa\01\lib'
-$env:SOMA_PG_BIN = 'D:\Soma\.local\qa\04\pgsql\bin'
+$env:PYTHONPATH = Join-Path $PWD '.local\qa\01\lib'
+$env:SOMA_PG_BIN = Join-Path $PWD '.local\qa\04\pgsql\bin'
 python -B -m tests.integration.postgres_04
 ```
 
@@ -19,19 +19,19 @@ python -B -m tests.integration.postgres_04
 
 ## Если локальных зависимостей нет
 
-В основной папке `D:\Soma` создать отсутствующие каталоги `.local\tmp` и `.local\qa\04`, задать переменные выше. Использовать [архив для Windows](https://www.postgresql.org/download/windows/) из [каталога EDB](https://www.enterprisedb.com/download-postgresql-binaries). Для воспроизведения на пустом стенде зафиксированы [PostgreSQL 17.12-4 x64](https://get.enterprisedb.com/postgresql/postgresql-17.12-4-windows-x64-binaries.zip) и [опубликованная сумма](https://get.enterprisedb.com/postgresql/postgresql-17.12-4-windows-x64-binaries.zip.sha256).
+В основной папке `.` создать отсутствующие каталоги `.local\tmp` и `.local\qa\04`, задать переменные выше. Использовать [архив для Windows](https://www.postgresql.org/download/windows/) из [каталога EDB](https://www.enterprisedb.com/download-postgresql-binaries). Для воспроизведения на пустом стенде зафиксированы [PostgreSQL 17.12-4 x64](https://get.enterprisedb.com/postgresql/postgresql-17.12-4-windows-x64-binaries.zip) и [опубликованная сумма](https://get.enterprisedb.com/postgresql/postgresql-17.12-4-windows-x64-binaries.zip.sha256).
 
-Сохранить архив в `D:\Soma\.local\qa\04\pg17-4.zip`. Выполнить из корня основной папки до первого запуска. При наличии готовых зависимостей повторять подготовку не нужно.
+Сохранить архив в `.local\qa\04\pg17-4.zip`. Выполнить из корня основной папки до первого запуска. При наличии готовых зависимостей повторять подготовку не нужно.
 
 ```powershell
-$zip = 'D:\Soma\.local\qa\04\pg17-4.zip'
+$zip = Join-Path $PWD '.local\qa\04\pg17-4.zip'
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne 'A8CC32B7B87F849FE02F53A07A08F5F3FEA1941BD607D347F1454E0502806A08') {
     throw 'Ошибка проверки архива PostgreSQL'
 }
 python -B -c "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); z.extractall('.local/qa/04', [n for n in z.namelist() if n.startswith(('pgsql/bin/','pgsql/share/','pgsql/lib/','pgsql/server_license.txt','pgsql/commandlinetools_3rd_party_licenses.txt'))])" $zip
 $env:PIP_CONFIG_FILE = 'nul'
-python -B -m pip --isolated --disable-pip-version-check --no-cache-dir install --no-input --only-binary=:all: --no-compile --target D:\Soma\.local\qa\04\lib 'psycopg[binary]==3.3.10'
-$env:PYTHONPATH = 'D:\Soma\.local\qa\04\lib'
+python -B -m pip --isolated --disable-pip-version-check --no-cache-dir install --no-input --only-binary=:all: --no-compile --target .local\qa\04\lib 'psycopg[binary]==3.3.10'
+$env:PYTHONPATH = Join-Path $PWD '.local\qa\04\lib'
 python -B -m tests.integration.postgres_04
 ```
 
