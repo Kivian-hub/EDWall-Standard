@@ -776,6 +776,38 @@ function tags(canvas) {
     else el('sub').innerHTML=tableView(['[[t:Block]]','[[t:Source]]','[[t:Used in masks]]'],entries(M.blocks).map(([k,b])=>[
         link(b.name,'block',k),b.regex?code(b.regex):link(attrTitle(b.attribute),'attribute',b.attribute),
         entries(M.rules).filter(([,r])=>r.order.includes(k)).map(([id,r])=>link(r.name,'rule',id)).join(' ')]));
+    const proposals=new Map();
+    for(const e of current.linkSources?.Audit?.data?.events||[]){
+        if(e.parent||!e.id.startsWith("review-pdf:"))continue;
+        for(const line of e.note.split("\n")){
+            if(!line.startsWith("Audit \xb7 ^")||!line.endsWith("$")||line.length>249)continue;
+            const regex=line.slice(9,-1);
+            if(!regex||Object.values(M.blocks).some(b=>b.regex===regex))continue;
+            proposals.set(regex,e);
+        }
+    }
+    if(proposals.size){
+        const box=document.createElement("details"),title=document.createElement("summary");
+        const ru=document.documentElement.lang==="ru";
+        title.textContent=(ru?"\u041f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u044f \u0438\u0437 Audit":"Suggestions from Audit")+" \xb7 "+proposals.size;
+        box.append(title);
+        for(const [expression,event] of proposals){
+            const row=document.createElement("p");
+            row.textContent=[event.tag,event.document,event.revision,expression].filter(Boolean).join(" \xb7 ");
+            if(editable()){
+                const approve=document.createElement("button");
+                approve.type="button";approve.textContent=ru?"\u041f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u0438 \u0434\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0431\u043b\u043e\u043a":"Review and add block";
+                approve.onclick=run(async()=>{
+                    await openForm("block");
+                    control("regex").value=expression;
+                    control("name").value="Audit \xb7 "+event.tag;
+                });
+                row.append(" ",approve);
+            }
+            box.append(row);
+        }
+        canvas.append(box);
+    }
 }
 async function library() {
     if(!catalogData) catalogData=await api({op:'library'});

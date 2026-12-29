@@ -218,6 +218,12 @@ class LanguageTickets:
 
 
 class BoundedServer(ThreadingHTTPServer):
+    def server_close(self):
+        peer = getattr(self,"hub",None)
+        if peer:
+            peer.close()
+        super().server_close()
+
     # A browser can request the editor's styles and scripts concurrently.
     request_queue_size = 48
 
@@ -301,4 +307,9 @@ def listen(office, default_language=lambda: "en", *, lan=None):
     server.cancellations = Cancellations()
     from src.server import extras
     extras.recover_jobs(office)
+    if not getattr(office,"desktop",False):
+        from src.server.hub_client import connect
+        server.hub = connect("Standard")
+        if server.hub:
+            server.hub.start(server.service.hub_publication(server.hub))
     return server
