@@ -147,6 +147,67 @@ class Extended(unittest.TestCase):
             for invalid in ("","A","12345","-","1-2"):
                 self.assertFalse(re.fullmatch(pattern, invalid))
 
+    def test_same_labels_in_two_synthetic_lists_survive_replacement(self):
+        from dataclasses import replace
+        from src.demo import sample_plant
+        from src.exchange.contract import EDWALL, EDWALL_PROFILE, VERSION
+
+        project = sample_plant(self.store)
+        ids = {a.code: key for key, a in self.store.read_standard(project.id).attributes.items()
+               if a.code in ("FLUID", "MAT")}
+        self.assertEqual(len(ids), 2)
+        original = package(self.store, project.id, "R2", "Synapse", EXTENDED)
+        with self.store.edit_standard(project) as model:
+            for key in ids.values():
+                attr = model.attributes[key]
+                model.save_attribute(replace(attr, ru="Категория", en="Category",
+                                             values={**attr.values, "001": "Пример"}), key)
+        project = publish(self.store, self.store.open(project.id))
+        with self.store.edit_standard(project) as model:
+            key = ids["FLUID"]
+            attr = model.attributes[key]
+            values = {code: value for code, value in attr.values.items() if code != "001"}
+            model.save_attribute(replace(attr, values={**values, "002": "Пример"}), key)
+        publish(self.store, self.store.open(project.id))
+
+        unchanged = None
+        archived = {}
+        profiles = (("Synapse", VERSION), ("Synapse", EXTENDED), (EDWALL_PROFILE, EDWALL))
+        def dictionary(rows):
+            return {table: {r["id"]: {k: v for k, v in r.items() if k != "package_id"}
+                            for r in rows[table]} for table in (
+                                "Classes", "Relations", "Hierarchy", "Units", "Attributes", "Translations", "Lists")}
+        for rev in ("R3", "R4"):
+            data = package(self.store, project.id, rev, "Synapse", EXTENDED)
+            lists = {row["list_id"]: row for row in data["ListValues"] if row["name"] == "Пример"}
+            self.assertEqual(set(lists), set(ids.values()))
+            self.assertEqual(len({r["id"] for r in lists.values()}), 2)
+            self.assertEqual(lists[ids["FLUID"]]["code"], "001" if rev == "R3" else "002")
+            self.assertEqual(lists[ids["MAT"]]["code"], "001")
+            if unchanged:
+                self.assertEqual(lists[ids["MAT"]]["id"], unchanged)
+            unchanged = lists[ids["MAT"]]["id"]
+            translations = {(row["target_id"], row["language"], row["name"])
+                            for row in data["Translations"] if row["target_id"] in ids.values()}
+            self.assertEqual(translations, {(key, lang, text) for key in ids.values()
+                                            for lang, text in (("ru", "Категория"), ("en", "Category"))})
+            for dest, version in profiles:
+                selected = package(self.store, project.id, rev, dest, version)
+                expected = {(r["list_id"], r["id"], r["code"], r["name"]) for r in data["ListValues"]}
+                self.assertEqual(expected, {(r["list_id"], r["id"], r["code"], r["name"])
+                                            for r in selected["ListValues"]})
+                self.assertEqual(dictionary(selected), dictionary(data))
+                if rev == "R3":
+                    archived[version] = selected
+                else:
+                    self.assertEqual(dictionary(archived[version]), dictionary(selected))
+                for fmt, suffix in (("CSV", ""), ("XLSX", ".xlsx")):
+                    actual = read_package(save(selected, self.root / (rev + "-" + version + suffix), fmt))
+                    self.assertEqual(actual, selected)
+        for dest, version in profiles:
+            self.assertEqual(package(self.store, project.id, "R3", dest, version), archived[version])
+        self.assertEqual(package(self.store, project.id, "R2", "Synapse", EXTENDED), original)
+
     def test_incomplete_alternative(self):
         from src.i18n import using_language
         p = plant(self.store,limited=True)
@@ -157,6 +218,11 @@ class Extended(unittest.TestCase):
                     project=p.id, revision="R1",schemaVersion=EXTENDED))
             for part in (warning,"MOTOR","MotorAlternative","dialect"):
                 self.assertIn(part,result["description"])
+            notes = "\n".join(result["notes"])
+            for label in (warning, "MOTOR", "MotorAlternative"):
+                self.assertIn(label, notes)
+            self.assertNotRegex(notes, r"dialect|template/|ClassTemplates")
+            self.assertIn("без исполняемого правила" if lang == "ru" else "without an executable check", notes)
 
     def test_chunks_and_dialect(self):
         from src.exchange.extended import definitions, project

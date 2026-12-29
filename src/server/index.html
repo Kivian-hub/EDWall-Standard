@@ -57,14 +57,15 @@
 <main id="main-content">
 <form id="login" aria-labelledby="loginTitle">
 <h1 id="loginTitle">[[t:Sign in to Standard]]</h1>
-<label>[[t:Personal key]]<input id="token" type="password" autocomplete="off" required></label>
-<button class="primary">[[t:Sign in]]</button>
+<p id="startupNotice" role="status">[[t:If the sign-in form stays unavailable, check your connection to Standard and reload the page.]]</p>
+<label>[[t:Personal key]]<input id="token" type="password" autocomplete="off" required disabled></label>
+<button class="primary" disabled>[[t:Sign in]]</button>
 </form>
 <div id="message" role="alert" hidden></div>
 <section id="workspace" hidden>
 <section id="emptyWorkspace" hidden aria-labelledby="emptyTitle">
 <h2 id="emptyTitle">[[t:No projects or revisions available]]</h2>
-<p id="emptyAccess" hidden>[[t:Ask your administrator for access to a model.]]</p>
+<p id="emptyAccess" hidden>[[t:Ask your administrator for access to a model.]] [[t:If a reply was lost, ask the administrator to confirm the result before you try again.]]</p>
 <div id="emptyActions" class="line" hidden>
 <button type="button" class="primary" id="emptyNew">[[t:New model]]</button>
 <button type="button" id="emptySample">[[t:Sample model]]</button>
@@ -73,6 +74,7 @@
 <nav id="navigation" aria-label="[[t:Model sections]]"></nav>
 <div id="bar"><b id="title" role="status"></b><span id="context"></span><span id="saveControls"><strong id="saveState" role="status" hidden></strong>
 <button id="pendingAttribute" hidden>[[t:Go to unsaved attribute]]</button></span>
+<select id="sectionPicker" aria-label="[[t:Model sections]]" aria-controls="canvas historyPanel exchange"></select>
 <button id="usePart" hidden>[[t:Select subset]]</button>
 <button id="useAll" class="primary" hidden>[[t:Use entire standard]]</button>
 <button type="button" id="moreActions" aria-expanded="false">[[t:More]]</button>
@@ -118,6 +120,7 @@
 <div id="workflow">
 <h2 class="atlasWorkflowLabel">[[t:Decision]]</h2>
 <p id="assignment"></p>
+<p id="approvalNotice" class="hint" hidden>[[t:This local decision records your own review. Independent approval requires another person in Server.]]</p>
 <label id="basis">[[t:Decision rationale]]<textarea id="reason" rows="2"></textarea></label>
 <p id="publishSummary" hidden></p>
 <div id="actions"></div>
@@ -134,13 +137,15 @@
 <label id="schemaChoice">[[t:Exchange schema]]<select id="schemaVersion" aria-describedby="routeHint"><option value="1.0.0">[[t:Installed · 1.0.0]]</option><option value="2.0.0">[[t:Isolated copy · 2.0.0]]</option><option value="1.1.0" disabled hidden>[[t:Complete model · 1.1.0]]</option></select></label>
 </div>
 <p id="routeHint" class="hint" aria-live="polite">[[t:Synapse 2.0.0 is for isolated testing only.]]</p>
+<div id="exchangeCommands">
 <button id="inventory">[[t:Check inventory]]</button>
-<div id="downloads" hidden>
-<section id="direct3D" hidden>
+<div id="direct3D" hidden>
 <button type="button" id="send3D" class="primary" aria-describedby="send3DHint">[[t:Send to 3D]]</button>
 <p class="hint" id="send3DHint">[[t:Send the full publication to the verified local 3D app for preview. For standalone use, place EDWall-3D.html beside Standard.]]</p>
 <output id="send3DStatus" aria-live="polite"></output>
-</section>
+</div>
+</div>
+<div id="downloads" hidden>
 <div id="manifest">
 <pre id="inventoryError" role="alert" hidden></pre>
 <section id="exchangeInventory" aria-labelledby="exchangeInventoryTitle" hidden>
@@ -154,6 +159,7 @@
 <button id="bundleXLSX">XLSX + ZIP</button></span>
 </div>
 <div id="exchangeContents"></div>
+<details id="ruleReport"><summary>[[t:Rule transfer report]]</summary><pre tabindex="0"></pre></details>
 <details><summary>[[t:Plain text for copying]]</summary><pre id="inventoryText"></pre></details>
 </section>
 </div>
@@ -172,6 +178,6 @@
 </form></dialog>
 <div id="toast" role="status" hidden></div>
 <dialog id="totalsDialog" aria-labelledby="totalsTitle"><h2 id="totalsTitle">[[t:Totals]]</h2><pre id="totalsText"></pre><div class="line"><button type="button" id="totalsClose">[[t:Close]]</button></div></dialog>
-<dialog id="attachmentsDialog" aria-labelledby="attachmentsTitle"><h2 id="attachmentsTitle">[[t:Attachments]]</h2><p id="attachmentsEmpty">[[t:No attachments.]]</p><ul id="attachmentList"></ul><pre id="attachmentPreview" hidden></pre><label>[[t:Attachment name]]<input id="attachmentName" autocomplete="off"></label><label>[[t:Attachment content]]<textarea id="attachmentContent" rows="8"></textarea></label><div class="line"><button type="button" id="attachmentAdd">[[t:Add attachment]]</button><button type="button" id="attachmentClose">[[t:Close]]</button></div></dialog>
-<dialog id="jobsDialog" aria-labelledby="jobsTitle"><h2 id="jobsTitle">[[t:Background jobs]]</h2><p id="jobsEmpty">[[t:No background jobs.]]</p><ul id="jobList"></ul><div class="line"><button type="button" id="jobStart">[[t:Run totals job]]</button><button type="button" id="jobsRefresh">[[t:Refresh]]</button><button type="button" id="jobsClose">[[t:Close]]</button></div></dialog>
+<dialog id="attachmentsDialog" aria-labelledby="attachmentsTitle"><h2 id="attachmentsTitle">[[t:Attachments]]</h2><p id="attachmentsEmpty">[[t:No attachments.]]</p><ul id="attachmentList"></ul><pre id="attachmentPreview" hidden></pre><label>[[t:Attachment name]]<input id="attachmentName" autocomplete="off"></label><label>[[t:Attachment content]]<textarea id="attachmentContent" rows="8"></textarea></label><p role="alert" data-action-message hidden></p><div class="line"><button type="button" id="attachmentAdd">[[t:Add attachment]]</button><button type="button" id="attachmentClose">[[t:Close]]</button></div></dialog>
+<dialog id="jobsDialog" aria-labelledby="jobsTitle"><h2 id="jobsTitle">[[t:Background jobs]]</h2><p id="jobsEmpty">[[t:No background jobs.]]</p><ul id="jobList"></ul><p role="alert" data-action-message hidden></p><div class="line"><button type="button" id="jobStart">[[t:Run totals job]]</button><button type="button" id="jobsRefresh">[[t:Refresh]]</button><button type="button" id="jobsClose">[[t:Close]]</button></div></dialog>
 </html>

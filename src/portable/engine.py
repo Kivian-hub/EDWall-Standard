@@ -204,6 +204,10 @@ def dispatch(message_json):
 def command(message):
     global _workspace
     mode = message["command"]
+    if mode == "readSource":
+        # The link viewer never opens an editor, creates a user or acquires a grant.
+        from src.portable.source import read_source
+        return envelope(200, read_source(message))
     if mode == "close":
         if _workspace is not None:
             _workspace.close()

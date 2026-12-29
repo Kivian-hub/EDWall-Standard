@@ -2,12 +2,15 @@
 from src.i18n import tr, labels
 from dataclasses import asdict, replace
 import json
+from hashlib import sha256
 from threading import RLock
 
 from src.adapters.projects import ProjectError, connection, timestamp
 from src.adapters.revisions import ACTIONS, TITLES, events_for, status, transition
 from src.model import registers, naming, extensions
 from src.model.impact import impact
+from src.server import retries
+from src.server.retries import Conflict
 from src.server import validation
 from src.model import policy
 from src.server.favourites import favourites
@@ -26,10 +29,6 @@ class Preview(Exception):
     pass
 
 
-class Conflict(ProjectError):
-    pass
-
-
 def allowed(role, state):
     if role == "reviewer":
         return [s for s in ACTIONS[state] if s in ("returned", "approved")]
@@ -39,14 +38,18 @@ def allowed(role, state):
     return []
 
 
-def describe(store, key, role):
+def describe(store, key, role, user=None):
     project = store.open(key)
     events = events_for(store, project)
     state, rev = status(events, project.generation)
     if role == "reviewer" and state not in ("review", "approved"):
         raise Denied
+    # A role change cannot turn the submitter into their own approver.
+    actions = allowed(role, state)
+    if role == "reviewer" and state == "review" and events[-1].author == user:
+        actions.remove("approved")
     return project, events, dict(id=key, role=role, name=project.name, generation=project.generation,
-                                state=tr(TITLES[state]), revision=rev, actions=allowed(role, state))
+                                state=tr(TITLES[state]), revision=rev, actions=actions)
 
 
 def change(model, data, author):
@@ -95,8 +98,6 @@ class Service:
     def __init__(self, office):
         self.office = office
         self.lock = RLock()
-        self._proposal_inbox = ProposalInbox()
-        self._proposals = []
 
     def authorize_upload(self, token):
         with self.lock:
@@ -167,7 +168,7 @@ class Service:
         projects = []
         for key, role in grants.items():
             try:
-                project, _, item = describe(store, key, role)
+                project, _, item = describe(store, key, role, user)
                 item["sample"] = (project.code == "DEMO-01" and
                                   project.name == "North Sea Separator Unit" and
                                   project.description == "Synthetic offshore processing unit standard")
@@ -211,6 +212,17 @@ class Service:
         if op == "detach":
             return extras.remove_attachment(self.office, key, data.get("id", ""))
         return extras.start_job(self, token, key, user, data)
+
+    def _create(self, user, grants, request, **options):
+        db = self.office.db
+        attempt = retries.start(db, user, request)
+        if attempt and attempt.previous:
+            key = attempt.previous["id"]
+            if grants.get(key) != "editor" or versions.retired(db, key):
+                raise Denied
+            self.office.store.open(key)
+            return attempt.previous
+        return editor.create(self.office, user, request, attempt=attempt, **options)
 
     def request(self, token, data):
         with self.lock:
@@ -291,8 +303,7 @@ class Service:
                         raise Conflict(tr('Queue or base changed. Preview again.'))
                     if not save:
                         source = (stage,key) if mode=="copy" else None
-                        return editor.create(self.office,user,dict(name=data["name"],code=""),definitions=tables,
-                                             source=source)
+                        return self._create(user, grants, data, definitions=tables, source=source)
                     project, _, info = describe(stage,key,grants[key])
                     if "edit" not in info["actions"]:
                         raise Denied
@@ -324,28 +335,11 @@ class Service:
                             ("Synapse","1.0.0","1"),("Synapse","2.0.0","2"),("EDWall-3D","1.1.0","1")):
                         raise ValueError(tr("Select a Synapse or EDWall-3D package."))
                     return encode(self.office, rows, data["format"])
-                return editor.create(self.office, user, data, package=rows)
+                return self._create(user, grants, data, package=rows)
             if op == "demo":
                 if not readable or not create:
                     raise Denied
-                from tempfile import TemporaryDirectory
-                from src.adapters.projects import ProjectStore
-                from src.demo import sample_plant
-                with TemporaryDirectory(dir=self.office.root) as tmp:
-                    stage = ProjectStore(tmp)
-                    created = sample_plant(stage)
-                    dest = store.path(created.id)
-                    self.office.install_project(stage.path(created.id), dest)
-                    try:
-                        grants_rows = [(created.id, user, "editor")]
-                        if getattr(self.office, "teaching", False):
-                            grants_rows += [(created.id, role, role) for role in ("reviewer", "reader")]
-                        with self.office.db as gdb:
-                            gdb.executemany("INSERT INTO grants VALUES(?,?,?)", grants_rows)
-                    except Exception:
-                        dest.unlink(missing_ok=True)
-                        raise
-                return dict(id=created.id)
+                return self._create(user, grants, data, sample=True)
             if op in ("create", "library", "card"):
                 if not readable or (op == "create" and not create):
                     raise Denied
@@ -353,7 +347,7 @@ class Service:
                     raise Denied
                 if op == "create" and data.get("edition") and versions.retired(db, data["project"]):
                     raise Denied
-                return editor.create(self.office, user, data) if op == "create" else rdl.browse(data)
+                return self._create(user, grants, data) if op == "create" else rdl.browse(data)
             key = data["project"]
             if op == "favourites":
                 if key == rdl.REFERENCE:
@@ -409,7 +403,7 @@ class Service:
                         raise ValueError(tr("Enter a reason."))
                     merged, result = composition.build(self.office, stage, grants, p, data, user)
                     if op == "composeCopy":
-                        return editor.create(self.office, user, dict(data,code=""), composed=merged)
+                        return self._create(user, grants, data, composed=merged)
                     def audit(conn, generation):
                         rev = info["revision"]
                         if info["state"] == tr(TITLES["published"]):
@@ -446,7 +440,7 @@ class Service:
 
     def project_request(self, store, user, grants, key, data, lock, active, profile, assigned):
         db, op = self.office.db, data["op"]
-        project, events, info = describe(store,key,grants[key])
+        project, events, info = describe(store, key, grants[key], user)
         info.update(lock=lock, profile=profile, take="edit" in info["actions"])
         if lock or assigned and info["take"]:
             info["actions"] = ["edit"] if active else ([] if lock else [
@@ -479,11 +473,15 @@ class Service:
             if data["generation"] != project.generation:
                 raise Conflict(tr('Project changed. Refresh before comparing.'))
             return editor.compare_editions(store, key, data["edition"], data.get("against", ""))
-        if op == "matrixReport":
+        if op in ("matrixReport", "requirementPreview"):
             if grants[key] == "reviewer":
                 raise Denied
             if project.generation != data["generation"] or (lock["started"] if active else "") != data.get("started",""):
                 raise Conflict(tr("Project changed. Refresh before comparing."))
+            if op == "requirementPreview":
+                from src.model.requirement_preview import preview
+                return preview(store.read_standard(key), store.read_classes(key),
+                               data["attr"], data["stage"], data["sample"])
             from src.server.selection import matrix
             return matrix(store, key, data, self.office.root)
         if op == "selectionReport":
@@ -554,9 +552,13 @@ class Service:
                 mask = model.calculate(catalog, data["obj"], rule)
                 return dict(expression=mask.expression, example=mask.example,
                             verdict=mask.inspect(data.get("sample", mask.example)))
-            with db:
-                db.execute("""INSERT INTO visits VALUES(?,?,1,?) ON CONFLICT(name,project)
-                              DO UPDATE SET visits=visits+1,last=excluded.last""", (user,key,timestamp()))
+            # A repeated open must still return current data, without counting a second visit.
+            visit = retries.start(db, user, data)
+            if not visit or not visit.previous:
+                with db:
+                    db.execute("""INSERT INTO visits VALUES(?,?,1,?) ON CONFLICT(name,project)
+                                  DO UPDATE SET visits=visits+1,last=excluded.last""", (user,key,timestamp()))
+                    retries.record(db, visit, dict(counted=True))
             admin = assigned == "Administrator"
             history = trail(store, key, events)
             page_data, info["operations"] = versions.page(db, project, admin, history)
@@ -605,104 +607,119 @@ class Service:
 
     def _submit_proposal(self, db, user, grants, admin, data):
         key = data.get("project")
-        if key:
-            if not admin and grants.get(key) != "editor":
+        # Older clients omitted the project. Resolve only an unambiguous editor grant.
+        if not key:
+            choices = [project for project, role in grants.items() if role == "editor"]
+            if not choices and not admin:
                 raise Denied
-            if versions.retired(db, key):
-                raise Denied
-        elif not admin and "editor" not in grants.values():
+            if len(choices) != 1:
+                raise ValueError(tr("Select one project for this proposal."))
+            key = choices[0]
+        if (not admin and grants.get(key) != "editor") or versions.retired(db, key):
             raise Denied
 
         purpose = data.get("purpose")
         raw_manifest = data.get("manifest")
         files = data.get("files")
-
         if isinstance(raw_manifest, (bytes, bytearray)) and isinstance(files, dict):
-            if len(self._proposals) >= self.MAX_PROPOSALS:
-                raise ValueError(tr("Proposal inbox limit reached."))
-            result = self._proposal_inbox.accept(
-                raw_manifest, files, project_id=key or "", training=bool(data.get("training", False))
-            )
-            receipt = dict(result["receipt"])
-            if result["accepted"]:
-                self._proposals.append(receipt)
-            return receipt
+            # Validate all bytes on every attempt. A failed commit must leave no in-memory receipt.
+            receipt = ProposalInbox().accept(raw_manifest, files, project_id=key,
+                                             training=bool(data.get("training", False)))["receipt"]
+            identity = ["wire", receipt["packageId"], receipt["revision"]]
+            return self._record_proposal(db, key, user, identity, receipt["manifestSha256"], receipt)
+
+        invalid = tr("Check the proposal details and the number of changes.")
+
+        def as_json(value):
+            try:
+                return json.loads(value)
+            except (json.JSONDecodeError, RecursionError, UnicodeError) as error:
+                raise ValueError(invalid) from error
 
         if purpose not in PROPOSAL_PURPOSES:
-            raise ValueError(tr("Unsupported proposal purpose: {0}").format(repr(purpose)))
-
+            raise ValueError(invalid)
         if isinstance(raw_manifest, str):
-            try:
-                manifest = json.loads(raw_manifest)
-            except json.JSONDecodeError as exc:
-                raise ValueError(tr("Invalid proposal manifest JSON.")) from exc
-        elif raw_manifest is None:
-            manifest = {}
-        elif isinstance(raw_manifest, dict):
-            manifest = raw_manifest
+            manifest = as_json(raw_manifest)
         else:
-            raise ValueError(tr("Invalid proposal manifest."))
-        if not isinstance(manifest, dict):
-            raise ValueError(tr("Invalid proposal manifest."))
-
-        payload = {}
+            manifest = {} if raw_manifest is None else raw_manifest
         if isinstance(files, str):
-            try:
-                files = json.loads(files)
-            except json.JSONDecodeError as exc:
-                raise ValueError(tr("Invalid proposal files JSON.")) from exc
-        if isinstance(files, dict) and "data/payload.json" in files:
-            raw_payload = files["data/payload.json"]
-            if isinstance(raw_payload, (bytes, bytearray)):
-                raw_payload = raw_payload.decode("utf-8")
-            if isinstance(raw_payload, str):
-                try:
-                    parsed = json.loads(raw_payload)
-                except json.JSONDecodeError as exc:
-                    raise ValueError(tr("Invalid proposal payload JSON.")) from exc
-                if isinstance(parsed, dict):
-                    payload = parsed
-            elif isinstance(raw_payload, dict):
-                payload = raw_payload
+            files = as_json(files)
+        if files is None:
+            files = {}
+        if not isinstance(manifest, dict) or not isinstance(files, dict):
+            raise ValueError(invalid)
+        payload = files.get("data/payload.json", {})
+        if isinstance(payload, (str, bytes, bytearray)):
+            payload = as_json(payload)
+        if not isinstance(payload, dict):
+            raise ValueError(invalid)
 
-        if len(self._proposals) >= self.MAX_PROPOSALS:
-            raise ValueError(tr("Proposal inbox limit reached."))
+        def field(name, fallback=None):
+            values = [part[name] for part in (data, payload, manifest) if name in part]
+            if any(value != values[0] for value in values):
+                raise ValueError(invalid)
+            return values[0] if values else fallback
 
-        changes = data.get("changes")
-        if changes is None:
-            changes = payload.get("changes")
-        if changes is None:
-            changes = manifest.get("changes")
-        change_count = data.get("changeCount")
-        if change_count is None:
-            change_count = len(changes) if isinstance(changes, (list, tuple)) else 0
-        elif not isinstance(change_count, int) or isinstance(change_count, bool) or change_count < 0:
-            raise ValueError(tr("Invalid proposal changeCount."))
+        if field("projectId", key) != key or field("purpose") != purpose:
+            raise ValueError(tr("Select one project for this proposal."))
+        changes = field("changes")
+        if changes is not None and not isinstance(changes, (list, tuple)):
+            raise ValueError(invalid)
+        count = field("changeCount", len(changes or []))
+        if type(count) is not int or count < 0 or (changes is not None and count != len(changes)):
+            raise ValueError(invalid)
+        subject, actor = field("subjectId"), field("actorId", user)
+        package, revision = field("packageId"), field("revision")
+        operation = field("operationId")
+        for value in (subject, actor, package, revision, operation):
+            if value is not None and (not isinstance(value, str) or not value.strip() or "\0" in value):
+                raise ValueError(invalid)
+        receipt = dict(receiptVersion=RECEIPT_VERSION, status="received_for_review", purpose=purpose,
+                       subjectId=subject, actorId=actor, changeCount=count, projectId=key)
+        for name, value in (("packageId", package), ("revision", revision), ("operationId", operation)):
+            if value is not None:
+                receipt[name] = value
 
-        subject_id = data.get("subjectId") or payload.get("subjectId") or manifest.get("subjectId")
-        actor_id = data.get("actorId") or payload.get("actorId") or manifest.get("actorId") or user
+        # Preserve the whole request's meaning, including fields not repeated in the summary.
+        # A cancellation handle belongs to the connection and can change on a retry.
+        body = {k: v for k, v in data.items() if k not in ("cancelId", "manifest", "files")}
+        content = dict(body, project=key, manifest=manifest, files={**files, "data/payload.json": payload})
+        try:
+            normalized = json.dumps(content, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        except (TypeError, ValueError, RecursionError) as error:
+            raise ValueError(invalid) from error
+        digest = sha256(normalized.encode()).hexdigest()
+        if package:
+            identity = ["summary", package, revision]
+        elif operation:
+            identity = ["operation", operation]
+        else:
+            identity = ["request", user, digest]
+        return self._record_proposal(db, key, user, identity, digest, receipt)
 
-        receipt = {
-            "receiptVersion": RECEIPT_VERSION,
-            "status": "received_for_review",
-            "purpose": purpose,
-            "subjectId": subject_id,
-            "actorId": actor_id,
-            "changeCount": change_count,
-        }
-        if key:
-            receipt["projectId"] = key
-        self._proposals.append(receipt)
-        return dict(receipt)
+    def _record_proposal(self, db, key, user, identity, digest, receipt):
+        identity = json.dumps(identity, separators=(",", ":"))
+        with db:
+            previous = db.execute("SELECT digest, receipt FROM proposal_receipts WHERE project=? AND identity=?",
+                                  (key, identity)).fetchone()
+            if previous:
+                if previous[0] != digest:
+                    raise Conflict(tr("This proposal was already received with different contents. Check the original or submit a new revision."))
+                return json.loads(previous[1])
+            if db.execute("SELECT count(*) FROM proposal_receipts").fetchone()[0] >= self.MAX_PROPOSALS:
+                raise ValueError(tr("Proposal inbox limit reached."))
+            db.execute("INSERT INTO proposal_receipts VALUES(NULL,?,?,?,?,?,?)",
+                       (key, identity, digest, user, timestamp(), json.dumps(receipt)))
+            note = " · ".join(value for value in (receipt.get("packageId"), receipt.get("revision"),
+                                                 receipt.get("subjectId")) if value)
+            catalogue.log(db, key, user, "proposalSubmit", note)
+        return receipt
 
     def _list_proposals(self, grants, admin, data):
         key = data.get("project")
-        if key:
-            if not admin and key not in grants:
-                raise Denied
-            items = [dict(p) for p in self._proposals if p.get("projectId") == key]
-        elif admin:
-            items = [dict(p) for p in self._proposals]
-        else:
-            items = [dict(p) for p in self._proposals if not p.get("projectId") or p.get("projectId") in grants]
+        if key and not admin and key not in grants:
+            raise Denied
+        rows = self.office.db.execute("SELECT project, receipt FROM proposal_receipts ORDER BY seq")
+        items = [json.loads(raw) for project, raw in rows
+                 if (not key or project == key) and (admin or project in grants)]
         return {"proposals": items, "count": len(items)}

@@ -6,7 +6,9 @@ from tempfile import TemporaryDirectory
 
 from src.adapters import classes
 from src.adapters.projects import ProjectStore, fields, connection
-from src.adapters.revisions import publication
+from src.adapters.revisions import publication, events_for
+from src.server import retries
+from src.server.cancel import checkpoint
 from src.model.classes import require_text
 from src.model.profiles import settings, targets, DESTINATIONS
 from src.model.standard import Attribute, STATES
@@ -50,10 +52,18 @@ def from_edition(office, model, writer, project, edition):
         model.layers[key] = dict(base=base)
 
 
-def create(office, user, data, package=None, definitions=None, source=None, composed=None):
+def create(office, user, data, package=None, definitions=None, source=None, composed=None,
+           *, sample=False, attempt=None):
     # New projects are private except for the explicitly isolated teaching workspace.
     with TemporaryDirectory(dir=office.root) as tmp:
         stage = ProjectStore(tmp)
+        if sample:
+            from src.demo import sample_plant
+            return install(office, user, stage, sample_plant(stage), attempt)
+        if definitions is not None:
+            data = dict(name=data["name"], code="")
+        elif composed is not None:
+            data = dict(data, code="")
         p = stage.create(data["name"], data["code"], data.get("description", ""))
         with stage.edit_standard(p, include_classes=True) as (model, writer):
             model.basis.update(propagate=True, name="Собственная модель", id="LOCAL", version=1)
@@ -90,18 +100,22 @@ def create(office, user, data, package=None, definitions=None, source=None, comp
             elif data.get("selection") or data.get("attributes"):
                 rdl.inherit(writer, model, data.get("selection",""), data.get("attributes",""),
                             data.get("method","inherit"), user)
-        dest = office.store.path(p.id)
-        office.install_project(stage.path(p.id), dest)
-        try:
-            grants = [(p.id, user, "editor")]
-            if getattr(office, "teaching", False):
-                grants += [(p.id, role, role) for role in ("reviewer", "reader")]
-            with office.db as db:
-                db.executemany("INSERT INTO grants VALUES(?,?,?)", grants)
-        except Exception:
-            dest.unlink()
-            raise
-    return dict(id=p.id)
+        return install(office, user, stage, p, attempt)
+
+
+def install(office, user, stage, project, attempt):
+    dest = office.store.path(project.id)
+    office.install_project(stage.path(project.id), dest)
+    try:
+        grants = [(project.id, user, "editor")]
+        if getattr(office, "teaching", False):
+            grants += [(project.id, role, role) for role in ("reviewer", "reader")]
+        with office.db as db:
+            db.executemany("INSERT INTO grants VALUES(?,?,?)", grants)
+            return retries.record(db, attempt, dict(id=project.id))
+    except Exception:
+        dest.unlink(missing_ok=True)
+        raise
 
 
 def table(text):
@@ -248,11 +262,12 @@ def command(m, writer, d, user):
         m.assign(d["attr"], d["stage"], d["discipline"], d["source"])
     elif action == "range":
         stage = d["stage"]
+        catalog = classes.catalog(db)
         objects, attrs = d["objects"].split(","), d["columns"].split(",")
         if (stage == m.basis.get("stage") or stage not in m.stages or
                 len(objects)*len(attrs) > 1000 or len(set(objects)) != len(objects) or
                 len(set(attrs)) != len(attrs) or not set(attrs) <= m.attributes.keys() or
-                not set(objects) <= {c.id for c in classes.catalog(db).classes}):
+                not set(objects) <= {c.id for c in catalog.classes}):
             raise ValueError(tr("Invalid matrix selection. Select up to 1000 cells."))
         for obj in objects:
             for attr in attrs:
@@ -260,7 +275,7 @@ def command(m, writer, d, user):
                 old = m.requirements.get(cell, {})
                 if old.get("local") or "rdl" in old or old.get("state") == d["state"]:
                     continue
-                m.decide(cell, d["state"], reason, local=False, author=user)
+                m.decide(cell, d["state"], reason, local=False, author=user, catalog=catalog)
                 if old.get("copied"):
                     m.requirements[cell]["copied"] = old["copied"]
     elif action == "requirement":
@@ -269,7 +284,8 @@ def command(m, writer, d, user):
         if d.get("discipline") or d.get("source"):
             m.assign(d["attr"], d["stage"], d["discipline"], d["source"])
         objects = set(d["obj"].split(","))
-        valid = {c.id for c in classes.catalog(db).classes}
+        catalog = classes.catalog(db)
+        valid = {c.id for c in catalog.classes}
         for obj in objects:
             cell = "/".join((obj, d["attr"], d["stage"]))
             if obj not in valid:
@@ -277,7 +293,8 @@ def command(m, writer, d, user):
             if len(objects)>1 and m.requirements.get(cell, {}).get("local") and d.get("replace")!="yes":
                 continue
             copied = m.requirements.get(cell,{}).get("copied")
-            m.decide(cell, d["state"], reason, local=len(objects)==1, author=user)
+            m.decide(cell, d["state"], reason, local=len(objects)==1, author=user,
+                     evidence=d.get("evidence"), criticality=d.get("criticality"), catalog=catalog)
             if copied:
                 m.requirements[cell]["copied"] = copied
     elif action == "document":
@@ -371,6 +388,35 @@ def fields_changed(a, b, path=()):
         yield dict(path=path, before=a, after=b)
 
 
+def edition_names(content):
+    """Index display names by stable model keys, keeping language and role separate."""
+    for key, row in content["classes"].items():
+        yield ("classes", key, "name"), (row.get("change") or {}).get("name") or row["original_name"]
+    for key, row in content["attributes"].items():
+        for field in ("ru", "en"):
+            if row.get(field):
+                yield ("attributes", key, field), row[field]
+        for code, title in row.get("values", {}).items():
+            yield ("attributes", key, "values/" + code), title
+    for group in ("rules", "blocks"):
+        for key, row in content.get(group, {}).items():
+            yield (group, key, "name"), row["name"]
+    for group in ("disciplines", "sources", "stages"):
+        for key, name in content.get(group, {}).items():
+            yield (group, key, "name"), name
+
+
+def edition_renames(before, after, origin, target):
+    old, new = dict(edition_names(before)), dict(edition_names(after))
+    titles = names(after)
+    for identity in sorted(old.keys() & new.keys()):
+        if old[identity] == new[identity]:
+            continue
+        group, key, field = identity
+        yield dict(group=group, key=key, title=titles[key], field=field,
+                   origin=origin, target=target, before=old[identity], after=new[identity])
+
+
 def compare_editions(store, project, edition, against):
     def read(revision):
         if revision:
@@ -380,7 +426,20 @@ def compare_editions(store, project, edition, against):
     if not edition:
         raise ValueError(tr('Select source publication.'))
     old, new = read(edition), read(against)
-    return compare_contents(old, new)
+    report = compare_contents(old, new)
+    revisions = [e.revision for e in events_for(store, store.open(project)) if e.state == "published"] + [""]
+    start, end = revisions.index(edition), revisions.index(against)
+    direction = 1 if start < end else -1
+    trail = []
+    prior = old
+    for i in range(start, end, direction):
+        checkpoint()
+        following = revisions[i + direction]
+        current = new if following == against else read(following)
+        trail.extend(edition_renames(prior, current, revisions[i], following))
+        prior = current
+    report["renames"] = trail
+    return report
 
 
 def compare_contents(old, new):

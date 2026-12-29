@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 from src.adapters.projects import ProjectError
 from src.adapters.catalog import ROLES
 from src.model.standard import Attribute, KINDS, STATES, UNITS
+from src.model.evidence import EVIDENCE, CRITICALITY
 STATES = labels(STATES)
 KINDS = labels(KINDS)
 from src.ui.appearance import STYLE
@@ -412,25 +413,60 @@ class Matrix(QWidget):
         self.state = combo(STATES)
         self.reason = QLineEdit(placeholderText=tr('Project decision rationale'))
         self.save = action(tr('Apply to cell'), self.apply, True)
-        box.addWidget(self.state)
+        requirement = QHBoxLayout()
+        requirement.addWidget(self.state, 1)
+        self.evidence = combo({"": tr("Not specified"), **labels(EVIDENCE)})
+        self.criticality = combo({"": tr("By obligation"), **labels(CRITICALITY)})
+        self.evidence.setToolTip(tr("Synapse cannot transfer evidence requirements. Use the EDWall-3D publication to retain them."))
+        self.evidence.currentIndexChanged.connect(self.evidence_changed)
+        for label, field in ((tr("Evidence type"), self.evidence), (tr("Criticality"), self.criticality)):
+            text = caption(label)
+            text.setBuddy(field)
+            field.setAccessibleName(label)
+            requirement.addWidget(text)
+            requirement.addWidget(field, 1)
+        box.addLayout(requirement)
         box.addWidget(self.reason)
         box.addWidget(self.save)
         self.replace = QCheckBox(tr('Include individual project decisions'))
         self.preview = action(tr('Preview bulk edit'), self.review)
         box.addWidget(self.replace)
-        box.addWidget(self.preview)
+        self.applicability = action(tr("Preview applicability"), self.check_sample)
+        commands = QHBoxLayout()
+        commands.addWidget(self.preview)
+        commands.addWidget(self.applicability)
+        box.addLayout(commands)
         self.table.itemSelectionChanged.connect(self.selection)
 
     def selection(self):
         self.save.setEnabled(len(self.table.selectedItems()) == 1)
+        self.evidence.setEnabled(self.save.isEnabled())
+        self.evidence_changed()
         self.preview.setEnabled(bool(self.table.selectedItems()))
+        self.applicability.setEnabled(bool(self.table.currentItem()) and
+                                      self.stage.currentData() != self.editor.model.basis.get("stage"))
+
+    def evidence_changed(self):
+        if not self.evidence.currentData():
+            self.criticality.setCurrentIndex(0)
+        self.criticality.setEnabled(bool(self.evidence.currentData()) and self.save.isEnabled())
+
+    def check_sample(self):
+        from src.ui.requirement_preview import Applicability
+        item = self.table.currentItem()
+        if not item or not self.applicability.isEnabled():
+            return
+        dialog = Applicability(self, *item.data(Qt.UserRole).split("/"))
+        dialog.exec()
+        dialog.deleteLater()
+        self.table.setFocus()
 
     def review(self):
         keys = [item.data(Qt.UserRole) for item in self.table.selectedItems()]
         state, reason = self.state.currentData(), self.reason.text()
         model = self.editor.model
         try:
-            changed, protected = model.preview(keys, state, reason, self.replace.isChecked())
+            changed, protected = model.preview(keys, state, reason, self.replace.isChecked(), catalog=self.editor.catalog)
         except ValueError as exc:
             self.editor.notice.setText(str(exc))
             return
@@ -459,7 +495,8 @@ class Matrix(QWidget):
 
         def apply(model):
             for key in changed:
-                model.decide(key, state, reason, local=False, author=self.editor.author.text())
+                model.decide(key, state, reason, local=False, author=self.editor.author.text(),
+                             catalog=self.editor.catalog)
 
         if dialog.exec() and changed:
             self.editor.commit(apply)
@@ -519,17 +556,27 @@ class Matrix(QWidget):
         assignment = model.assignments.get(attr + "/" + stage)
         detail = (model.disciplines[assignment["discipline"]] + " · " + model.sources[assignment["source"]]
                   if assignment else tr('No assignment set'))
-        decision = model.requirements.get(key)
+        from src.model.requirement_preview import effective_cell
+        from src.model.tagging import ancestors
+        owner, decision = effective_cell(model, ancestors(self.editor.catalog, obj), attr, stage)
+        policy = decision.get("evidencePolicy", {})
+        self.evidence.setCurrentIndex(self.evidence.findData(policy.get("evidence", "")))
+        self.criticality.setCurrentIndex(self.criticality.findData(policy.get("criticality", "")))
+        self.evidence_changed()
         origin = tr('No decision')
         if decision:
             origin = (tr('Project · ') if decision["local"] else tr('Bulk decision · ')) + decision["reason"]
+            if owner != obj:
+                origin = tr("From class") + " · " + self.rows[owner] + " · " + origin
             self.state.setCurrentIndex(self.state.findData(decision["state"]))
             self.reason.setText(decision["reason"])
         self.info.setText(f"{self.rows[obj]} / {self.columns[attr]} / {model.stages[stage]}\n{origin} · {detail}")
 
     def apply(self):
         key = self.table.currentItem().data(Qt.UserRole)
-        self.editor.commit(lambda model: model.decide(key, self.state.currentData(), self.reason.text(), author=self.editor.author.text()))
+        self.editor.commit(lambda model: model.decide(
+            key, self.state.currentData(), self.reason.text(), author=self.editor.author.text(),
+            evidence=self.evidence.currentData(), criticality=self.criticality.currentData()))
 
 
 class Documents(QWidget):

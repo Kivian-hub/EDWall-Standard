@@ -2,14 +2,32 @@
 let capacity;
 const management=(()=>{
     const cmd=(op,text)=>'<button type="button" data-command="'+op+'">'+esc(text)+'</button>';
-    const operations={tagRelease:'[[t:Tag release]]',retireStandard:'[[t:Retire standard]]',take:'[[t:Check out]]',saveWork:'[[t:Save now]]',accept:'[[t:Check in]]',
+    const operations={proposalSubmit:'[[t:Proposal received for review]]',tagRelease:'[[t:Tag release]]',retireStandard:'[[t:Retire standard]]',take:'[[t:Check out]]',saveWork:'[[t:Save now]]',accept:'[[t:Check in]]',
         discard:'[[t:Discard changes]]',recover:'[[t:Save and unlock]]',undo:'[[t:Undo last edit]]',redo:'[[t:Redo edit]]',
-        edit:'[[t:Attribute change]]',apply:'[[t:Model edit]]',link:'[[t:Shortcut added]]',unlink:'[[t:Shortcut removed]]',move:'[[t:Shortcut moved]]',permission:'[[t:Access]]'};
+        edit:'[[t:Attribute change]]',apply:'[[t:Model edit]]',link:'[[t:Shortcut added]]',unlink:'[[t:Shortcut removed]]',move:'[[t:Shortcut moved]]',permission:'[[t:Access]]',placePermission:'[[t:Access to a location]]'};
+    const captions={read:'[[t:Read]]',write:'[[t:Write]]',profile:'[[t:Destination settings]]'};
+    const decisions={allow:'[[t:Allow]]',deny:'[[t:Deny]]',reset:'[[t:Remove rule]]'};
+    const placeRights={browse:'[[t:See location]]',organise:'[[t:Organise location]]'};
+    // Keep stored routing keys intact and resolve only locations visible in the current catalogue.
+    function historyNote(event,tree){
+        const note=event.reason||'';
+        const folderName=id=>tree.folders[id]?.title||tree.system[id]||'[[t:Folder unavailable]]';
+        if(['link','move','unlink'].includes(event.state))return folderName(note);
+        const place=event.state==='placePermission';
+        if(!place&&event.state!=='permission')return note;
+        const fields=note.split(' ');
+        const location=place?folderName(fields.shift()):'';
+        const [subject,right,decision]=fields;
+        const rights=place?placeRights:captions;
+        if(fields.length!==3||!subject||!Object.hasOwn(rights,right)||!Object.hasOwn(decisions,decision))return '';
+        const recipient=subject==='Everyone'?'[[t:Everyone]]':subject.startsWith('@')?'[[t:Group]]':actorLabel(subject);
+        return [location,recipient,rights[right],decisions[decision]].filter(Boolean).join(' · ');
+    }
     function work(p){
         const l=p.lock, mine=l?.owner===el('identity').textContent;
         const next=!l&&p.actions.find(op=>['review','approved','published'].includes(op));
         el('work').hidden=p.reference||!p.take&&!l&&!next;
-        el('workCommands').innerHTML=l?'<strong>'+esc('[[t:Checked out]] · '+l.owner)+'</strong>'+
+        el('workCommands').innerHTML=l?'<strong>'+esc('[[t:Checked out]] · '+actorLabel(l.owner))+'</strong>'+
             (mine&&p.take?'<small>[[t:Last saved change set]] · '+esc(l.saved.slice(11,19))+' UTC</small>'+
             cmd('saveWork',operations.saveWork)+
             (l.base===l.generation?'':cmd('accept',operations.accept))+
@@ -86,8 +104,8 @@ const management=(()=>{
             const log=host.querySelector('[data-log]');
             log.querySelector('[data-more]')?.remove();
             log.insertAdjacentHTML('beforeend',page.history.map(e=>'<p>'+
-                esc([e.revision,states[e.state]||operations[e.state]||e.state,e.author].filter(Boolean).join(' · '))+
-                '<small>'+esc(utc(e.time))+'</small>'+esc(e.reason)+'</p>').join(''));
+                esc([e.revision,states[e.state]||operations[e.state]||'[[t:Change log]]',actorLabel(e.author)].filter(Boolean).join(' · '))+
+                '<small>'+esc(utc(e.time))+'</small>'+esc(historyNote(e,tree))+'</p>').join(''));
             if(page.cursor){
                 const more=document.createElement('button');
                 more.dataset.more='';
@@ -147,11 +165,8 @@ const management=(()=>{
         const d=el('accessDialog'), a=await api({op:'access'});
         const users=Object.fromEntries(a.users.map(v=>[v,v]));
         const subjects={Everyone:'[[t:Everyone]]',...users,...Object.fromEntries(entries(a.teams).map(([id,t])=>['@'+id,'[[t:Group]] · '+t]))};
-        const captions={read:'[[t:Read]]',write:'[[t:Write]]',profile:'[[t:Destination settings]]'};
-        const decisions={allow:'[[t:Allow]]',deny:'[[t:Deny]]',reset:'[[t:Remove rule]]'};
         const places=Object.fromEntries(entries(a.places).map(([id,f])=>[id,
             (f.parent?a.places[f.parent].title+' / ':'')+f.title]));
-        const placeRights={browse:'[[t:See location]]',organise:'[[t:Organise location]]'};
         d.innerHTML='<div class="line"><h2 id="accessTitle">[[t:Access control]]</h2>'+cmd('close','[[t:Close]]')+'</div>'+
             '<form><fieldset class="accessGroup"><legend>[[t:Groups]]</legend>'+pair(input('title','[[t:New group]]'),cmd('team','[[t:Create group]]'))+
             pair(select('team','[[t:Group]]',a.teams),select('name','[[t:User]]',users))+
@@ -210,7 +225,7 @@ const management=(()=>{
         const row=(name,value)=>'<div><dt>'+name+'</dt><dd>'+esc(value||'—')+'</dd></div>';
         host.innerHTML='<dl class="passport">'+row('ID',p.id)+row('[[t:Name]]',p.name)+
             row('[[t:Version]]',v.version)+row('UTC',utc(v.modified))+
-            row('[[t:Checked out]]',p.lock?.owner)+row('[[t:Status]]',v.retired?'[[t:Retired]]':p.state)+
+            row('[[t:Checked out]]',actorLabel(p.lock?.owner))+row('[[t:Status]]',v.retired?'[[t:Retired]]':p.state)+
             row('[[t:Description]]',p.description)+row('[[t:Profiles]]',Object.keys(p.model.profiles||{}).join(', '))+'</dl>'+
             (v.canTag?'<form id="tagRelease" class="line">'+['[[t:Major]]','[[t:Minor]]','[[t:Revision]]'].map((title,i)=>
                 '<label>'+title+'<input required type="number" min="0" max="999999999" name="part" value="'+
@@ -218,9 +233,9 @@ const management=(()=>{
                 '<button class="primary">[[t:Tag release]]</button></form>':'')+
             (v.canRetire?cmd('retireStandard','[[t:Retire standard]]'):'')+
             (v.tags.length?tableView(['[[t:Version]]','[[t:Publication]]','[[t:Author]]','UTC','[[t:Checksum]]'],
-                v.tags.map(t=>[t.version,t.revision,t.author,utc(t.time),t.checksum].map(esc))):'')+
+                v.tags.map(t=>[t.version,t.revision,actorLabel(t.author),utc(t.time),t.checksum].map(esc))):'')+
             (v.archives.length?'<h2>[[t:Saved change sets]]</h2>'+v.archives.map(a=>
-                '<p><button data-archive="'+esc(a.id)+'">'+esc(a.label)+'</button> '+esc(a.owner+' · '+utc(a.time))+'</p>').join('')+
+                '<p><button data-archive="'+esc(a.id)+'">'+esc(a.label)+'</button> '+esc(actorLabel(a.owner)+' · '+utc(a.time))+'</p>').join('')+
                 '<div id="archiveDetails"></div>':'');
         const request=data=>api({project:p.id,generation:p.generation,...data});
         if(p.role!=="reviewer"){
@@ -266,16 +281,15 @@ const management=(()=>{
         host.append(panel);
         const choices={file:'[[t:Second package]]','':'[[t:Current]]'};
         for(const e of p.events)if(e.state==='published')choices[e.revision]=e.revision;
-        const input=(id,label)=>'<input type="file" multiple accept=".xlsx,.csv" id="'+id+
-            '" aria-label="'+esc(label)+'" title="'+esc(label)+'">';
+        const input=packageInput;
         panel.innerHTML='<summary>[[t:Compare packages]] · Excel / CSV</summary>'+
-            hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 / 23 / 27 [[t:CSV files]] · 1.0.0 / 1.1.0 / 2.0.0')+
+            packageInstructions()+
             '<div class="line">'+input('fileA','[[t:First package]]')+pick('otherSource','[[t:Compare to]]',choices,'file')+
             input('fileB','[[t:Second package]]')+'<button id="comparePackages">[[t:Compare]]</button></div><div id="fileDelta"></div>';
-        const out=el('fileDelta'), a=el('fileA'), b=el('fileB'), select=el('otherSource');
+        const out=el('fileDelta'), a=bindPackageInput('fileA'), b=bindPackageInput('fileB'), select=el('otherSource');
         let sequence=0;
         a.onchange=b.onchange=select.onchange=()=>{
-            b.hidden=select.value!=='file';sequence++;out.replaceChildren();
+            el('fileBPicker').hidden=select.value!=='file';sequence++;out.replaceChildren();
         };
         const encode=async files=>JSON.stringify(await Promise.all([...files].map(file=>new Promise((resolve,reject)=>{
             const reader=new FileReader();
@@ -295,7 +309,7 @@ const management=(()=>{
                 if(sequence!==step||p!==current)return;
                 const flags={added:'[[t:Added]]',removed:'[[t:Deleted]]',changed:'[[t:Modified]]',
                     rename:'[[t:Renamed]]',role:'[[t:Role changed]]',homonym:'[[t:Same name, different IDs]]'};
-                out.innerHTML=hint(result.sources.map(s=>s.project+' · '+s.revision+' · '+s.profile).join(' → '))+
+                out.innerHTML=hint(result.sources.map(s=>s.label+' · '+s.revision+' · '+s.profile).join(' → '))+
                     pick('fileFlag','[[t:Changes]]',{'':'[[t:All changes]]',...flags})+
                     '<input id="fileSearch" type="search" aria-label="[[t:Search changes]]" placeholder="[[t:Code, field or value]]"><div id="fileChanges"></div>';
                 function show(limit=100){
@@ -305,7 +319,8 @@ const management=(()=>{
                     el('fileChanges').innerHTML=hint('[[t:Records]] · '+filtered.length)+tableView(
                         ['[[t:Changes]]','[[t:Section and item]]','[[t:Field]]','A','B'],
                         filtered.slice(0,limit).flatMap(r=>r.fields.map(f=>[esc(r.flags.map(k=>flags[k]).join(' · ')),
-                            esc(r.group+' · '+r.title)+'<br>'+code(r.key),esc(f.path.join(' / ')),cell(f.before),cell(f.after)])),
+                            esc(r.label??r.title),esc(f.label??f.path.join(' / ')),
+                            cell(f.beforeLabel??f.before),cell(f.afterLabel??f.after)])),
                         '[[t:No matching changes]]')+(filtered.length>limit?'<button id="moreFiles">[[t:Show more]]</button>':'');
                     if(el('moreFiles'))el('moreFiles').onclick=()=>show(limit+100);
                 }

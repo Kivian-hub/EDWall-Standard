@@ -45,7 +45,7 @@ try {
         for (const fmt of ['csv','xlsx']){
             const [file]=await Promise.all([p.waitForEvent('download'),p.click('#'+fmt)]);
             const ext=fmt==='csv'?'.zip':'.xlsx';
-            assert.equal(file.suggestedFilename(),'Synapse-'+rev+'-lab-v2'+ext);
+            assert.equal(file.suggestedFilename(),'Synapse-'+rev+'-2.0.0'+ext);
             await file.saveAs(resolve('Synapse-'+name+ext));
         }
     }

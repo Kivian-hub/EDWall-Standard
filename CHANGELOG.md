@@ -1,6 +1,6 @@
-# EDWall Standard · Alpha builds
+# EDWall Standard · Changes
 
-Changes for testing with sample data. Keep a backup of your project.
+Back up your project before upgrading. Сохраните резервную копию проекта перед обновлением.
 
 ## 1.3 · build 16 · Export by destination
 

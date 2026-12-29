@@ -5,6 +5,7 @@ import io
 from src.adapters.revisions import publication
 from src.i18n import tr
 from src.model.registers import FIELDS
+from src.model.requirement_preview import effective_cell
 from src.server.favourites import favourites
 
 COLUMNS = ("report", "project_id", "revision", "list", "position", "record_id", "available",
@@ -131,8 +132,7 @@ def matrix(store, key, data, folder):
             chain = ancestors(catalog,obj) if model.basis.get("propagate") else [obj]
             for attr in attributes:
                 suffix = attr+"/"+stage
-                owner = next((uid for uid in chain if uid+"/"+suffix in model.requirements), "")
-                cell = model.requirements.get(owner+"/"+suffix, {})
+                owner, cell = effective_cell(model, chain, attr, stage)
                 assignment = model.assignments.get(suffix, {})
                 yield (classes[obj].code, model.attributes[attr].code, model.stages[stage],
                        cell.get("state",""), classes[owner].code if owner else "",

@@ -2478,13 +2478,13 @@
       "action": "connect",
       "tag": "T-PUMP",
       "equipment": "T-PUMP",
-      "reason": "requires role equipment"
+      "reason": "Class PUMP belongs to “Functional position”. Select a class in “Equipment”."
     },
     {
       "action": "connect",
       "tag": "T-PUMP",
       "equipment": "E-MISSING",
-      "reason": "missing from project"
+      "reason": "Select a class from the current project."
     },
     {
       "action": "set_parent",

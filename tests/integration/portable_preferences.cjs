@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const code = fs.readFileSync(path.resolve(__dirname, '../../src/portable/portable.js'), 'utf8');
+const code = ['source.js', 'portable.js']
+    .map(file => fs.readFileSync(path.resolve(__dirname, '../../src/portable', file), 'utf8')).join('\n');
 const language = 'tectum.portable.language';
 const theme = 'tectum.ui.theme';
 const prefs = new Map([[language, 'ru'], [theme, 'dark']]);
@@ -14,9 +15,11 @@ function launch(search, storage = prefs) {
     const element = () => ({
         classList: { toggle() {} }, dataset: {}, content: { cloneNode() {} },
         add() {}, addEventListener() {}, append() {}, setAttribute() {}, replaceChildren() {},
+        after() {}, insertBefore() {}, querySelector() { return null; },
     });
     const document = {
         createElement: element, createTextNode: element, getElementById: element,
+        addEventListener() {},
         documentElement: element(), head: element(), body: element(),
     };
     const localStorage = {

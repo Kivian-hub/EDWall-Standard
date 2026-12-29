@@ -173,6 +173,7 @@ MESSAGES = {
     "Use a culture code such as en-GB.": "Укажите код культуры, например ru-RU.",
     "Use lengths from 1 to 512.": "Укажите длину от 1 до 512.",
     "Use true or false.": "Укажите true или false.",
+    "Check the unit definition and conversion precision.": "Проверьте единицу измерения и точность пересчёта.",
     "Value outside range.": "Значение вне диапазона.",
     "Write ": "Изменение ",
     "cell ": "ячейка ",

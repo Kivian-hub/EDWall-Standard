@@ -7,6 +7,7 @@ from contextlib import closing
 from pathlib import Path
 
 from src.adapters.projects import ProjectError, ProjectStore
+from src.i18n import using_language
 from src.model.classes import ClassError, Origin
 from tests.fixtures.demo_package import DEMO
 
@@ -51,7 +52,7 @@ class ClassTests(unittest.TestCase):
             self.assertEqual(db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 
     def test_duplicate_role_code_rolls_back_entire_batch_and_upgrade(self):
-        with self.assertRaisesRegex(ValueError, "tag.*PUMP.*T-PUMP"):
+        with self.assertRaisesRegex(ValueError, "Functional position.*PUMP"):
             with self.store.edit_classes(self.first) as edit:
                 edit.add("tag", "PUMP", "Насос", Origin("BASE", "1.0", "T-PUMP"))
                 edit.add("tag", "PUMP", "Другое имя", Origin("ORG", "2.0", "X"))
@@ -69,12 +70,43 @@ class ClassTests(unittest.TestCase):
                                        ("document", "001", "BASE"), ("tag", "1", "ORG")):
                 edit.add(role, code, "Имя", Origin(source, "1", "A"))
         current = self.store.open(self.first.id)
-        with self.assertRaisesRegex(ValueError, "BASE.*A"):
+        with self.assertRaisesRegex(ValueError, "Functional position.*001"):
             with self.store.edit_classes(current) as edit:
                 edit.add("tag", "002", "Имя", Origin("BASE", "1", "A"))
         data = self.store.read_classes(self.first.id)
         self.assertCountEqual([(r.role, r.code) for r in data.classes],
                               [("tag", "001"), ("equipment", "001"), ("document", "001"), ("tag", "1")])
+
+    def test_duplicate_classes_and_links_show_business_codes_in_each_language(self):
+        with self.store.edit_classes(self.first) as edit:
+            tag = edit.create("tag", "0007", "Position")
+            unit = edit.create("equipment", "P-01", "Pump")
+            second = edit.create("equipment", "P-02", "Pump")
+            link = edit.connect(tag.id, unit.id)
+        current = self.store.open(self.first.id)
+        before = self.path.read_bytes()
+        for lang, equipment, position, missing in (
+                ("en", "Equipment", "Functional position", "Select a class"),
+                ("ru", "Оборудование", "Функциональная позиция", "Выберите класс")):
+            with using_language(lang):
+                cases = [
+                    (lambda w: w.create("equipment", "P-01", "Other"), [equipment, "P-01"]),
+                    (lambda w: w.add("equipment", "P-03", "Other", unit.origin), [equipment, "P-01"]),
+                    (lambda w: w.connect(tag.id, unit.id), ["0007", "P-01"]),
+                    (lambda w: w.install(tag.id, second.id, link.origin), ["0007", "P-01"]),
+                    (lambda w: w.connect(unit.id, tag.id), [position, "P-01"]),
+                    (lambda w: w.connect("0" * 32, unit.id), [missing]),
+                ]
+                for operation, expected in cases:
+                    with self.subTest(language=lang, expected=expected):
+                        with self.assertRaises(ClassError) as error:
+                            with self.store.edit_classes(current) as edit:
+                                operation(edit)
+                        message = str(error.exception)
+                        for text in expected:
+                            self.assertIn(text, message)
+                        self.assertNotRegex(message, r"[0-9a-f]{32}|PROJECT|DRAFT|\bequipment\b|\btag\b")
+                        self.assertEqual(before, self.path.read_bytes())
 
     def test_rejects_invalid_role_and_missing_provenance(self):
         for args in [("other", "X", "Класс", "BASE", "1", "A"),

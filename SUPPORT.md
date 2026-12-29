@@ -6,7 +6,7 @@
 
 **Which download do I open?**
 
-Use [Portable and source](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.16/01-EDWall-Standard-1.3.0-rc.16-Portable-and-Source.zip). Extract it and double-click **EDWall-Standard Portable.html**. The two GitHub *Source code* downloads are for building the application. You only need Edge or Chrome to run the HTML.
+Use [Portable ZIP](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip). Extract it and double-click **EDWall-Standard Portable.html**. The two GitHub *Source code* downloads are for building the application. You only need Edge or Chrome to run the HTML.
 
 **Why can't I choose a folder?**
 
@@ -29,6 +29,10 @@ Close other tabs using the folder. Use one browser profile. Preserve a copy of t
 Close the workspace and copy the whole folder. Keep the ID-named `.soma.sqlite` files and `.tectum-portable.sqlite` together. The latter holds local workspaces and history. Moving from Desktop also requires [importing its history](docs/PORTABLE.md#move-from-desktop). Preserve the original Desktop backup for private checkouts and drafts.
 
 ## Server
+
+**What do I do with a reference number?**
+
+Give the number to your local operator. They can [look up the operation](docs/SERVER.md#find-a-rejected-operation-by-reference-number) on the original server even after restarting it. Keep your personal key and project files private. If there was no reply, reconnect and check the latest changes before trying again.
 
 **Why can only the host connect?**
 
@@ -69,6 +73,8 @@ For the standard Synapse profile, send one XLSX or the complete CSV set for the 
 
 ## Get help
 
+In the local Portable build, if opening a folder, sample or EDWall reference fails, choose **Review details for support**. Inspect the version, reference number, time, action and reason before choosing **Save text file**. The reference number identifies this attempt in the text file. No support request is sent automatically.
+
 Search [existing issues](https://github.com/Kivian-hub/EDWall-Standard/issues) first. Include the edition, version, browser or operating system and a short synthetic example. Remove keys, internal paths, names and project data. **Public issues are visible to everyone.**
 
 [Ask a question](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=question.yml) · [Report a bug](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=bug_report.yml) · [Suggest a feature](https://github.com/Kivian-hub/EDWall-Standard/issues/new?template=feature_request.yml)
@@ -83,7 +89,9 @@ Search [existing issues](https://github.com/Kivian-hub/EDWall-Standard/issues) f
 
 ### Portable на одном компьютере
 
-**Какой файл открыть?** Скачайте [основной архив](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v1.3.0-rc.16/01-EDWall-Standard-1.3.0-rc.16-Portable-and-Source.zip) и распакуйте его. Двойным щелчком откройте **EDWall-Standard Portable.html** в Edge или Chrome. Архивы *Source code* предназначены для самостоятельной сборки.
+**Как сохранить сведения об ошибке?** В локальной сборке после отказа открыть папку, пример или ссылку EDWall нажмите **«Посмотреть сведения для поддержки»**. Проверьте версию, номер обращения, время, действие и причину. Нажмите **«Сохранить текстовый файл»**. В файле будет только показанный текст. Номер помогает различать попытки. Программа ничего не отправляет и не регистрирует заявку.
+
+**Какой файл открыть?** Скачайте [основной архив](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/EDWall-Standard-Portable.zip) и распакуйте его. Двойным щелчком откройте **EDWall-Standard Portable.html** в Edge или Chrome. Архивы *Source code* предназначены для самостоятельной сборки.
 
 **Не открывается папка.** Используйте распакованный HTML и локальную папку с правом записи. Разрешите чтение и запись в браузере. Firefox и Safari не поддерживаются. Если выбор папки блокирует политика организации, обратитесь к администратору.
 
@@ -96,6 +104,8 @@ Search [existing issues](https://github.com/Kivian-hub/EDWall-Standard/issues) f
 **Как перенести историю?** Закройте проект и скопируйте всю папку, включая скрытый файл `.tectum-portable.sqlite`. Не переименовывайте файлы моделей. При переносе из Desktop сначала примите нужные правки и закройте Desktop. Скопируйте модели из `.local/projects` в новую папку. Откройте её в Portable, выберите импорт истории Desktop и укажите папку `.local/standard-editor` с файлом `access.sqlite`. Для личных черновиков сохраните полную резервную копию Desktop.
 
 ### Server для команды
+
+**Кому передать номер обращения?** Сообщите номер местному оператору. Он сможет [найти операцию](docs/SERVER.md#как-найти-отказ-по-номеру-обращения) на исходном сервере даже после перезапуска. Не передавайте личный ключ и файлы проекта. Если ответа не было, восстановите соединение и проверьте последние изменения перед повтором.
 
 **Коллеги не могут подключиться.** Для работы в сети нужен [запуск с HTTPS](docs/STANDARD.md#team-access-ru). На другом компьютере введите адрес сервера вместо `127.0.0.1`. Проверьте подсеть, порт, доверие к сертификату и права на проект. Для совместной работы используйте браузер.
 

@@ -21,6 +21,23 @@ const discovery=(()=>{
     const narrowAtlas=()=>narrowScreen.matches&&document.documentElement.dataset.appearance==='atlas';
     let panelTrigger=null;
 
+    // A browser may focus a partially visible field beneath either fixed bar.
+    el('inspector').addEventListener('focusin',({target})=>{
+        if(!narrowAtlas())return;
+        requestAnimationFrame(()=>{
+            if(target!==document.activeElement || !target.matches(':focus-visible'))return;
+            const tabs=narrowPanes.getBoundingClientRect();
+            if(!tabs.height)return;
+            const work=el('work').getBoundingClientRect();
+            const top=work.top<=0 ? Math.max(0,work.bottom)+8 : 8;
+            const bottom=tabs.top-8;
+            const rect=target.getBoundingClientRect();
+            if(rect.height>bottom-top)return;
+            const shift=rect.top<top ? rect.top-top : Math.max(0,rect.bottom-bottom);
+            if(shift)scrollBy(0,shift);
+        });
+    });
+
     function revealPane(next, trigger=null) {
         if(!narrowAtlas())return false;
         if(trigger&&next!=='model')panelTrigger=trigger;
@@ -39,7 +56,13 @@ const discovery=(()=>{
             show('');
             if(el('tree').hidden)catalogueView(true);
         }
+        const prior=workspace.dataset.atlasPane;
         revealPane(next,trigger);
+        if(next==='model'&&prior==='properties'&&panelTrigger?.matches('[data-act=focus]')&&panelTrigger.isConnected){
+            panelTrigger.focus({preventScroll:true});
+            panelTrigger.scrollIntoView({block:'center',inline:'nearest'});
+            return;
+        }
         // Keep the selected pane clear of sticky editing commands and bottom tabs.
         const top = article.getBoundingClientRect().top + scrollY - el('work').offsetHeight;
         scrollTo({top: Math.max(0, top)});
@@ -335,7 +358,7 @@ const discovery=(()=>{
         const levels={...severity,off:'[[t:Disabled]]'};
         return '<details id="validationHistory"><summary>[[t:Validation history]] · '+history.length+'</summary>'+
             hint('[[t:Last 50 checks. Approval is recorded separately.]]')+
-            history.map(row=>'<details class="result"><summary>'+esc(row.time)+' · '+esc(row.author)+
+            history.map(row=>'<details class="result"><summary>'+esc(row.time)+' · '+esc(actorLabel(row.author))+
                 ' · [[t:version]] '+row.generation+(row.private?' · [[t:Private check]]':'')+'</summary>'+
                 hint(entries(severity).map(([k,v])=>v+' '+(row.counts[k]||0)).join(' · '))+
                 tableView(['[[t:Validation policy]]','[[t:Severity]]'],entries(row.policy).map(([k,v])=>
@@ -344,7 +367,7 @@ const discovery=(()=>{
     function issues(){
         const rows=issueRows||[];
         const stamp=current.validation;
-        const validation=stamp?hint('[[t:Validation passed]] · '+stamp.generation+' · '+stamp.author+' · '+stamp.time):'';
+        const validation=stamp?hint('[[t:Validation passed]] · '+stamp.generation+' · '+actorLabel(stamp.author)+' · '+stamp.time):'';
         return (current.reference?hint('[[t:The reference is read-only. Check requirements in a project]].'):
             action(issueRows?'[[t:Check again]]':'[[t:Run validation]]','check','','primary'))+
             (editable()?action('[[t:Validation policy]]','policy'):'')+validation+validationHistory()+
@@ -575,6 +598,35 @@ const discovery=(()=>{
     return {network,revealPane,dirty:()=>dirty.size>0,pendingCount:()=>dirty.size,isPending:key=>dirty.has(key),markPending,saved,focusPending,treeFilter:()=>starsOnly?new Set(currentSet()):null,init,clear,sync,remember,mark,attribute,check,browse:()=>show('')};
 })();
 
+// Native horizontal scrolling remains available. Offer both ends when the table is wider than its container.
+(()=>{
+    const resize=new ResizeObserver(changes=>{
+        for(const {target} of changes){
+            const grid=target.closest('.grid');
+            if(!grid || !grid.isConnected)continue;
+            grid.toggleAttribute('data-overflow',grid.scrollWidth>grid.clientWidth+1);
+        }
+    });
+    const observe=el=>{
+        if(el.nodeType!==Node.ELEMENT_NODE)return;
+        const tables=el.matches('.grid table')?[el]:el.querySelectorAll('.grid table');
+        for(const table of tables){
+            resize.observe(table);
+            resize.observe(table.closest('.grid'));
+        }
+    };
+    new MutationObserver(changes=>{
+        for(const change of changes)change.addedNodes.forEach(observe);
+    }).observe(document.body,{childList:true,subtree:true});
+    observe(document.body);
+    document.addEventListener('click',event=>{
+        const button=event.target.closest('[data-column-edge]');
+        if(!button)return;
+        const grid=button.closest('.grid');
+        grid.scrollLeft=button.dataset.columnEdge==='first'?0:grid.scrollWidth;
+    });
+})();
+
 // Common grid operations. Existing matrix headers are structural and keep their own ordering.
 const originalRows=new WeakMap();
 function plainHeader(e){
@@ -686,11 +738,12 @@ el('viewFile').onclick=()=>{
     const dialog=el('viewer');
     dialog.innerHTML='<div class="line"><h1 id="viewerTitle">[[t:View standard]]</h1><button id="closeViewer">[[t:Close]]</button></div>'+
         (Object.keys(ismModes(current)).length?'<button id="ismWizard">[[t:Import definitions]]</button>':'')+
-        hint('[[t:One workbook]] Excel (.xlsx) [[t:or all]] 22 / 23 / 27 [[t:CSV files]] [[t:in package]] 1.0.0 / 1.1.0 / 2.0.0. [[t:Data stays outside the catalogue until you save a copy]].')+
-        '<input type="file" id="fileInput" multiple accept=".xlsx,.csv"><p id="fileError" role="alert"></p><section id="filePreview"></section>';
+        packageInstructions()+hint('[[t:Data stays outside the catalogue until you save a copy]].')+
+        packageInput('fileInput','[[t:Choose files]]')+
+        '<p id="fileError" role="alert"></p><section id="filePreview"></section>';
     dialog.showModal();
     if(el('ismWizard'))el('ismWizard').onclick=()=>ismWizard(dialog);
-    const input=el('fileInput'),area=el('filePreview'),error=el('fileError');
+    const input=bindPackageInput('fileInput'),choose=el('fileInputChoose'),area=el('filePreview'),error=el('fileError');
     el('closeViewer').onclick=()=>dialog.close();
     const encode=file=>new Promise((resolve,reject)=>{
         const reader=new FileReader();
@@ -698,24 +751,28 @@ el('viewFile').onclick=()=>{
         reader.onerror=()=>reject(Error('[[t:Cannot read file]].'));
         reader.readAsDataURL(file);
     });
-    dialog.onclose=()=>{input.onchange=null;if(!dialog.open)dialog.replaceChildren();};
+    // A queued close event can arrive after the viewer has already reopened.
+    dialog.onclose=()=>{if(!dialog.open)dialog.replaceChildren();};
     input.onchange=async()=>{
         const selection=[...input.files];
         area.replaceChildren();error.textContent='';
         if(!selection.length)return;
         input.disabled=true;
+        choose.setAttribute('aria-disabled','true');
         try{
             if(selection.reduce((n,f)=>n+f.size,0)>47*1024*1024)throw Error('[[t:Select a package up to]] 47 [[t:MiB]].');
             error.textContent='[[t:Checking inventory and references]]…';
             const files=JSON.stringify(await Promise.all(selection.map(encode)));
-            const {tables,refs,fingerprint}=await api({op:'viewFile',files},'/files');
+            const {tables,refs,fingerprint,labels,policies,columns,display,transferNotes}=await api({op:'viewFile',files},'/files');
             if(!dialog.open||!input.isConnected)return;
             error.textContent='';
             const head=tables.Manifest[0],history=[],edwall=head.profile==='EDWall-3D';
             const canCopy=canCreate&&!edwall;
             area.innerHTML=heading(head.profile+' · '+head.schema_version+' · '+head.revision)+
+                transferNotes.map(hint).join('')+
                 '<div class="line"><button id="prevTable">← [[t:Back]]</button>'+
-                pick('fileTable','[[t:Package table]]',Object.fromEntries(entries(tables).map(([k,v])=>[k,(groupNames[k.toLowerCase()]||k)+' · '+v.length])),'Classes')+
+                pick('fileTable','[[t:Package table]]',Object.fromEntries(entries(tables).map(([k,v])=>
+                    [k,labels[k]+(k==='StandardSnapshot'?'':' · '+v.length)])),'Classes')+
                 '<input type="search" id="fileQuery" placeholder="[[t:Code, name or value]]"></div>'+
                 '<div id="fileRows"></div>'+(canCopy?'<details id="saveCopy"><summary>[[t:Create project from effective requirements]]</summary>'+
                     hint('[[t:The new draft includes effective values, relationships, masks and the selected profile. Approval history, base layers and permissions stay in the source system. Inherited cells become explicit]].')+
@@ -732,7 +789,7 @@ el('viewFile').onclick=()=>{
                         button.disabled=true;
                         try{
                             await downloadFile('/files',{op:'convertFile',files,fingerprint,format},
-                                head.profile+'-'+(edwall?'1.1.0-':head.schema_version==='2.0.0'?'lab-v2-':'')+
+                                head.profile+'-'+(edwall?'1.1.0-':head.schema_version==='2.0.0'?'2.0.0-':'')+
                                 head.revision.replace(/[^a-zA-Z0-9_.-]/g,'_'));
                         }catch(e){error.textContent=e.message;}
                         finally{button.disabled=false;}
@@ -747,32 +804,43 @@ el('viewFile').onclick=()=>{
                 scroll:dialog.scrollTop,left:box.querySelector('.grid')?.scrollLeft||0});
             function draw(){
                 const name=table.value;
-                const rows=tables[name].filter(row=>target?row[target.field]===target.value:
-                    Object.values(row).some(v=>String(v??'').toLowerCase().includes(q.value.toLowerCase())));
-                const fields=Object.keys(rows[0]||{}).filter(f=>f!=='package_id');
                 el('prevTable').disabled=!history.length;
+                if(name==='StandardSnapshot'){
+                    box.innerHTML=heading(labels[name]+' · '+head.revision)+hint('[[t:Complete publication snapshot included.]]')+
+                        (policies.length?hint('[[t:EDWall-3D stores these evidence requirements in the publication. Review the records separately.]]')+
+                        tableView(['[[t:Requirements]]','[[t:Supporting records]]'],policies
+                            .filter(r=>(r.title+' '+r.value).toLowerCase().includes(q.value.toLowerCase()))
+                            .map(r=>[esc(r.title),esc(r.value)])):'');
+                    return;
+                }
+                const shown=new Map(tables[name].map((row,i)=>[row,display[name][i]]));
+                const rows=tables[name].filter(row=>target?row[target.field]===target.value:
+                    [...Object.values(row),...Object.values(shown.get(row))]
+                    .some(v=>String(v??'').toLowerCase().includes(q.value.toLowerCase())));
+                const fields=Object.keys(rows[0]||{}).filter(f=>f!=='package_id');
                 const refsForRow=[];
                 function cell(row,f){
                     const val=row[f];
+                    const label=shown.get(row)[f]??val;
                     const to=refs[name][f]||(f==='target_id'&&row.target_table?row.target_table+'.id':null);
                     if(to&&val!=null){
                         const [table,field]=to.split('.');
                         const index=refsForRow.push({table,field,value:val})-1;
-                        return '<button class="link" data-ref="'+index+'">'+esc(val)+'</button>';
+                        return '<button class="link" data-ref="'+index+'">'+esc(label)+'</button>';
                     }
-                    return val===null?'—':esc(val);
+                    return val===null?'—':esc(label);
                 }
                 if(card!==null&&rows[card]){
                     const row=rows[card];
-                    box.innerHTML='<section id="fileCard">'+heading([name,row.name||row.code||row.id].filter(Boolean).join(' · '))+
-                        tableView(['[[t:Field]]','[[t:Value]]'],fields.map(f=>[esc(f),cell(row,f)]))+'</section>';
+                    box.innerHTML='<section id="fileCard">'+heading([labels[name],shown.get(row).id||row.name||row.code||row.id].filter(Boolean).join(' · '))+
+                        tableView(['[[t:Field]]','[[t:Value]]'],fields.map(f=>[esc(columns[f]),cell(row,f)]))+'</section>';
                 }else{
                     card=null;
                     const body=rows.slice(offset,offset+40).map((row,i)=>[
                         '<button data-record="'+(offset+i)+'">[[t:Details]]</button>',...fields.map(f=>cell(row,f))]);
                     box.innerHTML='<div class="line"><button id="filePrev">←</button><span>'+
                         (rows.length?offset+1:0)+'–'+Math.min(offset+40,rows.length)+' [[t:of]] '+rows.length+
-                        '</span><button id="fileNext">→</button></div>'+tableView(['[[t:Record]]',...fields],body);
+                        '</span><button id="fileNext">→</button></div>'+tableView(['[[t:Record]]',...fields.map(f=>columns[f])],body);
                     el('filePrev').disabled=!offset;el('fileNext').disabled=offset+40>=rows.length;
                     el('filePrev').onclick=()=>{offset-=40;draw();};el('fileNext').onclick=()=>{offset+=40;draw();};
                     box.querySelectorAll('[data-record]').forEach(b=>b.onclick=()=>{
@@ -794,17 +862,17 @@ el('viewFile').onclick=()=>{
             draw();
             if(canCopy)el('copyFile').onclick=async event=>{
                 const button=event.target;
-                button.disabled=true;input.disabled=true;
+                button.disabled=choose.disabled=input.disabled=true;
                 try{
                     const name=el('copyTitle').value.trim();
                     if(!name)throw Error('[[t:Enter a project name]].');
                     const result=await api({op:'copyFile',files,fingerprint,name,code:''},'/files');
                     dialog.close();resetStudio();await refresh(result.id);
                 }catch(e){error.textContent=e.message;}
-                finally{button.disabled=false;input.disabled=false;}
+                finally{button.disabled=choose.disabled=input.disabled=false;}
             };
         }catch(e){error.textContent=e.message;}
-        finally{input.disabled=false;}
+        finally{choose.removeAttribute('aria-disabled');input.disabled=false;}
     };
 };
 

@@ -15,6 +15,27 @@ The local archive is a separate format. The editor exports files. It does not de
 
 For the complete EDWall-3D package, select **EDWall-3D** in **Destination**, check the inventory and download **CSV in ZIP** or **XLSX**. Opening these files in Standard checks the tables and publication checksum. The EDWall-3D importer needs support for 1.1.0. For a compatible Portable pair, choose [Send to 3D](PORTABLE.md#send-to-3d) after checking the inventory.
 
+## Rule transfer report
+
+Read the report before downloading a file. It lists expressions and conditions included in the selected export, records that need separate review, and checks that cannot run or have undecided applicability. Confirm which checks the recipient actually performed.
+
+A complete copy of a publication can still contain checks that the recipient cannot run. The report counts only masks meant to validate designations. A template that only assigns numbers does not count as a missing check. For example, if a pump requires a certificate for its flow rate, the numeric check alone cannot establish full compliance. Open the received file again and match the revision, class, attribute, stage and required record. Check every unavailable mask by its name and class. The isolated Synapse 2.0.0 profile cannot be imported into EDWall-3D.
+
+If the publication requires a data sheet, certificate or register entry, use EDWall-3D 1.1.0. The published standard retains the type of record and its criticality. The file contains the requirement. Supply and review the supporting document separately. Reopen the file and select **Published standard** to check the requested records. Synapse 1.0.0, 2.0.0 and the local archive based on these profiles cannot carry this requirement, so the editor blocks the export and lists the affected cells.
+
+A CSV field can contain up to 131,072 characters in the standard reader. An XLSX cell can contain up to 32,767 UTF-16 units. Some symbols occupy two units. A dictionary entry identifier includes the list identifier and the code. If a field exceeds the limit, the editor identifies the table, row and column and stops the export. Keep the original code intact. If a workbook field is too long, check whether the recipient accepts CSV.
+
+## Prepare an IDS draft for IFC4
+
+Use the local Python tool in a source checkout after exporting a published revision for EDWall-3D. The pilot reads a complete CSV folder, the original CSV archive or an XLSX workbook. It creates a separate draft. It cannot approve a model or establish full compliance. Keep the full Standard export for all other requirements.
+
+1. Run `python -B tools/ids_export.py Equipment.xlsx Selection`. Read `Selection/Requirements.json`. Choose one published stage and a requirement by its full identifier. Make a working copy of `Selection/Mapping.json` named `Pump.json`. Keep the package identifier. Set `stageId` to the chosen stage and add an entry to `properties` for each chosen requirement.
+2. For a pump design code, use the exact requirement identifier as the key. The example value for that key is `{"entity":"IFCPUMP","propertySet":"TrainingSupply","baseName":"DesignCode","dataType":"IFCIDENTIFIER"}`. Check the correspondence with the model owner. An equipment mapping applies to every occurrence of that IFC entity. A position with the same code does not qualify.
+3. Run `python -B tools/ids_export.py Equipment.xlsx Preview --mapping Pump.json`. Read `Preview/Review.txt` and `Preview/Inspection.json` before creating a file. They list included and omitted rules. A selected rule requiring separate evidence, an unsupported value or a missing source blocks creation. Correct the selection and choose a fresh output folder.
+4. Run `python -B tools/ids_export.py Equipment.xlsx Draft --mapping Pump.json --reviewed SHA256`, replacing `SHA256` with the review fingerprint. Check `Draft/Inspection-draft.ids` together with both review files. A changed export or selection needs another review. Existing folders are never overwritten.
+
+Only required equipment identifiers from closed lists are mapped. The IFC4 entities supported by this pilot are IFCPUMP, IFCVALVE and IFCELECTRICMOTOR. Keep codes such as `001` as text. Confirm that each property has one value, and separately check source, discipline, evidence, documents, tags, installation relationships, quantities and omitted stages. A check with no applicable equipment gives no evidence about the selected class. The draft still needs validation with the agreed IDS schema, model and independent checker.
+
 ## Compare exports
 
 1. Match the project, published revision, schema version and export settings. Compare the same table set.
@@ -31,6 +52,14 @@ Repeated exports preserve table content for the same inputs. Archive timestamps 
 
 Для полного пакета выберите получателя **EDWall-3D**. Схема **1.1.0** выбирается автоматически. В составе есть все маски каждого класса и снимок выбранной публикации. Проверьте состав и выгрузите XLSX либо CSV в ZIP. Получателю нужна поддержка схемы 1.1.0. В совместимых версиях Portable можно [передать публикацию прямо в 3D](PORTABLE.md#передать-в-3d). [Контракт обмена 1.1.0](../schemas/exchange/1.1.0/README.md)
 
+При обычной загрузке поле CSV вмещает до 131 072 символов. Ячейка XLSX вмещает до 32 767 единиц UTF-16. Некоторые символы занимают две единицы. Идентификатор записи справочника включает идентификатор самого справочника и код записи. Если поле слишком длинное, редактор укажет таблицу, строку и столбец и остановит выгрузку. Сохраните исходный код целиком. Если он не помещается в ячейку XLSX, уточните у получателя, поддерживает ли он CSV.
+
+Перед сохранением откройте **«Отчёт о переносе правил»**. В нём перечислены передаваемые условия и выражения, документы для отдельной проверки и проверки, которые недоступны или требуют уточнения применимости. Сверьте у получателя, какие правила он применил.
+
+Даже в полном снимке публикации часть проверок может быть недоступна получателю. В число проверок обозначений входят только маски для проверки. Если шаблон служит лишь для присвоения номера, его отсутствие среди проверок не считается потерей. Например, для подтверждения расхода насоса нужен сертификат. Одного числового значения недостаточно. Откройте полученный файл и сверьте редакцию, класс, атрибут, стадию и вид документа. Сверьте каждую недоступную маску по имени и классу. Формат Synapse 2.0.0 предназначен для отдельной тестовой копии и не поддерживается в EDWall-3D.
+
+Если для значения требуется технический паспорт, сертификат или запись в реестре, выберите EDWall-3D 1.1.0. В публикации сохраняются тип свидетельства и критичность. Сам документ передайте и проверьте отдельно. Чтобы сверить требования, откройте выгруженный файл и выберите **«Опубликованный стандарт»**. Synapse 1.0.0, 2.0.0 и локальный архив на их основе не переносят эти требования. Редактор остановит такую выгрузку и укажет затронутые ячейки.
+
 Для сравнения повторных выгрузок сверьте проект, редакцию, схему и настройки. Сопоставьте таблицы и строки по ключам, затем значения, ссылки и единицы. Сохраняйте коды вроде `001` как текст. В примере R2 для схемы 1.0.0 ожидается 21 класс и 66 требований. На стадии FEED расчётная температура насоса обязательна.
 
 Метки времени в ZIP и свойства книги XLSX могут изменить SHA-256 при совпадении данных. Для проверки точной копии сохраните исходный файл и его контрольную сумму.
@@ -40,7 +69,7 @@ Repeated exports preserve table content for the same inputs. Archive timestamps 
 <details>
 <summary>Исторические требования и сценарии приёмки, включая отложенный маршрут SQL</summary>
 
-Этот раздел описывает проектные требования и контрольные примеры. Доступные в RC16 форматы перечислены в таблице выше.
+Этот раздел описывает проектные требования и контрольные примеры. Доступные форматы перечислены в таблице выше.
 
 **Current scope · 16 December 2026.** [Ilya’s direction](ISM-PLAN.md) limits current standard export and receiver checks to Synapse in CSV and Excel. SQL is deferred. AVEVA compatibility and Workhub are excluded. Earlier requirements and results below retain their historical context.
 
@@ -49,6 +78,17 @@ Repeated exports preserve table content for the same inputs. Archive timestamps 
 Приложение к [конституции 1.1](CONCEPT.md) · 15 декабря 2026 года
 
 Здесь заданы требования к обмену и сценарии будущей приёмки. Таблицы и правила передачи значений определяет [схема 1.0.0](../schemas/exchange/1.0.0/README.md). Для первой реализации на [этапе 01](ENVIRONMENT.md) выбраны PostgreSQL 17 с клиентским загрузчиком и Synapse Desktop 2.1.0 для пробной передачи. [Готовность маршрутов](STATUS.md) проверяется отдельно.
+
+### Черновик IDS для IFC4
+
+Выгрузите опубликованную редакцию для EDWall-3D. В локальной копии исходного кода запустите программу Python. Она принимает все таблицы CSV в одной папке, исходный архив CSV или книгу XLSX. Сохраните полную выгрузку Standard для всех требований, которые не войдут в черновик. Черновик не подтверждает полное соответствие модели.
+
+1. Выполните `python -B tools/ids_export.py Equipment.xlsx Selection --language ru`. В файле `Selection/Requirements.json` выберите стадию и полный идентификатор требования. Скопируйте `Selection/Mapping.json` в `Pump.json`. Сохраните идентификатор выгрузки. Укажите выбранную стадию в поле `stageId`.
+2. В раздел `properties` добавьте соответствие для каждого выбранного требования. Ключом служит полный идентификатор требования. Пример значения для кода исполнения насоса — `{"entity":"IFCPUMP","propertySet":"TrainingSupply","baseName":"DesignCode","dataType":"IFCIDENTIFIER"}`. Согласуйте соответствие с владельцем модели. Проверка применяется ко всем экземплярам указанного типа IFC. Позиция с тем же кодом не заменяет оборудование.
+3. Выполните `python -B tools/ids_export.py Equipment.xlsx Preview --mapping Pump.json --language ru`. Просмотрите включённые и пропущенные требования в `Preview/Review.txt` и `Preview/Inspection.json`. Если для выбранного требования нужен подтверждающий документ, тип значения не поддерживается или не задан источник, создание черновика блокируется. Исправьте выбор и укажите новую папку.
+4. Выполните `python -B tools/ids_export.py Equipment.xlsx Draft --mapping Pump.json --reviewed SHA256 --language ru`. Замените `SHA256` контрольной суммой состава проверки из отчёта. Сохраните `Draft/Inspection-draft.ids` вместе с обоими отчётами. После изменения выгрузки или выбора нужен повторный просмотр. Существующие папки не перезаписываются.
+
+Поддерживаются обязательные текстовые коды оборудования из закрытых списков для IFCPUMP, IFCVALVE и IFCELECTRICMOTOR в IFC4. Сохраняйте ведущие нули в кодах вроде `001`. Отдельно проверяйте единственность значения, источник, дисциплину, подтверждение, документы, обозначения, связи, физические величины и остальные стадии. Если в модели нет подходящих объектов, соответствие класса подтвердить нельзя. Перед применением нужна проверка по согласованной схеме IDS на независимом инструменте и модели.
 
 ## 1. Что выбирает инженер
 

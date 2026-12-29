@@ -1,9 +1,84 @@
-# Soma Server 1.0.0-preview.21 · локальная проверка на Windows x64
+# EDWall-Standard Server on Windows
 
 Installed applications use the chosen local folder. The training launcher and regular console server use loopback. Only the managed service enables HTTPS for other computers. See [Setup](SETUP.md) for service access. Earlier example paths below describe a development workspace and are optional.
 
+## Retry an action after a connection problem
 
-## Working with preview.21
+After signing in again, open **Catalogue → Change log** for the model. Check the author, time and action. For review decisions open **Revisions → Decision history** and compare the revision and reason. An access refusal can follow a successful return to the author. If the model has left your list, ask an administrator to confirm the result before submitting another command. Share only the reference number and the details needed to identify the action. Keep your key private.
+
+
+When a reply is missing or incomplete, check the project list, attachment list, background jobs or activity history for the result. Keep the same form open. To retry, submit the same details in that form. Standard checks your current access before returning an earlier result. If you change the details, start a new form, sign in again or reload the page, check the existing result before submitting. A new submission can create a separate item with the same name.
+
+A full server backup includes records of confirmed actions. Keep the access database and project files together when restoring the installation.
+
+### Как повторить действие после сбоя связи
+
+Если ответ не пришёл или оборвался, проверьте список проектов, вложений, фоновых заданий или журнал действий. Оставьте форму открытой. Чтобы повторить действие, отправьте те же данные в этой форме. Перед выдачей прежнего результата Standard проверит ваши действующие права. Если изменили данные, открыли новую форму, вошли снова или обновили страницу, проверьте результат перед отправкой. Новая отправка может создать отдельную запись с тем же названием.
+
+Полная резервная копия сервера содержит сведения о подтверждённых действиях. При восстановлении переносите базу доступа вместе с файлами проектов.
+
+## Check a proposal after an interruption
+
+Open the project catalogue and check the change log for **Proposal received for review**. Match the package, revision and subject when supplied. The entry identifies the signed-in sender and survives a server restart. Receiving a proposal leaves the published standard unchanged.
+
+If the response was lost, send the same details again. The server returns the original receipt. A different proposal with the same package and revision requires a new revision. Include the project when you can edit more than one. The server stores up to 200 receipts in the local access database. A full server backup includes the receipts. A single project file does not include them.
+
+### Как проверить предложение после обрыва связи
+
+Откройте каталог проекта и найдите в журнале изменений запись **«Предложение получено для рассмотрения»**. Сверьте номер пакета, редакцию и предмет предложения, если они указаны. Запись содержит имя отправителя и сохраняется после перезапуска сервера. Для изменения опубликованного стандарта нужно отдельное решение.
+
+Если ответ потерялся, повторно отправьте те же сведения. Сервер вернёт прежнюю квитанцию. Если изменили содержание пакета, укажите новую редакцию. Если вам доступны для редактирования несколько проектов, укажите нужный проект. Сервер хранит до 200 квитанций в локальной базе доступа. При переносе используйте резервную копию всего сервера. В отдельном файле проекта квитанций нет.
+
+## Sending a model for review
+
+Confirm that the assigned reviewer can still read the project. If access was withdrawn for that person or their group, ask the administrator to restore it or assign another reviewer before submitting. If you submitted the current revision, changing your role cannot authorise you to approve it. You can return it for changes. A separate reviewer can approve it.
+
+### Отправка модели на согласование
+
+Убедитесь, что согласующему по-прежнему доступен проект. Если у сотрудника или его группы отозвали право чтения, до отправки попросите администратора вернуть доступ или назначить другого согласующего. Если вы отправили текущую редакцию, после смены роли её можно вернуть на доработку. Для согласования нужен другой сотрудник.
+
+## Find a rejected operation by reference number
+
+If Standard shows a reference number, give that number to your local operator. Keep your personal key and documents private. If there was no reply, reconnect and check the latest saved values and history before repeating a change. If the sign-in form stays unavailable, reload the page once the connection is back.
+
+An operator with access to the server folder can look up the number while Standard is running or after a restart. In PowerShell, open the folder containing the Server program and run the following commands.
+
+~~~powershell
+$folder = Read-Host "Server data folder"
+$number = Read-Host "Reference number"
+& .\EDWall-Standard-Server.exe --language en $folder support $number
+~~~
+
+Review the displayed version, reference, UTC time, action and reason before sharing them. The server keeps the latest 1,000 rejection records locally. Records exclude personal keys, project details, filenames, documents and message text. Nothing is sent automatically. The record stays with the original server folder and is excluded from project backups. A disconnected browser, a cancelled operation or unavailable local storage may leave no reference. Portable messages have a separate history in the files you choose to save.
+
+### Как найти отказ по номеру обращения
+
+Если Standard показал номер обращения, передайте его оператору сервера. Не передавайте личный ключ или документы. Если ответа не было, восстановите соединение и перед повтором проверьте последние сохранённые значения и историю. Если форма входа осталась недоступной, обновите страницу после восстановления соединения.
+
+Оператор с доступом к папке данных сервера может проверить номер во время работы и после перезапуска. В PowerShell откройте папку программы и выполните следующие команды.
+
+~~~powershell
+$folder = Read-Host "Папка данных сервера"
+$number = Read-Host "Номер обращения"
+& .\EDWall-Standard-Server.exe --language ru $folder support $number
+~~~
+
+Перед передачей сведений проверьте версию, номер, время по UTC, действие и причину. Сервер хранит локально последние 1 000 отказов. В журнал не попадают личные ключи, сведения о проекте, имена файлов, документы или тексты сообщений. Автоматической отправки нет. Журнал остаётся в исходной папке сервера и не входит в резервные копии проектов. При обрыве связи, отмене операции или недоступности хранилища номера может не быть. В Portable обращения сохраняются отдельно в выбранных пользователем файлах.
+
+## Verify a restored local server
+
+Stop the original server before making a backup. Keep the archive checksum in a separate trusted record. Restore to a new folder and run the server check before using the recovered installation. Verify the project list, assignments, publication history, attachments, last completed job and any saved private checkout. Reapply key rotations and access changes made since the backup. Compare a fresh export with the saved publication before admitting users.
+
+Interface and theme preferences belong to the browser profile. Moving the server to another address does not transfer those browser preferences. On the same address existing light, dark, Atlas and EIMS choices continue to work. An unknown theme follows the operating system. An unknown interface opens Atlas.
+
+### Проверка восстановленной копии
+
+Остановите исходный сервер перед резервным копированием. Храните контрольную сумму архива отдельно. Восстановите данные в новой папке. До открытия доступа сверьте проекты, права, публикации, вложения, последний результат фоновой задачи и сохранённые личные правки. Повторите отзывы доступа и замену ключей, сделанные после копирования. Сравните новую выгрузку с сохранённой публикацией.
+
+Тема и интерфейс сохраняются в профиле браузера для конкретного адреса. При смене адреса выберите их заново. Известные настройки сохраняются. Если сохранённая тема неизвестна, приложение использует системную тему. Если не удалось определить интерфейс, откроется Atlas.
+
+
+## Working with the editor
 
 - Press F8 to hide or restore the side panels. A project switch clears the previous inspector.
 - In Viewer, open Details and follow a record link. Use Back to return to the previous card and then to the selected table row.
@@ -63,7 +138,7 @@ The server and CLI default to English. Use `SomaServer.exe --language ru ROOT se
 Сверьте Get-FileHash -Algorithm SHA256 для ZIP с SHA256SUMS.txt рядом с ним. Распакуйте в новый каталог `.local\preview`. Внутри SomaServer находятся EXE, _internal, README.md и VERSION.txt с ревизией. Оставьте их вместе. Закройте Desktop. Подготовьте отдельную проверенную копию одного учебного проекта с классами, атрибутами и профилем Synapse в `.local\input`. Сохраните исходное имя файла из 32 символов идентификатора и .soma.sqlite. Пример использует новые папки. Остановитесь при любой ошибке команды.
 
 ```powershell
-# Выполняйте из корня установки EDWall-Standard (например, D:\EDWall\Standard)
+# Выполняйте из корня установки EDWall-Standard
 $env:TEMP = "$pwd\.local\tmp"
 $env:TMP = $env:TEMP
 $env:TMPDIR = $env:TEMP

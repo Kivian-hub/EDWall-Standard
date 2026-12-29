@@ -13,7 +13,12 @@
             historyError: 'Select the closed Desktop standard-editor folder containing access.sqlite.',
             historyEdits: 'Save or discard the current form edits before importing Desktop history.',
             licenses: 'Licenses and source code',
-            noFolder: 'Choose a folder to open your models. To try the guided sample, choose an empty folder and select Sample model.',
+            noFolder: 'One person edits a folder at a time. Allow read and write access to save changes and lock the folder until you close it. If you decline, you can still explore a temporary sample. Its changes are lost when you close it.',
+            sample: 'Try a sample without a folder', loadingSample: 'Preparing sample…',
+            temporary: 'Temporary sample', closeSample: 'Close sample', sampleMenu: 'Sample actions',
+            discardSample: 'Close the temporary sample and discard all changes?',
+            sampleError: 'The temporary sample could not be opened.',
+            sampleStopped: 'The sample stopped responding. Close it and start a new sample.',
             review: 'Review and approval in Portable are performed by the same local operator.',
             recovered: 'An interrupted save was recovered.',
             unsupported: 'Open this file directly in a current version of Microsoft Edge or Google Chrome to write to a local folder.',
@@ -25,7 +30,8 @@
             changed: 'Project files changed on disk. Close and reopen the folder to reload the current files.',
             journal: 'The folder contains an unfinished or damaged save. Keep the recovery file and reopen the folder.',
             save: 'The project could not be saved. Close and reopen the folder before working further.',
-            error: 'The project folder could not be opened.',
+            error: 'The project folder could not be opened. Check the folder and try a trusted copy.',
+            unreadable: 'The project could not be read. Close other editors and check a trusted backup.',
         },
         ru: {
             title: 'EDWall-Standard', edition: 'Portable',
@@ -38,7 +44,12 @@
             historyError: 'Закройте Desktop и выберите папку standard-editor с файлом access.sqlite.',
             historyEdits: 'Сохраните или отмените изменения в текущей форме перед переносом истории Desktop.',
             licenses: 'Лицензии и исходный код',
-            noFolder: 'Выберите папку с моделями. Для знакомства с редактором откройте пустую папку и нажмите «Пример модели».',
+            noFolder: 'С папкой работает один редактор. Дайте доступ на чтение и запись для сохранения изменений. До закрытия папка будет заблокирована для других редакторов. При отказе можно открыть временный пример. Его изменения исчезнут при закрытии.',
+            sample: 'Открыть пример без папки', loadingSample: 'Подготовка примера…',
+            temporary: 'Временный пример', closeSample: 'Закрыть пример', sampleMenu: 'Действия с примером',
+            discardSample: 'Закрыть временный пример и сбросить все изменения?',
+            sampleError: 'Не удалось открыть временный пример.',
+            sampleStopped: 'Пример не отвечает. Закройте его и откройте новый пример.',
             review: 'Проверку и утверждение в Portable выполняет тот же локальный пользователь.',
             recovered: 'Прерванное сохранение восстановлено.',
             unsupported: 'Откройте этот файл напрямую в актуальной версии Microsoft Edge или Google Chrome для записи в локальную папку.',
@@ -50,7 +61,8 @@
             changed: 'Файлы проекта изменились на диске. Закройте и снова откройте папку, чтобы загрузить актуальные файлы.',
             journal: 'В папке есть незавершённое или повреждённое сохранение. Сохраните файл восстановления и снова откройте папку.',
             save: 'Не удалось сохранить проект. Закройте и снова откройте папку перед продолжением работы.',
-            error: 'Не удалось открыть папку проекта.',
+            error: 'Не удалось открыть папку проекта. Проверьте папку и попробуйте открыть проверенную копию.',
+            unreadable: 'Не удалось прочитать проект. Закройте другие редакторы и проверьте резервную копию.',
         },
     };
     // Hub options apply to this opening only. Ignore ambiguous or unknown values.
@@ -157,13 +169,16 @@
     const openButton = document.createElement('button');
     openButton.type = 'button';
     openButton.className = 'primary';
+    const sampleButton = document.createElement('button');
+    sampleButton.type = 'button';
+    sampleButton.id = 'portable-sample';
     const languageLabel = document.createElement('label');
     const languageText = document.createElement('span');
     const languageSelect = document.createElement('select');
     languageSelect.add(new Option('English', 'en'));
     languageSelect.add(new Option('Русский', 'ru'));
     languageLabel.append(languageText, languageSelect);
-    actions.append(openButton, languageLabel);
+    actions.append(openButton, sampleButton, languageLabel);
     function preference(id, change) {
         const label = document.createElement('label');
         const caption = document.createElement('span');
@@ -216,8 +231,24 @@
     toolbar.append(folderName, folderToggle, folderCommands);
     wrapper.append(home, toolbar);
     document.body.append(wrapper);
+    const help = supportNote(() => language);
+    function beginOpening() {
+        help.clear();
+        status = details = '';
+        notice.textContent = '';
+        notice.hidden = true;
+    }
+    function explainOpening(step, key) {
+        help.show(home, step, lang => text[lang][key]);
+        notice.tabIndex = -1;
+        notice.focus();
+    }
+    const updateSource = publishedSource({home, actions, instructions, language: () => language,
+        idle: () => !session && !opening, help, begin: beginOpening});
 
     function update() {
+        updateSource();
+        help.paint();
         const labels = text[language];
         document.documentElement.lang = language;
         document.title = labels.title + ' · ' + labels.edition;
@@ -231,20 +262,23 @@
         languageSelect.value = language;
         familyOption(labels.family, {atlas: 'Atlas', eims: 'EIMS'}, document.documentElement.dataset.interface);
         themeOption(labels.theme, {system: labels.system, light: labels.light, dark: labels.dark}, theme);
-        openButton.disabled = opening;
-        openButton.textContent = opening ? labels.opening : labels.open;
+        openButton.disabled = sampleButton.disabled = languageSelect.disabled = !!opening;
+        openButton.textContent = opening === 'folder' ? labels.opening : labels.open;
+        sampleButton.textContent = opening === 'sample' ? labels.loadingSample : labels.sample;
         toolbar.hidden = !session;
         home.hidden = !!session;
         wrapper.classList.toggle('active', !!session);
-        closeButton.textContent = labels.close;
+        closeButton.textContent = session?.temporary ? labels.closeSample : labels.close;
+        importButton.hidden = !!session?.temporary;
         importButton.disabled = importing || !!session?.stopped;
         importButton.textContent = importing ? labels.importingHistory : labels.importHistory;
         review.textContent = labels.review;
-        folderToggle.textContent = labels.folder;
-        folderName.textContent = session?.name || '';
+        folderToggle.textContent = session?.temporary ? labels.sampleMenu : labels.folder;
+        folderName.textContent = session?.temporary ? labels.temporary : session?.name || '';
         notice.textContent = [labels[status], details].filter(Boolean).join(' ');
         notice.hidden = !notice.textContent;
         if (session) toolbar.after(notice);
+        else if (help.panel.parentNode === home) home.insertBefore(notice, help.panel);
         else home.append(notice);
     }
 
@@ -276,42 +310,54 @@
         return ['lock', 'exclusive', 'journal', 'changed', 'busy'].includes(error.message) ? error.message : fallback;
     }
 
-    async function choose() {
+    async function choose(temporary) {
         if (opening || session) return;
-        status = details = '';
-        if (location.protocol !== 'file:' || !window.showDirectoryPicker || !window.isSecureContext) {
+        beginOpening();
+        if (!temporary && (location.protocol !== 'file:' || !window.showDirectoryPicker || !window.isSecureContext)) {
             status = 'unsupported';
             update();
+            explainOpening('folder', status);
             return;
         }
-        opening = true;
+        opening = temporary ? 'sample' : 'folder';
         update();
         let folder;
         let engine;
         try {
-            const directory = await window.showDirectoryPicker({mode: 'readwrite', id: 'tectum-standard-project'});
-            folder = await openPortableFolder(directory);
+            let directory;
+            if (!temporary) {
+                directory = await window.showDirectoryPicker({mode: 'readwrite', id: 'tectum-standard-project'});
+                folder = await openPortableFolder(directory);
+            }
             engine = await createPortableEngine();
-            const result = await engine({command: 'open', files: folder.files, language});
+            const result = await engine({command: 'open', files: folder?.files ?? [], language});
             if (result.status !== 200) {
-                details = result.body?.error || '';
+                status = 'unreadable';
                 throw Error('open');
             }
-            await folder.commit(result.files);
-            // The worker and the checksums retain the state, not the input snapshots.
-            folder.files.length = 0;
-            session = {name: directory.name, folder, engine, project: result.body?.project, stopped: false};
-            if (folder.recovered) status = 'recovered';
+            let project = result.body?.project;
+            if (temporary) {
+                const demo = await engine({command: 'api', data: {op: 'demo'}, language});
+                if (demo.status !== 200 || !demo.body?.id) throw Error('sampleError');
+                project = demo.body.id;
+            } else {
+                await folder.commit(result.files);
+                // The worker and the checksums retain the state, not the input snapshots.
+                folder.files.length = 0;
+                if (folder.recovered) status = 'recovered';
+            }
+            session = {name: directory?.name, folder, engine, project, temporary, showGuide: temporary, stopped: false};
         } catch (error) {
             if (engine) {
                 await engine({command: 'close'}).catch(() => {});
                 engine.dispose?.();
             }
             if (folder) await folder.close().catch(() => {});
-            if (error.name !== 'AbortError') status = errorCode(error, 'error');
+            if (error.name !== 'AbortError') status = temporary ? 'sampleError' : errorCode(error, status || 'error');
         } finally {
             opening = false;
             renderEditor();
+            if (status && !session) explainOpening(temporary ? 'sample' : 'folder', status);
         }
     }
 
@@ -321,7 +367,7 @@
 
     async function chooseDesktopHistory() {
         const active = session;
-        if (!active || active.stopped || importing) return;
+        if (!active || active.temporary || active.stopped || importing) return;
         if (frame?.contentWindow?.hasPendingEdits?.()) {
             status = 'historyEdits';
             details = '';
@@ -383,12 +429,12 @@
             const active = session;
             try {
                 const result = await active.engine({command: 'api', data, language});
-                await active.folder.commit(result.files);
+                if (!active.temporary) await active.folder.commit(result.files);
                 if (result.status === 200 && data.op === 'open') active.project = result.body.id;
                 if (result.binary) return new Response(portableDecode(result.body), {status: result.status});
                 return reply(result.body, result.status);
             } catch (error) {
-                status = errorCode(error, 'save');
+                status = active.temporary ? 'sampleStopped' : errorCode(error, 'save');
                 active.stopped = true;
                 update();
                 return reply({error: text[language][status]}, 409);
@@ -399,19 +445,21 @@
     function close() {
         return enqueue(async () => {
             if (!session) return;
-            if (frame?.contentWindow?.hasPendingEdits?.() && !confirm(text[language].discard)) return;
+            if (session.temporary ? !confirm(text[language].discardSample)
+                : frame?.contentWindow?.hasPendingEdits?.() && !confirm(text[language].discard)) return;
             const active = session;
             session = null;
             await active.engine({command: 'close'}).catch(() => {});
             active.engine.dispose?.();
-            await active.folder.close().catch(() => {});
+            if (active.folder) await active.folder.close().catch(() => {});
             status = details = '';
             renderEditor();
+            (active.temporary ? sampleButton : openButton).focus();
         });
     }
 
     window.addEventListener('beforeunload', event => {
-        if (pending || opening || importing || frame?.contentWindow?.hasPendingEdits?.()) {
+        if (pending || opening || importing || session?.temporary || frame?.contentWindow?.hasPendingEdits?.()) {
             event.preventDefault();
             event.returnValue = true;
         }
@@ -442,12 +490,21 @@
             editor.document.getElementById('exit').style.display = 'none';
             const resume = pendingResume;
             pendingResume = null;
-            editor.refresh(resume?.project || session.project)
-                .then(() => { if (resume?.view) editor.resumePortableView?.(resume); })
+            const owner = session;
+            editor.refresh(resume?.project || owner.project)
+                .then(() => {
+                    if (session !== owner || frame?.contentWindow !== editor) return;
+                    if (resume?.view) editor.resumePortableView?.(resume);
+                    else if (owner.showGuide) {
+                        owner.showGuide = false;
+                        editor.startSampleGuide();
+                    }
+                })
                 .catch(error => editor.warn(error.message));
         },
     };
-    openButton.addEventListener('click', choose);
+    openButton.addEventListener('click', () => choose(false));
+    sampleButton.addEventListener('click', () => choose(true));
     importButton.addEventListener('click', chooseDesktopHistory);
     closeButton.addEventListener('click', close);
     languageSelect.addEventListener('change', () => changeLanguage(languageSelect.value));

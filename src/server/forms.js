@@ -409,6 +409,17 @@ function buildForm(action,key) {
                     for(const k of ['discipline','source'])control(k).value=row?.[k]||'';
                 };
                 control('attr').onchange=control('stage').onchange=assign;assign();
+                if(req&&!multi){
+                    const update=()=>{
+                        const cell=effective('requirements',control('obj').value).get(control('attr').value+'/'+control('stage').value);
+                        const policy=cell?.value.evidencePolicy;
+                        control('evidence').value=policy?.evidence||'';
+                        control('criticality').value=policy?.criticality||'';
+                    };
+                    for(const field of ['obj','attr','stage'])control(field).addEventListener('change',update);
+                    update();
+                    control('evidence').onchange=()=>{if(!control('evidence').value)control('criticality').value='';};
+                }
             };
             const multi=req && key==='bulk';
             const inherited=req && key && !multi && !old && effective('requirements',obj).get(attr+'/'+s);
@@ -418,6 +429,9 @@ function buildForm(action,key) {
                 req?opt('obj','[[t:Class]]',objOpts,obj||selected):'')+opt('attr','[[t:Attribute]]',attrOptions(),aid)+
                 pair(opt('stage','[[t:Stage]]',stages,sid),req?select('state','[[t:Requirement]]',current.states,old?.state||inherited?.value?.state||'required'):'')+
                 (inherited?hint('[[t:From class]] "'+titleOf(inherited.owner)+'". [[t:Saving creates a local exception]].'):'')+
+                (req&&!multi?pair(select('evidence','[[t:Evidence type]]',{'':'[[t:Not specified]]',...evidenceTypes}),
+                    select('criticality','[[t:Criticality]]',{'':'[[t:By obligation]]',...criticalityNames}))+
+                    hint('[[t:Synapse cannot transfer evidence requirements. Use the EDWall-3D publication to retain them.]]'):'')+
                 hint('[[t:Responsibility is shared for this attribute at the selected stage. Configure lists in]] "[[t:Dictionaries]]".')+
                 pair(select('discipline','[[t:Discipline]]',{'':'[[t:Unset]]',...M.disciplines}),select('source','[[t:Source]]',{'':'[[t:Unassigned]]',...M.sources}))+
                 (old?del('requirements'):!req?del('assignments'):'');
@@ -540,6 +554,16 @@ async function openForm(action,key='') {
         for(const option of field.options)option.disabled=!option.selected;
     }
 }
+function revealFormMessage(message){
+    // Sticky controls remain visible while the form scrolls underneath them.
+    const top=F.querySelector(':scope > .line').getBoundingClientRect().bottom+8;
+    const bottom=F.querySelector('footer').getBoundingClientRect().top-8;
+    const bounds=message.getBoundingClientRect();
+    if(bounds.top<top||bounds.bottom>bottom){
+        const offset=bounds.height>bottom-top||bounds.top<top?bounds.top-top:bounds.bottom-bottom;
+        el('dialog').scrollTop+=offset;
+    }
+}
 F.onsubmit=async e=>{
     e.preventDefault();
     if(el('submit').disabled||el('submit').hidden)return;
@@ -560,7 +584,7 @@ F.onsubmit=async e=>{
             const repeat=!data.key&&['class','attribute','term','rule','block'].includes(data.action);
             el('again').hidden=!repeat;
             el('submit').textContent=repeat?'[[t:Add and close]]':'[[t:Save]]';
-            el('submit').scrollIntoView({block:'nearest'});
+            revealFormMessage(el('plan'));
             return;
         }
         const repeat=e.submitter===el('again');
@@ -591,6 +615,7 @@ F.onsubmit=async e=>{
         if(!el('dialog').dataset.conflict){
             el('problem').textContent=err.message;
             el('submit').textContent=savedRequest?'[[t:Save]]':draft.op==='create'?'[[t:Create model]]':'[[t:Check changes]]';
+            revealFormMessage(el('problem'));
         }
     } finally {el('again').disabled=el('submit').disabled=!!el('dialog').dataset.conflict;}
 };

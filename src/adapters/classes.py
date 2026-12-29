@@ -4,7 +4,7 @@ from src.i18n import tr
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from src.model.classes import ClassCatalog, ClassError, ClassRecord, Installation, NameChange, Origin
+from src.model.classes import ROLE_NAMES, ClassCatalog, ClassError, ClassRecord, Installation, NameChange, Origin
 
 
 def initialize(db):
@@ -120,45 +120,55 @@ class ClassWriter:
         if role == "general":
             self.enable_general()
         record = ClassRecord(uuid4().hex, role, code, name, origin)
-        existing = self._db.execute(
-            "SELECT source,version,record_id FROM class_record WHERE role=? AND code=?",
+        if self._db.execute(
+            "SELECT 1 FROM class_record WHERE role=? AND code=?",
             (role, code),
+        ).fetchone():
+            raise ClassError(tr('A class in “{0}” already uses code {1}. Choose another code.')
+                             .format(tr(ROLE_NAMES[role]), code))
+        existing = self._db.execute(
+            "SELECT code FROM class_record WHERE source=? AND version=? AND role=? AND record_id=?",
+            (origin.source, origin.version, role, origin.record_id),
         ).fetchone()
         if existing:
-            source, version, record_id = existing
-            raise ClassError(tr('Duplicate class {0} with code {1}: already exists {2} {3}, {4}.').format(role, code, source, version, record_id))
-        if self._db.execute(
-            "SELECT 1 FROM class_record WHERE source=? AND version=? AND role=? AND record_id=?",
-            (origin.source, origin.version, role, origin.record_id),
-        ).fetchone():
-            raise ClassError(tr('Duplicate record {0} {1}, {2}, {3}.').format(origin.source, origin.version, role, origin.record_id))
+            raise ClassError(tr('This source record is already linked to class “{0}” · {1}.')
+                             .format(tr(ROLE_NAMES[role]), existing[0]))
         self._db.execute("INSERT INTO class_record(id,role,code,original_name,source,version,record_id) VALUES(?,?,?,?,?,?,?)",
                          (record.id, role, code, name, origin.source, origin.version, origin.record_id))
         return record
 
-    def _role(self, key):
+    def _identity(self, key):
         if self._db.execute("PRAGMA user_version").fetchone()[0] >= 3:
             if self._db.execute("SELECT 1 FROM class_record WHERE id=? AND retired=1", (key,)).fetchone():
                 raise ClassError(tr('Class already retired from project.'))
-        row = self._db.execute("SELECT role FROM class_record WHERE id=?", (key,)).fetchone()
+        row = self._db.execute("SELECT role,code FROM class_record WHERE id=?", (key,)).fetchone()
         if not row:
-            raise ClassError(tr('Class {0} missing from project.').format(key))
-        return row[0]
+            raise ClassError(tr('Select a class from the current project.'))
+        return row
+
+    def _role(self, key):
+        return self._identity(key)[0]
 
     def install(self, tag_id, equipment_id, origin):
+        codes = []
         for key, expected in ((tag_id, "tag"), (equipment_id, "equipment")):
-            role = self._role(key)
+            role, code = self._identity(key)
             if role != expected:
-                raise ClassError(tr('Class {0}: requires role {1}, received {2}.').format(key, expected, role))
+                raise ClassError(tr('Class {0} belongs to “{1}”. Select a class in “{2}”.')
+                                 .format(code, tr(ROLE_NAMES[role]), tr(ROLE_NAMES[expected])))
+            codes.append(code)
         if self._db.execute(
             "SELECT 1 FROM installation WHERE tag_id=? AND equipment_id=?", (tag_id, equipment_id)
         ).fetchone():
-            raise ClassError(tr('Relationship {0} → {1} already exists.').format(tag_id, equipment_id))
-        if self._db.execute(
-            "SELECT 1 FROM installation WHERE source=? AND version=? AND record_id=?",
+            raise ClassError(tr('Relationship {0} → {1} already exists.').format(*codes))
+        existing = self._db.execute(
+            """SELECT t.code,e.code FROM installation i
+               JOIN class_record t ON t.id=i.tag_id JOIN class_record e ON e.id=i.equipment_id
+               WHERE i.source=? AND i.version=? AND i.record_id=?""",
             (origin.source, origin.version, origin.record_id),
-        ).fetchone():
-            raise ClassError(tr('Duplicate source relationship {0} {1}, {2}.').format(origin.source, origin.version, origin.record_id))
+        ).fetchone()
+        if existing:
+            raise ClassError(tr('This source already defines the relationship {0} → {1}.').format(*existing))
         key = uuid4().hex
         self._db.execute("""
             INSERT INTO installation(id,tag_id,equipment_id,source,version,record_id)

@@ -1,5 +1,6 @@
 """Compare the effective tag rules of two drafts without mutating either one."""
 from src.i18n import tr
+from src.model.classes import ROLE_NAMES
 from src.model.standard import STATES
 
 
@@ -53,16 +54,17 @@ def impact(project, catalog, old, new, previous=None):
     for c, a, b in assessments:
         old_name = old.rules[a[0]]["name"] if a[0] else tr("No mask")
         new_name = new.rules[b[0]]["name"] if b[0] else tr('No mask')
-        lines.extend(["", f"{c.name} · {c.code} · {c.role} · {old_name} → {new_name}",
+        lines.extend(["", f"{c.name} · {c.code} · {tr(ROLE_NAMES[c.role])} · {old_name} → {new_name}",
                       tr('Before    ') + a[3], tr('New value  ') + b[3]])
         for sample in dict.fromkeys(s[2].example for s in (a, b) if s[2]):
             lines.append(f"{sample}    {verdict(a[2], sample)} → {verdict(b[2], sample)}")
         attrs = a[4] | b[4]
         if changed.intersection(attrs):
             attrs &= changed
-        targets = {"Classes/" + c.id}
+        targets = {"Classes/" + c.id: tr("Class") + " · " + c.code}
         for attr in sorted(attrs):
-            targets.add("Attributes/" + attr)
+            field = new.attributes.get(attr) or old.attributes[attr]
+            targets["Attributes/" + attr] = tr("Attribute") + " · " + field.code
             for key, decision in new.requirements.items():
                 obj, field, stage = key.split("/")
                 if obj == c.id and field == attr:
@@ -71,5 +73,6 @@ def impact(project, catalog, old, new, previous=None):
         for profile, settings in new.profiles.items():
             for target, name in settings["mappings"].items():
                 if target in targets:
-                    lines.append(f"{profile} · {target} → {name}")
-    return "\n".join([tr('Project · {0} · {1}').format(project.name, project.id), *lines]) if lines else ""
+                    lines.append(f"{profile} · {targets[target]} → {name}")
+    title = " · ".join(filter(None, (tr("Project"), project.name, project.code)))
+    return "\n".join([title, *lines]) if lines else ""

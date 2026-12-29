@@ -43,7 +43,7 @@ def write_distribution_metadata(src, folder, revision, include_reference):
     for name in ("LICENSE", "NOTICE"):
         shutil.copyfile(src / name, folder / name)
     guide = (src / "docs/STANDARD.md").read_text(encoding="utf-8")
-    base = f"https://github.com/Kivian-hub/EDWall-Standard/blob/v{VERSION}/"
+    base = f"https://github.com/Kivian-hub/EDWall-Standard/blob/{revision}/"
     for name in ("SUPPORT.md", "SECURITY.md"):
         guide = guide.replace("../" + name, base + name)
     (folder / "README.md").write_text(guide, encoding="utf-8")

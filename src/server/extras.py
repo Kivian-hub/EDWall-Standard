@@ -10,6 +10,7 @@ import secrets
 import threading
 
 from src.adapters.projects import timestamp
+from src.server import retries
 from src.i18n import tr
 
 
@@ -65,6 +66,12 @@ def add_attachment(office, key, user, data):
     raw = content.encode("utf-8")
     if len(raw) > ATTACHMENT_BYTES_LIMIT:
         raise ValueError(tr("The attachment is too large."))
+    attempt = retries.start(office.db, user, data)
+    if attempt and attempt.previous:
+        if not office.db.execute("SELECT 1 FROM attachments WHERE project=? AND id=?",
+                                 (key, attempt.previous["id"])).fetchone():
+            raise retries.Conflict(tr("The attachment is no longer available. Refresh the list."))
+        return attempt.previous
     ident = secrets.token_hex(12)
     created = timestamp()
     digest = _sha256(raw).hexdigest()
@@ -78,8 +85,8 @@ def add_attachment(office, key, user, data):
             "INSERT INTO attachments(id,project,name,size,sha256,content,author,created) "
             "VALUES(?,?,?,?,?,?,?,?)",
             (ident, key, name, len(raw), digest, content, user, created))
-    return dict(id=ident, name=name, size=len(raw), sha256=digest,
-                author=user, created=created)
+        result = dict(id=ident, name=name, size=len(raw), sha256=digest, author=user, created=created)
+        return retries.record(office.db, attempt, result)
 
 
 def remove_attachment(office, key, ident):
@@ -131,6 +138,9 @@ def start_job(service, token, key, user, data):
     kind = data.get("kind") or ""
     if kind not in JOB_KINDS:
         raise ValueError(tr("Unknown background job."))
+    attempt = retries.start(service.office.db, user, data)
+    if attempt and attempt.previous:
+        return attempt.previous
     if not _JOB_SLOTS.acquire(blocking=False):
         raise ValueError(tr("Too many background jobs are running."))
     ident = secrets.token_hex(12)
@@ -140,8 +150,9 @@ def start_job(service, token, key, user, data):
             service.office.db.execute(
                 "INSERT INTO jobs(id,project,kind,state,author,created) VALUES(?,?,?,?,?,?)",
                 (ident, key, kind, "queued", user, created))
-        job = dict(id=ident, project=key, kind=kind, state="queued", author=user,
-                   created=created, finished=None, result=None, error=None)
+            job = dict(id=ident, project=key, kind=kind, state="queued", author=user,
+                       created=created, finished=None, result=None, error=None)
+            retries.record(service.office.db, attempt, job)
         threading.Thread(target=_run_job, args=(service, token, key, ident),
                          daemon=True, name="standard-job-" + ident).start()
     except Exception:

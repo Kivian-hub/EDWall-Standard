@@ -18,6 +18,7 @@ class Revisions(QWidget):
         self.state = caption("", "brand")
         layout.addWidget(self.state)
         layout.addWidget(caption(tr('The first edit after publication creates a draft. Return a revision under review to its author before editing.')))
+        layout.addWidget(caption(tr("This local decision records your own review. Independent approval requires another person in Server.")))
         form = QFormLayout()
         self.author, self.reason = QLineEdit(), QLineEdit()
         form.addRow(tr('Assignee'), self.author)

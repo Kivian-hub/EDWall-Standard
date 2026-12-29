@@ -32,7 +32,9 @@ class Package:
         if (version == EDWALL) != (destination == EDWALL_PROFILE):
             raise ValueError(tr('Select EDWall-3D schema 1.1.0 for this destination.'))
         if version != EDWALL:
+            from src.exchange.evidence import unsupported_policies
             issues = mask_assignment_issues(self.model, snapshot.catalog, version)
+            issues.extend(unsupported_policies(self.model, snapshot.catalog))
             if issues:
                 raise ValueError("\n".join(issues))
         if version == VERSION and any(c.role == "general" for c in snapshot.catalog.classes):

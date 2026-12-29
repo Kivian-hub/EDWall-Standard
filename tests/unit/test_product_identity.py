@@ -3,8 +3,6 @@ from pathlib import Path
 import unittest
 from xml.etree import ElementTree
 
-from src.version import PORTABLE_VERSION
-
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -21,9 +19,28 @@ class ProductIdentity(unittest.TestCase):
 
     def test_release_links_and_artwork(self):
         readme = (ROOT / "README.md").read_text("utf-8")
-        self.assertIn(f"/EDWall-Standard/releases/download/v{PORTABLE_VERSION}/"
-                      f"01-EDWall-Standard-{PORTABLE_VERSION}-Portable-and-Source.zip", readme)
+        for product, name in (("Standard", "Standard-Portable"),
+                              ("Standard", "Standard-Server"), ("Hub", "Portable")):
+            self.assertIn(f"https://github.com/Kivian-hub/EDWall-{product}/releases/latest/"
+                          f"download/EDWall-{name}.zip", readme)
+        self.assertNotIn("EDWall-Standard-Test", readme)
         for mode in ("light", "dark"):
             banner = ElementTree.parse(ROOT / f"docs/images/banner-{mode}.svg")
             self.assertEqual(banner.getroot().get("aria-label"), "EDWall-Standard")
             self.assertIn("EDWall-Standard", "".join(banner.getroot().itertext()))
+
+    def test_release_notice_and_limitations(self):
+        readme = (ROOT / "README.md").read_text("utf-8")
+        self.assertEqual(readme.lower().count("early alpha"), 1)
+        self.assertEqual(readme.lower().count("ранняя альфа"), 1)
+        self.assertIn("tested on synthetic data", readme)
+        self.assertIn("протестированная на синтетических данных", readme)
+        for name in ("CHANGELOG.md", "SECURITY.md", "SUPPORT.md", "docs/STANDARD.md",
+                     "docs/PORTABLE.md", "BUILD-FROM-SOURCE.md"):
+            with self.subTest(name=name):
+                guide = (ROOT / name).read_text("utf-8").lower()
+                self.assertNotRegex(guide, r"\balpha\b|альфа|release candidate|кандидат на выпуск")
+                self.assertNotIn("edwall-standard-test/", guide)
+        server = (ROOT / "docs/STANDARD.md").read_text("utf-8")
+        self.assertIn("unsigned", server)
+        self.assertIn("без цифровой подписи", server)

@@ -10,6 +10,18 @@ Each local workspace uses its own standard-editor folder for the access database
 
 In the source build use **Settings → Language → Русский** or **English**. The choice is stored in the local installation folder and applies on the next launch. Existing Desktop release archives are unchanged.
 
+## Check a sample in the native matrix
+
+To request supporting records, select a single cell and set **Evidence type** and **Criticality**. Add the reason and choose **Apply to cell**. A required value only accepts blocking evidence. You can set blocking or advisory evidence for an optional value. The preview shows the document to review alongside each value. Check that document separately.
+
+In **Matrix**, select a project stage and a cell in the attribute column. Choose **Preview applicability**. Paste up to 200 tab-separated rows from your spreadsheet. Use object identifier and class code in the first two columns, then value and unit when available. Include one row per occurrence. Choose **Preview** to check the sample against the saved rules. The class code in each row determines which rule applies.
+
+Use **Keep for comparison** and preview a second sample. Matches require the same object identifier and class code. The table shows missing objects separately from missing values. Scroll right for the source class and reason. **Clear comparison** removes the earlier results. **Close** returns to the selected cell with your pending rationale intact. The preview does not save sample values or approve a delivery. If someone changes the project, reopen the current version before comparing.
+
+### Как проверить документы в матрице
+
+Выберите одну ячейку, укажите тип свидетельства, критичность и основание. Примените решение к ячейке. При проверке выборки сверьте класс, стадию, значение, единицу и нужный подтверждающий документ. Даже если значение прошло проверку, убедитесь, что документ представлен и относится к этому объекту. Для обязательного значения подтверждение должно быть блокирующим.
+
 ## Кандидат 1.0.0-rc.1
 
 [Инструкция кандидата](CANDIDATE.md) и [контрольная сумма](acceptance/41.md). В отличие от 32, корень данных кандидата — собственная .local рядом с исполняемым файлом. Для штатного импорта стандарта Synapse 1 используйте новый профиль ECMAScript. Старый профиль воспроизводит исторические комплекты.

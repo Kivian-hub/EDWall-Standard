@@ -11,6 +11,8 @@ from contextvars import ContextVar
 import secrets
 import threading
 
+from src.i18n import tr
+
 class Cancelled(Exception):
     pass
 
@@ -38,10 +40,10 @@ class Cancellations:
         if not key:
             return None
         if len(key) > 64 or not all(c.isalnum() or c in "._:-" for c in key):
-            raise ValueError("Invalid cancellation identifier.")
+            raise ValueError(tr("Refresh the page and start the operation again."))
         with self._lock:
             if key in self._active:
-                raise ValueError("Cancellation identifier already active.")
+                raise ValueError(tr("This operation is already running. Wait for it to finish."))
             event = threading.Event()
             self._active[key] = (token, event)
             return event
@@ -50,7 +52,7 @@ class Cancellations:
         with self._lock:
             item = self._active.get(key)
         if item is None or not isinstance(token, str) or not secrets.compare_digest(item[0], token):
-            raise ValueError("Unknown cancellation request.")
+            raise ValueError(tr("Unable to cancel this operation. Check its result before trying again."))
         item[1].set()
         return True
 

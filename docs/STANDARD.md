@@ -1,4 +1,4 @@
-# EDWall-Standard 1.3.0-rc.16 · Release candidate / Кандидат на выпуск
+# EDWall Standard
 
 ## English
 
@@ -8,9 +8,9 @@ Use **Search and commands** (Ctrl+K) for the actions your project role allows. *
 
 [First steps and FAQ](../SUPPORT.md) · [Verify a download](../SECURITY.md#verify-a-download) · [Team access](#team-access)
 
-**Server RC16 for Windows x64 is unsigned.** Follow your organization’s software policy. The release includes Portable and Server. Desktop instructions apply only to existing local installations.
+**Server for Windows x64 is unsigned.** Follow your organization’s software policy. The release includes Portable and Server. Desktop instructions apply only to existing local installations.
 
-For Desktop or Server, check SHA256SUMS.txt with Get-FileHash -Algorithm SHA256 and extract the entire ZIP to a new writable directory on Windows x64. VERSION.txt identifies the source commit. The no-rdl builds omit CFIHOS Extended data and class translations.
+For Desktop or Server, check SHA256SUMS.txt with Get-FileHash -Algorithm SHA256 and extract the entire ZIP to a new writable directory on Windows x64. VERSION.txt identifies the source commit. The Server download omits CFIHOS Extended data and class translations.
 
 Desktop and Server require the Microsoft Visual C++ v14 Redistributable for x64. Install the current supported version directly from Microsoft before launching them. On an offline computer, transfer that installer separately from a connected computer. Windows supplies the Universal CRT. [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/)
 
@@ -69,9 +69,9 @@ Rollback — keep the original binaries and data separate. Before changes run ED
 
 [Частые вопросы](../SUPPORT.md#russian) · [Проверка загрузки](../SECURITY.md#russian) · [Работа в команде](#team-access-ru)
 
-**Server RC16 для Windows x64 распространяется без цифровой подписи.** Соблюдайте правила установки ПО вашей организации. В комплекте есть Portable и Server. Инструкции Desktop относятся к ранее установленным локальным копиям.
+**Server для Windows x64 распространяется без цифровой подписи.** Соблюдайте правила установки ПО вашей организации. В комплекте есть Portable и Server. Инструкции Desktop относятся к ранее установленным локальным копиям.
 
-Для Desktop или Server сверьте SHA-256 файла с SHA256SUMS.txt командой Get-FileHash -Algorithm SHA256 и распакуйте весь ZIP в новую локальную папку Windows x64 с правом записи. Версия и коммит указаны в VERSION.txt. Варианты no-rdl поставляются без справочника CFIHOS Extended и переводов его классов.
+Для Desktop или Server сверьте SHA-256 файла с SHA256SUMS.txt командой Get-FileHash -Algorithm SHA256 и распакуйте весь ZIP в новую локальную папку Windows x64 с правом записи. Версия и коммит указаны в VERSION.txt. Сервер поставляется без справочника CFIHOS Extended и переводов его классов.
 
 Desktop и Server требуют Microsoft Visual C++ Redistributable v14 для x64. Установите актуальную поддерживаемую версию от Microsoft. Для компьютера без сети перенесите установщик отдельно. Universal CRT входит в Windows. [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/)
 

@@ -16,7 +16,8 @@ function dependencies(snapshot) {
     node('standard','',snapshot.name,snapshot.code,snapshot.description,snapshot.revision);
     for(const c of catalog.classes){
         node('classes',c.id,c.change?.name||c.original_name,c.code,c.original_name,
-            c.origin.source+' '+c.origin.version,c.role,c.change?'modified':c.origin.source==='CFIHOS'?'derived':'');
+            c.origin.source==='PROJECT'?'[[t:Project class]]':c.origin.source+' '+c.origin.version,
+            c.role,c.change?'modified':c.origin.source==='CFIHOS'?'derived':'');
     }
     for(const [child,parent] of parents) {
         connect(id('classes',child),id('classes',parent),'[[t:Parent]]','[[t:Subclass]]');

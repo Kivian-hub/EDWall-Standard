@@ -3,6 +3,7 @@ from src.i18n import tr, labels
 from uuid import uuid4
 
 from src.adapters.projects import timestamp
+from src.server import retries
 from src.server.access import Denied
 
 ROLES = ("Reader", "Author", "Creator", "Administrator")
@@ -48,6 +49,13 @@ def install(db):
             PRIMARY KEY(project,version), UNIQUE(project,revision)) STRICT;
         CREATE TABLE IF NOT EXISTS retired(project TEXT PRIMARY KEY, author TEXT,
             changed TEXT, note TEXT) STRICT;
+        CREATE TABLE IF NOT EXISTS action_receipts(
+            name TEXT NOT NULL, request_id TEXT NOT NULL, digest TEXT NOT NULL, reply TEXT NOT NULL,
+            PRIMARY KEY(name, request_id)) STRICT;
+        CREATE TABLE IF NOT EXISTS proposal_receipts(
+            seq INTEGER PRIMARY KEY, project TEXT NOT NULL, identity TEXT NOT NULL, digest TEXT NOT NULL,
+            submitted_by TEXT NOT NULL, received TEXT NOT NULL, receipt TEXT NOT NULL,
+            UNIQUE(project, identity)) STRICT;
         CREATE TABLE IF NOT EXISTS archives(id TEXT PRIMARY KEY, project TEXT, owner TEXT,
             saved TEXT, label TEXT, body BLOB);
     """)
@@ -139,11 +147,21 @@ def admin(db, user, data, office):
                     users=users, teams=teams, members=list(db.execute("SELECT * FROM members")),
                     rights=list(db.execute("SELECT * FROM permissions")),
                     projects={p.id: p.name for p in office.store.catalog()[0]})
+    attempt = retries.start(db, user, data)
+    if attempt and attempt.previous:
+        if op == "placePermission":
+            places, links = shared(db)
+            key = data["shortcut"]
+            if data["folder"] not in places or key and (data["folder"], key) not in links:
+                raise Denied
+        return attempt.previous
     with db:
         if op == "team":
             name = data["title"].strip()
             if not name or len(name)>80 or name=="Everyone":
                 raise ValueError(tr('Enter a group name up to 80 characters.'))
+            if name in teams.values():
+                raise ValueError(tr('A group with this name already exists. Check the group list.'))
             db.execute("INSERT INTO teams VALUES(?,?)", (uuid4().hex, name))
             log(db, "", user, op, name)
         elif op in ("permission", "placePermission"):
@@ -165,7 +183,7 @@ def admin(db, user, data, office):
                     db.execute("INSERT INTO place_permissions VALUES(?,?,?,?,?,?,?)",
                                (folder, key, subject, right, decision, user, timestamp()))
                 log(db, key, user, op, " ".join((folder, subject, right, decision)))
-                return dict(saved=True)
+                return retries.record(db, attempt, dict(saved=True))
             for key in set(data["projects"].split(",")):
                 office.store.open(key)
                 db.execute("DELETE FROM permissions WHERE project=? AND subject=? AND capability=?",
@@ -192,7 +210,7 @@ def admin(db, user, data, office):
             else:
                 raise Denied
             log(db, "", user, op, teams[team]+" "+data.get("name",""))
-    return dict(saved=True)
+        return retries.record(db, attempt, dict(saved=True))
 
 
 def catalogue(office, user, allowed, role, data):
@@ -239,17 +257,22 @@ def catalogue(office, user, allowed, role, data):
             if (op == "folder" and tree.get(folder,{}).get("parent")) or not title or len(title)>80:
                 raise ValueError(tr('Only the root and one subfolder level are supported. Maximum name length 80 chars.'))
             parent = folder if op == "folder" else tree[folder]["parent"]
+            attempt = retries.start(db, user, data)
+            if attempt and attempt.previous:
+                if attempt.previous["id"] not in visible:
+                    raise Denied
+                return attempt.previous
             if db.execute("""SELECT 1 FROM folders WHERE parent=? AND title=? AND owner=? AND id<>?""",
                           (parent, title, owner, folder)).fetchone():
                 raise ValueError(tr("A folder with this name already exists."))
             if op == "renameFolder":
                 db.execute("UPDATE folders SET title=? WHERE id=?", (title, folder))
                 log(db, "", user, op, tree[folder]["title"]+" → "+title)
-                return dict(id=folder)
+                return retries.record(db, attempt, dict(id=folder))
             folder_id = uuid4().hex
             db.execute("INSERT INTO folders VALUES(?,?,?,?)", (folder_id, folder, title, owner))
             log(db, "", user, op, title)
-            return dict(id=folder_id)
+            return retries.record(db, attempt, dict(id=folder_id))
         if op == "removeFolder":
             if folder not in tree:
                 raise Denied
@@ -263,6 +286,10 @@ def catalogue(office, user, allowed, role, data):
             key = data["project"]
             if key not in allowed or not folder or not permitted(folder,key) or not permitted(folder,key,"organise"):
                 raise Denied
+            if op == "link":
+                attempt = retries.start(db, user, data)
+                if attempt and attempt.previous:
+                    return attempt.previous
             if op in ("unlink","move"):
                 old = data["source"] if op=="move" else folder
                 if old not in writable or not permitted(old,key) or not permitted(old,key,"organise"):
@@ -290,4 +317,6 @@ def catalogue(office, user, allowed, role, data):
             if op in ("link","move"):
                 db.execute("INSERT OR IGNORE INTO shortcuts VALUES(?,?,?)", (folder,key,owner))
             log(db, key, user, op, folder)
+            if op == "link":
+                return retries.record(db, attempt, dict(saved=True))
     return dict(saved=True)
