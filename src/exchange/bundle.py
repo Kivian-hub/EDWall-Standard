@@ -1,4 +1,4 @@
-"""Local Standard 3.0 envelope. Never change the selected Synapse contract."""
+"""Local Standard 3.0 envelope. Never change the selected exchange schema."""
 from hashlib import sha256
 from io import BytesIO
 import json

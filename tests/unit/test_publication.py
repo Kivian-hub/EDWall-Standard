@@ -34,7 +34,7 @@ class Published(unittest.TestCase):
                          next(c["id"] for c in d["Classes"] if c["role"] == "document"))
         self.assertTrue(any(r["field"] == "maximum" and r["old_value"] == "120.00"
                             and r["new_value"] == "100.00" for r in d["Overrides"]))
-        self.assertFalse(any(bad in str(d) for bad in ("rule_history", "DRAFT", "Synapse_flow")))
+        self.assertFalse(any(bad in str(d) for bad in ("rule_history", "DRAFT", "pump_flow")))
         d["ClassRules"][0]["rule_id"] = "bad"
         with self.assertRaisesRegex(PackageError, "ClassRules"):
             validate(d)

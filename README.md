@@ -13,7 +13,7 @@ EDWall Standard defines the engineering data that a project owner expects from d
 - **Equipment classes and properties.** Set common rules once for a parent class. Check which properties a subclass inherits and where a project requires an exception. The model keeps the relationship to the reference library, including CFIHOS definitions.
 - **Requirements by stage and discipline.** Use the matrix to see who supplies each characteristic and when. Define units, allowed values, ranges and equipment tag patterns so suppliers can check what a valid entry looks like.
 - **Revisions.** Compare the draft with an earlier revision before issuing new instructions. A change to a shared property can affect several equipment classes. Review the affected requirements together and keep supporting notes with the model.
-- **A common basis for checking submissions.** Export a published revision as an Excel workbook or CSV tables in a ZIP for Synapse or EDWall 3D. Load the export in [Audit](https://github.com/Kivian-hub/EDWall-Audit) alongside the data you received to find missing or inconsistent values.
+- **A common basis for checking submissions.** Export a published revision as an Excel workbook or a ZIP of CSV tables. Choose **Basic format** (1.0.0) for the 22 exchange tables or **EDWall-3D** (1.1.0) to include a snapshot of the model. Load the export in [Audit](https://github.com/Kivian-hub/EDWall-Audit) alongside the data you received to find missing or inconsistent values.
 
 ## Quickstart
 
@@ -79,7 +79,7 @@ EDWall Standard помогает заказчику сформулировать
 - **Классы оборудования и их характеристики.** Общие свойства достаточно описать один раз для родительского класса. Для каждого подкласса видно, какие свойства он унаследовал и какие требования уточнили в проекте. Сохраняется связь с исходными определениями справочника, в том числе CFIHOS.
 - **Требования по стадиям и дисциплинам.** В матрице видно, кто и когда должен предоставить характеристику. Можно задать единицы измерения, диапазоны, перечни допустимых значений и правила обозначения оборудования.
 - **Изменения требований.** Сравните редакции перед выпуском. Если изменилось общее свойство, проверьте, какие классы затронуты. Обоснование решения можно сохранить вместе с моделью.
-- **Правила для проверки поставки.** Опубликованную редакцию можно выгрузить для Synapse или EDWall 3D в книгу Excel или в архив с таблицами CSV. Чтобы найти пропуски и отклонения в полученных данных, откройте эту выгрузку и реестр поставщика в [Audit](https://github.com/Kivian-hub/EDWall-Audit#русский).
+- **Правила для проверки поставки.** Выгрузите опубликованную редакцию в книгу Excel или в ZIP с таблицами CSV. Выберите **«Базовый формат»** (1.0.0) для обмена 22 таблицами или **EDWall-3D** (1.1.0), чтобы добавить снимок модели. Чтобы найти пропуски и отклонения в полученных данных, откройте эту выгрузку и реестр поставщика в [Audit](https://github.com/Kivian-hub/EDWall-Audit#русский).
 
 ### Первый запуск
 

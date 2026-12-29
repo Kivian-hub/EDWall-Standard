@@ -66,8 +66,10 @@ class EditorTest(unittest.TestCase):
         for language, role in (("en", "Functional position"), ("ru", "Функциональная позиция")):
             with using_language(language):
                 report = self.service.request(self.editor, dict(op="preview", **edit(state, "New unit")))["impact"]
-            for text in (self.p.name, self.p.code, "PUMP", "Synapse-T-PUMP", role):
+            for text in (self.p.name, self.p.code, "PUMP", "T-PUMP", role):
                 self.assertIn(text, report)
+            self.assertIn("Basic format" if language == "en" else "Базовый формат", report)
+            self.assertNotIn("Synapse", report)
             for key in keys:
                 self.assertNotIn(key, report)
         self.assertEqual(self.store.open(self.p.id), self.p)

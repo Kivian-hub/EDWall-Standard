@@ -7,6 +7,14 @@ const labels = {editor:'[[t:Editor]]', reader:'[[t:Reader]]', reviewer:'[[t:Revi
 const capacityNames = {Reader:'[[t:Reader]]',Author:'[[t:Author]]',Creator:'[[t:Creator]]',Administrator:'[[t:Administrator]]'};
 const states = {review:'[[t:Submitted]]', approved:'[[t:Approved]]', returned:'[[t:Returned]]',
     published:'[[t:Published]]', edit:'[[t:Modification]]'};
+// Exchange identifiers stay unchanged in project data and manifests.
+function profileLabel(key) {
+    return key === 'Synapse' ? '[[t:Basic format]]' : key;
+}
+function standardFileName(profile, revision, version) {
+    const prefix = profile === 'Synapse' ? 'Standard' : profile;
+    return prefix + '-' + revision.replace(/[^a-zA-Z0-9_.-]/g, '_') + '-' + version;
+}
 // Portable account names identify stored events. Only translate their display labels.
 function actorLabel(name) {
     return globalThis.standardPortable && ['portable', 'portable-reviewer'].includes(name)
@@ -338,7 +346,7 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     }));
     el('publishSummary').hidden=!p.actions.includes('published');
     el('publishSummary').textContent=[p.name,p.revision,'[[t:Classes]] '+p.catalog.classes.length,
-        '[[t:Attributes]] '+Object.keys(p.attributes).length,'[[t:Profiles]] '+Object.keys(p.model.profiles||{}).join(', ')].join(' · ');
+        '[[t:Attributes]] '+Object.keys(p.attributes).length,'[[t:Profiles]] '+Object.keys(p.model.profiles||{}).map(profileLabel).join(', ')].join(' · ');
     el('actions').replaceChildren(...p.actions.map(op => {
         const b = document.createElement('button');
         b.textContent = labels[op];
@@ -751,14 +759,14 @@ function syncExchangeSchema(){
     el('schemaChoice').hidden=edwall;
     el('routeHint').textContent=edwall?'[[t:Complete model · 1.1.0]]':
         (destination==='archive'?'[[t:The archive contains the selected standard, unit definitions and a manifest.]] ':'')+
-        '[[t:Synapse 2.0.0 is for isolated testing only.]]';
+        '[[t:Use 1.0.0 for exchange. Version 2.0.0 is for isolated tests only.]]';
     for(const option of schema.options)option.disabled=option.hidden=(option.value==='1.1.0')!==edwall;
     if(schema.selectedOptions[0]?.disabled)schema.value=edwall?'1.1.0':'1.0.0';
 }
 el('destination').onchange=syncExchangeSchema;
 function selection() {
     const destination=el('destination').value;
-    // The archive wraps the chosen Synapse publication without altering its schema.
+    // The archive wraps the chosen publication without altering its schema.
     const route=destination==='archive'?{destination:'Synapse',bundle:'3.0.0'}:{destination};
     return {project:current.id, revision:el('edition').value, ...route, schemaVersion:el('schemaVersion').value};
 }
@@ -794,9 +802,8 @@ el('inventory').onclick = run(async () => {
 for (const format of ['CSV','XLSX']) {
     const exportPublication=run(async () => {
         const data=selection();
-        const suffix=data.schemaVersion==='2.0.0'?'-2.0.0':data.schemaVersion==='1.1.0'?'-1.1.0':'';
         const name=data.bundle?'Standard-'+data.revision+'-'+format+'-'+data.bundle:
-            data.destination+'-'+data.revision+suffix;
+            standardFileName(data.destination,data.revision,data.schemaVersion);
         await downloadFile('/api',{...data,op:'export',format},name);
     });
     el(format.toLowerCase()).onclick=el('bundle'+format).onclick=exportPublication;

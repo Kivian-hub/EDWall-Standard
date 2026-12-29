@@ -1,4 +1,4 @@
-"""Report incompatible data before creating either Synapse file format."""
+"""Report incompatible data before creating a basic format file."""
 from collections import defaultdict
 from src.i18n import tr
 from src.exchange.evidence import unsupported_policies
@@ -16,7 +16,7 @@ def blockers(model, catalog, version="1.0.0"):
     issues.extend(unsupported_policies(model, catalog))
     config = model.profiles.get("Synapse")
     if config is None:
-        issues.append(tr("Configure profile {0}.").format("Synapse"))
+        issues.append(tr("Configure profile {0}.").format(tr("Basic format")))
     elif config["dialect"] != "ECMAScript":
         issues.append(tr("Select ECMAScript and a limit of at most 2048 characters in Profiles."))
     else:
@@ -43,7 +43,7 @@ def blockers(model, catalog, version="1.0.0"):
                 title = names.get(row["Target"][6:],"?")+" → "+model.definitions[row["Template"]]["Id"]
         groups[kind(key)].append(title or key)
     if groups:
-        issues.append(tr("Synapse 1.0.0 cannot represent these records. No fields were discarded."))
+        issues.append(tr("Basic format 1.0.0 cannot represent these records. No fields were discarded."))
         for label, records in groups.items():
             issues.append(f"{label} ({len(records)}) · " + ", ".join(records[:5]) +
                           (" …" if len(records)>5 else ""))
@@ -60,10 +60,10 @@ def limitations(rows, catalog, *, technical=True):
     names = {c.id:c.code for c in catalog.classes}
     def explain(reason):
         if reason == "dialect":
-            return tr("This expression uses syntax outside the Synapse profile.")
+            return tr("The basic format does not support this expression syntax.")
         if reason == "length":
-            return tr("This expression exceeds the Synapse length limit.")
-        return tr("This element needs a source constraint that Synapse can evaluate.")
+            return tr("This expression exceeds the length limit for the basic format.")
+        return tr("This element needs a source constraint supported by the basic format.")
     return [tr("Validation unavailable") + " · " + names[r["class_id"]] + " · " +
             (r["template_id"] if technical else r["template_id"].removeprefix("template/")) + " · " +
             explain(r["limitation"]) + (" · " + r["limitation"] if technical else "")

@@ -34,7 +34,7 @@ function dependencies(snapshot) {
     }
     for(const group of ['stages','disciplines','sources','blocks','rules','profiles'])
         for(const [k,v] of Object.entries(model[group]||{}))
-            node(group,k,typeof v==='string'?v:v.name||k,'',v.regex||v.dialect||'');
+            node(group,k,group==='profiles'?profileLabel(k):typeof v==='string'?v:v.name||k,'',v.regex||v.dialect||'');
     for(const [key,row] of Object.entries(model.definitions||{})){
         const [group,owner,attr]=key.split('/');
         if(Object.hasOwn(registerNames,group)){

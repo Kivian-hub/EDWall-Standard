@@ -76,7 +76,7 @@ async function checkProjectTools(page, editor, lang, snap=async()=>{}) {
     console.log('PASS',lang,'totals, text round trip, input limits, remove, completed calculation',count);
 }
 
-async function checkTransferRow(page, editor) {
+async function checkTransferRow(page, editor, lang) {
     const inventory = editor.locator('#inventory'), transfer = editor.locator('#send3D');
     await editor.locator('#bar [data-page=export]').click();
     await editor.locator('#destination').selectOption('EDWall-3D');
@@ -102,6 +102,14 @@ async function checkTransferRow(page, editor) {
         assert.deepEqual(visible, {active: expected, sameRow: true, clear: true});
     }
     await editor.locator('#destination').selectOption('Synapse');
+    assert.equal(await editor.locator('#destination option:checked').textContent(),
+        lang === 'ru' ? 'Базовый формат' : 'Basic format');
+    for (const version of ['1.0.0', '2.0.0']) {
+        const schema = editor.locator('#schemaVersion');
+        await schema.selectOption(version);
+        assert.ok((await schema.locator('option:checked').textContent()).includes(version));
+    }
+    assert.doesNotMatch(await editor.locator('body').innerText(), /synapse/i);
     assert.ok(await transfer.isHidden());
 }
 
@@ -144,7 +152,7 @@ async function check(browser, file, lang, width) {
         assert.equal(await editor.locator('#nodes summary button').count(), 0);
         assert.ok(await editor.locator('#nodes .toggleClass').count() > 0);
         await checkRequirementPreview(editor, lang);
-        await checkTransferRow(page, editor);
+        await checkTransferRow(page, editor, lang);
         await editor.locator('[data-command=take]').press('Enter');
         await editor.locator('[data-command=saveWork]').waitFor();
         const localName = lang === 'ru' ? 'Локальный пользователь' : 'Local operator';

@@ -1,4 +1,4 @@
-"""Effective Synapse 2 assignments and the editable definitions behind them."""
+"""Effective 2.0.0 assignments and the editable definitions behind them."""
 from collections import defaultdict
 import hashlib
 import json
@@ -193,7 +193,7 @@ def verify(rows):
     """Recompute the projection even for file inspection or format conversion."""
     checkpoint()
     if fingerprint(rows) != rows["Manifest"][0]["package_id"]:
-        raise PackageError("Synapse 2 · package_id")
+        raise PackageError("Basic format 2.0.0 · package_id")
     try:
         parents = {r["child_id"]: r["parent_id"] for r in rows["Hierarchy"]}
         visited = set()
@@ -221,4 +221,4 @@ def verify(rows):
             if actual != {r["id"]: r for r in expected}:
                 raise PackageError(name + " · inconsistent projection")
     except (KeyError, ValueError, AttributeError, IndexError, TypeError, RecursionError) as exc:
-        raise PackageError("Synapse 2 · " + str(exc)) from exc
+        raise PackageError("Basic format 2.0.0 · " + str(exc)) from exc

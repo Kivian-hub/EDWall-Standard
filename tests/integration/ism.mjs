@@ -224,7 +224,7 @@ try {
     await p.fill('#fileQuery','no matching class');
     for(const format of ['CSV','XLSX']){
         const [file]=await Promise.all([p.waitForEvent('download'),p.click('#convert'+format)]);
-        assert.equal(file.suggestedFilename(),'Synapse-R2.'+(format==='CSV'?'zip':'xlsx'));
+        assert.equal(file.suggestedFilename(),'Standard-R2-1.0.0.'+(format==='CSV'?'zip':'xlsx'));
         assert.equal(await file.failure(),null);
     }
     await p.click('#saveCopy summary');

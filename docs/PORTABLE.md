@@ -84,7 +84,7 @@ The button is available in Portable after the inventory check. Transfer uses the
 
 ## Guided sample
 
-Use **Sample model** to create or reopen the example in your folder. Follow the guide above the class card to check the pump tag, compare published revisions, and prepare the R2 inventory. Choose XLSX or CSV in ZIP to save the Synapse export. Close the guide at any time to explore on your own.
+Use **Sample model** to create or reopen the example in your folder. Follow the guide above the class card to check the pump tag, compare published revisions, and prepare the R2 inventory. With **Basic format** and **Standard exchange · 1.0.0** selected, choose **XLSX** or **CSV in ZIP**. The sample downloads as `Standard-R2-1.0.0.xlsx` or `Standard-R2-1.0.0.zip`. Close the guide at any time to explore on your own.
 
 ## Preview requirements in the matrix
 

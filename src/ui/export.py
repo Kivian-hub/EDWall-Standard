@@ -33,7 +33,7 @@ class Export(QWidget):
         form.setVerticalSpacing(6)
         layout.addLayout(form)
         self.revision = combo({})
-        self.dest = combo({"Synapse": "Synapse", EDWALL_PROFILE: EDWALL_PROFILE})
+        self.dest = combo({"Synapse": tr("Basic format"), EDWALL_PROFILE: EDWALL_PROFILE})
         form.addRow(tr('Revision'), self.revision)
         form.addRow(tr('Destination'), self.dest)
         self.schema = combo({})
@@ -55,7 +55,7 @@ class Export(QWidget):
 
     def destination_changed(self):
         choices = ({EDWALL: tr("Complete model · 1.1.0")} if self.dest.currentData() == EDWALL_PROFILE else
-                   {"1.0.0": tr("Installed · 1.0.0"), "2.0.0": tr("Isolated copy · 2.0.0")})
+                   {"1.0.0": tr("Standard exchange · 1.0.0"), "2.0.0": tr("Isolated testing · 2.0.0")})
         fill(self.schema, choices)
         self.inspect()
 
@@ -88,7 +88,7 @@ class Export(QWidget):
             revision = self.revision.currentData()
             profile = self.data["Manifest"][0]["profile_version"]
             self.preview.setPlainText("\n".join([
-                f"{revision} · {dest} · {version}", tr("Profile ") + profile,
+                f"{revision} · {self.dest.currentText()} · {version}", tr("Profile ") + profile,
                 *issues, *sources, "", *counts, "", tr("Rule transfer report"),
                 *rule_report(self.data, snapshot, status),
             ]))
@@ -98,7 +98,8 @@ class Export(QWidget):
 
     def write(self):
         header = self.data["Manifest"][0]
-        name = "-".join([header["profile"], header["revision"], header["schema_version"],
+        prefix = "Standard" if header["profile"] == "Synapse" else header["profile"]
+        name = "-".join([prefix, header["revision"], header["schema_version"],
                          datetime.now().strftime("%Y%m%d-%H%M%S-%f")])
         fmt = self.format.currentData()
         folder = self.editor.store.folder

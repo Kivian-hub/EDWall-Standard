@@ -133,10 +133,10 @@
 <div class="line ledgerHeading"><h1>[[t:Full standard]]</h1></div>
 <div class="pair exchangeOptions">
 <label>[[t:Publication]]<select id="edition"></select></label>
-<label>[[t:Destination]]<select id="destination" aria-describedby="routeHint"><option>Synapse</option><option>EDWall-3D</option><option value="archive">[[t:Local archive with units]] · 3.0.0</option></select></label>
-<label id="schemaChoice">[[t:Exchange schema]]<select id="schemaVersion" aria-describedby="routeHint"><option value="1.0.0">[[t:Installed · 1.0.0]]</option><option value="2.0.0">[[t:Isolated copy · 2.0.0]]</option><option value="1.1.0" disabled hidden>[[t:Complete model · 1.1.0]]</option></select></label>
+<label>[[t:Destination]]<select id="destination" aria-describedby="routeHint"><option value="Synapse">[[t:Basic format]]</option><option>EDWall-3D</option><option value="archive">[[t:Local archive with units]] · 3.0.0</option></select></label>
+<label id="schemaChoice">[[t:Exchange schema]]<select id="schemaVersion" aria-describedby="routeHint"><option value="1.0.0">[[t:Standard exchange · 1.0.0]]</option><option value="2.0.0">[[t:Isolated testing · 2.0.0]]</option><option value="1.1.0" disabled hidden>[[t:Complete model · 1.1.0]]</option></select></label>
 </div>
-<p id="routeHint" class="hint" aria-live="polite">[[t:Synapse 2.0.0 is for isolated testing only.]]</p>
+<p id="routeHint" class="hint" aria-live="polite">[[t:Use 1.0.0 for exchange. Version 2.0.0 is for isolated tests only.]]</p>
 <div id="exchangeCommands">
 <button id="inventory">[[t:Check inventory]]</button>
 <div id="direct3D" hidden>

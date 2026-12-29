@@ -50,7 +50,7 @@ MESSAGES = {
     "Key": "Ключ",
     "Last 50 checks. Approval is recorded separately.": "Последние 50 проверок. Согласование фиксируется отдельно.",
     "List name": "Название списка",
-    "Lists published records in saved order. Missing entries are marked. Use Full standard for Synapse.": "Записи редакции в порядке списка. Отсутствующие записи отмечены. Для Synapse используйте полный стандарт.",
+    "Lists published records in saved order. Missing entries are marked. For all records, choose Full standard.": "Записи редакции показаны в сохранённом порядке. Отсутствующие записи отмечены. Для выгрузки всех записей выберите полный стандарт.",
     "Match case": "Учитывать регистр",
     "Model integrity": "Целостность модели",
     "Name, code or text": "Название, код или текст",

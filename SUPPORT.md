@@ -73,7 +73,7 @@ The release contains mapping definitions. The Extended reference database needs 
 
 **Which file should I send? Why did the hash change?**
 
-For the standard Synapse profile, send one XLSX or the complete CSV set for the same published revision. Confirm the schema with the recipient. Compare tables, keys and values when exporting again. Timestamps may change ZIP or XLSX hashes. Keep the original file and its SHA-256 if the recipient needs the exact bytes. [Export guide](docs/EXPORT.md)
+For **Basic format** (1.0.0), send one XLSX or the complete CSV set for the same published revision. Confirm the schema with the recipient. Compare tables, keys and values when exporting again. Timestamps may change ZIP or XLSX hashes. Keep the original file and its SHA-256 if the recipient needs the exact bytes. [Export guide](docs/EXPORT.md)
 
 ## Get help
 

@@ -29,6 +29,14 @@ class ProductIdentity(unittest.TestCase):
             self.assertEqual(banner.getroot().get("aria-label"), "EDWall-Standard")
             self.assertIn("EDWall-Standard", "".join(banner.getroot().itertext()))
 
+    def test_exchange_labels_in_user_guides(self):
+        for name in ("README.md", "SUPPORT.md", "docs/PORTABLE.md", "docs/STANDARD.md",
+                     "docs/EXPORT.md", "docs/SERVER.md", "docs/DESKTOP.md"):
+            with self.subTest(name=name):
+                guide = (ROOT / name).read_text("utf-8")
+                self.assertNotIn("synapse", guide.lower())
+                self.assertRegex(guide, r"Basic format|Базовый формат")
+
     def test_release_notice_and_limitations(self):
         readme = (ROOT / "README.md").read_text("utf-8")
         self.assertEqual(readme.lower().count("early alpha"), 1)

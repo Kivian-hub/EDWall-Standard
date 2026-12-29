@@ -80,7 +80,7 @@ try {
         assert.equal(await p.locator('[data-act=orderTemplate]').count(),0);
         await p.click('[data-page=profiles]');
         await p.click('#checkDraft');
-        await p.locator('#draftStatus').filter({hasText:'Synapse 1.0.0'}).waitFor();
+        await p.locator('#draftStatus').filter({hasText:'Basic format 1.0.0'}).waitFor();
         assert.match(await p.innerText('#draftStatus'),/P → Pump/);
         await p.screenshot({path:'naming.png'});
         await p.click('#rail [data-id=find]');

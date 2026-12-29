@@ -1,6 +1,7 @@
 """Russian interface strings for navigation."""
 
 MESSAGES = {
+    "Basic format": "Базовый формат",
     "If a reply was lost, ask the administrator to confirm the result before you try again.": "Если ответ не получен, попросите администратора проверить результат перед повтором.",
     "Opening 3D…": "Открываем 3D…",
     "Preparing the published XLSX workbook…": "Готовим книгу XLSX для выбранной публикации…",
@@ -54,7 +55,7 @@ MESSAGES = {
     "Find path": "Найти путь",
     "Find the change in design temperature for the pump at FEED. Export R2 to see the complete standard.": "Найдите изменение требования к расчётной температуре насоса на стадии FEED. Выгрузите весь стандарт R2.",
     "Finish tour": "Завершить знакомство",
-    "Synapse 2.0.0 is for isolated testing only.": "Synapse 2.0.0 предназначен только для изолированных испытаний.",
+    "Use 1.0.0 for exchange. Version 2.0.0 is for isolated tests only.": "Для обмена выберите 1.0.0. Версия 2.0.0 предназначена только для изолированных испытаний.",
     "The archive contains the selected standard, unit definitions and a manifest.": "Архив содержит выбранный стандарт, определения единиц и опись.",
     "Plain text for copying": "Текст для копирования",
     "Full screen": "На весь экран",

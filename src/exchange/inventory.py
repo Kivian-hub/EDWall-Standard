@@ -113,7 +113,7 @@ def transfer_notes(status):
     elif not status["automaticCoverage"]:
         notes.append(tr("Automatic checks are incomplete. Review the listed requirements separately."))
     if status["profile"] == "Synapse" and status["version"] == "2.0.0":
-        notes.append(tr("Use the isolated Synapse test receiver. EDWall-3D cannot import this version."))
+        notes.append(tr("Use 2.0.0 only in an isolated test environment. EDWall-3D cannot import this version."))
     return notes
 
 

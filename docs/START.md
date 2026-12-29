@@ -9,7 +9,7 @@ This guide covers the older preview.21 launcher. New users can [download EDWall 
 - In Queue, validate the sources and select Details to inspect one record at a time. Review the previous and new values before applying. Readers can close the preview without creating a project.
 - Use the aspect register to inspect the backing list and dependent fields. Template metadata does not override the validation policy.
 
-- Matrix reports include every filtered row across pages, with the supplying class, assignment and stable keys. Choose CSV or Excel and narrow the filter for more than 1,048,575 rows. For a complete published standard use the Synapse export.
+- Matrix reports include every filtered row across pages, with the supplying class, assignment and stable keys. Choose CSV or Excel and narrow the filter for more than 1,048,575 rows. For a complete published standard, open **Export** and choose **Basic format**.
 - In the permissible attribute form, add other eligible classes to assign the same constraints. Existing direct assignments are protected. In the library, opt in to update matching constraints. Local labels and changed constraint groups stay local. Check the preview before saving.
 - Check maturity uses the selected class cycle. The nearest permissible assignment supplies the property. Document requirements follow the standard's inheritance setting. Stage requirements stay independent.
 
@@ -21,15 +21,15 @@ This guide covers the older preview.21 launcher. New users can [download EDWall 
 
 ## Reviewing a standard
 
-- In Favourites, open Selection report and choose the published revision. Download the visible list as an Excel sheet or a single CSV file. Missing records keep their position with available set to no. The report cannot be loaded as a Synapse standard.
+- In Favourites, open Selection report and choose the published revision. Download the visible list as an Excel sheet or a single CSV file. Missing records keep their position with available set to no. The report contains only your selection. To transfer the full standard, use **Export**.
 - To reorder a shared template, open it under Reference data or on the class tagging tab. Move occurrences with the arrows or drag a row. Review the impact before saving. All classes that use this template see its order.
 - Validation history shows up to 50 recorded runs, their effective policies and counts. Checks on a private working copy remain personal. Run validation on the shared copy after check-in for a shared result.
 
-## Export a published standard to Synapse
+## Export a published standard
 
 1. In Profiles choose the exchange schema and check the draft. Set ECMAScript, a limit up to 2048 characters and the class and attribute mappings.
-2. Publish the revision. In Full standard select the publication and schema. Check the inventory. The default Installed option uses 1.0.0 and blocks extended records. Isolated copy uses 2.0.0 and lists templates that cannot run in the receiver. Review these limitations before transfer.
-3. Download Excel or extract the CSV ZIP to an empty folder. Select the workbook or the whole folder in the matching receiver. Version 1 has 22 tables. Version 2 has 27 and requires the separate local Synapse lab.
+2. Publish the revision. In Full standard select the publication and schema. Check the inventory. **Standard exchange · 1.0.0** blocks extended records. **Isolated testing · 2.0.0** supports extended records and lists templates that cannot run in the receiver. Review these limitations before transfer.
+3. Download Excel or extract the CSV ZIP to an empty folder. Select the workbook or the whole folder in the matching receiver. Version 1.0.0 has 22 tables. Version 2.0.0 has 27 and requires a compatible test installation.
 4. Check the active revision, class, discipline and stage again after restart. In the synthetic R1 example, 1140-UP-001 matches the pump rule and 1140-EM-001 belongs to a different class.
 5. To convert a file, open the package and choose CSV or Excel. Filters do not change the exported standard. Save copy creates a new editable draft from effective requirements without the original approvals or live library links.
 
@@ -61,7 +61,7 @@ Soma starts in English. In the launcher choose **Settings → Русский** o
 
 «Проверить модель» собирает замечания разных уровней. При исправлении проверьте модель снова. Черновой текст в инспекторе сохраняется при переключении вкладок до перезагрузки данных. Перед обновлением или сменой проекта сохраните правки. Для избранного нажмите звезду в строке вкладок. Списки раздельны для каждого пользователя и модели.
 
-«Открыть файл» показывает локальную книгу XLSX или все CSV из одной распакованной выгрузки Soma 1.0.0. Выберите таблицу, найдите код и перейдите по ссылке в строке. Закрытие просмотра оставляет каталог прежним. Для создания нового черновика раскройте «Создать проект из действующих требований». Это самостоятельная копия значений и назначений одного профиля. Историю, исходные уровни и права переносите средствами резервного копирования. The current export target is Synapse in CSV and Excel.
+«Открыть файл» показывает локальную книгу XLSX или все CSV из одной распакованной выгрузки Soma 1.0.0. Выберите таблицу, найдите код и перейдите по ссылке в строке. Закрытие просмотра оставляет каталог прежним. Для создания нового черновика раскройте «Создать проект из действующих требований». Это самостоятельная копия значений и назначений одного профиля. Историю, исходные уровни и права переносите средствами резервного копирования. Для обмена доступны CSV и XLSX.
 
 ## Как применять CFIHOS
 
@@ -78,7 +78,7 @@ Soma starts in English. In the launcher choose **Settings → Русский** o
 
 В верхней полосе нажмите «Новая модель», задайте название и выберите основу.
 
-- «С нуля» создаёт пустую модель с профилем Synapse. Добавляйте классы, атрибуты, стадии, дисциплины и источники. Проектное требование связывает класс, свойство и стадию.
+- «С нуля» создаёт пустую модель с профилем «Базовый формат». Добавляйте классы, атрибуты, стадии, дисциплины и источники. Проектное требование связывает класс, свойство и стадию.
 - «Часть CFIHOS» позволяет перенести или наследовать выбранные элементы, как описано выше.
 - «Вся действующая CFIHOS» включает действующие деревья тегов, оборудования и документов, атрибуты, их назначения и связи позиций с оборудованием. Справочники без точной ссылки отфильтруйте через «Атрибуты» → «Уточнить справочники». До задания проверенных списков публикация недоступна.
 - «Опубликованная редакция» создаёт независимую модель из снимка текущего проекта. Откройте проект, где вы редактор и есть публикация, чтобы увидеть этот вариант. Последующие изменения исходной редакции автоматически не подмешиваются.

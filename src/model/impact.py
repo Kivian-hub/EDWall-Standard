@@ -1,6 +1,7 @@
 """Compare the effective tag rules of two drafts without mutating either one."""
 from src.i18n import tr
 from src.model.classes import ROLE_NAMES
+from src.model.profiles import profile_label
 from src.model.standard import STATES
 
 
@@ -73,6 +74,6 @@ def impact(project, catalog, old, new, previous=None):
         for profile, settings in new.profiles.items():
             for target, name in settings["mappings"].items():
                 if target in targets:
-                    lines.append(f"{profile} · {targets[target]} → {name}")
+                    lines.append(f"{profile_label(profile)} · {targets[target]} → {name}")
     title = " · ".join(filter(None, (tr("Project"), project.name, project.code)))
     return "\n".join([title, *lines]) if lines else ""

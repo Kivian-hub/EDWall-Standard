@@ -23,7 +23,8 @@ def build(folder):
         for module in ("adapters.projects", "adapters.revisions"):
             stack.enter_context(patch(f"src.{module}.timestamp",
                                       lambda: f"2026-01-01T00:00:00.{next(ticks):06d}+00:00"))
-        project = publish(store, station(store))
+        # These external names are part of the pinned training publication.
+        project = publish(store, station(store, flow_name="Synapse_flow", pump_name="Synapse-T-PUMP"))
         with store.edit_standard(project) as model:
             key = next(k for k, row in model.requirements.items() if row["state"] == "optional")
             model.decide(key, "notApplicable", "Training FEED exception", author="Test engineer")

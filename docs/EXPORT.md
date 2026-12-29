@@ -2,13 +2,13 @@
 
 [Русский](#russian) · [Sample results](../README.md#sample-results) · [Schema files](../schemas/README.md)
 
-Open **Export**, select **Publication** and **Destination**, then click **Check inventory**. EDWall-3D selects 1.1.0 automatically. For Synapse or the local archive, select 1.0.0 or the isolated test profile 2.0.0. Both interfaces show a table and expandable plain text. Choose **CSV in ZIP** or **XLSX** for Synapse. For **Local archive with units**, use **CSV + ZIP** or **XLSX + ZIP**. Use one XLSX workbook or the entire CSV set. Keep identifiers such as `001` as text when importing CSV into a spreadsheet. Draft changes are outside the published snapshot.
+Open **Export**, select **Publication** and **Destination**, then click **Check inventory**. EDWall-3D selects 1.1.0 automatically. For **Basic format** or the local archive, choose **Standard exchange · 1.0.0**. Use **Isolated testing · 2.0.0** only if the recipient supports this test version. Both interfaces show a table and expandable plain text. For **Basic format**, choose **CSV in ZIP** or **XLSX**. The filename includes the revision and the schema version, for example `Standard-R2-1.0.0.xlsx`. For **Local archive with units**, use **CSV + ZIP** or **XLSX + ZIP**. Use one XLSX workbook or the entire CSV set. Keep identifiers such as `001` as text when importing CSV into a spreadsheet. Draft changes are outside the published snapshot.
 
 | Destination | Profile | Deliverable |
 | --- | --- | --- |
 | EDWall-3D | [1.1.0](../schemas/exchange/1.1.0/README.md) | 23 tables and the complete selected publication, including every class mask |
-| Standard Synapse receiver | [1.0.0](../schemas/exchange/1.0.0/README.md) | 22 tables, the default profile |
-| Separate test receiver | [2.0.0](../schemas/exchange/2.0.0/README.md) | 27 tables, select **Isolated copy** |
+| Basic format | [1.0.0](../schemas/exchange/1.0.0/README.md) | 22 tables, the default profile |
+| Basic format for testing | [2.0.0](../schemas/exchange/2.0.0/README.md) | 27 tables, select **Isolated testing** |
 | Local inspection with units | [3.0.0](../schemas/exchange/3.0.0.md) | Archive with standard, unit definitions and manifest |
 
 The local archive is a separate format. The editor exports files. It does not deploy to SQL or verify acceptance by a particular external system. Validate an import with your recipient before using it in a live project.
@@ -19,9 +19,9 @@ For the complete EDWall-3D package, select **EDWall-3D** in **Destination**, che
 
 Read the report before downloading a file. It lists expressions and conditions included in the selected export, records that need separate review, and checks that cannot run or have undecided applicability. Confirm which checks the recipient actually performed.
 
-A complete copy of a publication can still contain checks that the recipient cannot run. The report counts only masks meant to validate designations. A template that only assigns numbers does not count as a missing check. For example, if a pump requires a certificate for its flow rate, the numeric check alone cannot establish full compliance. Open the received file again and match the revision, class, attribute, stage and required record. Check every unavailable mask by its name and class. The isolated Synapse 2.0.0 profile cannot be imported into EDWall-3D.
+A complete copy of a publication can still contain checks that the recipient cannot run. The report counts only masks meant to validate designations. A template that only assigns numbers does not count as a missing check. For example, if a pump requires a certificate for its flow rate, the numeric check alone cannot establish full compliance. Open the received file again and match the revision, class, attribute, stage and required record. Check every unavailable mask by its name and class. The 2.0.0 test format cannot be imported into EDWall-3D.
 
-If the publication requires a data sheet, certificate or register entry, use EDWall-3D 1.1.0. The published standard retains the type of record and its criticality. The file contains the requirement. Supply and review the supporting document separately. Reopen the file and select **Published standard** to check the requested records. Synapse 1.0.0, 2.0.0 and the local archive based on these profiles cannot carry this requirement, so the editor blocks the export and lists the affected cells.
+If the publication requires a data sheet, certificate or register entry, use EDWall-3D 1.1.0. The published standard retains the type of record and its criticality. The file contains the requirement. Supply and review the supporting document separately. Reopen the file and select **Published standard** to check the requested records. Basic format (1.0.0 or 2.0.0) and the local archive based on it cannot carry this requirement, so the editor blocks the export and lists the affected cells.
 
 A CSV field can contain up to 131,072 characters in the standard reader. An XLSX cell can contain up to 32,767 UTF-16 units. Some symbols occupy two units. A dictionary entry identifier includes the list identifier and the code. If a field exceeds the limit, the editor identifies the table, row and column and stops the export. Keep the original code intact. If a workbook field is too long, check whether the recipient accepts CSV.
 
@@ -40,7 +40,7 @@ Only required equipment identifiers from closed lists are mapped. The IFC4 entit
 
 1. Match the project, published revision, schema version and export settings. Compare the same table set.
 2. Match rows by their schema keys. Compare values and references, keeping leading zeros, units and requirement states intact.
-3. For the built-in `DEMO-01` sample, compare R2 in both formats using Synapse 1.0.0. Expect 21 classes and 66 requirements. The pump's design temperature at FEED is required.
+3. For the built-in `DEMO-01` sample, compare R2 in both formats using **Basic format** (1.0.0). Expect 21 classes and 66 requirements. The pump's design temperature at FEED is required.
 
 Repeated exports preserve table content for the same inputs. Archive timestamps and workbook metadata can change the SHA-256 of ZIP and XLSX files. For exact file verification, retain the original export and its digest. To compare two exports, use the data checks above.
 
@@ -48,7 +48,7 @@ Repeated exports preserve table content for the same inputs. Archive timestamps 
 
 ## Русский
 
-Нажмите **«Выгрузить»**, выберите публикацию и получателя, затем нажмите **«Проверить состав»**. Оба интерфейса показывают таблицу и раскрываемый текст для копирования. Выберите CSV в ZIP или XLSX для Synapse. Для обычного обмена Synapse 1.0.0 передайте книгу XLSX или весь комплект CSV из 22 таблиц. Схема 2.0.0 с 27 таблицами предназначена для отдельной тестовой копии. Для локальной проверки выберите получателя **«Локальный архив с единицами»**. В архив 3.0.0 войдут выбранный стандарт, единицы и манифест. Прямое развёртывание в SQL в этот сценарий не входит.
+Нажмите **«Выгрузить»**, выберите публикацию и получателя, затем нажмите **«Проверить состав»**. Оба интерфейса показывают таблицу и раскрываемый текст для копирования. Выберите **«Базовый формат»** и **«Обмен данными · 1.0.0»**. Передайте книгу XLSX или весь комплект из 22 таблиц CSV. Имя файла содержит редакцию и версию схемы, например `Standard-R2-1.0.0.zip`. Схема 2.0.0 с 27 таблицами предназначена для отдельной тестовой копии. Для локальной проверки выберите получателя **«Локальный архив с единицами»**. В архив 3.0.0 войдут выбранный стандарт, единицы и манифест. Прямое развёртывание в SQL в этот сценарий не входит.
 
 Для полного пакета выберите получателя **EDWall-3D**. Схема **1.1.0** выбирается автоматически. В составе есть все маски каждого класса и снимок выбранной публикации. Проверьте состав и выгрузите XLSX либо CSV в ZIP. Получателю нужна поддержка схемы 1.1.0. В совместимых версиях Portable можно [передать публикацию прямо в 3D](PORTABLE.md#передать-в-3d). [Контракт обмена 1.1.0](../schemas/exchange/1.1.0/README.md)
 
@@ -56,9 +56,9 @@ Repeated exports preserve table content for the same inputs. Archive timestamps 
 
 Перед сохранением откройте **«Отчёт о переносе правил»**. В нём перечислены передаваемые условия и выражения, документы для отдельной проверки и проверки, которые недоступны или требуют уточнения применимости. Сверьте у получателя, какие правила он применил.
 
-Даже в полном снимке публикации часть проверок может быть недоступна получателю. В число проверок обозначений входят только маски для проверки. Если шаблон служит лишь для присвоения номера, его отсутствие среди проверок не считается потерей. Например, для подтверждения расхода насоса нужен сертификат. Одного числового значения недостаточно. Откройте полученный файл и сверьте редакцию, класс, атрибут, стадию и вид документа. Сверьте каждую недоступную маску по имени и классу. Формат Synapse 2.0.0 предназначен для отдельной тестовой копии и не поддерживается в EDWall-3D.
+Даже в полном снимке публикации часть проверок может быть недоступна получателю. В число проверок обозначений входят только маски для проверки. Если шаблон служит лишь для присвоения номера, его отсутствие среди проверок не считается потерей. Например, для подтверждения расхода насоса нужен сертификат. Одного числового значения недостаточно. Откройте полученный файл и сверьте редакцию, класс, атрибут, стадию и вид документа. Сверьте каждую недоступную маску по имени и классу. Базовый формат версии 2.0.0 предназначен для отдельной тестовой копии и не поддерживается в EDWall-3D.
 
-Если для значения требуется технический паспорт, сертификат или запись в реестре, выберите EDWall-3D 1.1.0. В публикации сохраняются тип свидетельства и критичность. Сам документ передайте и проверьте отдельно. Чтобы сверить требования, откройте выгруженный файл и выберите **«Опубликованный стандарт»**. Synapse 1.0.0, 2.0.0 и локальный архив на их основе не переносят эти требования. Редактор остановит такую выгрузку и укажет затронутые ячейки.
+Если для значения требуется технический паспорт, сертификат или запись в реестре, выберите EDWall-3D 1.1.0. В публикации сохраняются тип свидетельства и критичность. Сам документ передайте и проверьте отдельно. Чтобы сверить требования, откройте выгруженный файл и выберите **«Опубликованный стандарт»**. Базовый формат (1.0.0 или 2.0.0) и локальный архив на его основе не переносят эти требования. Редактор остановит такую выгрузку и укажет затронутые ячейки.
 
 Для сравнения повторных выгрузок сверьте проект, редакцию, схему и настройки. Сопоставьте таблицы и строки по ключам, затем значения, ссылки и единицы. Сохраняйте коды вроде `001` как текст. В примере R2 для схемы 1.0.0 ожидается 21 класс и 66 требований. На стадии FEED расчётная температура насоса обязательна.
 
@@ -115,7 +115,7 @@ Repeated exports preserve table content for the same inputs. Archive timestamps 
 
 **SQL.** Первым способом обмена предлагается файловая загрузка в связанные таблицы выбранной СУБД. Загрузчик проверяет опись, типы, ключи, ссылки и совместимость схемы до переключения активной редакции. Повторная загрузка одной редакции не создаёт дублей. Запрос по проекту, редакции, роли, классу и стадии возвращает требования и правила, включая сведения об их происхождении. Если выражения выполняет внешнее приложение, это явно отражается в результатах испытания.
 
-**Synapse.** Пользователь выбирает комплект и проект, видит редакцию и подтверждает применение модели. В карточке объекта с известным классом должны быть различимы фактическое значение с его источником и требование стандарта для выбранной стадии. Для тега показывается результат сопоставления с выражением своего класса. Если класс неизвестен или неоднозначен, Synapse сообщает об этом. Импорт стандарта не меняет исходные значения, теги или связи с 3D. Загрузка и работа с моделью должны быть доступны локально.
+**Импорт в принимающей системе.** Пользователь выбирает комплект и проект, видит редакцию и подтверждает применение модели. В карточке объекта с известным классом должны быть различимы фактическое значение с его источником и требование стандарта для выбранной стадии. Для тега показывается результат сопоставления с выражением своего класса. Если класс неизвестен или неоднозначен, принимающая система сообщает об этом. Импорт стандарта не меняет исходные значения, теги или связи с 3D. Загрузка и работа с моделью должны быть доступны локально.
 
 Для обоих направлений при неполном комплекте, смешении редакций или несовместимой схеме прежняя активная редакция сохраняется. Отчёт указывает проблемные таблицы, записи и причины. Неподдерживаемое требование нельзя считать выполненным.
 
@@ -127,8 +127,8 @@ Repeated exports preserve table content for the same inputs. Archive timestamps 
 |---|---|
 | CSV → SQL | Загрузить комплект в пустую тестовую базу. Запросить насос на двух стадиях и увидеть разную обязательность расхода, единицу и источник правила |
 | XLSX → SQL | Загрузить книгу в отдельную тестовую базу. Сравнить с CSV все таблицы по ключам и значениям, включая связи, паспорт насоса, код `001` и выражения |
-| CSV → Synapse | На тестовом объекте переключить FEED и РД. Обязательность расхода меняется, фактические данные и связь с 3D сохраняются |
-| XLSX → Synapse | Повторить проверку с книгой, сопоставить результат с CSV. Для насоса тег `1140-UP-001` соответствует R1, а `1140-EM-001` не соответствует этому классу |
+| CSV → Basic format | На тестовом объекте переключить FEED и РД. Обязательность расхода меняется, фактические данные и связь с 3D сохраняются |
+| XLSX → Basic format | Повторить проверку с книгой, сопоставить результат с CSV. Для насоса тег `1140-UP-001` соответствует R1, а `1140-EM-001` не соответствует этому классу |
 
 Для каждого маршрута повторить загрузку R1, перейти на R2 и убедиться, что применилось требование пяти цифр. Затем проверить повторную выгрузку R1 и отказ при отсутствии таблицы `ClassRules`. Зафиксировать отдельно результаты чтения файлов, загрузки, применения требований и сохранности предыдущей редакции. Поддержка каждого маршрута подтверждается испытанием в соответствующей системе.
 

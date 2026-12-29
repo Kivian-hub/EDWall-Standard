@@ -69,7 +69,7 @@ Before upgrading, stop Server and [back up your data](../SUPPORT.md#test-backup)
 
 Before leaving an attribute, choose **Check changes** and **Save changes**. Pending fields are marked with a dot in the attribute list. **Go to unsaved attribute** takes you back to them. **Save now** and **Check in** wait until you confirm all pending edits. Unconfirmed fields only live in the current session. To discard them, choose **Refresh** and confirm.
 
-Use Relationships to explore the selected class. Reference data → Measure units → Convert a value shows an exact preview. This does not change stored values. Only compatible catalogue units can be converted. Use Export → Check inventory for a published revision. For Synapse choose plain CSV or XLSX. The additional Standard 3.0 ZIP includes unit tables for local checks. Do not submit the whole ZIP to Synapse.
+Use Relationships to explore the selected class. Reference data → Measure units → Convert a value shows an exact preview. This does not change stored values. Only compatible catalogue units can be converted. Use Export → Check inventory for a published revision. Choose **Basic format** and **Standard exchange · 1.0.0** for a workbook or a ZIP of 22 CSV tables. Use 2.0.0 only for isolated testing. The separate 3.0.0 archive includes unit tables for local checks.
 
 <a id="russian"></a>
 
@@ -142,7 +142,7 @@ Use Relationships to explore the selected class. Reference data → Measure unit
 
 Для каждого атрибута нажмите **«Проверить изменения»** и **«Сохранить изменения»**. Точкой в списке отмечены атрибуты с неподтверждёнными полями. К ним можно вернуться по кнопке **«Перейти к несохранённому атрибуту»**. «Сохранить сейчас» и «Принять правки» доступны после подтверждения всех полей. До подтверждения ввод хранится только в текущем сеансе. Чтобы сбросить все неподтверждённые правки, нажмите «Обновить» и подтвердите действие.
 
-Откройте связи выбранного класса. В справочниках единиц выберите «Пересчитать значение». Предпросмотр показывает точный пересчёт совместимых величин без изменения исходных данных. Для опубликованной редакции проверьте состав экспорта. Выбирайте обычный CSV или XLSX для Synapse. Дополнительный ZIP версии 3.0 с таблицами единиц предназначен для локальной сверки.
+Откройте связи выбранного класса. В справочниках единиц выберите «Пересчитать значение». Предпросмотр показывает точный пересчёт совместимых величин без изменения исходных данных. Для опубликованной редакции проверьте состав экспорта. Выберите **«Базовый формат»** и **«Обмен данными · 1.0.0»**, чтобы получить книгу Excel или ZIP с 22 таблицами CSV. Версия 2.0.0 предназначена для изолированных испытаний, а отдельный архив 3.0.0 с таблицами единиц — для локальной сверки.
 
 ---
 

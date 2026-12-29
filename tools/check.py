@@ -33,14 +33,14 @@ def check_files():
         "README.md", "CONTRIBUTING.md", "BUILD-FROM-SOURCE.md", "CHANGELOG.md", "docs/CONCEPT.md",
         "docs/TAGGING.md", "docs/EXPORT.md", "docs/STATUS.md", "docs/ROADMAP.md",
         "tests/fixtures/demo_package.py", "tests/integration/postgres_04.py",
-        "tests/integration/synapse_05.py", "tests/integration/synapse_05.mjs", "docs/SYNAPSE.md",
+        "tests/integration/synapse_05.py", "tests/integration/synapse_05.mjs", "docs/IMPORT-TRIAL.md",
         "tests/integration/cluster_04.py", "src/adapters/postgres.py",
         "tests/fixtures/control/project.json", "tests/fixtures/control/expected.json",
         "schemas/exchange/1.0.0/schema.json", "src/exchange/contract.py", "tests/unit/test_exchange.py",
         "schemas/exchange/1.1.0/schema.json", "schemas/units/1.0.0/schema.json",
         "src/exchange/edwall.py", "src/server/index.html", "src/portable/portable.js",
         "tools/check_browser_scripts.py",
-        "docs/SYNAPSE_IMPORT.md", "docs/DESKTOP.md", "soma.py", "tools/build_desktop.py",
+        "docs/IMPORT-REQUIREMENTS.md", "docs/DESKTOP.md", "soma.py", "tools/build_desktop.py",
         "docs/LIBRARY.md", "schemas/cfihos/2.0.0/keys.json", "src/model/rdl.py",
         "src/adapters/library.py", "tools/import_cfihos.py", "tests/unit/test_library.py",
         "tests/integration/library_09.py",
@@ -130,7 +130,7 @@ def check_examples():
     names = re.findall(r"\x60([A-Za-z]+)\x60", table)
     require(len(names) == len(set(n.lower() for n in names)) == 22, "Export table list")
     for fmt in ("CSV", "XLSX"):
-        for dest in ("SQL", "Synapse"):
+        for dest in ("SQL", "Basic format"):
             route = f"{fmt} → {dest}"
             for path in ("docs/EXPORT.md", "docs/STATUS.md", "docs/ROADMAP.md"):
                 require(route in read(path), f"Missing {route} in {path}")

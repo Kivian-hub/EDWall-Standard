@@ -16,7 +16,7 @@ class Profiles(QWidget):
         form = QFormLayout()
         layout.addLayout(form)
         self.destination = QComboBox()
-        self.destination.addItem("Synapse")
+        self.destination.addItem(tr("Basic format"), "Synapse")
         self.dialect = QComboBox()
         for index, value in enumerate(DIALECTS):
             self.dialect.addItem("Soma-1 " + tr("without alternatives") if index == 1 else value, value)
@@ -38,7 +38,7 @@ class Profiles(QWidget):
 
     def refresh(self):
         model, catalog = self.editor.model, self.editor.catalog
-        dest = self.destination.currentText()
+        dest = self.destination.currentData()
         default = settings({}, "ECMAScript", 2048) if dest == "Synapse" else settings({})
         cfg = settings(**model.profiles.get(dest, default))
         self.dialect.setCurrentIndex(self.dialect.findData(cfg["dialect"]))
@@ -65,6 +65,6 @@ class Profiles(QWidget):
         def change(model):
             mappings = {self.table.item(i, 0).data(Qt.UserRole): self.table.item(i, 1).text()
                         for i in range(self.table.rowCount()) if self.table.item(i, 1).text()}
-            model.profiles[self.destination.currentText()] = settings(
+            model.profiles[self.destination.currentData()] = settings(
                 mappings, self.dialect.currentData(), self.limit.value())
         self.editor.commit(change)
