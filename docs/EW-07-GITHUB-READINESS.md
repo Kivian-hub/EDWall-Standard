@@ -1,8 +1,8 @@
 # EW-07 GitHub readiness — Standard
 
-> **Актуальный статус (26.12.2026, EW-08):** исторический снимок ниже относится к EW-07 (когда у source ещё не было `origin`). Сейчас репозиторий настроен на приватный `origin` (`Kivian-hub/EDWall-Standard`, ветка `main`) как закрытый pre-release / training-structural candidate; push и публичный выпуск не выполнялись.
+> **Архив от 26 декабря 2026 года.** В момент записи EW-07 у рабочей копии отсутствовал удалённый репозиторий. К EW-08 был добавлен закрытый репозиторий Kivian-hub/EDWall-Standard с веткой main.
 
-Статус: локальный кандидат к публикации; **не опубликован, не push, не product acceptance**.
+На этапе EW-07 изменения оставались локальными. Публикация и приёмка продукта в эту проверку не входили.
 
 ## Канонический вход и Git
 - Source: `codex/release-1.3` base `65b38d0`, worktree dirty28 (11 tracked modified + 17 untracked entries / 25 files). They are committed to local `main` candidate; tag `ew07-standard-candidate-20261225`. Source has no remote.

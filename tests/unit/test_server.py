@@ -61,6 +61,17 @@ class Server(unittest.TestCase):
     def call(self, user, op, status=200, **data):
         return request(self.port, self.keys[user], op, status, **data)
 
+    def test_unavailable_model_provides_recovery_steps_without_revealing_the_result(self):
+        for lang, guidance in (("en", "check the change log"), ("ru", "проверьте журнал изменений")):
+            headers = {"X-Soma-Language": lang}
+            denied = self.call("alex", "open", 403, project=self.b, headers=headers)
+            unknown = self.call("alex", "open", 403, project="0" * 32, headers=headers)
+            for reply in (denied, unknown):
+                self.assertEqual({"error"}, set(reply))
+                self.assertIn(guidance, reply["error"])
+                self.assertNotIn(self.b, reply["error"])
+            self.assertEqual(denied["error"].splitlines()[0], unknown["error"].splitlines()[0])
+
     def test_project_listing_reads_assigned_role_once_and_rechecks_next_request(self):
         from src.server import catalogue
         with patch.object(catalogue, "capacity", wraps=catalogue.capacity) as role:
@@ -147,6 +158,41 @@ class Server(unittest.TestCase):
         self.office.grant(self.a, "alex", "none")
         request(self.port, token, "open", 403, project=self.a)
 
+    def test_role_change_cannot_approve_own_submission(self):
+        def step(user, action, status=200):
+            self.call(user, action, status, project=self.a, reason="Review",
+                      generation=self.office.store.open(self.a).generation)
+
+        step("alex", "review")
+        self.office.grant(self.a, "ira", "none")
+        self.office.grant(self.a, "alex", "reviewer")
+        actions = self.call("alex", "open", project=self.a)["actions"]
+        self.assertNotIn("approved", actions)
+        listed, = self.call("alex", "list")["projects"]
+        self.assertEqual(listed["actions"], actions)
+        self.assertIn("returned", actions)
+        step("alex", "approved", 403)
+        self.office.grant(self.a, "alex", "editor")
+        self.office.grant(self.a, "ira", "reviewer")
+        step("ira", "approved")
+        step("bob", "published")
+
+    def test_submission_needs_a_reviewer_with_effective_read_access(self):
+        self.office.set_role("bob", "Administrator")
+        details = dict(project=self.a, reason="Check equipment", generation=self.office.store.open(self.a).generation)
+        before = self.call("alex", "open", project=self.a)
+        self.assertEqual(before["reviewer"], "ira")
+        self.call("bob", "permission", projects=self.a, right="read", subject="ira", decision="deny")
+        unavailable = self.call("alex", "open", project=self.a)
+        self.call("alex", "review", 422, **details)
+        self.assertIsNone(unavailable["reviewer"])
+        unchanged = self.call("alex", "open", project=self.a)
+        for field in ("generation", "events", "state", "model"):
+            self.assertEqual(unchanged[field], before[field])
+        self.call("bob", "permission", projects=self.a, right="read", subject="ira", decision="reset")
+        self.call("alex", "review", **details)
+        self.assertIn("approved", self.call("ira", "open", project=self.a)["actions"])
+
     def test_review_authority_and_freeze(self):
         def step(user, op, status=200):
             self.call(user, op, status, project=self.a, reason="Основание",
@@ -187,6 +233,61 @@ class Server(unittest.TestCase):
                 proceed.set()
                 self.assertIn("Operation cancelled.", future.result(timeout=10)["error"])
         self.call("alex", "cancel", 422, cancelId="cancel-export-1")
+
+    def test_cancellation_guidance_is_localized_and_does_not_echo_ids(self):
+        for language, expired, malformed in (
+                ("en", "Check its result", "Refresh the page"),
+                ("ru", "проверьте результат", "Обновите страницу")):
+            headers = {"X-Soma-Language": language}
+            message = self.call("alex", "cancel", 422, headers=headers,
+                                cancelId="cancel-export-1")["error"]
+            self.assertIn(expired, message)
+            self.assertNotIn("cancel-export-1", message)
+            message = self.call("alex", "list", 422, headers=headers, cancelId=" ")["error"]
+            self.assertIn(malformed, message)
+
+    def test_reference_survives_reopen_without_request_content(self):
+        from src.i18n import using_language
+        from src.support import server as support
+
+        marker = "Private-project-3991"
+        folder = self.office.root
+        text = self.call("guest", "edit", 403, project=self.a, name=marker)["error"]
+        number = text.split(" · ")[-1]
+        self.assertRegex(number, support.NUMBER)
+        self.assertIn("Reference number", text)
+        self.assertIn("Save changes", support.lookup(folder, number))
+        with using_language("ru"):
+            note = support.lookup(folder, number)
+            self.assertIn("Сохранение изменений", note)
+            self.assertIn("Отказано в доступе", note)
+            for message in (*support.ACTIONS.values(), *support.REASONS.values()):
+                self.assertNotEqual(support.label(message), message)
+        raw = (folder / "support.sqlite").read_bytes()
+        for private in (marker, self.keys["guest"], self.a, "guest", str(folder)):
+            self.assertNotIn(private.encode(), raw)
+        with self.assertRaises(ValueError):
+            support.lookup(folder, "../" + number)
+
+    def test_reference_limit_and_unavailable_history(self):
+        from src.support import server as support
+
+        folder = self.office.root
+        with patch.object(support, "LIMIT", 2):
+            first = support.record(folder, "open", 403)
+            second = support.record(folder, "UnknownPrivateName", 400)
+            third = support.record(folder, "open", 403)
+        self.assertEqual(len({first, second, third}), 3)
+        with self.assertRaises(ValueError):
+            support.lookup(folder, first)
+        self.assertIn("Check request", support.lookup(folder, second))
+        self.assertNotIn(b"UnknownPrivateName", (folder / "support.sqlite").read_bytes())
+        self.assertIn("Open project", support.lookup(folder, third))
+        with patch.object(support.sqlite3, "connect", side_effect=sqlite3.OperationalError):
+            with self.assertLogs(support.LOG, level="WARNING"):
+                message = self.call("guest", "open", 403, project="unavailable")["error"]
+        self.assertIn("Access denied", message)
+        self.assertNotIn("Reference number", message)
 
     def test_totals_attachments_jobs(self):
         from hashlib import sha256

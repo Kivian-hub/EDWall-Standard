@@ -109,6 +109,11 @@ def publication(store, key, revision):
         raw, checksum = db.execute(
             "SELECT snapshot,checksum FROM workflow WHERE revision=? AND state='published'",
             (revision,)).fetchone()
+    return read_publication(raw, checksum, key, revision)
+
+
+def read_publication(raw, checksum, key, revision):
+    """Decode the same frozen revision from the store or a full native export."""
     data = json.loads(raw)
     if digest(data) != checksum or data["project"] != key or data["revision"] != revision:
         raise ProjectError(tr('Corrupt revision snapshot.'))

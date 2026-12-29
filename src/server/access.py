@@ -88,7 +88,13 @@ class Office:
     def reviewer(self, key):
         row = self.db.execute("SELECT name FROM grants WHERE project=? AND role='reviewer'",
                               (key,)).fetchone()
-        return row[0] if row else None
+        if not row:
+            return None
+        # Resolve direct and group restrictions again before sending work for review.
+        from src.server import catalogue
+        name = row[0]
+        effective, _ = catalogue.resolve(self.db, name, {key: "reviewer"}, catalogue.capacity(self.db, name))
+        return name if effective.get(key) == "reviewer" else None
 
     def identify(self, token):
         row = self.db.execute("SELECT name FROM users WHERE digest=?", (fingerprint(token),)).fetchone()

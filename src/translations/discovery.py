@@ -94,6 +94,5 @@ MESSAGES = {
     "Validators": "Модули проверки",
     "View standard": "Просмотр стандарта",
     "does not support this section": "не поддерживает этот раздел",
-    "in package": "комплекта",
     "processed records": "обработанных записей"
 }

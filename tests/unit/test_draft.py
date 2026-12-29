@@ -40,7 +40,7 @@ class DraftTests(unittest.TestCase):
             (lambda w: w.set_parent(self.unit.id, self.doc.id), "роль"),
             (lambda w: w.retire(self.tag.id), "CHILD.*E"),
             (lambda w: w.retire(self.unit.id), "Позиция"),
-            (lambda w: w.connect(self.tag.id, self.doc.id), "equipment"),
+            (lambda w: w.connect(self.tag.id, self.doc.id), "001.*Документ.*Оборудование"),
             (lambda w: w.retire(self.base.id), "исходн"),
         ):
             with self.assertRaisesRegex(ClassError, message):

@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+from copy import copy
 import hashlib
 from html import escape
 import io
@@ -34,6 +35,16 @@ def _default_packages():
     return ROOT / ".local/python-packages"
 PYODIDE_FILES = (
     "pyodide.js", "pyodide.asm.mjs", "pyodide.asm.wasm", "pyodide-lock.json", "python_stdlib.zip",
+)
+MACHOLIB_NOTICE = "ctypes/macholib/README.ctypes"
+LIBRARY_OMISSIONS = frozenset({
+    "ctypes/macholib/fetch_macholib", "ctypes/macholib/fetch_macholib.bat",
+    MACHOLIB_NOTICE, "tomllib/mypy.ini", "_pyrepl/mypy.ini", "site-packages/README.txt",
+})
+PACKAGING_NOTE = (
+    "EDWall retains the CPython runtime and all library modules unchanged. "
+    "The packaged library omits development scripts, type-checker settings and a directory guide. "
+    "The original macholib notice is reproduced separately below."
 )
 DEPENDENCIES = ("openpyxl", "xlsxwriter", "et_xmlfile")
 SOURCE_PACKAGES = ("adapters", "exchange", "model", "portable", "server", "translations")
@@ -134,25 +145,52 @@ def data_tag(name, value):
     return f'<script id="portable-file-{name}" type="application/octet-stream">{encoded}</script>'
 
 
-def runtime_file(path):
-    value = path.read_bytes()
-    if path.suffix in {".js", ".mjs"}:
-        return re.sub(rb"(?m)^//# sourceMappingURL=[^\r\n]*(?:\r?\n)?", b"", value)
-    return value
+def distribution_library(value):
+    """Repackage the pinned input without mutating the offline installation."""
+    output = io.BytesIO()
+    with ZipFile(io.BytesIO(value)) as original, ZipFile(output, "w") as target:
+        names = original.namelist()
+        if not LIBRARY_OMISSIONS.issubset(names) or len(names) != len(set(names)):
+            raise ValueError("Review the changed standard library layout before packaging.")
+        credits = original.read(MACHOLIB_NOTICE).decode("utf-8")
+        target.comment = original.comment
+        for member in original.infolist():
+            if member.filename not in LIBRARY_OMISSIONS:
+                target.writestr(copy(member), original.read(member), compresslevel=9)
+    return output.getvalue(), credits
+
+
+def runtime_assets(pyodide):
+    # Package the very same bytes that passed verification, including the license.
+    files = {}
+    for line in (PORTABLE / "pyodide.sha256").read_text("ascii").splitlines():
+        expected, name = line.split()
+        data = (pyodide / name).read_bytes()
+        if name in files or hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError(f"Unexpected offline runtime input: {name}")
+        files[name] = data
+    if set(files) != {*PYODIDE_FILES, "LICENSE"}:
+        raise ValueError("Unexpected offline runtime file list.")
+    for name in ("pyodide.js", "pyodide.asm.mjs"):
+        files[name] = re.sub(rb"(?m)^//# sourceMappingURL=[^\r\n]*(?:\r?\n)?", b"", files[name])
+    files["python_stdlib.zip"], credits = distribution_library(files["python_stdlib.zip"])
+    return files, credits
 
 
 def build(output, pyodide, packages, third_party_notices=None):
-    for line in (PORTABLE / "pyodide.sha256").read_text("ascii").splitlines():
-        expected, name = line.split()
-        if hashlib.sha256((pyodide / name).read_bytes()).hexdigest() != expected:
-            raise ValueError(f"Unexpected offline runtime input: {name}")
+    assets, credits = runtime_assets(pyodide)
     locales = json.dumps({locale: localized_interface(locale) for locale in ("en", "ru")}, ensure_ascii=False)
     locales = locales.replace("<", r"\u003c")
     notices = [(ROOT / name).read_text("utf-8") for name in ("NOTICE", "LICENSE")]
     notices.append("Pyodide 314.0.7 source (MPL-2.0)\nhttps://github.com/pyodide/pyodide/tree/314.0.7")
-    notices.append((pyodide / "LICENSE").read_text("utf-8"))
-    if third_party_notices:
-        notices.append(third_party_notices.read_text("utf-8"))
+    notices.append(assets["LICENSE"].decode("utf-8"))
+    third_party = third_party_notices.read_text("utf-8") if third_party_notices else ""
+    old_note = "The EDWall packager does not edit the CPython runtime or its standard library."
+    if old_note in third_party:
+        notices.append(third_party.replace(old_note, PACKAGING_NOTE))
+    else:
+        notices.extend((third_party, PACKAGING_NOTE))
+    notices.append(credits)
     output.parent.mkdir(parents=True, exist_ok=True)
     scratch = NamedTemporaryFile("w", encoding="utf-8", newline="\n", dir=output.parent, delete=False)
     pending = Path(scratch.name)
@@ -171,11 +209,11 @@ def build(output, pyodide, packages, third_party_notices=None):
             html.write(inline_script(f"globalThis.portableAtlasCss = {json.dumps(atlas)};") + "\n")
             html.write('<template id="portable-licenses">' + escape("\n\n".join(notices)) + '</template>\n')
             for name in (*PYODIDE_FILES, "LICENSE"):
-                html.write(data_tag(name, runtime_file(pyodide / name)) + "\n")
+                html.write(data_tag(name, assets[name]) + "\n")
             html.write(data_tag("worker.js", (PORTABLE / "worker.js").read_bytes()) + "\n")
             html.write(data_tag("standard-sources.zip", source_archive(packages)) + "\n")
             html.write(inline_script(f"globalThis.portableAssets = {locales};") + "\n")
-            for name in ("runtime.js", "folder.js", "transfer.js", "portable.js"):
+            for name in ("runtime.js", "folder.js", "transfer.js", "source.js", "portable.js"):
                 html.write(inline_script((PORTABLE / name).read_text(encoding="utf-8")) + "\n")
             html.write("</body>\n</html>\n")
         pending.replace(output)

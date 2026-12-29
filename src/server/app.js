@@ -7,6 +7,11 @@ const labels = {editor:'[[t:Editor]]', reader:'[[t:Reader]]', reviewer:'[[t:Revi
 const capacityNames = {Reader:'[[t:Reader]]',Author:'[[t:Author]]',Creator:'[[t:Creator]]',Administrator:'[[t:Administrator]]'};
 const states = {review:'[[t:Submitted]]', approved:'[[t:Approved]]', returned:'[[t:Returned]]',
     published:'[[t:Published]]', edit:'[[t:Modification]]'};
+// Portable account names identify stored events. Only translate their display labels.
+function actorLabel(name) {
+    return globalThis.standardPortable && ['portable', 'portable-reviewer'].includes(name)
+        ? '[[t:Local operator]]' : name;
+}
 function launchPreference(name, choices, key) {
     const values = new URLSearchParams(location.search).getAll(name);
     if (values.length === 1 && choices.includes(values[0])) return values[0];
@@ -77,21 +82,75 @@ function conflict() {
     for (const b of el('actions').children) b.disabled = true;
     warn('[[t:Conflict. The project has changed. Copy your edits and click]] "[[t:Refresh]]".');
 }
-function send(path, options) {
-    return globalThis.standardPortable ? standardPortable.request(path, options) : fetch(path, options);
+async function send(path, options) {
+    if(globalThis.standardPortable)return standardPortable.request(path, options);
+    try{return await fetch(path, options);}
+    catch(error){
+        if(error.name==='AbortError')throw error;
+        throw Error('[[t:No reply from Standard. Check your connection and the latest changes before trying again.]]');
+    }
+}
+function incompleteReply(status){
+    return Object.assign(Error('[[t:The reply from Standard was incomplete. Check the latest changes before trying again.]]'),{status});
+}
+async function readReply(res,binary=false) {
+    // The connection can close after a successful status and before the body reaches us.
+    try {
+        return binary ? await res.blob() : await res.json();
+    } catch(error) {
+        if(error.name==='AbortError')throw error;
+        throw incompleteReply(res.status);
+    }
+}
+// Only an unanswered action in this form can reuse a key. The body is never persisted.
+const pendingRequests = new Map();
+const repeatable = new Set(['create','demo','composeCopy','copyFile','attach','jobStart',
+    'saveWork','permission','placePermission','team','join','leave','folder','renameFolder','link']);
+document.addEventListener('close', event => {
+    const notice = event.target.querySelector?.('[data-action-message]');
+    if (notice) notice.hidden = true;
+    for (const [op, pending] of pendingRequests) {
+        if (pending.dialog === event.target) pendingRequests.delete(op);
+    }
+}, true);
+function attemptFor(data, body) {
+    if (globalThis.standardPortable || !(repeatable.has(data.op) ||
+            data.op === 'ismApply' && ['new','copy'].includes(data.mode))) return;
+    const dialog = document.querySelector('dialog[open]');
+    const old = pendingRequests.get(data.op);
+    if (old && old.body === body && old.dialog === dialog) return old;
+    const key = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+        value => value.toString(16).padStart(2,'0')).join('');
+    const attempt = {body, key, dialog};
+    pendingRequests.set(data.op, attempt);
+    return attempt;
 }
 async function api(data, path='/api') {
-    const res = await send(path, {method:'POST', headers:{
-        'X-Soma-Language':document.documentElement.lang, 'Content-Type':'application/json', Authorization:'Bearer ' + token
-    }, body:JSON.stringify(data)});
-    const value = await res.json();
-    if (res.status === 409) conflict();
+    const body = JSON.stringify(data);
+    const headers = {'X-Soma-Language':document.documentElement.lang,
+        'Content-Type':'application/json', Authorization:'Bearer ' + token};
+    const attempt = attemptFor(data, body);
+    if (attempt) headers['Idempotency-Key'] = attempt.key;
+    const res = await send(path, {method:'POST', headers, body});
+    const value = await readReply(res);
+    if (attempt && res.ok && !value?.id && value?.saved !== true) throw incompleteReply(res.status);
+    if (attempt && pendingRequests.get(data.op) === attempt && res.status < 500)
+        pendingRequests.delete(data.op);
+    if (res.status === 409 && !attempt) conflict();
     if (!res.ok) throw Object.assign(Error(value.error),{status:res.status});
     return value;
 }
 const run = fn => async event => {
     event?.preventDefault();
-    try { await fn(); } catch (e) { warn(e.message); }
+    const dialog = event?.currentTarget?.closest?.('dialog');
+    const notice = dialog?.querySelector('[data-action-message]');
+    if (notice) notice.hidden = true;
+    try { await fn(); } catch (e) {
+        if (!notice || !dialog.open) return warn(e.message);
+        notice.textContent = e.message;
+        notice.hidden = false;
+        notice.scrollIntoView({block:'nearest'});
+    }
 };
 function showAttribute() {
     cancel();
@@ -111,13 +170,48 @@ function showAttribute() {
     updateRequirementCard();
     if(typeof discovery!=='undefined')discovery.attribute();
 }
+const historyCodes=new WeakMap();
+function decisionHistory(diff, project) {
+    if(!diff?.requirements||Object.keys(diff).some(group=>!['requirements','assignments'].includes(group)))return;
+    if(!historyCodes.has(project))historyCodes.set(project,new Map(project.catalog.classes.map(c=>[c.id,c.code])));
+    const codes=historyCodes.get(project);
+    const fields=project.model;
+    const describes=cell=>cell?[project.states[cell.state],policyLabel(cell.evidencePolicy),
+        actorLabel(cell.author),cell.reason].filter(Boolean).join(' · '):'—';
+    const assignment=row=>row?[fields.disciplines[row.discipline],fields.sources[row.source]].filter(Boolean).join(' · '):'—';
+    const lines=[];
+    for(const [key,change] of entries(diff.requirements)){
+        const [obj,attr,stage]=key.split('/');
+        lines.push([codes.get(obj),fields.attributes[attr]?.code,fields.stages[stage]].filter(Boolean).join(' · '),
+            '[[t:Before]] · '+describes(change.before),'[[t:After]] · '+describes(change.after));
+    }
+    for(const [key,change] of entries(diff.assignments)){
+        const [attr,stage]=key.split('/');
+        lines.push([fields.attributes[attr]?.code,fields.stages[stage]].filter(Boolean).join(' · '),
+            '[[t:Before]] · '+assignment(change.before),'[[t:After]] · '+assignment(change.after));
+    }
+    return lines.join('\n');
+}
 function details(title, value) {
     const d = document.createElement('details'), summary = document.createElement('summary');
     summary.textContent = title;
     const body = document.createElement('pre');
-    body.textContent = JSON.stringify(value, null, 2);
+    body.textContent = decisionHistory(value?.diff,current) ?? attributeHistory(value) ?? JSON.stringify(value, null, 2);
     d.append(summary, body);
     return d;
+}
+function attributeHistory(change) {
+    if(!change?.attribute||!change.before||!change.after)return;
+    const lines=['[[t:Attribute]] · '+change.before.code];
+    // Direct edits store both complete snapshots, including the internal record ID.
+    // Show the changed fields and preserve the original event for comparisons.
+    for(const field of ['ru','definition','length','example']){
+        const before=change.before[field],after=change.after[field];
+        if(before===after)continue;
+        lines.push(fieldTitles[field]+(field==='ru'?' RU':''),
+            '[[t:Before]] · '+(before||'[[t:Empty]]'),'[[t:After]] · '+(after||'[[t:Empty]]'));
+    }
+    return lines.join('\n');
 }
 let refreshSerial=0;
 async function refresh(preferred,{discard=false,applied=null}={}) {
@@ -214,7 +308,10 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     el('title').textContent = p.name + ' / ' + p.revision + ' · ' + p.state;
     el('context').textContent = labels[p.role] + (p.role==='reviewer'?'':' · '+(capacityNames[capacity]||capacity)) + ' · [[t:version]] ' + p.generation + (teaching ? ' · [[t:Training installation]]' : '');
     if(p.reference)el('context').textContent='[[t:Read only]] · '+p.catalog.classes.length+' [[t:classes]] · '+Object.keys(p.attributes).length+' [[t:attributes]]';
-    el('assignment').textContent = '[[t:Reviewer]] · ' + (p.reviewer || '[[t:unassigned]]');
+    const localReview=Boolean(globalThis.standardPortable);
+    el('assignment').hidden=localReview;
+    el('approvalNotice').hidden=!localReview;
+    el('assignment').textContent = localReview?'':'[[t:Reviewer]] · ' + (p.reviewer || '[[t:unassigned]]');
     el('attribute').replaceChildren(...Object.entries(p.attributes).map(([id,a]) => new Option(a.code + ' · ' + a.ru,id)));
     if(discovery.dirty())for(const option of el('attribute').options)discovery.markPending(option);
     if (p.id===prior?.id && p.attributes[attr]) el('attribute').value = attr;
@@ -226,7 +323,8 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
         li.dataset.eventState=e.state;
         const summary=document.createElement('strong'), timestamp=document.createElement('time');
         const rationale=document.createElement('p');
-        summary.textContent=[e.revision,states[e.state],e.author].join(' · ');
+        const author=actorLabel(e.author);
+        summary.textContent=[e.revision,states[e.state],author].join(' · ');
         timestamp.dateTime=e.time;
         timestamp.textContent=e.time;
         rationale.textContent=e.reason;
@@ -297,7 +395,8 @@ async function save(data) {
     el('commit').disabled=true;
     for(const button of el('work').querySelectorAll('button'))button.disabled=true;
     try{
-        await api(data);
+        const receipt=await api(data);
+        if(receipt?.saved!==true)throw incompleteReply(200);
         if(current?.id===data.project)await refresh(data.project,{applied:data});
     }finally{
         saving=false;
@@ -305,9 +404,19 @@ async function save(data) {
         for(const button of el('work').querySelectorAll('button'))button.disabled=false;
     }
 }
-el('login').onsubmit = run(async () => { token = el('token').value.trim(); await refresh(); });
+el('login').onsubmit = run(async () => { pendingRequests.clear(); token = el('token').value.trim(); await refresh(); });
 document.addEventListener('DOMContentLoaded', () => {
 if (globalThis.standardPortable) return;
+// A failed script download can still trigger DOMContentLoaded. Keep sign-in
+// disabled and leave the recovery instructions visible on a partial page.
+try {
+    if(![initStudio, rowEditor, registerNames, dependencies, relationships, management, discovery].every(Boolean))return;
+} catch (error) {
+    if(error instanceof ReferenceError)return;
+    throw error;
+}
+el('startupNotice').hidden=true;
+el('token').disabled=el('login').querySelector('button').disabled=false;
 const resume = sessionStorage.getItem('soma.resume');
 sessionStorage.removeItem('soma.resume');
 if (resume && !location.hash) {
@@ -451,7 +560,8 @@ el('sampleProject').onclick = run(async () => {
             const title=button.textContent.trim().replace(/^＋\s*/, '');
             out.push({kind,title,meta,run:()=>{
                 button.click();
-                if(focus)document.querySelector('#navigation [aria-current="page"]')?.focus();
+                if(focus)(el('sectionPicker').getClientRects().length?el('sectionPicker'):
+                    document.querySelector('#navigation [aria-current="page"]'))?.focus();
             }});
         };
         for(const id of ['newProject','sampleProject','viewFile','importDefinitions','pendingAttribute']){
@@ -625,6 +735,11 @@ function offer3D(data, result) {
     }
     button.onclick = start;
     el('direct3D').hidden = false;
+    // The bottom panel is fixed on small screens. Keep both actions above it without taking focus.
+    const panel = el('narrowPanes');
+    if (panel.offsetHeight && button.getBoundingClientRect().bottom > panel.getBoundingClientRect().top - 8) {
+        button.scrollIntoView({block:'nearest', inline:'nearest'});
+    }
 }
 function syncExchangeSchema(){
     const schema=el('schemaVersion'), destination=el('destination').value;
@@ -652,14 +767,20 @@ el('inventory').onclick = run(async () => {
     error.hidden=!!result.tables;
     error.textContent=error.hidden?'':result.description;
     el('inventoryText').textContent=result.description;
-    el('exchangeInventory').querySelector('details').open=false;
+    for(const section of el('exchangeInventory').querySelectorAll('details'))section.open=false;
+    el('ruleReport').querySelector('pre').textContent=(result.ruleReport||[]).join('\n');
     const inventory=el('exchangeInventory');
     inventory.hidden=!result.tables;
-    const sources=(result.sources||[]).map(value=>'<li>'+esc(value)+'</li>').join('');
+    const sourceNames=(result.sources||[]).map((value,i)=>i===result.projectSource ?
+        snapshot.name+' · '+data.revision : value);
+    const sources=sourceNames.map(value=>'<li>'+esc(value)+'</li>').join('');
+    const tableNames=entries(result.tables||{}).map(([name,total])=>[result.tableLabels[name],String(total)]);
+    if(result.tables) el('inventoryText').textContent=[...result.notes,...sourceNames,
+        ...tableNames.map(row=>row.join(' · ')),'','[[t:Rule transfer report]]',...result.ruleReport].join('\n');
     el('inventoryNotes').innerHTML=inventory.hidden?'':result.notes.map(hint).join('');
     el('exchangeContents').innerHTML=inventory.hidden?'':
         (sources?'<h3>[[t:Data sources]]</h3><ul>'+sources+'</ul>':'')+
-        tableView(['[[t:Table]]','[[t:Rows]]'],entries(result.tables).map(([name,total])=>[code(name),String(total)]));
+        tableView(['[[t:Table]]','[[t:Rows]]'],tableNames.map(([name,total])=>[esc(name),total]));
     el('downloads').hidden = false;
     offer3D(data, result);
     el('csv').hidden=el('xlsx').hidden=!!result.blocked||!!data.bundle;
@@ -669,7 +790,7 @@ el('inventory').onclick = run(async () => {
 for (const format of ['CSV','XLSX']) {
     const exportPublication=run(async () => {
         const data=selection();
-        const suffix=data.schemaVersion==='2.0.0'?'-lab-v2':data.schemaVersion==='1.1.0'?'-1.1.0':'';
+        const suffix=data.schemaVersion==='2.0.0'?'-2.0.0':data.schemaVersion==='1.1.0'?'-1.1.0':'';
         const name=data.bundle?'Standard-'+data.revision+'-'+format+'-'+data.bundle:
             data.destination+'-'+data.revision+suffix;
         await downloadFile('/api',{...data,op:'export',format},name);
@@ -680,9 +801,9 @@ async function downloadFile(path,request,name){
     const res = await send(path,{method:'POST',headers:{
         'X-Soma-Language':document.documentElement.lang, 'Content-Type':'application/json', Authorization:'Bearer ' + token
     },body:JSON.stringify(request)});
-    if (!res.ok) throw Error((await res.json()).error);
+    if (!res.ok) throw Error((await readReply(res)).error);
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(await res.blob());
+    link.href = URL.createObjectURL(await readReply(res,true));
     link.download = name + (request.bundle ? '.zip' : request.format === 'CSV' ? (['selectionReport','matrixReport'].includes(request.op)?'.csv':'.zip') : '.xlsx');
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href),30000);
@@ -753,7 +874,7 @@ async function refreshAttachmentList(){
     el('attachmentsEmpty').hidden=!!r.items.length;
     for(const a of r.items){
         const li=document.createElement('li');
-        const b=document.createElement('button'); b.type='button'; b.textContent=a.name+' · '+a.size+' B · '+a.author;
+        const b=document.createElement('button'); b.type='button'; b.textContent=a.name+' · '+a.size+' B · '+actorLabel(a.author);
         b.onclick=run(async()=>{const got=await api({op:'attachment',project:current.id,id:a.id}); el('attachmentPreview').hidden=false; el('attachmentPreview').textContent=got.content;});
         li.append(b);
         if(writable){
@@ -777,7 +898,7 @@ async function refreshJobs(){
     if(project!==current)return;
     jobsActive=r.items.some(job=>job.state==='queued'||job.state==='running');
     const list=el('jobList'); list.replaceChildren(); el('jobsEmpty').hidden=!!r.items.length;
-    for(const j of r.items){const li=document.createElement('li'); li.textContent=(jobKinds[j.kind]||j.kind)+' · '+(jobStates[j.state]||j.state)+' · '+j.author+(j.result?' · [[t:Total]] '+j.result.total:'')+(j.error?' · '+j.error:''); list.append(li);}
+    for(const j of r.items){const li=document.createElement('li'); li.textContent=(jobKinds[j.kind]||j.kind)+' · '+(jobStates[j.state]||j.state)+' · '+actorLabel(j.author)+(j.result?' · [[t:Total]] '+j.result.total:'')+(j.error?' · '+j.error:''); list.append(li);}
     return r;
 }
 function scheduleJobsPoll(){

@@ -1,4 +1,4 @@
-from src.i18n import tr, labels
+from src.i18n import tr
 import sqlite3
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
@@ -16,8 +16,7 @@ from src.adapters.projects import ProjectError
 from src.adapters.revisions import events_for
 from src.exchange.contract import EDWALL, EDWALL_PROFILE
 from src.exchange.package import Package
-from src.model.profiles import DESTINATIONS
-DESTINATIONS = labels(DESTINATIONS)
+from src.exchange.inventory import TABLE_LABELS, coverage, rule_report, source_titles, transfer_status
 from src.ui.draft import action, caption
 from src.ui.standard import combo, fill
 
@@ -36,7 +35,7 @@ class Export(QWidget):
         self.revision = combo({})
         self.dest = combo({"Synapse": "Synapse", EDWALL_PROFILE: EDWALL_PROFILE})
         form.addRow(tr('Revision'), self.revision)
-        form.addRow(tr('Assignment'), self.dest)
+        form.addRow(tr('Destination'), self.dest)
         self.schema = combo({})
         form.addRow(tr("Exchange schema"), self.schema)
         self.format = combo({"CSV": tr('CSV · folder UTF-8'), "XLSX": tr('XLSX · workbook')})
@@ -76,34 +75,30 @@ class Export(QWidget):
             if not self.revision.currentData():
                 raise ValueError(tr('Publish a revision first.'))
             from src.adapters.revisions import publication
-            from src.exchange.synapse import require_supported, limitations
+            from src.exchange.synapse import require_supported
             snapshot = publication(e.store, e.project.id, self.revision.currentData())
             version = self.schema.currentData()
             if version == "1.0.0":
                 require_supported(snapshot.model, snapshot.catalog)
             self.data = Package(snapshot, dest, version).assemble()
-            self.save.setEnabled(True)
-            sources = [row["name"] + " · " + row["version"] for row in self.data["Sources"]]
-            counts = [f"{k}    {len(v)}" for k, v in self.data.items()]
-            issues = limitations(self.data, snapshot.catalog)
-            if dest == EDWALL_PROFILE:
-                from src.exchange.edwall import limitations as mask_limitations
-                issues.extend(mask_limitations(self.data))
-                description = tr('Complete publication snapshot included.')
-            else:
-                description = DESTINATIONS[dest]
+            sources = source_titles(self.data, snapshot, e.project.name)
+            counts = [f"{tr(TABLE_LABELS[k])} · {len(v)}" for k, v in self.data.items()]
+            status = transfer_status(self.data)
+            issues = coverage(self.data, snapshot, status)
             revision = self.revision.currentData()
             profile = self.data["Manifest"][0]["profile_version"]
             self.preview.setPlainText("\n".join([
                 f"{revision} · {dest} · {version}", tr("Profile ") + profile,
-                description, *issues, *sources, "", *counts,
+                *issues, *sources, "", *counts, "", tr("Rule transfer report"),
+                *rule_report(self.data, snapshot, status),
             ]))
+            self.save.setEnabled(True)
         except (ProjectError, ValueError, sqlite3.Error, OSError) as exc:
             self.preview.setPlainText(str(exc))
 
     def write(self):
         header = self.data["Manifest"][0]
-        name = "-".join([header["project_id"][:8], header["revision"], header["profile"], header["schema_version"],
+        name = "-".join([header["profile"], header["revision"], header["schema_version"],
                          datetime.now().strftime("%Y%m%d-%H%M%S-%f")])
         fmt = self.format.currentData()
         folder = self.editor.store.folder
@@ -128,7 +123,7 @@ class Export(QWidget):
         def refresh():
             while not pending.empty():
                 n, table = pending.get()
-                bar.setLabelText(table)
+                bar.setLabelText(tr(TABLE_LABELS.get(table, table)))
                 bar.setValue(n)
             if task.done():
                 loop.quit()

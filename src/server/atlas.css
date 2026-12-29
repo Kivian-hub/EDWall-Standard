@@ -672,3 +672,32 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     :root[data-interface] .workbenchTools #settings { flex-grow: 1; }
     :root[data-interface] #headerInterface, :root[data-interface] #headerTheme { flex-grow: 1; }
 }
+
+/* A single compact selector contains every permitted section, including revisions and export. */
+#sectionPicker, .gridTools [data-column-edge] { display: none; }
+@media screen and (max-width:900px) {
+    :root[data-interface] #navigation { display: none; }
+    :root[data-interface] #sectionPicker { display: block; flex: 1 1 140px; width: 100%; }
+    :root[data-interface] #bar:has(#moreActions[aria-expanded=false]):has(#useAll[hidden]) {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) auto auto;
+        align-items: center;
+        gap: 5px;
+    }
+    :root[data-interface] #bar #title { grid-column: 1 / -1; }
+    :root[data-interface] #bar #context { grid-column: 1 / 3; }
+    :root[data-interface] #bar #saveControls { justify-self: end; }
+    :root[data-interface] #bar #pendingAttribute:not([hidden]) { white-space: normal; max-width: 38vw; }
+    :root[data-interface] #bar #sectionPicker { grid-column: 1; }
+    :root[data-interface] .grid[data-overflow] > .gridTools {
+        position: sticky; left: 0; top: 0; z-index: 3;
+        align-items: stretch; gap: 4px; padding-inline: 4px;
+    }
+    :root[data-interface] .grid[data-overflow] > .gridTools [data-column-edge] {
+        display: block; flex: 1 1 0; padding-inline: 4px; white-space: normal;
+        color: var(--link); font-size: .875rem;
+    }
+    :root[data-interface] .grid[data-overflow]:has(> .gridTools) { scroll-padding-block-start: 60px; }
+    :root[data-interface] .grid[data-overflow] > .gridTools + table th { top: 57px; }
+    :root[data-interface] #inspector :is(input,select,textarea) { scroll-margin-block: 88px; }
+}

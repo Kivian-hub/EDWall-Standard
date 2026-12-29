@@ -3,6 +3,9 @@ from src.i18n import tr
 
 from dataclasses import dataclass
 
+ROLE_NAMES = {"tag": "Functional position", "equipment": "Equipment",
+              "document": "Document", "general": "General"}
+
 
 class ClassError(ValueError):
     """Invalid identity, conflicting origin or incompatible reference."""
@@ -49,7 +52,7 @@ class ClassRecord:
         return self.change.name if self.change else self.original_name
 
     def __post_init__(self):
-        if self.role not in ("tag", "equipment", "document", "general"):
+        if self.role not in ROLE_NAMES:
             raise ClassError(tr('Unknown class role: {0!r}.').format(self.role))
         require_text(code=self.code, name=self.original_name)
 

@@ -1,6 +1,8 @@
 """Russian interface strings for management."""
 
 MESSAGES = {
+    "Access to a location": "Доступ к папке или ярлыку",
+    "Folder unavailable": "Папка недоступна",
     "Abstract fragment": "Абстрактный фрагмент",
     "Access control": "Управление доступом",
     "Access updated": "Настройки доступа сохранены",

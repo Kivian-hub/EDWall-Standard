@@ -7,6 +7,7 @@ from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 
 from src.model.classes import require_text
+from src.model.evidence import for_edit, validate_policy
 from src.model.tagging import Block, Tagging
 
 UNITS = {"Расход": ("м³/ч", "л/с"), "Давление": ("Па", "кПа", "МПа"),
@@ -157,14 +158,22 @@ class Standard(Tagging):
 
     requirements: dict = field(default_factory=dict)
 
-    def decide(self, key, state, reason, local=True, author=''):
+    def decide(self, key, state, reason, local=True, author='', *, evidence=None, criticality=None, catalog=None):
         obj, attr, stage = key.split("/")
         if not obj or attr not in self.attributes or stage not in self.stages or state not in STATES:
             raise ValueError(tr('Check cell and state.'))
         require_text(reason=reason)
         if state in ("optional", "required") and attr + "/" + stage not in self.assignments:
             raise ValueError(tr('Assign discipline and source first on «Stages».'))
+        previous = self.requirements.get(key, {})
+        if not previous and catalog is not None and self.basis.get("propagate") and evidence is None:
+            from src.model.requirement_preview import effective_cell
+            from src.model.tagging import ancestors
+            _, previous = effective_cell(self, ancestors(catalog, obj), attr, stage)
+        policy = for_edit(state, previous.get("evidencePolicy"), evidence, criticality)
         self.requirements[key] = dict(state=state, reason=reason, local=local)
+        if policy:
+            self.requirements[key]["evidencePolicy"] = policy
         if author.strip():
             self.requirements[key]['author'] = author.strip()
 
@@ -183,13 +192,15 @@ class Standard(Tagging):
                 raise ValueError(tr('An object class and a document class are required.'))
             if stage not in self.stages:
                 raise ValueError(tr('Document requires a stage.'))
-        for key in self.requirements:
+        for key, decision in self.requirements.items():
             obj, attr, stage = key.split("/")
             if obj not in roles or attr not in self.attributes or stage not in self.stages:
                 raise ValueError(tr('Class or property used in requirements matrix.'))
+            if "evidencePolicy" in decision:
+                validate_policy(decision["evidencePolicy"], decision["state"])
 
 
-    def preview(self, keys, state, reason, replace_local=False):
+    def preview(self, keys, state, reason, replace_local=False, *, catalog=None):
         from copy import deepcopy
 
         trial = deepcopy(self)
@@ -199,7 +210,7 @@ class Standard(Tagging):
             if old and old["local"] and not replace_local:
                 protected.append(key)
                 continue
-            trial.decide(key, state, reason, local=False)
+            trial.decide(key, state, reason, local=False, catalog=catalog)
             if trial.requirements[key] != old:
                 changed.append(key)
         return changed, protected
@@ -252,6 +263,9 @@ class Standard(Tagging):
     @classmethod
     def decode(cls, raw):
         data = json.loads(raw)
+        for cell in data.get("requirements", {}).values():
+            if "evidencePolicy" in cell:
+                validate_policy(cell["evidencePolicy"], cell["state"])
         data["attributes"] = {k: Attribute(**v) for k, v in data["attributes"].items()}
         data["blocks"] = {k: Block(**v) for k, v in data.get("blocks", {}).items()}
         return cls(**data)

@@ -20,7 +20,9 @@ async function setAppearance(page, frame, lang, theme, mode) {
     await frame.locator('#language').selectOption(lang);
     await frame.locator('#theme').selectOption(theme);
     await frame.locator('#saveLanguage').click();
-    const selector='html[lang='+lang+'][data-theme='+theme+'] #navigation button';
+    // The previous language finishes at 390 px, where the section picker replaces the navigation buttons.
+    const navigation=page.viewportSize().width===390?'#sectionPicker':'#navigation button';
+    const selector='html[lang='+lang+'][data-theme='+theme+'] '+navigation;
     await (mode==='portable'?page.frameLocator('iframe'):frame).locator(selector).first().waitFor();
     return mode==='portable'?page.frames()[1]:frame;
 }
@@ -181,10 +183,19 @@ async function exercise(page, frame, mode, output) {
             const variant=lang+'-'+width;
             await page.setViewportSize({width,height:narrow?844:768});
             const section=frame.locator('#navigation [data-page=classes]');
-            await section.focus();
-            await section.press('Enter');
+            if(narrow){
+                const picker=frame.locator('#sectionPicker');
+                await picker.selectOption('matrix');
+                await picker.focus();
+                await picker.selectOption('classes');
+                assert.equal(await picker.inputValue(),'classes');
+                assert.ok(await frame.locator('#canvas :focus').count());
+            }else{
+                await section.focus();
+                await section.press('Enter');
+                assert.equal(await frame.evaluate(()=>document.activeElement.dataset.page),'classes');
+            }
             assert.equal(await section.getAttribute('aria-current'),'page');
-            assert.equal(await frame.evaluate(()=>document.activeElement.dataset.page),'classes');
             for(const action of ['create','save','accept','import','validate']){
                 await palette(frame,text[lang][action]);
             }
@@ -225,7 +236,7 @@ async function exercise(page, frame, mode, output) {
     await frame.locator('#reason:visible').waitFor();
     assert.equal(await frame.locator('#narrowPanes [data-pane=properties]').getAttribute('aria-pressed'),'true');
     await snap('ru-390-review');
-    await frame.locator('#navigation [data-page=classes]').click();
+    await frame.locator('#sectionPicker').selectOption('classes');
     await frame.locator('#narrowPanes [data-pane=browse]').click();
     await frame.locator('#nodes:visible').waitFor();
     assert.match(await frame.locator('#nodes').innerText(),/Synthetic pump/);

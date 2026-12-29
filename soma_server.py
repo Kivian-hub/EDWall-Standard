@@ -12,6 +12,21 @@ from src.adapters.projects import ProjectError, ProjectStore
 from src.server.access import exclusive
 from src.server.http import listen
 from src.server.snapshot import backup, check, restore
+from src.support.server import lookup
+
+
+def error_message(exc):
+    """Do not send file paths, catalogue diagnostics or driver details to the console."""
+    if isinstance(exc, zipfile.BadZipFile):
+        return tr("Cannot read file")
+    if isinstance(exc, FileExistsError):
+        return tr("Specify a new directory.")
+    if isinstance(exc, (OSError, sqlite3.Error)):
+        return tr("Storage error.")
+    message = str(exc)
+    if message.startswith("[") or ".soma.sqlite" in message:
+        return tr("Project database integrity failure.")
+    return message
 
 
 def local(value):
@@ -31,7 +46,7 @@ def main():
     for cmd, args in {"init": [], "check": [], "issue": ["name"], "rotate": ["name"],
                       "role": ["name", "role"], "grant": ["project", "name", "role"], "import": ["file"],
                       "export": ["project", "folder"], "backup": ["file"],
-                      "restore": ["file", "sha256"]}.items():
+                      "support": ["number"], "restore": ["file", "sha256"]}.items():
         sub = commands.add_parser(cmd)
         for name in args:
             sub.add_argument(name)
@@ -49,6 +64,9 @@ def main():
             root.mkdir()
     elif not (root / "access.sqlite").is_file() or not (root / "projects").is_dir():
         raise ValueError(tr('Server installation not found.'))
+    if cmd == "support":
+        print(lookup(root, args.number))
+        return
     with exclusive(root) as office:
         if cmd in ("issue", "rotate"):
             print(office.issue(args.name, rotate=cmd == "rotate"))
@@ -97,4 +115,4 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, sqlite3.Error, ProjectError, ValueError, zipfile.BadZipFile) as exc:
-        sys.exit(tr('Error EDWall-Standard Server · {0}').format(exc))
+        sys.exit(tr('Error EDWall-Standard Server · {0}').format(error_message(exc)))

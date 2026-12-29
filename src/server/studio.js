@@ -1,7 +1,30 @@
 'use strict';
+function packageInstructions() {
+    return hint('[[t:Select one Excel workbook (.xlsx) or all CSV files for your format.]]')+
+        '<ul class="packageFormats">'+
+        '<li>1.0.0 · [[t:22 CSV files]]</li><li>1.1.0 · [[t:23 CSV files]]</li>'+
+        '<li>2.0.0 · [[t:27 CSV files]]</li></ul>';
+}
+function packageInput(id, label) {
+    return '<div class="packageInput" id="'+id+'Picker">'+
+        '<input type="file" hidden multiple accept=".xlsx,.csv" id="'+id+'" aria-label="'+esc(label)+'">'+
+        '<button type="button" id="'+id+'Choose" aria-describedby="'+id+'Count">'+esc(label)+'</button>'+
+        '<output id="'+id+'Count" for="'+id+'" aria-live="polite">[[t:Files selected]] · 0</output></div>';
+}
+function bindPackageInput(id) {
+    const field=el(id), button=el(id+'Choose'), count=el(id+'Count');
+    button.onclick=()=>{if(!field.disabled)field.click();};
+    field.addEventListener('change',()=>{count.textContent='[[t:Files selected]] · '+field.files.length;});
+    return field;
+}
 const pages = {classes:'[[t:Classes]]',attributes:'[[t:Attributes]]',matrix:'[[t:Matrix]]',relations:'[[t:Relationships]]',
     documents:'[[t:Documents]]',tags:'[[t:Tagging]]',terms:'[[t:Dictionaries]]',registers:'[[t:Reference data]]',profiles:'[[t:Profiles]]',definitions:'[[t:Definitions]]',library:'CFIHOS'};
 const roleNames = {tag:'[[t:Functional positions]]',equipment:'[[t:Equipment]]',document:'[[t:Documents]]',general:'[[t:General]]'};
+const evidenceTypes = {dataSheet:'[[t:Data sheet]]',certificate:'[[t:Certificate]]',register:'[[t:Register entry]]'};
+const criticalityNames = {blocking:'[[t:Blocking]]',advisory:'[[t:Advisory]]'};
+function policyLabel(policy) {
+    return policy ? evidenceTypes[policy.evidence]+' · '+criticalityNames[policy.criticality] : '';
+}
 const groups = {stages:'[[t:Stages]]',disciplines:'[[t:Disciplines]]',sources:'[[t:Data sources]]'};
 const sections = {properties:'[[t:Properties]]',network:'[[t:Schema]]',relations:'[[t:Relationships]]',documents:'[[t:Documents]]',tags:'[[t:Mask]]',source:'[[t:Origin]]'};
 const groupNames = {...groups,attributes:'[[t:Attributes]]',classes:'[[t:Classes]]',parents:'[[t:Parents]]',relations:'[[t:Relationships]]',
@@ -22,7 +45,10 @@ const heading = (name, actions='') => '<div class="line ledgerHeading"><h1>'+esc
 const empty = text => '<p class="empty">'+esc(text)+'</p>';
 const hint = text => '<p class="hint">'+esc(text)+'</p>';
 const tableView = (head,rows,none='[[t:No records yet]]') => rows.length ?
-    '<div class="grid"><div class="gridTools"><button type="button" class="columnTrigger" aria-label="[[t:Filter columns]]">[[t:Columns]]</button></div><table><thead><tr>'+head.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+
+    '<div class="grid"><div class="gridTools">'+
+    '<button type="button" data-column-edge="first">← [[t:First column]]</button>'+
+    '<button type="button" data-column-edge="last">[[t:Last column]] →</button>'+
+    '<button type="button" class="columnTrigger" aria-label="[[t:Filter columns]]">[[t:Columns]]</button></div><table><thead><tr>'+head.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+
     '</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+
     '</tbody></table></div>' : empty(none);
 let M, C, parents, selected, page='classes', tab='properties', filter='', stage='', dictionary='stages',
@@ -89,36 +115,62 @@ function initStudio() {
     render();
 }
 const openBranches=new Map();
+const filteredBranches=new Map();
 let treeProject='';
+let treeQuery='';
 document.addEventListener('click',event=>{
     if(event.target.closest('button'))return;
     const branch=event.target.closest('#nodes summary')?.parentElement;
     if(branch?.dataset.branch&&!filter&&!discovery.treeFilter())openBranches.set(branch.dataset.branch,!branch.open);
 });
 function drawTree() {
-    if(treeProject!==current.id){openBranches.clear();treeProject=current.id;}
+    if(treeProject!==current.id){openBranches.clear();filteredBranches.clear();treeProject=current.id;}
     const query=filter.toLocaleLowerCase().trim(), stars=discovery.treeFilter();
+    const queryKey=JSON.stringify([query,stars?[...stars]:null]);
+    if(treeQuery!==queryKey){filteredBranches.clear();treeQuery=queryKey;}
+    const branches=stars||query?filteredBranches:openBranches;
     const children={};
-    const shown=new Set();
+    const shown=new Set(), hits=new Set();
     for (const [k,c] of entries(C)) {
         (children[parents[k] || c.role] ||= []).push(k);
-        if ((stars||query) && (!stars||stars.has('classes/'+k)) && (cls(k)+' '+c.original_name).toLowerCase().includes(query)) lineage(k).forEach(id=>shown.add(id));
+        if ((stars||query) && (!stars||stars.has('classes/'+k)) && (cls(k)+' '+c.original_name).toLocaleLowerCase().includes(query)){
+            hits.add(k);
+            lineage(k).forEach(id=>shown.add(id));
+        }
     }
     const order=id=>M.definitions?.['class/'+id]?.sortOrder??Infinity;
     for(const ids of Object.values(children))ids.sort((a,b)=>order(a)-order(b));
-    const selectedPath=new Set(lineage(selected));
+    // Remember the path so selecting an already expanded ancestor never closes it.
+    for(const id of lineage(selected).slice(1))branches.set(id,true);
+    const defaultOpen=Boolean(stars||query||count(C)<40);
+    let branchIndex=0;
     const nodes = k => (children[k] || []).filter(id=>(!stars&&!query)||shown.has(id)).map(id=>{
         const descendants=nodes(id);
-        const row=btn(titleOf(id)+(M.definitions?.['class/'+id]?.obsolete?' · [[t:Obsolete]]':''),'pickClass',id,selected===id?'chosen':'');
+        const name=titleOf(id)+(M.definitions?.['class/'+id]?.obsolete?' · [[t:Obsolete]]':'');
+        const row='<button type="button" data-act="pickClass" data-key="'+esc(id)+'"'+
+            (!stars&&!query||hits.has(id)?' data-match':'')+
+            (selected===id?' class="chosen" aria-current="true"':'')+'>'+esc(name)+'</button>';
         if (!descendants) return '<div class="leaf">'+row+'</div>';
-        const open=stars||query||selectedPath.has(id)||(openBranches.get(id)??count(C)<40);
-        return '<details data-branch="'+esc(id)+'"'+(open?' open':'')+'><summary>'+row+'</summary>'+descendants+'</details>';
+        const open=branches.get(id)??defaultOpen;
+        const group='classBranch'+(++branchIndex);
+        return '<div class="classBranch"><div class="classRow">'+
+            '<button type="button" class="toggleClass" data-key="'+esc(id)+'" aria-controls="'+group+
+            '" aria-expanded="'+open+'" aria-label="[[t:Toggle child classes]] · '+esc(cls(id))+'"></button>'+row+
+            '</div><div id="'+group+'"'+(open?'':' hidden')+'>'+descendants+'</div></div>';
     }).join('');
     el('nodes').innerHTML=entries(roleNames).map(([k,name])=>{
         const rows=nodes(k);
         const key='role/'+k, open=stars||query||C[selected]?.role===k||(openBranches.get(key)??true);
         return rows?'<details data-branch="'+key+'"'+(open?' open':'')+'><summary class="branch">'+name+' <small>'+Object.values(C).filter(c=>c.role===k).length+'</small></summary>'+rows+'</details>':'';
     }).join('') || empty(query?'[[t:Nothing found]]':'[[t:Add the first class]]');
+    el('nodes').onclick=event=>{
+        const toggle=event.target.closest('.toggleClass');
+        if(!toggle)return;
+        const open=toggle.getAttribute('aria-expanded')!=='true';
+        toggle.setAttribute('aria-expanded',String(open));
+        el(toggle.getAttribute('aria-controls')).hidden=!open;
+        branches.set(toggle.dataset.key,open);
+    };
 }
 function render() {
     if(!current)return;
@@ -131,8 +183,13 @@ function renderContent() {
     if (!current) return;
     const views=current.reference?{classes:'[[t:Classes]]',attributes:'[[t:Attributes]]',matrix:'[[t:Matrix]]',relations:'[[t:Relationships]]',library:'[[t:Source cards]]'}:pages;
     const nav=el('navigation'), focusSection=nav.contains(document.activeElement);
+    const picker=el('sectionPicker');
     nav.innerHTML=entries(views).filter(([k])=>(k!=='library'||current.role!=='reviewer')&&(k!=='definitions'||M.definitions?.ism))
         .map(([k,name])=>'<button data-page="'+k+'"'+(page===k?' class="active" aria-current="page"':'')+'>'+name+'</button>').join('');
+    const routes=[...nav.querySelectorAll('[data-page]'),...el('bar').querySelectorAll('[data-page]:not([hidden])')];
+    picker.replaceChildren(...routes.map(b=>new Option(b.textContent,b.dataset.page)));
+    picker.value=page;
+    picker.onchange=()=>routes.find(b=>b.dataset.page===picker.value)?.click();
     if(focusSection)(nav.querySelector('[aria-current="page"]')||nav.querySelector('button'))?.focus({preventScroll:true});
     article.dataset.page=page;
     el('tree').hidden=!['classes','matrix','tags','documents','relations'].includes(page);
@@ -153,11 +210,13 @@ function renderContent() {
         drawTree();
         el('findClass').oninput=e=>{filter=e.target.value;drawTree();discovery.mark();};
         el('findClass').onkeydown=e=>{
-            if(e.key!=='Enter')return;
-            const matches=[...el('nodes').querySelectorAll('[data-act=pickClass]')];
+            if(e.key!=='Enter'||e.isComposing)return;
+            e.preventDefault();
+            // Ancestors give context but are not search results.
+            const matches=[...el('nodes').querySelectorAll('[data-act=pickClass][data-match]')];
             const exact=matches.filter(b=>C[b.dataset.key].code.toLowerCase()===filter.trim().toLowerCase());
             const choice=exact.length===1?exact[0]:matches.length===1?matches[0]:null;
-            if(choice){choice.click();el('nodes').querySelector('.chosen')?.focus();}
+            if(choice)choice.click();
             else (exact[0]||matches[0])?.focus();
         };
         el('nodes').querySelector('.chosen')?.scrollIntoView({block:'nearest'});
@@ -213,9 +272,10 @@ function renderContent() {
         if(tab==='documents') sub.innerHTML=documents();
         if(tab==='tags') tagCard(sub);
         if(tab==='source') {
-            sub.innerHTML=tableView(['[[t:Field]]','[[t:Value]]'],[['[[t:Composition]]',esc(compositionSource('classes',selected)||'—')],['[[t:Source]]',esc(c.origin.source)],['[[t:Revision]]',esc(c.origin.version)],
-                ['[[t:Identifier]]',code(c.origin.record_id)],['[[t:Original name]]',esc(c.original_name)],['[[t:Reason]]',esc(c.change?.reason || '—')]])+
-                (copy?hint('[[t:Transferred from]] '+copy.code+' · '+copy.uid)+btn('[[t:Card]] CFIHOS','card',copy.uid):'')+
+            const local=c.origin.source==='PROJECT', business=local||c.origin.source==='CFIHOS';
+            sub.innerHTML=tableView(['[[t:Field]]','[[t:Value]]'],[['[[t:Composition]]',esc(compositionSource('classes',selected)||'—')],['[[t:Source]]',esc(local?'[[t:Project]]':c.origin.source)],['[[t:Revision]]',esc(local&&c.origin.version==='DRAFT'?'[[t:Draft]]':c.origin.version)],
+                [business?'[[t:Code]]':'[[t:Identifier]]',code(business?c.code:c.origin.record_id)],['[[t:Original name]]',esc(c.original_name)],['[[t:Reason]]',esc(c.change?.reason || '—')]])+
+                (copy?hint('[[t:Transferred from]] CFIHOS '+copy.version+' · '+copy.code)+btn('[[t:Card]] CFIHOS','card',copy.uid):'')+
                 (c.origin.source==='CFIHOS'?btn('[[t:Card]] CFIHOS','card',c.origin.record_id):editBtn('[[t:Retire class]]','retire',selected,'danger'));
         }
     } else if(page==='attributes') attributes(canvas);
@@ -259,7 +319,7 @@ function updateRequirementCard() {
     const masks=localMasks(maskOwner).map(({rule})=>M.rules[rule]?.name).filter(Boolean);
     const states=rows.map(({id:key,value,owner})=>'<li data-rule-state="'+esc(value.state)+'">'+
         '<span>'+esc(M.stages[key.split('/').at(-1)])+'</span><strong>'+esc(current.states[value.state])+'</strong>'+
-        '<small>'+esc(owner===selected?'[[t:Direct]]':'[[t:Inherited]] · '+cls(owner))+'</small></li>');
+        '<small>'+esc([owner===selected?'[[t:Direct]]':'[[t:Inherited]] · '+cls(owner),policyLabel(value.evidencePolicy)].filter(Boolean).join(' · '))+'</small></li>');
     const chain=M.layers[id]||{}, levels=['base','corporate','customer','project'].filter(key=>chain[key]);
     const previous=chain[levels.at(-2)]?.value;
     const comparison=[
@@ -292,7 +352,7 @@ function classProperties(obj) {
 }
 function relatedClasses(obj) {
     return current.catalog.installations.filter(i=>i.tag_id===obj||i.equipment_id===obj)
-        .map(i=>[i.tag_id===obj?i.equipment_id:i.tag_id,i.origin.source]);
+        .map(i=>[i.tag_id===obj?i.equipment_id:i.tag_id,i.origin.source==='PROJECT'?'[[t:Project]]':i.origin.source]);
 }
 function noProperties() {
     const role=C[selected].role;
@@ -347,7 +407,9 @@ function cellButton(k,s,cell,obj=selected) {
     const state=cell?.value.state;
     const label=current.states[state] || (page==='matrix'?'＋ [[t:Undefined]]':'＋');
     const owner=cell && cell.owner!==obj ? '<small>[[t:from]] '+esc(titleOf(cell.owner))+'</small>':'';
-    const source=page==='matrix'?'<small>'+link('[[t:View source]]','cellSource',[obj,k,s].join('/'))+'</small>':'';
+    const policy=cell?.value.evidencePolicy;
+    const source=(policy?'<small>'+esc(policyLabel(policy))+'</small>':'')+
+        (page==='matrix'?'<small>'+link('[[t:View source]]','cellSource',[obj,k,s].join('/'))+'</small>':'');
     if (!editable() || s===M.basis.stage) {
         const mark='<span class="cellState" data-rule-state="'+esc(state||'undetermined')+'">'+esc(state?label:'[[t:Undefined]]')+'</span>';
         return mark+owner+source;
@@ -450,6 +512,97 @@ function matrixLegend(){
     return '<ul class="matrixLegend" aria-label="[[t:Requirement states]]">'+
         entries(current.states).map(([state,label])=>'<li data-rule-state="'+esc(state)+'">'+esc(label)+'</li>').join('')+'</ul>';
 }
+function requirementPreview() {
+    if(current.reference||current.retired||current.role==='reviewer'||stage===M.basis.stage||!count(M.attributes))return;
+    const statuses={
+        checked:'[[t:Value checked]]',missing:'[[t:Missing value]]',optionalEmpty:'[[t:Optional value absent]]',
+        excluded:'[[t:Excluded]]',unknown:'[[t:Applicability unknown]]',invalid:'[[t:Invalid sample value]]',
+        error:'[[t:Evaluation error]]'
+    };
+    const chosen=[...effective('requirements',selected)].find(([suffix])=>suffix.endsWith('/'+stage));
+    const pane=document.createElement('details');
+    pane.id='requirementPreview';
+    pane.innerHTML='<summary>[[t:Preview applicability]] · '+esc(M.stages[stage])+'</summary>'+
+        '<label>[[t:Attribute]]'+pick('sampleAttribute','[[t:Attribute]]',attrOptions(),chosen?.[0].split('/')[0])+'</label>'+
+        '<label>[[t:Paste up to 200 tab-separated rows from a spreadsheet. Repeat an object for each occurrence.]]'+
+        '<textarea rows="4" id="sampleValues" spellcheck="false" aria-describedby="sampleColumns"></textarea></label>'+
+        '<p class="hint" id="sampleColumns">[[t:Object]] · [[t:Class code]] · [[t:Value]] · [[t:Unit]]</p>'+
+        '<div class="line"><button type="button" id="sampleCheck">[[t:Preview]]</button>'+
+        '<button type="button" id="sampleKeep" disabled>[[t:Keep for comparison]]</button>'+
+        '<button type="button" id="sampleForget" hidden>[[t:Clear comparison]]</button></div>'+
+        '<p role="status"></p><div id="sampleResults"></div>';
+    el('rows').before(pane);
+    const field=el('sampleAttribute'), sample=el('sampleValues'), button=el('sampleCheck');
+    const status=pane.querySelector('[role=status]'), results=el('sampleResults');
+    if(C[selected])sample.placeholder='P-001\t'+C[selected].code;
+    let serial=0, baseline=null, latest=null;
+    const keep=el('sampleKeep'), forget=el('sampleForget');
+    const rowKey=row=>JSON.stringify([row.id,row.code]);
+    const reset=()=>{
+        serial++;
+        latest=null;
+        keep.disabled=true;
+        status.textContent=baseline?'[[t:Ready to compare. Edit the sample and preview again.]]':'';
+        results.replaceChildren();
+    };
+    keep.onclick=()=>{
+        baseline=new Map(latest.map(row=>[rowKey(row),row]));
+        forget.hidden=false;
+        reset();
+        sample.focus();
+    };
+    field.onchange=forget.onclick=()=>{
+        baseline=null;
+        forget.hidden=true;
+        reset();
+    };
+    sample.oninput=reset;
+    button.onclick=async()=>{
+        const request=++serial;
+        keep.disabled=button.disabled=true;
+        results.replaceChildren();
+        status.textContent='[[t:Processing]]…';
+        try {
+            // Preserve every pasted row. HTML maxlength silently cuts values at UTF-16 boundaries.
+            const text=sample.value;
+            if(text.length>65536 || (text.length>32768 && Array.from(text).length>32768)) {
+                status.textContent='[[t:Use at most 200 rows and 32768 characters.]]';
+                return;
+            }
+            const report=await api({op:'requirementPreview',project:current.id,generation:current.generation,
+                started:current.lock?.owner===el('identity').textContent&&current.role==='editor'?current.lock.started:'',
+                stage,attr:field.value,sample:text});
+            if(request!==serial||!pane.isConnected)return;
+            status.textContent=report.rows.length?'[[t:Applicable]] · '+report.applicable.length+' / '+report.rows.length:
+                '[[t:No sample objects]]';
+            latest=report.rows;
+            keep.disabled=!latest.length;
+            const previous=new Map(baseline);
+            const rows=latest.map(row=>{
+                const before=previous.get(rowKey(row));
+                previous.delete(rowKey(row));
+                return [esc(row.id),esc(row.code),esc(statuses[row.status]),
+                    ...(baseline?[esc(before?statuses[before.status]:'[[t:New object]]')]:[]),
+                    row.minimum==null?'—':esc(row.count+' / '+row.minimum+'…'+(row.maximum==='unbounded'?'∞':row.maximum)),
+                    esc(criticalityNames[row.criticality]||'—'),
+                    esc(row.evidence===''?'[[t:Not specified]]':evidenceTypes[row.evidence]||'—'),
+                    esc(row.owner?cls(row.owner):'—'),
+                    esc([row.detail,row.reason].filter(Boolean).join(' · '))];
+            });
+            for(const row of previous.values())rows.push([esc(row.id),esc(row.code),'[[t:Absent from sample]]',
+                esc(statuses[row.status]),'—','—','—','—','—']);
+            results.innerHTML=hint('[[t:Source]] · '+(report.source||'—')+' / [[t:Type]] · '+current.kinds[report.valueKind]+
+                ' / [[t:Allowed units]] · '+(report.units.join(', ')||'—'))+
+                hint('[[t:This preview checks values only. Review the supporting records separately.]]')+
+                tableView(['[[t:Object]]','[[t:Class]]','[[t:Status]]',...(baseline?['[[t:Previous result]]']:[]),
+                    '[[t:Occurrence count]]','[[t:Criticality]]','[[t:Evidence type]]','[[t:From class]]','[[t:Reason]]'],rows,'[[t:No sample objects]]');
+        } catch(error) {
+            if(request===serial&&pane.isConnected)status.textContent=error.message;
+        } finally {
+            button.disabled=false;
+        }
+    };
+}
 function matrix(canvas) {
     canvas.innerHTML=heading('[[t:Requirements matrix]]',(!current.reference&&selected?btn('[[t:Relationships]]','graphRoot',selected):'')+editBtn('[[t:For a group of classes]]','requirement','bulk')+add('[[t:Requirement]]','requirement'))+
         '<div class="line">'+searchBox()+pick('stage','[[t:Stage]]',M.stages,stage)+
@@ -457,6 +610,7 @@ function matrix(canvas) {
         btn(gridMode?'[[t:Attributes as rows]]':'[[t:Classes as rows]]','transpose')+'</div><div id="rows"></div>';
     if (!stage) {canvas.innerHTML+=hint('[[t:Create a stage in]] "[[t:Dictionaries]]".');return;}
     el('rows').insertAdjacentHTML('beforebegin',matrixLegend());
+    requirementPreview();
     if(stage===M.basis.stage)el('rows').insertAdjacentHTML('beforebegin',hint('[[t:Base properties have no project obligation. Select a project stage or create one in]] "[[t:Dictionaries]]".'));
     el('stage').onchange=e=>{stage=e.target.value;gridOffset=0;render();};
     if(gridMode)return classGrid();
@@ -531,7 +685,7 @@ function relations() {
     const rows=current.catalog.installations.filter(i=>[i.tag_id,i.equipment_id].includes(selected));
     return heading('[[t:Position and equipment]]',add('[[t:Relationship]]','connect'))+tableView(['[[t:Tag]]','[[t:Equipment]]','[[t:Source]]',''],
         rows.map(i=>[link(cls(i.tag_id),'pickClass',i.tag_id),link(cls(i.equipment_id),'pickClass',i.equipment_id),
-            esc(i.origin.source),i.origin.source==='PROJECT'?editBtn('[[t:Revert]]','disconnect',i.id):'']));
+            esc(i.origin.source==='PROJECT'?'[[t:Project]]':i.origin.source),i.origin.source==='PROJECT'?editBtn('[[t:Revert]]','disconnect',i.id):'']));
 }
 function documents() {
     const docs=C[selected]?.role==='document'?entries(M.documents).filter(([k])=>k.split('/')[1]===selected)
@@ -641,8 +795,8 @@ async function libraryView(canvas) {
         if(error.status===422){
             const guidance=globalThis.standardPortable
                 ? '[[t:Portable can edit models without this library. To use a licensed copy, ask your administrator to set it up in Server.]]'
-                : '[[t:Ask your administrator to install the verified library file in .local/library and restart the application.]]';
-            canvas.innerHTML+=hint(guidance)+(globalThis.standardPortable?'':code('.local/library/cfihos-2.0.0.sqlite'));
+                : '[[t:Ask your administrator to install the licensed library and restart Standard.]]';
+            canvas.innerHTML+=hint(guidance);
         }
         warn(error.message);
         return;
@@ -656,9 +810,10 @@ async function libraryView(canvas) {
     ]),['[[t:Code]]','[[t:Class]]','EN','[[t:Role]]','[[t:Properties]]','']));
 }
 const fieldTitles={ru:'[[t:Name]]',en:'[[t:Name]] EN',definition:'[[t:Definition]]',english:'[[t:Definition]] EN',name:'[[t:Name]]',
+    evidencePolicy:'[[t:Supporting records]]',evidence:'[[t:Evidence type]]',criticality:'[[t:Criticality]]',
     code:'[[t:Code]]',kind:'[[t:Type]]',quantity:'[[t:Quantity]]',unit:'[[t:Unit]]',example:'[[t:Example]]',low:'[[t:Minimum]]',high:'[[t:Maximum]]',
     length:'[[t:Length]]',state:'[[t:Obligation]]',discipline:'[[t:Discipline]]',source:'[[t:Source]]',values:'[[t:Values]]',value:'[[t:Value]]',
-    original_name:'[[t:Original name]]',role:'[[t:Role]]',change:'[[t:Write]]',origin:'[[t:Origin]]',reason:'[[t:Reason]]',author:'[[t:Author]]',
+    original_name:'[[t:Original name]]',role:'[[t:Role]]',change:'[[t:Renamed]]',changed_at:'[[t:Date of change]]',origin:'[[t:Origin]]',reason:'[[t:Reason]]',author:'[[t:Author]]',
     base:'[[t:Base]]',corporate:'[[t:Corporate]]',customer:'[[t:Customer]]',project:'[[t:Project]]',version:'[[t:Version]]',attribute:'[[t:Attribute]]',rule:'[[t:Mask]]',
     order:'[[t:Block order]]',regex:'[[t:Expression]]',codes:'[[t:Codes]]',enabled:'[[t:Applicability]]',dialect:'[[t:Dialect]]',limit:'[[t:Limit]]',
     mappings:'[[t:Mappings]]',equipment_id:'[[t:Equipment]]',tag_id:'[[t:Position]]',local:'[[t:Local exception]]',
@@ -672,20 +827,28 @@ function initComparison(editions){
     root.innerHTML='<div class="line">'+pick('revA','[[t:Original revision]]',choices,base)+' → '+
         pick('revB','[[t:Compare to]]',{'':latest,...choices},'')+
         '<button class="primary" id="compareRev">[[t:Compare]]</button></div>'+
-        hint('[[t:Saved standard items are compared by ID. History and project details are excluded]].')+
+        hint('[[t:Compare saved items by identity. Name changes are shown separately for each revision.]]')+
         '<div id="changes"></div>';
     const out=el('changes'), a=el('revA'), b=el('revB');
     a.onchange=b.onchange=()=>out.replaceChildren();
     el('compareRev').onclick=run(async()=>{
         const edition=a.value, against=b.value;
         out.replaceChildren();
-        const {rows,titles}=await api({op:'editions',project:model.id,generation:model.generation,edition,against});
+        const {rows,titles,renames=[]}=await api({op:'editions',project:model.id,generation:model.generation,edition,against});
         if(current!==model||edition!==a.value||against!==b.value)return;
-        if(!rows.length){out.innerHTML=hint('[[t:No model differences]].');return;}
-        const types={added:'[[t:Added]]',changed:'[[t:Modified]]',removed:'[[t:Deleted]]'};
         const section=g=>groupNames[g]||fieldTitles[g]||g;
+        const trail=renames.length?'<details id="nameHistory"><summary>[[t:Name history]] · '+renames.length+'</summary>'+
+            tableView(['[[t:Revision]]','[[t:Section and item]]','[[t:Field]]','[[t:Before]]','[[t:After]]'],
+                renames.map(r=>[
+                    esc(r.origin+' → '+(r.target||latest)),esc(section(r.group)+' · '+r.title),
+                    esc(r.field.startsWith('values/')?fieldTitles.values+' · '+r.field.slice(7):
+                        r.field==='ru'?fieldTitles.ru+' RU':fieldTitles[r.field]),
+                    esc(r.before),esc(r.after)
+                ]))+'</details>':'';
+        if(!rows.length){out.innerHTML=trail+hint('[[t:No model differences]].');return;}
+        const types={added:'[[t:Added]]',changed:'[[t:Modified]]',removed:'[[t:Deleted]]'};
         const byGroup=Object.fromEntries([...new Set(rows.map(r=>r.group))].map(g=>[g,section(g)]));
-        out.innerHTML='<div class="line">'+pick('revGroup','[[t:Section]]',{'':'[[t:All sections]]',...byGroup})+
+        out.innerHTML=trail+'<div class="line">'+pick('revGroup','[[t:Section]]',{'':'[[t:All sections]]',...byGroup})+
             pick('revKind','[[t:Changes]]',{'':'[[t:All changes]]',...types})+
             '<input type="search" id="revQuery" aria-label="[[t:Search changes]]" placeholder="[[t:Code, field or value]]"></div>'+
             '<div id="delta"></div>';
@@ -696,8 +859,10 @@ function initComparison(editions){
             if(typeof v==='object')return JSON.stringify(v);
             if(key==='kind'&&Object.hasOwn(current.kinds,v))return current.kinds[v];
             if(key==='state'&&Object.hasOwn(current.states,v))return current.states[v];
+            if(key==='evidence'&&Object.hasOwn(evidenceTypes,v))return evidenceTypes[v];
+            if(key==='criticality'&&Object.hasOwn(criticalityNames,v))return criticalityNames[v];
             if(key==='role'&&Object.hasOwn(roleNames,v))return roleNames[v];
-            if(Object.hasOwn(titles,v))return titles[v]+' ['+v.slice(0,8)+']';
+            if(Object.hasOwn(titles,v))return titles[v];
             return v===''?'[[t:Empty]]':String(v);
         }
         const items=rows.flatMap(r=>r.fields.map(f=>{
@@ -746,6 +911,8 @@ function runButton(e) {
             ['[[t:Attribute]]',esc(attrTitle(attr))+' '+code(M.attributes[attr].code)],
             ['[[t:Stage]]',esc(M.stages[s])],['[[t:Revision]]',esc(current.revision)],
             ['[[t:Requirement]]',esc(current.states[cell?.value.state]||'[[t:Undefined]]')],
+            ['[[t:Evidence type]]',esc(evidenceTypes[cell?.value.evidencePolicy?.evidence]||'—')],
+            ['[[t:Criticality]]',esc(criticalityNames[cell?.value.evidencePolicy?.criticality]||'—')],
             ['[[t:From class]]',esc(cell?cls(cell.owner):'—')],
             ['[[t:Discipline]]',esc(M.disciplines[assignment?.discipline]||'—')],
             ['[[t:Source]]',esc(M.sources[assignment?.source]||'—')],
@@ -804,17 +971,30 @@ function runButton(e) {
         if(article.classList.contains('hidePanels'))el('panels').click();
         discovery.revealPane('properties',b);
         el('attribute').value=focusAttr=key;showAttribute();
-        el('inspector').scrollIntoView({block:'nearest'});el('name').focus();return;
+        const field=el('fields').disabled?el('attribute'):el('name');
+        field.focus({preventScroll:true});
+        field.scrollIntoView({block:'center'});
+        return;
     } else if(act){run(()=>openForm(act,key))();return;}
     else return;
     render();
+    if(dest==='classes' && innerWidth<=900 && document.activeElement===el('sectionPicker')){
+        const row=el('sub')?.querySelector('.selectedRow [data-act=focus]');
+        if(row && focusAttr && row.dataset.key===focusAttr){
+            row.focus({preventScroll:true});
+            row.scrollIntoView({block:'center',inline:'nearest'});
+        }else focusCanvas();
+    }
     if(dest==='export'&&innerWidth<=900){
         const heading=el('exchange').querySelector('h1');
         heading.tabIndex=-1;
         heading.focus({preventScroll:true});
         heading.scrollIntoView({block:'start'});
     }
-    if(act==='pickClass'&&discovery.revealPane('model'))focusCanvas();
+    if(act==='pickClass'){
+        if(discovery.revealPane('model'))focusCanvas();
+        else if(b.closest('#nodes'))el('nodes').querySelector('.chosen')?.focus({preventScroll:true});
+    }
 }
 el('newProject').onclick=run(()=>{ if (confirmLeaveModel()) return openForm('create'); });
 el('useAll').onclick=run(()=>openForm('create','*'));

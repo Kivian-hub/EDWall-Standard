@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from src.exchange.files import save
+from src.exchange.inventory import TABLE_LABELS, coverage, rule_report, source_titles, transfer_status
 from src.exchange.contract import EDWALL, EDWALL_PROFILE, VERSION
 from src.adapters.revisions import publication
 from src.exchange.package import Package
@@ -46,7 +47,16 @@ def download(office, key, data):
         sources = [f"{item['name']} · {item['version']}" for item in rows["Sources"]]
         tables = {table: len(items) for table, items in rows.items()}
         description = lines + sources + [f"{table} · {count}" for table, count in tables.items()]
-        return dict(description="\n".join(description), notes=lines, sources=sources, tables=tables)
+        status = transfer_status(rows)
+        notes = [lines[0], tr("Profile ") + rows["Manifest"][0]["profile_version"],
+                 *coverage(rows, snapshot, status)]
+        if data.get("bundle") == "3.0.0":
+            notes.insert(1, rev + " · " + destination + " · " + version)
+        return dict(description="\n".join(description), notes=notes, tables=tables,
+                    transfer=status, ruleReport=rule_report(rows, snapshot, status),
+                    sources=source_titles(rows, snapshot, office.store.open(key).name),
+                    projectSource=next(i for i, row in enumerate(rows["Sources"]) if row["id"] == "project"),
+                    tableLabels={key: tr(TABLE_LABELS[key]) for key in tables})
     if data.get("bundle") == "3.0.0":
         from src.exchange.bundle import bundle
         return bundle(office.root, snapshot, rows, data["format"], rev)

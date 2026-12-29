@@ -291,15 +291,24 @@ fieldset{padding:0;min-width:0;border:0}
 #more,#commit{margin-top:8px;width:100%}
 #tree input{margin:8px 0}
 #nodes{flex:1;overflow:auto;padding:0 2px 8px}
-#nodes details details,#nodes .leaf{margin-left:9px;padding-left:8px;border-left:1px solid var(--border)}
+#nodes .classBranch,#nodes .leaf{margin-left:6px;padding-left:7px;border-left:1px solid var(--border)}
 #nodes summary{color:var(--sub);font-size:12px}
 #nodes summary.branch{font-size:12px;font-weight:600;padding:7px 0;margin-top:4px;color:var(--ink)}
 .branch small{float:right}
 #nodes button{
     width:100%;background:transparent;text-align:left;border:none;border-radius:6px;
-    font-size:13px;font-weight:400;padding:5px 7px;min-height:28px;color:var(--text);
+    font-size:13px;font-weight:400;padding:5px 7px;min-height:34px;color:var(--text);
 }
-#nodes summary button{width:calc(100% - 17px)}
+#nodes .classRow{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:4px}
+#nodes .toggleClass{text-align:center;font-size:16px;line-height:1;padding:0}
+#nodes .toggleClass::before{content:"▸"}
+#nodes .toggleClass[aria-expanded=true]::before{content:"▾"}
+#nodes button:focus-visible{outline-offset:-3px}
+#nodes [data-act=pickClass]{min-width:0;overflow-wrap:anywhere}
+@media(max-width:900px){
+    #nodes .classRow{grid-template-columns:44px minmax(0,1fr)}
+    #nodes button{min-height:44px}
+}
 #nodes button.chosen,#nodes button:hover{background:var(--pale-strong);color:var(--blue);font-weight:600}
 .treeBottom{padding-top:10px;border-top:1px solid var(--border)}
 .treeBottom button{flex:auto}
@@ -421,8 +430,17 @@ footer{bottom:0;justify-content:end;border-top:1px solid var(--border)}
 #matches .pickRow button{padding:4px 8px;font-size:12.5px}
 #matches .pickRow span{overflow-wrap:break-word}
 
-#direct3D { padding-block: 10px; }
-#send3DHint { margin-block: 6px; }
+#exchangeCommands {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 8px 12px;
+}
+#direct3D:not([hidden]) { display: contents; }
+#exchangeCommands button { min-height: 44px; white-space: normal; }
+#send3DHint, #send3DStatus { grid-column: 1 / -1; }
+#send3DHint { margin: 0; }
+#send3DStatus:empty { margin-top: -8px; }
 #send3DStatus { display: block; overflow-wrap: anywhere; }
 #send3DStatus[data-state=received] { color: var(--success); }
 #send3DStatus[data-state]:not(:is([data-state=received],[data-state=preparing],[data-state=opening],[data-state=waiting])) { font-weight: 650; }
@@ -497,6 +515,13 @@ article[data-page="matrix"] th:first-child{z-index:2}
 #rows>.hint{margin:6px 0}
 #nodes button{word-break:normal}
 article[data-page="matrix"] #rows:has(.byClass) .grid{max-height:calc(100dvh - 340px);min-height:140px}
+#requirementPreview{margin-block:8px;padding:4px 10px;border:1px solid var(--border);border-radius:8px}
+#requirementPreview summary{cursor:pointer;padding-block:8px;font-weight:600}
+#requirementPreview label{margin-top:8px}
+#requirementPreview textarea{white-space:pre;tab-size:14;overflow:auto}
+#requirementPreview :is(select,textarea){width:100%;min-width:0}
+#requirementPreview .grid{max-height:40dvh}
+#requirementPreview [role=status]{display:inline-block;margin-inline:10px}
 .byClass thead{position:sticky;top:0;z-index:3}
 article[data-page="matrix"] .byClass thead th{position:static;border-right:1px solid var(--border)}
 article[data-page="matrix"] .byClass thead tr:first-child th:first-child{position:sticky;left:0}
@@ -637,6 +662,10 @@ th[aria-sort=descending]::after{content:" ↓"}
 #viewer .grid{max-height:49dvh}
 #viewer td{min-width:120px;max-width:360px;white-space:pre-wrap}
 #viewer #fileError{color:var(--danger)}
+.packageFormats,.packageInput{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;max-width:100%;min-width:0}
+.packageFormats{list-style:none;margin:8px 0;padding:0}
+.packageFormats li,.packageInput output{font-size:inherit;color:var(--sub)}
+.packageInput button{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 #viewer summary{color:var(--blue);font-weight:600}
 #viewer button.link{max-width:225px;overflow-wrap:break-word}
 #viewer td:has(button.link){min-width:165px}

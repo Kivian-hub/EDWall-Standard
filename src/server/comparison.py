@@ -5,7 +5,9 @@ from types import SimpleNamespace
 from src.i18n import tr
 from src.adapters.revisions import publication
 from src.exchange.contract import EDWALL
+from src.exchange.evidence import package_policies
 from src.exchange.package import Package
+from src.exchange.presentation import describe_changes
 from src.exchange.viewer import read_upload
 from src.model.profiles import digest
 from src.server.editor import differences, fields_changed
@@ -20,6 +22,15 @@ def indexed(package):
 def compare_packages(left, right):
     a, b = indexed(left), indexed(right)
     rows = []
+    previous, current = package_policies(left), package_policies(right)
+    for key in sorted(previous.keys() | current.keys()):
+        old, new = previous.get(key, {}), current.get(key, {})
+        if old.get("value") == new.get("value"):
+            continue
+        kind = "added" if not old else "removed" if not new else "changed"
+        rows.append(dict(group="evidencePolicy", key=key, title=(new or old)["title"], flags=[kind],
+                         fields=[dict(path=[tr("Supporting records")], before=old.get("value", "—"),
+                                      after=new.get("value", "—"))]))
     for group, items in sorted(differences(a,b).items()):
         for key, change in sorted(items.items()):
             old, new = change["before"], change["after"]
@@ -63,4 +74,4 @@ def compare(office, store, project, data):
                                        event=SimpleNamespace(revision="draft"),
                                        checksum=digest([project.id,project.generation,model.encode()]))
         right = Package(snapshot, manifest["profile"], manifest["schema_version"]).assemble()
-    return compare_packages(left,right)
+    return describe_changes(compare_packages(left, right), left, right)

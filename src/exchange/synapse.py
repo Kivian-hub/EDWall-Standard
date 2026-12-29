@@ -1,6 +1,7 @@
 """Report incompatible data before creating either Synapse file format."""
 from collections import defaultdict
 from src.i18n import tr
+from src.exchange.evidence import unsupported_policies
 from src.model.profiles import check_profile
 from src.model.registers import kind
 
@@ -12,6 +13,7 @@ def mask_assignment_issues(model, catalog, version):
 
 def blockers(model, catalog, version="1.0.0"):
     issues = mask_assignment_issues(model, catalog, version)
+    issues.extend(unsupported_policies(model, catalog))
     config = model.profiles.get("Synapse")
     if config is None:
         issues.append(tr("Configure profile {0}.").format("Synapse"))
@@ -54,7 +56,7 @@ def require_supported(model, catalog):
         raise ValueError("\n".join(issues))
 
 
-def limitations(rows, catalog):
+def limitations(rows, catalog, *, technical=True):
     names = {c.id:c.code for c in catalog.classes}
     def explain(reason):
         if reason == "dialect":
@@ -63,5 +65,6 @@ def limitations(rows, catalog):
             return tr("This expression exceeds the Synapse length limit.")
         return tr("This element needs a source constraint that Synapse can evaluate.")
     return [tr("Validation unavailable") + " · " + names[r["class_id"]] + " · " +
-            r["template_id"] + " · " + explain(r["limitation"]) + " · " + r["limitation"]
+            (r["template_id"] if technical else r["template_id"].removeprefix("template/")) + " · " +
+            explain(r["limitation"]) + (" · " + r["limitation"] if technical else "")
             for r in rows.get("ClassTemplates", ()) if r["limitation"]]

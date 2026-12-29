@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import zipfile
 import zlib
 
-from src.exchange.contract import EDWALL, UPLOAD_TABLES, specification, version_of
+from src.exchange.contract import EDWALL, UPLOAD_TABLES, PackageError, specification, version_of
 from src.exchange.reader import read_package
 from src.model.standard import Attribute
 from src.model.tagging import Block
@@ -20,7 +20,7 @@ from src.adapters.classes import catalog
 def read_upload(raw, root):
     items = json.loads(raw)
     if not isinstance(items, list) or not items or len(items) > len(UPLOAD_TABLES):
-        raise ValueError(tr('Select one workbook XLSX or a full package CSV.'))
+        raise ValueError(tr('Select one Excel workbook or a complete set of CSV files.'))
     with TemporaryDirectory(dir=root) as directory:
         target = Path(directory)
         for item in items:
@@ -48,13 +48,34 @@ def read_upload(raw, root):
                 target.write_bytes(content)
             else:
                 if name not in {k+".csv" for k in UPLOAD_TABLES} or (target / name).exists():
-                    raise ValueError(tr('Select tables from one package Soma without duplicates.'))
+                    raise ValueError(tr('The selection must contain one complete export without duplicate tables.'))
                 (target / name).write_bytes(content)
-        return read_package(target)
+        try:
+            return read_package(target)
+        except PackageError as exc:
+            detail = str(exc)
+            if "mixed package_id" in detail or detail.startswith("Manifest[") and "inconsistent" in detail:
+                message = tr("The files belong to different exports. Select files from a single revision.")
+            elif detail == "EDWall-3D · package_id":
+                message = tr("This export contains changes. Open the original files or export the revision again.")
+            elif detail.startswith("StandardSnapshot"):
+                message = tr("The publication is incomplete. Export the entire revision again.")
+            elif detail.endswith(tr("{0}: incorrect headings or field order").format("")):
+                message = tr("Check the column headings and their order. Use the original export.")
+            else:
+                message = tr("Cannot read this package. Select an original workbook or all CSV tables from one export.")
+            raise ValueError(message) from exc
 
 
 def inspect_package(rows):
-    return dict(tables=rows, fingerprint=digest(rows),
+    from src.exchange.evidence import package_policies
+    from src.exchange.inventory import TABLE_LABELS, transfer_notes, transfer_status
+    from src.exchange.presentation import FIELDS, Reading, caption
+    status = transfer_status(rows)
+    return dict(tables=rows, fingerprint=digest(rows), policies=list(package_policies(rows).values()),
+                transfer=status, transferNotes=transfer_notes(status),
+                columns={k: caption(k) for k in FIELDS}, display=Reading(rows).values(),
+                labels={k: tr(TABLE_LABELS[k]) for k in rows},
                 refs={k:v.get("refs", {}) for k,v in specification(version_of(rows))["tables"].items()})
 
 

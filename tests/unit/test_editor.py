@@ -42,6 +42,36 @@ class EditorTest(unittest.TestCase):
             self.request("apply", **cmd)
         return saved["key"]
 
+    def test_requirement_preview_checks_authority_and_generation(self):
+        model = self.store.read_standard(self.p.id)
+        key = next(k for k, v in model.requirements.items() if v["state"] == "required")
+        _, attr, stage = key.split("/")
+        data = dict(generation=self.p.generation, stage=stage, attr=attr, sample="P-01\tPUMP")
+        report = self.request("requirementPreview", **data)
+        self.assertEqual(report["rows"][0]["status"], "error")  # Two classes use PUMP.
+        self.assertEqual(self.store.open(self.p.id).generation, self.p.generation)
+        reviewer = self.office.issue("reviewer")
+        self.office.grant(self.p.id, "reviewer", "reviewer")
+        with self.assertRaises(Denied):
+            self.service.request(reviewer, dict(op="requirementPreview", project=self.p.id, **data))
+        data["generation"] -= 1
+        with self.assertRaises(Conflict):
+            self.request("requirementPreview", **data)
+
+    def test_mask_impact_uses_project_and_class_codes_without_storage_keys(self):
+        from src.i18n import using_language
+        from tests.unit.test_server import edit
+        state = self.request("open")
+        keys = [self.p.id, *state["attributes"], *(c["id"] for c in state["catalog"]["classes"])]
+        for language, role in (("en", "Functional position"), ("ru", "Функциональная позиция")):
+            with using_language(language):
+                report = self.service.request(self.editor, dict(op="preview", **edit(state, "New unit")))["impact"]
+            for text in (self.p.name, self.p.code, "PUMP", "Synapse-T-PUMP", role):
+                self.assertIn(text, report)
+            for key in keys:
+                self.assertNotIn(key, report)
+        self.assertEqual(self.store.open(self.p.id), self.p)
+
     def test_synapse_preflight(self):
         def check():
             return self.request("preflight",generation=self.p.generation)["issues"]
@@ -57,6 +87,55 @@ class EditorTest(unittest.TestCase):
         for fmt in ("CSV","XLSX"):
             with self.assertRaisesRegex(ValueError,"Plant"):
                 self.request("export",revision="R2",destination="Synapse",format=fmt)
+
+    def test_published_evidence_has_a_destination_specific_inventory(self):
+        from src.exchange.contract import EDWALL, EDWALL_PROFILE
+        from src.exchange.package import package
+        from src.exchange.viewer import inspect_package
+        from src.server.comparison import compare_packages
+        model = self.store.read_standard(self.p.id)
+        key = next(k for k, entry in model.requirements.items() if entry["state"] == "required")
+        obj, attr, stage = key.split("/")
+        old = package(self.store, self.p.id, "R1", "Synapse")
+        edit = dict(obj=obj, attr=attr, stage=stage, state="required", evidence="certificate",
+                    criticality="blocking")
+        with self.assertRaises(Denied):
+            self.service.request(self.reader, dict(op="apply", action="requirement", project=self.p.id,
+                                                   generation=self.p.generation, reason="Invalid", **edit))
+        self.mutate("requirement", **edit)
+        self.p = publish(self.store, self.p)
+        self.assertEqual(package(self.store, self.p.id, "R1", "Synapse"), old)
+        for lang, word in (("en", "Certificate"), ("ru", "Сертификат")):
+            with using_language(lang):
+                for version in ("1.0.0", "2.0.0"):
+                    args = dict(destination="Synapse", schemaVersion=version, revision="R2")
+                    result = self.request("inventory", **args)
+                    self.assertTrue(result["blocked"])
+                    self.assertIn(word, result["description"])
+                    self.assertNotIn("tables", result)
+                    for fmt in ("CSV", "XLSX"):
+                        with self.assertRaisesRegex(ValueError, word):
+                            self.request("export", **args, format=fmt)
+                    with self.assertRaisesRegex(ValueError, word):
+                        package(self.store, self.p.id, "R2", "Synapse", version)
+                result = self.request("inventory", destination=EDWALL_PROFILE, schemaVersion=EDWALL, revision="R2")
+                self.assertEqual(len(result["tables"]), 23)
+                notes = "\n".join(result["notes"])
+                for expected in (word, "PUMP", "FLOW", model.stages[stage]):
+                    self.assertIn(expected, notes)
+                for hidden in ("evidencePolicy", "dataSheet", "blocking ·", obj, attr):
+                    self.assertNotIn(hidden, notes)
+                a, b = (package(self.store, self.p.id, rev, EDWALL_PROFILE, EDWALL) for rev in ("R1", "R2"))
+                item, = inspect_package(b)["policies"]
+                self.assertIn(word, item["value"])
+                self.assertIn("PUMP · FLOW", item["title"])
+                self.assertEqual(inspect_package(a)["policies"], [])
+                self.assertEqual(compare_packages(b, b)["rows"], [])
+                for left, right, flag in ((a, b, "added"), (b, a, "removed")):
+                    delta, = (r for r in compare_packages(left, right)["rows"] if r["group"] == "evidencePolicy")
+                    self.assertEqual(delta["flags"], [flag])
+                    self.assertEqual(delta["title"], item["title"])
+                    self.assertIn(word, delta["fields"][0]["after" if flag == "added" else "before"])
 
     def test_validator_registration_and_policy(self):
         from src.model import policy
@@ -113,6 +192,32 @@ class EditorTest(unittest.TestCase):
         self.assertFalse(runs[2]["private"])
         self.assertIsNone(self.request("open")["validation"])
         self.assertEqual(package(self.store,self.p.id,"R1","Synapse"),before)
+
+    def test_names_follow_stable_keys_through_intermediate_releases(self):
+        from src.server.editor import compare_contents, contents
+        store = self.store
+        project = self.p
+        model = store.read_standard(project.id)
+        catalog = store.read_classes(project.id)
+        original = contents(model, catalog)
+        reordered = {g: dict(reversed(list(items.items()))) for g, items in original.items()}
+        self.assertEqual(compare_contents(original, reordered)["rows"], [])
+        key = next(iter(model.stages))
+        first = model.stages[key]
+        for label in ("Temporary stage title", first):
+            with store.edit_standard(project) as m:
+                m.stages[key] = label
+            project = publish(store, store.open(project.id))
+        def compare(a, b):
+            return self.request("editions", generation=project.generation, edition=a, against=b)
+        report = compare("R1", "R3")
+        self.assertEqual(report["rows"], [])
+        self.assertEqual([(row["key"], row["origin"], row["target"], row["before"], row["after"])
+                          for row in report["renames"]], [
+                              (key, "R1", "R2", first, "Temporary stage title"),
+                              (key, "R2", "R3", "Temporary stage title", first)])
+        self.assertEqual([row["origin"] for row in compare("R3", "R1")["renames"]], ["R3", "R2"])
+        self.assertEqual(compare("R2", "R2")["renames"], [])
 
     def test_diff_current_and_publications(self):
         def compare(against=""):

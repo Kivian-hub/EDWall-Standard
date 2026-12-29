@@ -1,6 +1,6 @@
 # Soma Desktop 1.0.0-rc.2 · Windows x64
 
-**Local candidate only.** Ilya requested no upload or publication on 16 December 2026. The tag name v1.0.0-rc.2 is a proposal. No tag was created.
+On 16 December 2026 the owner requested keeping this build local. The proposed tag v1.0.0-rc.2 was never created.
 
 - Application commit 373f3bbfd0887fb2b4ffcd724bec5616935dd0c5
 - Soma-1.0.0-rc.2-win64.zip · 43,692,786 bytes

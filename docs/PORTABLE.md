@@ -1,16 +1,50 @@
 # EDWall-Standard Portable
 
+## Try the guided sample
+
+Choose **Try a sample without a folder** to explore the synthetic model and its published revisions in memory. This mode needs no folder access. The toolbar identifies the temporary sample. Desktop history import is unavailable. Closing the sample or reloading the page discards all changes, including edits saved inside the temporary model. You can cancel the close prompt to keep working. After declining a folder permission request, you can still start a sample.
+
+## Work with a saved project
+
 Open the distributed HTML file directly from disk in Microsoft Edge or Google Chrome (Chromium browsers with File System Access writable handles. Firefox and Safari are not supported). Choose **Open or create a project folder** and grant read and write access. Choose an empty folder for a new workspace and then use **New model** — or click **Sample model** (also available via `Ctrl+K`) to load a rich synthetic project (`DEMO-01`) with published `R1` and `R2` revisions immediately. Portable keeps the Standard interface (with **Light / Dark / System** themes under **Settings** and a `Ctrl+K` command palette) and the existing engineering model, revision workflow, and Synapse CSV/XLSX exports. Review and approval in this edition are local actions performed by the same operator.
 
 ## Choose your workspace
 
 Before opening a folder, select **Atlas** or **EIMS**, your language and **System**, **Light** or **Dark**. The initial selection is Atlas with system colors. A saved color choice is retained. Older Classic settings fall back to Atlas. Switch interface and theme in the editor toolbar without reloading the project. Save changes before changing language, which reloads the editor. If browser storage is unavailable, changes remain effective for this opening.
 
-In a narrow window, use **Folder actions** to close the folder or import history. **Project actions** includes file and sample commands. **More** reveals revision and validation controls. Use the lower tabs for the model, explorer and properties. Properties is disabled for sections without an inspector. The compact layout does not remove the writable-folder browser requirement.
+In a narrow window, use **Folder actions** to close the folder or import history. **Sample actions** closes a temporary sample. **Project actions** includes file and sample commands. **More** reveals revision and validation controls. Use the lower tabs for the model, explorer and properties. Properties is disabled for sections without an inspector. Saved projects require a browser that supports writable folders.
+
+## Find a property and compare changes
+
+In a narrow window, open **Model sections** beside the project title to reach the matrix, reference library, revisions and export. Use **Last column** or **First column** above a wide table. Select a property, then return to **Model** to continue at that property. The CFIHOS section explains what to do if a licensed library is unavailable.
+
+In the matrix, select a project stage and expand **Preview applicability**. Choose an attribute and paste tab-separated object, class code, value and unit columns. Repeat an object for multiple values. Use **Preview**, then **Keep for comparison**. Edit the sample and preview again to see each previous result. An object is matched by its identifier and class code. Switching attribute, stage or view clears this temporary comparison.
+
+Open **Revision comparison** to compare the two selected revisions. **Name history** lists intermediate renames in order, including a change back to an earlier name. The export inventory shows which checks can run and which need further review at the receiver. A local approval in Portable records an operator decision. A separate reviewer uses a different account in Server.
 
 ## Open from Hub
 
 A launch link such as `EDWall-Standard%20Portable.html?lang=ru&theme=dark&ui=eims` sets preferences for this opening. Use `lang=en` or `lang=ru`, `ui=atlas` or `ui=eims`, and `theme=light`, `theme=dark` or `theme=auto`. Missing, repeated or unknown options leave that preference unchanged. Opening the file normally uses your saved choices. Select a different language, interface or theme in the application to keep it. The link cannot select a project folder or grant access.
+
+### Check a published requirement
+
+From an EDWall search result, open the linked Standard requirement. Select the original project folder for reading, then the original CSV used in Audit. If the browser blocked the new tab, save the Standard reference in EDWall. Choose **Open a reference from EDWall** on the Standard start page, then select the saved reference and the original review file exported by Audit. Continue with the project folder and CSV.
+
+Check the publication, class, attribute and stage against the source row. The equipment and document come from Audit. Only the published rule comes from Standard. The current draft stays closed. **Back to EDWall** or **Escape** returns to a linked search. A saved reference opens independently. If the source or permissions change, close the message and reopen the reference with the original files.
+
+This viewer accepts the standard Audit layout with a UTF-8 CSV up to 32 MiB, a saved reference up to 64 KiB, an Audit review up to 128 MiB and a project database up to 128 MiB. Use the original applications for other files. Choose trusted copies of the project and review separately. Checksums detect differences and do not identify a sender.
+
+### Review a message for support
+
+If a project folder, temporary sample or linked requirement fails to open, choose **Review details for support** below the message. Check the product version, reference number, time in UTC, action and reason. **Save text file** downloads exactly this text. You can also print the open preview. The note excludes file and account names, paths, project values and attachments. Standard sends nothing and creates no ticket. Keep the saved text if you need to refer to this attempt later. Closing a reference or starting another attempt clears the preview.
+
+### Проверить опубликованное требование
+
+В результатах поиска EDWall откройте требование Standard. Выберите исходную папку проекта для чтения и исходный CSV из Audit. Если браузер заблокировал вкладку, сохраните ссылку на Standard в EDWall. На начальной странице Standard нажмите **Открыть ссылку из EDWall**. Выберите сохранённую ссылку и исходный файл сверки, выгруженный из Audit. Затем выберите папку проекта и CSV.
+
+Сверьте публикацию, класс, атрибут и стадию с исходной строкой. Данные оборудования и документа взяты из Audit. Опубликованное требование взято из Standard. Черновик остаётся закрытым. **Назад в EDWall** или **Escape** возвращает к поиску при прямом переходе. Сохранённая ссылка открывается отдельно. При смене прав или источника закройте сообщение и повторите переход с исходными файлами.
+
+Для просмотра нужен стандартный шаблон Audit. Пределы составляют 32 МиБ для CSV в кодировке UTF-8, 64 КиБ для ссылки, 128 МиБ для сверки Audit и 128 МиБ для базы проекта. Другие файлы открывайте в исходных приложениях. Выбирайте доверенные копии проекта и сверки отдельно. Контрольная сумма выявляет различия в файлах. Личность отправителя она не подтверждает.
 
 ## Send to 3D
 
@@ -32,6 +66,38 @@ The button is available in Portable after the inventory check. Transfer uses the
 ## Guided sample
 
 Use **Sample model** to create or reopen the example in your folder. Follow the guide above the class card to check the pump tag, compare published revisions, and prepare the R2 inventory. Choose XLSX or CSV in ZIP to save the Synapse export. Close the guide at any time to explore on your own.
+
+## Preview requirements in the matrix
+
+In Portable or Server, select **Matrix**, a project stage and **Preview applicability**. Choose an attribute. Paste up to 200 tab-separated lines from a spreadsheet, without a header. Include the object identifier, exact class code, value and unit symbol. To check applicability before receiving values, supply only the first two columns. Repeated rows for the same identifier and class count as multiple occurrences. Keep object identifiers unique across sites in one sample.
+
+A sample can contain up to 32,768 characters including tabs and line breaks. If it is too long, the editor keeps the pasted text and leaves the result empty. Split the sample at an object boundary. Keep every occurrence of a given object together so the occurrence count stays accurate.
+
+Для проверки применимости вставьте до 200 строк и 32 768 символов, включая знаки табуляции и переносы строк. Если превышен предел, редактор сохранит вставленный текст в поле и оставит результат пустым. Разделите выборку по объектам. Оставьте все строки одного объекта вместе, чтобы правильно проверить число значений.
+
+For the synthetic model, select **FEED** and **FLOW** and paste these three rows.
+
+```text
+P-001	PUMP	120	м³/ч
+P-002	PUMP
+P-003	UNKNOWN
+```
+
+The first value passes the configured range and unit check. The second is missing. The third cannot be evaluated. The first two objects are in scope. An explicit exclusion, an unknown requirement, an absent optional value and an empty selection have separate results. Duplicate class codes are ambiguous. Each row names the class that owns its rule.
+
+The preview uses the project stage, matrix inheritance, assigned source, allowed units and available occurrence constraints. References and externally resolved measures need separate checks. Server sends the sample to the current project service. Portable evaluates the sample in its local worker. The preview does not update the standard, store the sample in project history, approve a delivery or change any export profile.
+
+## Specify supporting records
+
+Edit one matrix cell for the selected class, attribute and stage. Set **Evidence type** to **Data sheet**, **Certificate** or **Register entry**. The default criticality is blocking for a required value and advisory for an optional value. You may make supporting records for an optional value blocking. Required values always need blocking evidence when a record is specified. To remove a record requirement, choose **Not specified** and give a reason for the change. Check the source class and preview the affected objects before saving.
+
+For example, a flow of 120 м³/ч can pass the range check while you still need to review the pump certificate. Check the [rule transfer report](EXPORT.md) before choosing an export format.
+
+### Как указать подтверждающие документы
+
+Откройте ячейку матрицы для нужного класса, атрибута и стадии. В поле **«Тип свидетельства»** выберите технический паспорт, сертификат или запись в реестре. В режиме **«По обязательности»** отсутствие подтверждения блокирует обязательное значение. Для необязательного значения вы можете выбрать рекомендацию или блокировку. Чтобы снять требование к документу, очистите выбор и укажите основание. Перед сохранением проверьте, от какого класса унаследовано требование и к каким объектам оно относится.
+
+Например, расход 120 м³/ч попадает в допустимый диапазон. Если для насоса нужен сертификат, проверьте его отдельно. Перед выгрузкой откройте [отчёт о переносе правил](EXPORT.md#russian).
 
 ## Commands and import
 

@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from src.adapters.projects import ProjectStore, connection, timestamp
+from src.server import retries
 from src.server.access import Denied
 from src.server.catalogue import log
 
@@ -69,7 +70,11 @@ def checkout(office, key, user, op, data, lock, administrator):
         raise ValueError(tr("Change set base changed. Complete check-in or save separately."))
     with db:
         if op == "saveWork":
+            attempt = retries.start(db, user, data, checkout=lock["started"])
+            if attempt and attempt.previous:
+                return attempt.previous
             db.execute("UPDATE work SET saved=? WHERE project=?", (timestamp(),key))
+            retries.record(db, attempt, dict(saved=True))
         elif op in ("undo", "redo"):
             if op == "undo":
                 if not previous:

@@ -15,9 +15,11 @@ import ipaddress
 import socket
 
 from src.adapters.projects import ProjectError
+from src.server import retries
 from src.server.access import Denied
 from src.server.service import Conflict, Service
 from src.server.cancel import Cancellations, Cancelled, scope
+from src.support import server as support
 
 LOG = logging.getLogger(__name__)
 FILE_OPERATIONS = frozenset(("matrixReport", "viewFile", "compareFiles", "copyFile",
@@ -51,6 +53,11 @@ class Handler(BaseHTTPRequestHandler):
         return not origins or len(origins) == 1 and origins[0].lower() == expected
 
     def reply(self, status, value, mime="application/json"):
+        if (status >= 400 and self.command == "POST" and self.path in ("/api", "/files")
+                and self.valid() and not self.cancelled):
+            number = support.record(self.server.support_root, self.operation, status)
+            if number:
+                value = {"error": value["error"] + "\n" + support.reference(number)}
         if mime == "application/json":
             value = json.dumps(value, ensure_ascii=False).encode()
         self.send_response(status)
@@ -104,6 +111,8 @@ class Handler(BaseHTTPRequestHandler):
         return body
 
     def do_POST(self):
+        self.operation = "file" if self.path == "/files" else "request"
+        self.cancelled = False
         self.choose_language()
         try:
             sizes = self.headers.get_all("Content-Length", [])
@@ -137,6 +146,12 @@ class Handler(BaseHTTPRequestHandler):
                         value.encode("utf-8")
             if files != (data.get("op") in FILE_OPERATIONS):
                 raise TypeError
+            keys = self.headers.get_all("Idempotency-Key", [])
+            if keys:
+                if len(keys) != 1 or data.get("operationId", keys[0]) != keys[0]:
+                    raise retries.invalid_key()
+                data["operationId"] = keys[0]
+            self.operation = data["op"]
             if data["op"] == "cancel":
                 self.server.cancellations.cancel(token, data.get("cancelId", ""))
                 result = {"cancelled": True}
@@ -154,8 +169,11 @@ class Handler(BaseHTTPRequestHandler):
                 finally:
                     self.server.cancellations.end(key)
         except Denied:
-            return self.reply(403, {"error": tr('Access denied. Check your key and permissions.')})
+            message = tr('Access denied. Check your key and permissions.')
+            recovery = tr('If a reply was lost, check the change log before retrying. If the model is unavailable, ask an administrator to confirm the result.')
+            return self.reply(403, {"error": message + ' ' + recovery})
         except Cancelled:
+            self.cancelled = True
             return self.reply(409, {"error": tr("Operation cancelled.")})
         except Conflict as exc:
             return self.reply(409, {"error": str(exc)})
@@ -200,6 +218,9 @@ class LanguageTickets:
 
 
 class BoundedServer(ThreadingHTTPServer):
+    # A browser can request the editor's styles and scripts concurrently.
+    request_queue_size = 48
+
     def __init__(self, address, handler):
         self.slots = threading.BoundedSemaphore(48)
         super().__init__(address, handler)
@@ -274,6 +295,7 @@ def listen(office, default_language=lambda: "en", *, lan=None):
     server.hosts = {name + ":" + str(server.server_port) for name in names}
     server.daemon_threads = False
     server.default_language = default_language
+    server.support_root = None if getattr(office, "desktop", False) else office.root
     server.tickets = LanguageTickets()
     server.service = Service(office)
     server.cancellations = Cancellations()

@@ -173,8 +173,12 @@ class Draft(QDialog):
         self.key = c.id if c else None
         own = bool(c and (c.origin.source, c.origin.version) == ("PROJECT", "DRAFT"))
         self.heading.setText(tr('Class card') if c else tr('New class'))
-        self.info.setText(f"{c.origin.source}   /   {c.origin.version}   ·   {c.origin.record_id}" if c else
-                          tr('Select a role and enter a code unique within that role.'))
+        if c:
+            source = tr("Project class") if own else f"{c.origin.source}   /   {c.origin.version}"
+            reference = c.code if own or c.origin.source == "CFIHOS" else c.origin.record_id
+            self.info.setText(f"{source}   ·   {reference}")
+        else:
+            self.info.setText(tr('Select a role and enter a code unique within that role.'))
         self.code.setText(c.code if c else "")
         self.name.setText(c.name if c else "")
         self.role.setEnabled(not c)

@@ -1,6 +1,7 @@
 """Russian interface strings for navigation."""
 
 MESSAGES = {
+    "If a reply was lost, ask the administrator to confirm the result before you try again.": "Если ответ не получен, попросите администратора проверить результат перед повтором.",
     "Opening 3D…": "Открываем 3D…",
     "Preparing the published XLSX workbook…": "Готовим книгу XLSX для выбранной публикации…",
     "Waiting for 3D to check the workbook…": "Ожидаем проверки книги в 3D…",

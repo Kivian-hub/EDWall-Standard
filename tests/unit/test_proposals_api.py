@@ -115,6 +115,57 @@ class ProposalsApiTests(unittest.TestCase):
                     "purpose": "E24",
                 })
 
+    def test_repeat_after_lost_response_and_conflict(self):
+        request = dict(op="proposalSubmit", project=self.project.id, purpose="E23", subjectId="001",
+                       manifest=dict(packageId="PK-001", revision="R1"), changes=[{"value": "001"}])
+        first = self.svc.request(self.editor_tok, request)
+        restarted = srv.Service(self.office)
+        listing = dict(op="proposalsList", project=self.project.id)
+        self.assertEqual(restarted.request(self.reader_tok, listing)["proposals"], [first])
+        with mock.patch.object(restarted, "MAX_PROPOSALS", 1):
+            self.assertEqual(restarted.request(self.editor_tok, dict(request, cancelId="next")), first)
+            with self.assertRaises(srv.Conflict):
+                restarted.request(self.editor_tok, dict(request, changes=[{"value": "002"}]))
+        self.assertEqual(restarted.request(self.reader_tok, listing)["proposals"], [first])
+        self.office.grant(self.project.id, "editor1", "none")
+        with self.assertRaises(Denied):
+            restarted.request(self.editor_tok, request)
+        self.assertEqual(restarted.request(self.editor_tok, {"op": "proposalsList"})["count"], 0)
+
+    def test_repeated_summary_without_package_id_retains_one_receipt(self):
+        request = dict(op="proposalSubmit", project=self.project.id, purpose="E22", subjectId="001")
+        receipt = self.svc.request(self.editor_tok, request)
+        self.assertEqual(self.svc.request(self.editor_tok, request), receipt)
+        self.assertEqual(self.svc.request(self.reader_tok, {"op": "proposalsList"})["count"], 1)
+
+    def test_receipt_and_history_are_atomic(self):
+        request = dict(op="proposalSubmit", project=self.project.id, purpose="E24", operationId="OP-007")
+        with mock.patch.object(srv.catalogue, "log", side_effect=OSError("Synthetic storage error")):
+            with self.assertRaises(OSError):
+                self.svc.request(self.editor_tok, request)
+        self.assertEqual(self.svc.request(self.reader_tok, {"op": "proposalsList"})["count"], 0)
+        receipt = self.svc.request(self.editor_tok, request)
+        self.assertEqual(self.svc.request(self.editor_tok, request), receipt)
+        with self.assertRaises(srv.Conflict):
+            self.svc.request(self.editor_tok, dict(request, changes=[{"value": "007"}]))
+        history = self.svc.request(self.reader_tok, dict(op="open", project=self.project.id))["versions"]["history"]
+        self.assertEqual([e["author"] for e in history if e["state"] == "proposalSubmit"], ["editor1"])
+
+    def test_missing_project_with_multiple_choices_cannot_share_a_receipt(self):
+        other = self.office.store.create("Second", "S-2")
+        self.office.grant(other.id, "editor1", "editor")
+        request = dict(op="proposalSubmit", purpose="E22", subjectId="M-102")
+        with self.assertRaises(ValueError):
+            self.svc.request(self.editor_tok, request)
+        self.svc.request(self.editor_tok, dict(request, project=other.id))
+        self.assertEqual(self.svc.request(self.reader_tok, {"op": "proposalsList"})["count"], 0)
+
+    def test_conflicting_project_cannot_be_saved_to_shared_inbox(self):
+        with self.assertRaises((Denied, ValueError)):
+            self.svc.request(self.editor_tok, dict(op="proposalSubmit", purpose="E24",
+                                                 manifest=dict(projectId="private", subjectId="001")))
+        self.assertEqual(self.svc.request(self.reader_tok, {"op": "proposalsList"})["count"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
