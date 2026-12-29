@@ -429,7 +429,12 @@
             const active = session;
             try {
                 const result = await active.engine({command: 'api', data, language});
-                if (!active.temporary) await active.folder.commit(result.files);
+                if (!active.temporary) {
+                    // These project operations update only the shared history file.
+                    // Check that its associated model on disk still matches.
+                    const verifyProjects = ['attach', 'detach', 'jobStart'].includes(data.op);
+                    await active.folder.commit(result.files, verifyProjects);
+                }
                 if (result.status === 200 && data.op === 'open') active.project = result.body.id;
                 if (result.binary) return new Response(portableDecode(result.body), {status: result.status});
                 return reply(result.body, result.status);

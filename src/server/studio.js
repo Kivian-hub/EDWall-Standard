@@ -499,7 +499,7 @@ function classGrid(){
             (keys.length>visible?btn('[[t:Show more]]','next'):'');
         if(el('matrixReport')){
             const request={op:'matrixReport',project:current.id,generation:current.generation,stage,
-                started:current.lock?.owner===el('identity').textContent&&current.role==='editor'?current.lock.started:'',
+                started:ownsCheckout(current.lock)&&current.role==='editor'?current.lock.started:'',
                 objects:JSON.stringify(keys),attributes:JSON.stringify(attrs)};
             el('matrixReport').onclick=run(()=>downloadFile('/files',{...request,format:'CSV'},'Matrix'));
             el('matrixExcel').onclick=run(()=>downloadFile('/files',{...request,format:'XLSX'},'Matrix'));
@@ -570,7 +570,7 @@ function requirementPreview() {
                 return;
             }
             const report=await api({op:'requirementPreview',project:current.id,generation:current.generation,
-                started:current.lock?.owner===el('identity').textContent&&current.role==='editor'?current.lock.started:'',
+                started:ownsCheckout(current.lock)&&current.role==='editor'?current.lock.started:'',
                 stage,attr:field.value,sample:text});
             if(request!==serial||!pane.isConnected)return;
             status.textContent=report.rows.length?'[[t:Applicable]] · '+report.applicable.length+' / '+report.rows.length:

@@ -12,12 +12,20 @@ Choose **Try a sample without a folder** to explore the [pump example](../README
 
 Choose **Open or create a project folder** and grant read and write access. In an empty folder, choose **New model** to start your own project or **Sample model** for the pump example. Review and approval in this edition are performed by the same person. Firefox and Safari do not support the required folder access.
 
+Choose **Totals** to see how many classes, attributes and requirements the model contains. To keep the result for later, choose **Background jobs → Run totals job**. Leave the project open until the calculation finishes.
+
+In **Attachments**, type a note or open a UTF-8 `.txt` file of up to 40,000 bytes. Check the name and text, then choose **Add attachment**. Select its name to read it or save a text copy. Notes and calculation history stay in the project folder. They are excluded from CSV and Excel exports and disappear when you close a temporary sample.
+
 ## Первый запуск
 
 Распакуйте архив и откройте **EDWall-Standard Portable.html** в Microsoft Edge или Google Chrome. В списке **Language** выберите **Русский**.
 
 - **«Открыть пример без папки»** позволяет [пройти пример с насосом](../README.md#russian) без доступа к папке проекта. Выгрузки останутся у вас. Изменения в самом примере исчезнут после закрытия или обновления страницы.
 - **«Открыть или создать папку проекта»** подходит для постоянной работы. Разрешите чтение и запись, затем в пустой папке выберите **«Новая модель»** или **«Пример модели»**. Перед переносом закройте проект и скопируйте папку целиком. [Как восстановить данные](../SUPPORT.md#russian)
+
+В разделе **«Итоги»** можно узнать, сколько в модели классов, атрибутов и требований. Чтобы сохранить результат, выберите **«Фоновые задания» → «Рассчитать итоги в фоне»**. Дождитесь завершения расчёта, прежде чем закрывать проект.
+
+В разделе **«Вложения»** введите заметку или откройте файл `.txt` в кодировке UTF-8 размером до 40 000 байт. Проверьте имя и текст, затем нажмите **«Добавить вложение»**. Нажмите на имя заметки, чтобы прочитать её или сохранить копию. Заметки и история расчётов хранятся в папке проекта. Они не попадают в выгрузки CSV и Excel. Если вы открыли пример без папки, при закрытии они исчезнут.
 
 ## Choose your workspace
 

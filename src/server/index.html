@@ -178,6 +178,22 @@
 </form></dialog>
 <div id="toast" role="status" hidden></div>
 <dialog id="totalsDialog" aria-labelledby="totalsTitle"><h2 id="totalsTitle">[[t:Totals]]</h2><pre id="totalsText"></pre><div class="line"><button type="button" id="totalsClose">[[t:Close]]</button></div></dialog>
-<dialog id="attachmentsDialog" aria-labelledby="attachmentsTitle"><h2 id="attachmentsTitle">[[t:Attachments]]</h2><p id="attachmentsEmpty">[[t:No attachments.]]</p><ul id="attachmentList"></ul><pre id="attachmentPreview" hidden></pre><label>[[t:Attachment name]]<input id="attachmentName" autocomplete="off"></label><label>[[t:Attachment content]]<textarea id="attachmentContent" rows="8"></textarea></label><p role="alert" data-action-message hidden></p><div class="line"><button type="button" id="attachmentAdd">[[t:Add attachment]]</button><button type="button" id="attachmentClose">[[t:Close]]</button></div></dialog>
+<dialog id="attachmentsDialog" aria-labelledby="attachmentsTitle">
+<h2 id="attachmentsTitle">[[t:Attachments]]</h2>
+<p id="attachmentsEmpty">[[t:No attachments.]]</p>
+<ul id="attachmentList"></ul>
+<pre id="attachmentPreview" tabindex="0" hidden></pre>
+<button type="button" id="attachmentDownload" hidden>[[t:Save as text file]]</button>
+<fieldset id="attachmentFields">
+<legend>[[t:Add attachment]]</legend>
+<p class="hint">[[t:Enter a note or open a UTF-8 text file up to 40,000 bytes. Attachments stay with this project and are excluded from standard exports.]]</p>
+<button type="button" id="attachmentChoose">[[t:Open text file]]</button>
+<input type="file" id="attachmentFile" accept=".txt,text/plain" hidden>
+<label>[[t:Attachment name]]<input id="attachmentName" autocomplete="off"></label>
+<label>[[t:Attachment content]]<textarea id="attachmentContent" rows="5"></textarea></label>
+</fieldset>
+<p role="alert" data-action-message hidden></p>
+<div class="line"><button type="button" class="primary" id="attachmentAdd">[[t:Add attachment]]</button><button type="button" id="attachmentClose">[[t:Close]]</button></div>
+</dialog>
 <dialog id="jobsDialog" aria-labelledby="jobsTitle"><h2 id="jobsTitle">[[t:Background jobs]]</h2><p id="jobsEmpty">[[t:No background jobs.]]</p><ul id="jobList"></ul><p role="alert" data-action-message hidden></p><div class="line"><button type="button" id="jobStart">[[t:Run totals job]]</button><button type="button" id="jobsRefresh">[[t:Refresh]]</button><button type="button" id="jobsClose">[[t:Close]]</button></div></dialog>
 </html>

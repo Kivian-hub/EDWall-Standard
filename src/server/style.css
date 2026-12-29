@@ -382,8 +382,12 @@ dialog::backdrop{background:#02061780;backdrop-filter:blur(2px)}
 :is(#totalsDialog,#attachmentsDialog,#jobsDialog,.columnDialog) .line{justify-content:flex-end;margin-top:14px}
 :is(#attachmentsDialog,#jobsDialog) ul{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
 :is(#attachmentsDialog,#jobsDialog) li{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:7px;background:var(--surface-2)}
-#attachmentList li button:first-child{flex:1;text-align:left}
+#attachmentList li button:first-child{flex:1;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
 #attachmentList li button:last-child:not(:first-child){flex:none;min-width:32px}
+#attachmentFields{min-width:0;margin:14px 0 0;padding:10px 14px;border:1px solid var(--border);border-radius:7px}
+#attachmentFields legend{font-weight:600;padding:0 5px}
+#attachmentFields .hint{margin:0 0 10px}
+#attachmentPreview,#jobList li{overflow-wrap:anywhere}
 .columnDialog label{display:flex;align-items:center;gap:8px;font-weight:400;color:var(--text);margin:6px 0}
 .columnDialog fieldset{border:1px solid var(--border);border-radius:7px;padding:10px 12px;margin:12px 0}
 .columnDialog fieldset label{flex-direction:column;align-items:stretch;gap:4px}

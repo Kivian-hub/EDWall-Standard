@@ -6,6 +6,76 @@ const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright-core');
 const checkRequirementPreview = require('../tests/integration/requirement_preview.cjs');
 
+async function checkProjectTools(page, editor, lang, snap=async()=>{}) {
+    const field = id => editor.locator('#'+id);
+    const more = field('moreActions');
+    const reveal = async () => {
+        if (await more.isVisible() && await more.getAttribute('aria-expanded') === 'false') await more.click();
+    };
+    const checkDialog = async id => {
+        const dialog = field(id);
+        await dialog.waitFor();
+        assert.ok(await dialog.evaluate(e => e.scrollWidth <= e.clientWidth + 1 &&
+            e.getBoundingClientRect().right <= e.ownerDocument.documentElement.clientWidth + 1), id);
+        await snap(id);
+    };
+    await reveal();
+    await field('totals').press('Enter');
+    await checkDialog('totalsDialog');
+    const text = await field('totalsText').innerText();
+    assert.match(text,lang === 'ru' ? /Классы: 21\b/ : /Classes: 21\b/);
+    const count = Number(text.split(': ').pop());
+    assert.ok(count > 21);
+    await field('totalsClose').click();
+    await reveal();
+    await field('attachments').click();
+    await field('attachmentsEmpty').waitFor();
+    const upload = buffer => field('attachmentFile').setInputFiles({name:'Note-001.txt',mimeType:'text/plain',buffer});
+    const notice = editor.locator('#attachmentsDialog [data-action-message]');
+    await upload(Buffer.from([255, 0]));
+    await notice.waitFor();
+    assert.match(await notice.innerText(), /UTF-8/);
+    await upload(Buffer.alloc(40001,65));
+    await notice.waitFor();
+    assert.match(await notice.innerText(), lang === 'ru' ? /слишком большое/ : /too large/);
+    const note = 'P-001\nПроверить расход 120 м³/ч\n<b>plain text</b>';
+    await upload(Buffer.from(note));
+    await editor.locator('#attachmentContent:focus').waitFor();
+    assert.equal(await field('attachmentName').inputValue(),'Note-001.txt');
+    assert.equal(await field('attachmentContent').inputValue(),note);
+    await field('attachmentAdd').click();
+    const open = editor.locator('#attachmentList li button:first-child');
+    await open.click();
+    await field('attachmentPreview').waitFor();
+    assert.equal(await field('attachmentPreview').textContent(),note);
+    assert.equal(await editor.locator('#attachmentPreview b').count(),0);
+    await checkDialog('attachmentsDialog');
+    const [download] = await Promise.all([page.waitForEvent('download'),field('attachmentDownload').click()]);
+    assert.equal(download.suggestedFilename(),'Note-001.txt');
+    assert.equal(require('node:fs').readFileSync(await download.path(),'utf8'),note);
+    const remove = editor.locator('#attachmentList li button:last-child');
+    for (const accept of [false,true]) {
+        page.once('dialog', d=>accept ? d.accept() : d.dismiss());
+        await remove.click();
+        if (!accept) assert.equal(await open.count(),1);
+    }
+    await field('attachmentsEmpty').waitFor();
+    assert.ok(await field('attachmentPreview').isHidden());
+    assert.ok(await field('attachmentDownload').isHidden());
+    await field('attachmentClose').click();
+    await reveal();
+    await field('jobs').click();
+    await field('jobStart').click();
+    const done = editor.locator('#jobList li').filter({hasText: lang === 'ru' ? /Готово/ : /Done/}).first();
+    await done.waitFor();
+    assert.match(await done.innerText(),lang === 'ru' ? /версия \d+/ : /version \d+/);
+    assert.ok((await done.innerText()).endsWith(' '+count));
+    await checkDialog('jobsDialog');
+    await field('jobsClose').click();
+    if (await more.isVisible() && await more.getAttribute('aria-expanded') === 'true') await more.click();
+    console.log('PASS',lang,'totals, text round trip, input limits, remove, completed calculation',count);
+}
+
 async function checkTransferRow(page, editor) {
     const inventory = editor.locator('#inventory'), transfer = editor.locator('#send3D');
     await editor.locator('#bar [data-page=export]').click();
@@ -70,6 +140,7 @@ async function check(browser, file, lang, width) {
         const editor = page.frameLocator('iframe');
         await editor.locator('#sampleGuide').waitFor({timeout: 60000});
         await editor.locator('#sampleDismiss').click();
+        await checkProjectTools(page, editor, lang);
         assert.equal(await editor.locator('#nodes summary button').count(), 0);
         assert.ok(await editor.locator('#nodes .toggleClass').count() > 0);
         await checkRequirementPreview(editor, lang);
@@ -77,6 +148,7 @@ async function check(browser, file, lang, width) {
         await editor.locator('[data-command=take]').press('Enter');
         await editor.locator('[data-command=saveWork]').waitFor();
         const localName = lang === 'ru' ? 'Локальный пользователь' : 'Local operator';
+        assert.equal(await editor.locator('#identity').textContent(), localName);
         const owner = await editor.locator('#workCommands strong').innerText();
         assert.ok(owner.endsWith(' · ' + localName), owner);
         const versions = await editor.locator('#versions').textContent();
@@ -121,4 +193,5 @@ async function main() {
     }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports = checkProjectTools;
+if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

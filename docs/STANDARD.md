@@ -33,6 +33,10 @@ Use a single browser profile for an open project. The same person reviews and ap
 
 Choose **Atlas** or **EIMS** and the light, dark or system theme separately. In a compact window, use **More** for secondary actions and the lower tabs to switch panels. **Search and commands** (Ctrl+K) shows the actions your role allows. **Import definitions** previews Excel and CSV files.
 
+**Totals** counts the entries in the model. Use **Background jobs → Run totals job** to keep a result in the project history. Portable runs the calculation in your browser, so keep the project open until it finishes.
+
+Use **Attachments** for project notes. Enter text or open a UTF-8 `.txt` file, review it and choose **Add attachment**. Select a note to read or download it. Each note can contain up to 40,000 bytes. A project holds up to 200 notes totalling at most 4 MiB. Notes and calculation history stay with the project and are excluded from standard exports.
+
 ### Team access
 
 The plain `serve` command above starts HTTP on the host's loopback address. For team access, stop that instance and start the server with `--lan` as shown below. Keep the data folder on the server computer. Each user needs an individual access key and the appropriate project permissions.
@@ -99,6 +103,10 @@ Use Relationships to explore the selected class. Reference data → Measure unit
 ### Редактор
 
 Выберите **Atlas** или **EIMS** и отдельно светлую, тёмную или системную тему. В узком окне дополнительные команды находятся в разделе **«Ещё»**, а нижняя панель переключает модель, обзор и свойства. **«Поиск и команды»** (Ctrl+K) показывает доступные вам действия. **«Импорт определений»** открывает предварительный просмотр файлов Excel и CSV.
+
+Раздел **«Итоги»** показывает количество записей в модели. Чтобы сохранить результат в истории проекта, выберите **«Фоновые задания» → «Рассчитать итоги в фоне»**. В Portable расчёт выполняется в браузере. Дождитесь его завершения, прежде чем закрывать проект.
+
+Чтобы оставить заметку, откройте **«Вложения»**. Введите текст или откройте файл `.txt` в кодировке UTF-8, проверьте содержимое и нажмите **«Добавить вложение»**. Нажмите на имя заметки, чтобы прочитать или скачать её. В проекте можно хранить до 200 заметок размером до 40 000 байт каждая. Общий объём ограничен 4 МиБ. Заметки и история расчётов остаются в проекте и не попадают в выгрузку стандарта.
 
 <a id="team-access-ru"></a>
 

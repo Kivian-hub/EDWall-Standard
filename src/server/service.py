@@ -95,9 +95,10 @@ def record(db, generation, revision, user, data, changes):
 class Service:
     MAX_PROPOSALS = 200
 
-    def __init__(self, office):
+    def __init__(self, office, *, run_jobs_inline=False):
         self.office = office
         self.lock = RLock()
+        self.run_jobs_inline = run_jobs_inline
 
     def authorize_upload(self, token):
         with self.lock:
