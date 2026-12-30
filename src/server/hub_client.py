@@ -20,6 +20,24 @@ def encode(data):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
+def publication(raw, previous, base):
+    """Send just the new rows when both histories extend the acknowledged version."""
+    if raw is None:
+        return None
+    item = json.loads(raw)
+    if not previous:
+        return item
+    old = json.loads(previous[0])
+    offsets = {}
+    for key in ("events", "editions"):
+        prefix = old.get(key, [])
+        if item.get(key, [])[:len(prefix)] != prefix:
+            return item
+        offsets[key] = len(prefix)
+    return dict(append=base, events=item["events"][offsets["events"]:],
+                editions=item.get("editions", [])[offsets["editions"]:])
+
+
 def connect(module, project=None, scope=None):
     path = os.environ.get("EDWALL_HUB_CONFIG")
     if not path:
@@ -63,14 +81,19 @@ class Peer:
 
     def queue(self, item, stamp=None):
         raw = encode(item)
-        if len(raw.encode()) > MAX_BYTES-4096:
+        payload = raw.encode()
+        if len(payload) > MAX_BYTES-4096:
             raise ValueError("Project data exceeds the Hub exchange limit.")
         with closing(self.db()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             sent,pending = db.execute("SELECT sent,pending FROM state").fetchone()
-            if pending == raw or (pending is None and sha256(raw.encode()).hexdigest() == sent):
+            if pending == raw or (pending is None and sha256(payload).hexdigest() == sent):
                 return
-            db.execute("UPDATE state SET pending=?, stamp=?",(raw,stamp))
+            del payload
+            if self.config["module"] == "Standard":
+                db.execute("UPDATE state SET pending=?, stamp=?", (raw, stamp))
+            else:
+                db.execute("UPDATE state SET pending=?", (raw,))
         self.wake.set()
 
     def received(self, source):
@@ -156,20 +179,16 @@ class Peer:
 
     def exchange(self, receive_only=False):
         with closing(self.db()) as db:
-            base,raw = db.execute("SELECT version,pending FROM state").fetchone()
-            if receive_only:
-                raw=None
+            # Polling without a publication must not load a previous full register.
+            state = "SELECT version,NULL FROM state" if receive_only else "SELECT version,pending FROM state"
+            base, raw = db.execute(state).fetchone()
             seen = dict(db.execute("SELECT source,version FROM received"))
-            previous=db.execute("SELECT body FROM acknowledged WHERE id=1 AND version=?",(base,)).fetchone()
+            previous = None
+            if raw and self.config["module"] == "Audit":
+                previous = db.execute("SELECT body FROM acknowledged WHERE id=1 AND version=?", (base,)).fetchone()
         message = {k:self.config[k] for k in ("installation","project","scope")}
-        message.update(base=base, seen=seen, publish=json.loads(raw) if raw is not None else None)
-        message["incremental"]=True
-        if previous and raw and self.config["module"]=="Audit":
-            old=json.loads(previous[0])
-            item=message["publish"]
-            if all(item.get(k,[])[:len(old.get(k,[]))]==old.get(k,[]) for k in ("events","editions")):
-                message["publish"]=dict(append=base,events=item["events"][len(old["events"]):],
-                                        editions=item.get("editions",[])[len(old.get("editions",[])):])
+        message.update(base=base, seen=seen, publish=publication(raw, previous, base), incremental=True)
+        del previous
         result=self._transfer(message)
         if result is None:
             return
