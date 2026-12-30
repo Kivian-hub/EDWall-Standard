@@ -29,6 +29,21 @@ class Preview(Exception):
     pass
 
 
+def publication_rules(tables):
+    """Project a validated publication into the compact Hub format."""
+    attributes = {row["id"]: row["name"] for row in tables["Attributes"]}
+    return {
+        "publication": tables["Manifest"][0]["package_id"],
+        "classes": [{key: row[key] for key in ("id", "code", "name")} for row in tables["Classes"]],
+        "masks": [dict(classId=row["class_id"], expression=row["expression"],
+                       case_sensitive=row["case_sensitive"])
+                  for row in tables["ClassRules"] if not row.get("limitation") and row.get("expression")],
+        "required": [dict(classId=row["class_id"], id=row["attribute_id"],
+                          name=attributes.get(row["attribute_id"], row["attribute_id"]), stage=row["stage_id"])
+                     for row in tables["Requirements"] if row["state"] == "required"],
+    }
+
+
 def allowed(role, state):
     if role == "reviewer":
         return [s for s in ACTIONS[state] if s in ("returned", "approved")]
@@ -121,6 +136,7 @@ class Service:
         from src.exchange.contract import EDWALL, EDWALL_PROFILE
         self.project_peer = peer
         from src.exchange.package import package
+        from src.server.download import encode
         key = peer.config["standard"]
         previous = None
 
@@ -136,19 +152,14 @@ class Service:
                     return
                 stamp = json.dumps([key,last.generation,last.revision])
                 tables = package(self.office.store, key, last.revision, EDWALL_PROFILE, EDWALL)
-                attrs = {a["id"]:a["name"] for a in tables["Attributes"]}
-                rules = dict(publication=tables["Manifest"][0]["package_id"],
-                    classes=[dict(id=c["id"],code=c["code"],name=c["name"]) for c in tables["Classes"]],
-                    masks=[dict(classId=r["class_id"],expression=r["expression"],case_sensitive=r["case_sensitive"])
-                           for r in tables["ClassRules"] if not r.get("limitation") and r.get("expression")],
-                    required=[dict(classId=r["class_id"],id=r["attribute_id"],name=attrs.get(r["attribute_id"],r["attribute_id"]),
-                                   stage=r["stage_id"]) for r in tables["Requirements"] if r["state"]=="required"])
+                rules = publication_rules(tables)
                 self.link_rules = dict(revision=last.revision,rules=rules)
                 if peer.queued_revision() == stamp:
                     previous = (last.generation,last.revision)
                     return
-                raw = download(self.office,key,dict(op="download",destination=EDWALL_PROFILE,
-                              revision=last.revision, schemaVersion=EDWALL,format="XLSX"))
+                # The package above is already validated and immutable. Export those
+                # exact rows instead of reopening and assembling the publication.
+                raw = encode(self.office, tables, "XLSX")
                 peer.queue(dict(revision=last.revision,rules=rules,workbook=b64encode(raw).decode(),
                                 sha256=sha256(raw).hexdigest()),stamp)
                 previous = (last.generation,last.revision)
@@ -224,24 +235,26 @@ class Service:
         for key, role in grants.items():
             try:
                 project, _, item = describe(store, key, role, user)
-                item["sample"] = (project.code == "DEMO-01" and
-                                  project.name == "North Sea Separator Unit" and
-                                  project.description == "Synthetic offshore processing unit standard")
-                lock = work.status(self.office, key)
-                if lock or assigned:
-                    if lock and lock["owner"]==user and role=="editor":
-                        item["generation"] = lock["generation"]
-                        item["actions"] = ["edit"]
-                    elif lock:
-                        item["actions"] = []
-                    elif "edit" in item["actions"]:
-                        item["actions"].remove("edit")
-                if versions.retired(db, key):
-                    item["actions"] = []
-                    item["retired"] = True
-                projects.append(item)
             except Denied:
                 continue
+            item["sample"] = (project.code == "DEMO-01" and
+                              project.name == "North Sea Separator Unit" and
+                              project.description == "Synthetic offshore processing unit standard")
+            projects.append(item)
+
+        states = work.listing(db, [item["id"] for item in projects])
+        for item in projects:
+            lock, retired = states[item["id"]]
+            if lock:
+                owns = lock["owner"] == user and grants[item["id"]] == "editor"
+                if owns:
+                    item["generation"] = lock["generation"]
+                item["actions"] = ["edit"] if owns else []
+            elif assigned and "edit" in item["actions"]:
+                item["actions"].remove("edit")
+            if retired:
+                item["actions"] = []
+                item["retired"] = True
         return projects
 
     def _collaboration(self, token, user, key, role, data):
@@ -279,6 +292,94 @@ class Service:
             return attempt.previous
         return editor.create(self.office, user, request, attempt=attempt, **options)
 
+    def _import_definitions(self, user, grants, data, readable, create):
+        """Preview or apply a definition set inside the caller's locked request."""
+        store, db, op = self.office.store, self.office.db, data["op"]
+        from src.exchange.ism import merge
+        mode, key = data["mode"], data.get("project","")
+        if not readable or mode not in ("new","active","copy"):
+            raise Denied
+        if op=="ismApply" and mode!="active" and not create:
+            raise Denied
+        if mode!="new" and grants.get(key) not in ("editor","reader"):
+            raise Denied
+        lock = work.status(self.office,key) if mode!="new" else None
+        active = lock and lock["owner"]==user and grants[key]=="editor"
+        if mode == "active" and versions.retired(db, key):
+            raise Denied
+        if mode=="active" and (not active or lock["started"]!=data.get("started")
+                               or store.open(key).generation!=lock["base"]):
+            raise Denied
+        save = mode=="active" and op=="ismApply"
+        with work.session(self.office,key,user,active,"apply" if save else op) as stage:
+            if mode!="new" and stage.open(key).generation!=data["generation"]:
+                raise Conflict(tr('Version changed. Preview again.'))
+            base = {} if mode=="new" else stage.read_standard(key).definitions.get("ism",{})
+            tables, report = merge(data["files"],base,json.loads(data.get("decisions","{}")))
+            from src.model.profiles import digest
+            report["fingerprint"] = digest([report["fingerprint"],user,mode,key,
+                                             data.get("generation"),data.get("started")])
+            from src.adapters.intrinsic import resolve
+            if op=="ismPreview":
+                if not report["errors"]:
+                    from tempfile import TemporaryDirectory
+                    from shutil import copyfile
+                    from src.adapters.projects import ProjectStore
+                    with TemporaryDirectory(dir=self.office.root) as folder:
+                        trial = ProjectStore(folder)
+                        if mode == "new":
+                            item = trial.create("Preview")
+                        else:
+                            copyfile(stage.path(key), trial.path(key))
+                            item = trial.open(key)
+                        try:
+                            with trial.edit_standard(item, include_classes=True) as (model, writer):
+                                resolve(model, writer, tables, user)
+                        except ValueError as exc:
+                            report["errors"].append(str(exc))
+                return report
+            if report["errors"]:
+                raise ValueError(report["errors"][0])
+            if report["fingerprint"]!=data["fingerprint"]:
+                raise Conflict(tr('Queue or base changed. Preview again.'))
+            if not save:
+                source = (stage,key) if mode=="copy" else None
+                return self._create(user, grants, data, definitions=tables, source=source)
+            project, _, info = describe(stage,key,grants[key])
+            if "edit" not in info["actions"]:
+                raise Denied
+            if base==tables:
+                raise ValueError(tr('No changes.'))
+            def audit(db, generation):
+                rev = info["revision"]
+                if info["state"]==tr(TITLES["published"]):
+                    rev = "R"+str(int(rev[1:])+1)
+                record(db,generation,rev,user,{"reason":"Excel / CSV import"},
+                       dict(action="ism",counts=report["counts"],fingerprint=report["fingerprint"]))
+            with stage.edit_standard(project,audit=audit,include_classes=True) as (model, writer):
+                resolve(model, writer, tables, user)
+            return dict(id=key)
+
+    def _uploaded_package(self, user, grants, data, readable, create):
+        op = data["op"]
+        from src.exchange.viewer import read_upload, inspect_package
+        from src.model.profiles import digest
+        if not readable or (op == "copyFile" and not create):
+            raise Denied
+        rows = read_upload(data["files"], self.office.root)
+        if op == "viewFile":
+            return inspect_package(rows)
+        if data["fingerprint"] != digest(rows):
+            raise Conflict(tr('Contents changed. Reopen the files.'))
+        if op == "convertFile":
+            from src.server.download import encode
+            head = rows["Manifest"][0]
+            if (head["profile"],head["schema_version"],head["profile_version"]) not in (
+                    ("Synapse","1.0.0","1"),("Synapse","2.0.0","2"),("EDWall-3D","1.1.0","1")):
+                raise ValueError(tr("Select a package in basic format or EDWall-3D format."))
+            return encode(self.office, rows, data["format"])
+        return self._create(user, grants, data, package=rows)
+
     def request(self, token, data):
         with self.lock:
             user, grants = self.office.identify(token)
@@ -309,88 +410,10 @@ class Service:
                 return dict(user=user, projects=projects, create=create, capacity=role_name,
                             reference=rdl.REFERENCE if readable and rdl.LIBRARY.is_file() else None,
                             teaching=getattr(self.office, "teaching", False))
-            if op in ("ismPreview","ismApply"):
-                from src.exchange.ism import merge
-                mode, key = data["mode"], data.get("project","")
-                if not readable or mode not in ("new","active","copy"):
-                    raise Denied
-                if op=="ismApply" and mode!="active" and not create:
-                    raise Denied
-                if mode!="new" and grants.get(key) not in ("editor","reader"):
-                    raise Denied
-                lock = work.status(self.office,key) if mode!="new" else None
-                active = lock and lock["owner"]==user and grants[key]=="editor"
-                if mode == "active" and versions.retired(db, key):
-                    raise Denied
-                if mode=="active" and (not active or lock["started"]!=data.get("started")
-                                       or store.open(key).generation!=lock["base"]):
-                    raise Denied
-                save = mode=="active" and op=="ismApply"
-                with work.session(self.office,key,user,active,"apply" if save else op) as stage:
-                    if mode!="new" and stage.open(key).generation!=data["generation"]:
-                        raise Conflict(tr('Version changed. Preview again.'))
-                    base = {} if mode=="new" else stage.read_standard(key).definitions.get("ism",{})
-                    tables, report = merge(data["files"],base,json.loads(data.get("decisions","{}")))
-                    from src.model.profiles import digest
-                    report["fingerprint"] = digest([report["fingerprint"],user,mode,key,
-                                                     data.get("generation"),data.get("started")])
-                    from src.adapters.intrinsic import resolve
-                    if op=="ismPreview":
-                        if not report["errors"]:
-                            from tempfile import TemporaryDirectory
-                            from src.adapters.projects import ProjectStore
-                            with TemporaryDirectory(dir=self.office.root) as folder:
-                                trial = ProjectStore(folder)
-                                if mode == "new":
-                                    item = trial.create("Preview")
-                                else:
-                                    trial.path(key).write_bytes(stage.path(key).read_bytes())
-                                    item = trial.open(key)
-                                try:
-                                    with trial.edit_standard(item, include_classes=True) as (model, writer):
-                                        resolve(model, writer, tables, user)
-                                except ValueError as exc:
-                                    report["errors"].append(str(exc))
-                        return report
-                    if report["errors"]:
-                        raise ValueError(report["errors"][0])
-                    if report["fingerprint"]!=data["fingerprint"]:
-                        raise Conflict(tr('Queue or base changed. Preview again.'))
-                    if not save:
-                        source = (stage,key) if mode=="copy" else None
-                        return self._create(user, grants, data, definitions=tables, source=source)
-                    project, _, info = describe(stage,key,grants[key])
-                    if "edit" not in info["actions"]:
-                        raise Denied
-                    if base==tables:
-                        raise ValueError(tr('No changes.'))
-                    def audit(db, generation):
-                        rev = info["revision"]
-                        if info["state"]==tr(TITLES["published"]):
-                            rev = "R"+str(int(rev[1:])+1)
-                        record(db,generation,rev,user,{"reason":"Excel / CSV import"},
-                               dict(action="ism",counts=report["counts"],fingerprint=report["fingerprint"]))
-                    with stage.edit_standard(project,audit=audit,include_classes=True) as (model, writer):
-                        resolve(model, writer, tables, user)
-                    return dict(id=key)
+            if op in ("ismPreview", "ismApply"):
+                return self._import_definitions(user, grants, data, readable, create)
             if op in ("viewFile", "copyFile", "convertFile"):
-                from src.exchange.viewer import read_upload, inspect_package
-                from src.model.profiles import digest
-                if not readable or (op == "copyFile" and not create):
-                    raise Denied
-                rows = read_upload(data["files"], self.office.root)
-                if op == "viewFile":
-                    return inspect_package(rows)
-                if data["fingerprint"] != digest(rows):
-                    raise Conflict(tr('Contents changed. Reopen the files.'))
-                if op == "convertFile":
-                    from src.server.download import encode
-                    head = rows["Manifest"][0]
-                    if (head["profile"],head["schema_version"],head["profile_version"]) not in (
-                            ("Synapse","1.0.0","1"),("Synapse","2.0.0","2"),("EDWall-3D","1.1.0","1")):
-                        raise ValueError(tr("Select a package in basic format or EDWall-3D format."))
-                    return encode(self.office, rows, data["format"])
-                return self._create(user, grants, data, package=rows)
+                return self._uploaded_package(user, grants, data, readable, create)
             if op == "demo":
                 if not readable or not create:
                     raise Denied
@@ -493,6 +516,38 @@ class Service:
             with work.session(self.office,key,user,active,op) as store:
                 return self.project_request(store, user, grants, key, data, lock, active, key in profiles, assigned)
 
+    @staticmethod
+    def _check_model(project, model, catalog, data):
+        op = data["op"]
+        if op in ("maturity", "nameTest"):
+            if data["generation"] != project.generation:
+                raise Conflict(tr("Model changed. Validate again."))
+            if op == "nameTest":
+                return naming.inspect(model, catalog, data["obj"], data["key"],
+                                      json.loads(data["values"]), data.get("sample"))
+            return registers.evaluate(model, data["obj"], data["value"], catalog)
+        if op == "validate":
+            if not model.profiles or not catalog.classes:
+                raise ValueError(tr('Add classes and an export profile.'))
+            for destination in model.profiles:
+                check_profile(model, catalog, destination)
+            return dict(ok=True)
+        if op == "compare":
+            return dict(changes=compare(model.rule_history[data["rule"]][int(data["index"])]["value"],
+                                        model.snapshot(data["rule"])))
+        if op == "inspect":
+            rule = data.get("rule")
+            if data.get("order"):
+                rule = model.save_rule(tr('Preview'), data["order"].split(","))
+            elif not rule:
+                entries, _ = model.effective_masks(catalog, data["obj"])
+                if len(entries) > 1:
+                    raise ValueError(tr('Select a mask to test.'))
+                rule = entries[0]["rule"] if entries else None
+            mask = model.calculate(catalog, data["obj"], rule)
+            return dict(expression=mask.expression, example=mask.example,
+                        verdict=mask.inspect(data.get("sample", mask.example)))
+
     def project_request(self, store, user, grants, key, data, lock, active, profile, assigned):
         db, op = self.office.db, data["op"]
         project, events, info = describe(store, key, grants[key], user)
@@ -579,34 +634,8 @@ class Service:
         if op in ("open", "inspect", "validate", "compare", "maturity", "nameTest"):
             model = store.read_standard(key)
             catalog = store.read_classes(key)
-            if op in ("maturity", "nameTest"):
-                if data["generation"] != project.generation:
-                    raise Conflict(tr("Model changed. Validate again."))
-                if op == "nameTest":
-                    return naming.inspect(model, catalog, data["obj"], data["key"],
-                                          json.loads(data["values"]), data.get("sample"))
-                return registers.evaluate(model, data["obj"], data["value"], catalog)
-            if op == "validate":
-                if not model.profiles or not catalog.classes:
-                    raise ValueError(tr('Add classes and an export profile.'))
-                for destination in model.profiles:
-                    check_profile(model, catalog, destination)
-                return dict(ok=True)
-            if op == "compare":
-                return dict(changes=compare(model.rule_history[data["rule"]][int(data["index"])]["value"],
-                                            model.snapshot(data["rule"])))
-            if op == "inspect":
-                rule = data.get("rule")
-                if data.get("order"):
-                    rule = model.save_rule(tr('Preview'), data["order"].split(","))
-                elif not rule:
-                    entries, _ = model.effective_masks(catalog, data["obj"])
-                    if len(entries) > 1:
-                        raise ValueError(tr('Select a mask to test.'))
-                    rule = entries[0]["rule"] if entries else None
-                mask = model.calculate(catalog, data["obj"], rule)
-                return dict(expression=mask.expression, example=mask.example,
-                            verdict=mask.inspect(data.get("sample", mask.example)))
+            if op != "open":
+                return self._check_model(project, model, catalog, data)
             # A repeated open must still return current data, without counting a second visit.
             visit = retries.start(db, user, data)
             if not visit or not visit.previous:

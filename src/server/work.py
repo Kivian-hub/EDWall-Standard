@@ -11,15 +11,34 @@ from src.server.access import Denied
 from src.server.catalogue import log
 
 
+def listing(db, keys):
+    """Fetch just the lock summary and archive flag for visible projects."""
+    result = {}
+    for offset in range(0, len(keys), 400):
+        batch = keys[offset:offset + 400]
+        values = ",".join("(?)" for _ in batch)
+        rows = db.execute(f"""
+            WITH requested(project) AS (VALUES {values})
+            SELECT requested.project, w.project IS NOT NULL, w.owner, w.generation, r.project IS NOT NULL
+            FROM requested
+            LEFT JOIN work AS w USING(project)
+            LEFT JOIN retired AS r USING(project)
+        """, batch)
+        for key, locked, owner, generation, retired in rows:
+            lock = dict(owner=owner, generation=generation) if locked else None
+            result[key] = lock, bool(retired)
+    return result
+
+
 def status(office, key):
-    db = office.db
-    row = db.execute("""SELECT owner,base,generation,started,saved,previous IS NOT NULL
-                        FROM work WHERE project=?""", (key,)).fetchone()
+    row = office.db.execute("""
+        SELECT owner, base, generation, started, saved, previous IS NOT NULL,
+               EXISTS(SELECT 1 FROM work_steps WHERE project=work.project AND direction='redo')
+        FROM work WHERE project=?
+    """, (key,)).fetchone()
     if not row:
         return None
-    owner, base, generation, started, saved, undo = row
-    redo = db.execute("SELECT 1 FROM work_steps WHERE project=? AND direction='redo' LIMIT 1",
-                      (key,)).fetchone()
+    owner, base, generation, started, saved, undo, redo = row
     return dict(redo=bool(redo), owner=owner, base=base, generation=generation, started=started,
                 saved=saved, undo=bool(undo))
 
