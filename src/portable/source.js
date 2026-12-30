@@ -78,8 +78,8 @@ function supportNote(language) {
 
 // A reference carries a location only. Read one frozen rule from a separately
 // selected local project without mounting the editor or granting write access.
-function publishedSource({home, actions, instructions, language, idle, help, begin}) {
-    const words = {
+function sourceMessages() {
+    return {
         en: {
             open: 'Open a reference from EDWall', title: 'Published requirement',
             project: 'Select the Standard project folder', document: 'Select the original Audit CSV',
@@ -135,6 +135,59 @@ function publishedSource({home, actions, instructions, language, idle, help, beg
             size: 'Файл слишком велик для просмотра по ссылке. Откройте оригинал в исходном приложении.'
         }
     };
+}
+
+function sourceValidation() {
+    const safeString = v => typeof v === 'string' && v.trim() && v.length <= 240 && !/[\x00-\x1f\x7f-\x9f]/.test(v);
+    const exactSourceFields = (v, keys) => !!v && typeof v === 'object' && !Array.isArray(v) &&
+        Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v,k));
+    const digest = v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v);
+    function validSourceLink(link) {
+        if (!exactSourceFields(link,['schema','module','packet','position','tag','anchor']) ||
+            link.schema !== 'edwall.source.v1' || link.module !== 'Standard' || !digest(link.packet) ||
+            !Number.isInteger(link.position) || link.position < 1 || link.position > 100000 || !safeString(link.tag)) return false;
+        const keys = ['project','site','position','instance','revision','document','tag','cell','source'];
+        const a = link.anchor;
+        const rule = ['revision','publicationSha256','stageId','classId','propertyId','requirementId'];
+        return exactSourceFields(a,[...keys,'standard']) && keys.every(k => safeString(a[k])) && digest(a.source) &&
+            exactSourceFields(a.standard,rule) && rule.every(k => safeString(a.standard[k])) && digest(a.standard.publicationSha256);
+    }
+
+    return {validSourceLink, exactSourceFields, safeString, digest};
+}
+
+async function auditMatches(file, link) {
+    const packet = JSON.parse(await file.text());
+    if (!sourceValidation().exactSourceFields(packet,['schema','sha256','payload']) || packet.schema !== 'edwall.audit.review.v1' ||
+        packet.sha256 !== link.packet) return false;
+    const bytes = new TextEncoder().encode(JSON.stringify(packet.payload));
+    if (await portableDigest(bytes) !== link.packet) return false;
+    const first = packet.payload.inputs?.[0], rows = packet.payload.rows;
+    const row = rows?.[link.position - 1];
+    return Array.isArray(rows) && rows.length <= 100000 && row && row.id === link.tag &&
+        rows.filter(item => item?.id === link.tag).length === 1 &&
+        Array.isArray(row.locators) && row.locators[0] === link.anchor.cell &&
+        first?.sha256 === link.anchor.source;
+}
+
+// Reject concurrent saves and permission loss, including changes while the
+// worker is reading the copy. No lock, database or history is written here.
+async function readStableSource(state) {
+    const {folder, name} = state;
+    if (folder.queryPermission && await folder.queryPermission({mode:'read'}) !== 'granted') {
+        throw new DOMException('', 'NotAllowedError');
+    }
+    for (const suffix of ['-wal','-shm','-journal','']) {
+        try {
+            await folder.getFileHandle(suffix ? name + suffix : portableJournalFile);
+            throw Error('changed');
+        } catch (e) { if (e.name !== 'NotFoundError') throw e; }
+    }
+    return (await folder.getFileHandle(name)).getFile();
+}
+
+function publishedSource({home, actions, instructions, language, idle, help, begin}) {
+    const words = sourceMessages();
     const t = key => words[language()][key];
     const element = (tag, id = '', value = '') => {
         const node = document.createElement(tag);
@@ -192,21 +245,7 @@ function publishedSource({home, actions, instructions, language, idle, help, beg
     actions.insertBefore(open, actions.querySelector('label'));
     let current, port, timer;
     const opener = window.opener;
-    const safeString = v => typeof v === 'string' && v.trim() && v.length <= 240 && !/[\x00-\x1f\x7f-\x9f]/.test(v);
-    const object = (v, keys) => !!v && typeof v === 'object' && !Array.isArray(v) &&
-        Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v,k));
-    const digest = v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v);
-    function valid(link) {
-        if (!object(link,['schema','module','packet','position','tag','anchor']) ||
-            link.schema !== 'edwall.source.v1' || link.module !== 'Standard' || !digest(link.packet) ||
-            !Number.isInteger(link.position) || link.position < 1 || link.position > 100000 || !safeString(link.tag)) return false;
-        const keys = ['project','site','position','instance','revision','document','tag','cell','source'];
-        const a = link.anchor;
-        const rule = ['revision','publicationSha256','stageId','classId','propertyId','requirementId'];
-        return object(a,[...keys,'standard']) && keys.every(k => safeString(a[k])) && digest(a.source) &&
-            object(a.standard,rule) && rule.every(k => safeString(a.standard[k])) && digest(a.standard.publicationSha256);
-    }
-
+    const {validSourceLink: valid, safeString, digest} = sourceValidation();
     function step(key, next) {
         clearTimeout(timer);
         view.hidden = false;
@@ -296,41 +335,11 @@ function publishedSource({home, actions, instructions, language, idle, help, beg
         result.focus();
     }
 
-    async function auditMatches(file, link) {
-        const packet = JSON.parse(await file.text());
-        if (!object(packet,['schema','sha256','payload']) || packet.schema !== 'edwall.audit.review.v1' ||
-            packet.sha256 !== link.packet) return false;
-        const bytes = new TextEncoder().encode(JSON.stringify(packet.payload));
-        if (await portableDigest(bytes) !== link.packet) return false;
-        const first = packet.payload.inputs?.[0], rows = packet.payload.rows;
-        const row = rows?.[link.position - 1];
-        return Array.isArray(rows) && rows.length <= 100000 && row && row.id === link.tag &&
-            rows.filter(item => item?.id === link.tag).length === 1 &&
-            Array.isArray(row.locators) && row.locators[0] === link.anchor.cell &&
-            first?.sha256 === link.anchor.source;
-    }
-
-    // Reject concurrent saves and permission loss, including changes while the
-    // worker is reading the copy. No lock, database or history is written here.
-    async function files(state) {
-        const {folder, name} = state;
-        if (folder.queryPermission && await folder.queryPermission({mode:'read'}) !== 'granted') {
-            throw new DOMException('', 'NotAllowedError');
-        }
-        for (const suffix of ['-wal','-shm','-journal','']) {
-            try {
-                await folder.getFileHandle(suffix ? name + suffix : portableJournalFile);
-                throw Error('changed');
-            } catch (e) { if (e.name !== 'NotFoundError') throw e; }
-        }
-        return (await folder.getFileHandle(name)).getFile();
-    }
-
     async function check(state) {
         if (current !== state) return;
         try {
             if (port && opener.closed) return fail('unavailable');
-            const db = await files(state);
+            const db = await readStableSource(state);
             if (current !== state) return;
             if (state.selected && state.database.lastModified === db.lastModified && state.database.size === db.size) {
                 // Read the old file tokens as well. A replaced on-disk file invalidates
@@ -366,7 +375,7 @@ function publishedSource({home, actions, instructions, language, idle, help, beg
             const folder = await window.showDirectoryPicker({mode:'read',id:'standard-publication'});
             if (current !== state) return;
             state.folder = folder;
-            const db = await files(state);
+            const db = await readStableSource(state);
             if (current !== state) return;
             if (db.size > 128 * 1024 * 1024) return fail('unavailable','size');
             state.database = db;
@@ -394,7 +403,7 @@ function publishedSource({home, actions, instructions, language, idle, help, beg
                 return;
             }
             state.stage = 'lookup';
-            const db = await files(state);
+            const db = await readStableSource(state);
             const bytes = await db.arrayBuffer();
             if (await portableDigest(bytes) !== state.dbDigest) {
                 if (current === state) fail('revision');

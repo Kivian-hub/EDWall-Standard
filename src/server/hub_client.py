@@ -12,6 +12,8 @@ from time import time
 
 LOG = logging.getLogger(__name__)
 LIMIT = 64 * 1024 * 1024
+PART = 4 * 1024 * 1024
+MAX_BYTES = 512 * 1024 * 1024
 
 
 def encode(data):
@@ -61,7 +63,7 @@ class Peer:
 
     def queue(self, item, stamp=None):
         raw = encode(item)
-        if len(raw.encode()) > LIMIT-4096:
+        if len(raw.encode()) > MAX_BYTES-4096:
             raise ValueError("Project data exceeds the Hub exchange limit.")
         with closing(self.db()) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -80,20 +82,54 @@ class Peer:
         return dict(online=self.online, last=self.last, problem=self.error,projects=self.projects,
                     id=self.config["installation"],scope=self.config["scope"])
 
-    def exchange(self):
-        with closing(self.db()) as db:
-            base,raw = db.execute("SELECT version,pending FROM state").fetchone()
-            seen = dict(db.execute("SELECT source,version FROM received"))
-            previous=db.execute("SELECT body FROM acknowledged WHERE id=1 AND version=?",(base,)).fetchone()
-        message = {k:self.config[k] for k in ("installation","project","scope")}
-        message.update(base=base, seen=seen, publish=json.loads(raw) if raw is not None else None)
-        message["incremental"]=True
-        if previous and raw and self.config["module"]=="Audit":
-            old=json.loads(previous[0])
-            item=message["publish"]
-            if all(item.get(k,[])[:len(old.get(k,[]))]==old.get(k,[]) for k in ("events","editions")):
-                message["publish"]=dict(append=base,events=item["events"][len(old["events"]):],
-                                        editions=item.get("editions",[])[len(old.get("editions",[])):])
+    def _transfer(self, message):
+        import base64
+        binding={k:message[k] for k in ("installation","scope","project")}
+        raw=encode(message).encode()
+        if len(raw)>MAX_BYTES:
+            raise ValueError("Project transfer exceeds the total size limit")
+        if len(raw)<=PART:
+            reply=self._post(dict(**message,transfer="stream"))
+            if reply is None and self._status==400:
+                reply=self._post(message)
+        else:
+            token=sha256(raw).hexdigest()
+            def push(mode,index=0,body=b""):
+                reply=self._post(dict(**binding,transfer=mode,part=index,token=token,
+                                      payload=base64.b64encode(body).decode()))
+                if mode!="finish" and (not reply or reply.get("token")!=token):
+                    raise OSError("Interrupted project transfer")
+                return reply
+            start=push("position")["position"]
+            if type(start) is not int or not 0<=start<=(len(raw)+PART-1)//PART:
+                raise ValueError("Invalid transfer position")
+            for i in range(start*PART,len(raw),PART):
+                if self.stop.is_set() or push("write",i//PART,raw[i:i+PART])["position"]!=i//PART+1:
+                    raise OSError("Interrupted project transfer")
+            reply=push("finish",(len(raw)+PART-1)//PART)
+        if not reply or "parts" not in reply:
+            return reply
+        count,token,size=reply["parts"],reply["token"],reply["size"]
+        if type(size) is not int or not 0<size<=MAX_BYTES or count!=(size+PART-1)//PART:
+            raise ValueError("Invalid project transfer size")
+        body=bytearray()
+        for i in range(count):
+            if self.stop.is_set():
+                raise OSError("Stopped project transfer")
+            block=self._post(dict(**binding,transfer="read",part=i,token=token,payload=""))
+            if not block or block["token"]!=token or block["part"]!=i:
+                raise OSError("Interrupted project download")
+            piece=base64.b64decode(block["payload"],validate=True)
+            if len(piece)!=min(PART,size-len(body)):
+                raise ValueError("Incomplete project transfer")
+            body.extend(piece)
+        if sha256(body).hexdigest()!=token:
+            raise ValueError("Project transfer checksum mismatch")
+        decoded=json.loads(body)
+        decoded["projects"]=reply.get("projects",[])
+        return decoded
+
+    def _post(self, message):
         if self.config.get("host"):
             import ssl
             context=ssl.create_default_context()
@@ -106,6 +142,7 @@ class Peer:
             conn.request("POST","/api/project-sync",encode(message).encode(),
                          {"Authorization":"Bearer "+self.config["key"],"Content-Type":"application/json"})
             response = conn.getresponse()
+            self._status=response.status
             if response.status != 200:
                 self.error = "conflict" if response.status == 409 else "unavailable"
                 self.online = False
@@ -113,9 +150,29 @@ class Peer:
             content = response.read(2*LIMIT+1)
             if len(content) > 2*LIMIT:
                 raise ValueError("Hub response too large")
-            result = json.loads(content)
+            return json.loads(content)
         finally:
             conn.close()
+
+    def exchange(self, receive_only=False):
+        with closing(self.db()) as db:
+            base,raw = db.execute("SELECT version,pending FROM state").fetchone()
+            if receive_only:
+                raw=None
+            seen = dict(db.execute("SELECT source,version FROM received"))
+            previous=db.execute("SELECT body FROM acknowledged WHERE id=1 AND version=?",(base,)).fetchone()
+        message = {k:self.config[k] for k in ("installation","project","scope")}
+        message.update(base=base, seen=seen, publish=json.loads(raw) if raw is not None else None)
+        message["incremental"]=True
+        if previous and raw and self.config["module"]=="Audit":
+            old=json.loads(previous[0])
+            item=message["publish"]
+            if all(item.get(k,[])[:len(old.get(k,[]))]==old.get(k,[]) for k in ("events","editions")):
+                message["publish"]=dict(append=base,events=item["events"][len(old["events"]):],
+                                        editions=item.get("editions",[])[len(old.get("editions",[])):])
+        result=self._transfer(message)
+        if result is None:
+            return
         if result["installation"] != self.config["installation"] or result["version"] < base:
             raise ValueError("Hub identity or version changed")
         with closing(self.db()) as db, db:
@@ -147,15 +204,33 @@ class Peer:
     def start(self, source=None, refresh=None):
         def run():
             while not self.stop.is_set():
+                problem = ""
                 try:
                     if source:
                         item = source()
                         if item is not None:
                             self.queue(item)
+                except Exception:
+                    problem="publication"
+                    LOG.exception("Local publication delayed. Receiving project updates.")
+                try:
                     self.wake.clear()
-                    self.exchange()
+                    try:
+                        if problem:
+                            self.exchange(receive_only=True)
+                        else:
+                            self.exchange()
+                            if self.error=="conflict":
+                                problem=self.error
+                                self.exchange(receive_only=True)
+                    except ValueError:
+                        problem="publication"
+                        LOG.exception("Invalid publication. Receiving project updates.")
+                        self.exchange(receive_only=True)
                     if refresh:
                         refresh(self)
+                    if problem and self.online:
+                        self.error=problem
                 except (OSError, http.client.HTTPException):
                     self.online, self.error = False,"unavailable"
                 except Exception:
