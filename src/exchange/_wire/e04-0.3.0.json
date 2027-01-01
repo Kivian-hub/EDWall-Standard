@@ -1,0 +1,10 @@
+{
+  "profileVersion": "0.3.0",
+  "payloadVersion": "0.3.0",
+  "recipient": "Handover",
+  "state": "draft",
+  "profilePath": "data/project-profile.json",
+  "expectedSetDirectory": "data/expected-pairs/",
+  "projectProfileFormat": "1.0.0",
+  "modes": ["per-source-object", "per-expected-link"]
+}

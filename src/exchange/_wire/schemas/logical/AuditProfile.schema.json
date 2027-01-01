@@ -1,0 +1,142 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AuditProfile",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "profileId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "version": {
+        "type": "string",
+        "minLength": 1
+      },
+      "sourceRef": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "object",
+            "minProperties": 1
+          }
+        ]
+      },
+      "grain": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "measure": {
+        "type": "string",
+        "minLength": 1
+      },
+      "unitField": {
+        "type": "string",
+        "minLength": 1
+      },
+      "measureKind": {
+        "type": "string",
+        "minLength": 1
+      },
+      "steps": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "rightRef",
+            "rightRowKey",
+            "leftKey",
+            "rightKey",
+            "join",
+            "minMatches",
+            "maxMatches"
+          ],
+          "properties": {
+            "join": {
+              "enum": [
+                "inner",
+                "left"
+              ]
+            },
+            "leftKey": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "rightKey": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "rightRowKey": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "minMatches": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maxMatches": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "allocation": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "object",
+            "minProperties": 1
+          }
+        ]
+      },
+      "scale": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "rounding": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "required": [
+      "profileId",
+      "version",
+      "sourceRef",
+      "grain",
+      "measure",
+      "unitField",
+      "measureKind",
+      "steps",
+      "allocation",
+      "scale",
+      "rounding"
+    ],
+    "additionalProperties": false
+  }
+}

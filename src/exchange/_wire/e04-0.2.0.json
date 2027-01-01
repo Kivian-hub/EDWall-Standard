@@ -1,0 +1,87 @@
+{
+  "profileVersion": "0.2.0",
+  "payloadVersion": "0.2.0",
+  "recipient": "Handover",
+  "state": "draft",
+  "fields": {
+    "recipient": [
+      "Handover"
+    ],
+    "stageId": "id",
+    "sourcePackageId": "sha256",
+    "nativeVersion": [
+      "1.1.0"
+    ],
+    "format": [
+      "csv",
+      "xlsx"
+    ],
+    "publicationSha256": "sha256"
+  },
+  "sections": {
+    "classes": {
+      "classId": "id",
+      "role": [
+        "tag",
+        "equipment",
+        "document"
+      ]
+    },
+    "documents": {
+      "ruleId": "text",
+      "classId": "id",
+      "documentId": "id",
+      "stageId": "id",
+      "state": [
+        "required",
+        "optional",
+        "undetermined"
+      ],
+      "reason": "text"
+    },
+    "relations": {
+      "ruleId": "text",
+      "fromClassId": "id",
+      "fromRole": [
+        "tag",
+        "equipment"
+      ],
+      "toClassId": "id",
+      "toRole": [
+        "tag",
+        "equipment"
+      ],
+      "relation": "text",
+      "state": [
+        "required",
+        "optional",
+        "undetermined"
+      ],
+      "reason": "text"
+    },
+    "completeness": {
+      "category": [
+        "data",
+        "documents",
+        "relations",
+        "geometry",
+        "criticalFindings"
+      ],
+      "state": [
+        "required",
+        "notApplicable",
+        "undetermined"
+      ],
+      "reason": "text"
+    },
+    "geometry": {
+      "classId": "id",
+      "state": [
+        "required",
+        "notApplicable",
+        "undetermined"
+      ],
+      "reason": "text"
+    }
+  }
+}

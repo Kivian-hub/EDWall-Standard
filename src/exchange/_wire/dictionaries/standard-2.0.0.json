@@ -1,0 +1,681 @@
+{
+  "version": "2.0.0",
+  "tables": {
+    "Manifest": {
+      "columns": {
+        "table_name": "key",
+        "project_id": "key",
+        "revision": "key",
+        "schema_version": "key",
+        "profile": "profile",
+        "profile_version": "key",
+        "row_count": "count"
+      },
+      "primary": [
+        "table_name"
+      ]
+    },
+    "Schema": {
+      "columns": {
+        "table_name": "key",
+        "column_name": "key",
+        "position": "positive",
+        "type": "key",
+        "nullable": "boolean",
+        "key_position": "positive?",
+        "constraints": "key?"
+      },
+      "primary": [
+        "table_name",
+        "column_name"
+      ],
+      "unique": [
+        [
+          "table_name",
+          "position"
+        ]
+      ],
+      "refs": {
+        "table_name": "Manifest.table_name"
+      }
+    },
+    "Sources": {
+      "columns": {
+        "id": "key",
+        "name": "key",
+        "version": "key",
+        "checksum": "key?"
+      },
+      "primary": [
+        "id"
+      ]
+    },
+    "Layers": {
+      "columns": {
+        "id": "key",
+        "level": "level",
+        "name": "key",
+        "source_id": "key",
+        "parent_id": "key?"
+      },
+      "primary": [
+        "id"
+      ],
+      "refs": {
+        "source_id": "Sources.id",
+        "parent_id": "Layers.id"
+      }
+    },
+    "Overrides": {
+      "columns": {
+        "id": "key",
+        "target_table": "key",
+        "target_id": "key",
+        "field": "key",
+        "base_layer_id": "key",
+        "layer_id": "key",
+        "old_value": "text?",
+        "new_value": "text?",
+        "author": "key",
+        "reason": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "refs": {
+        "base_layer_id": "Layers.id",
+        "layer_id": "Layers.id"
+      },
+      "targets": [
+        "Classes",
+        "Hierarchy",
+        "Relations",
+        "Attributes",
+        "Units",
+        "Lists",
+        "ListValues",
+        "Stages",
+        "Disciplines",
+        "Requirements",
+        "DocumentRequirements",
+        "Rules",
+        "Blocks",
+        "RuleBlocks",
+        "ClassRules",
+        "Translations",
+        "Mappings"
+      ]
+    },
+    "Classes": {
+      "columns": {
+        "id": "key",
+        "role": "role",
+        "code": "key",
+        "name": "key",
+        "definition": "text?",
+        "status": "status",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "unique": [
+        [
+          "role",
+          "code"
+        ]
+      ],
+      "refs": {
+        "layer_id": "Layers.id"
+      }
+    },
+    "Hierarchy": {
+      "columns": {
+        "id": "key",
+        "role": "role",
+        "parent_id": "key",
+        "child_id": "key",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "unique": [
+        [
+          "parent_id",
+          "child_id"
+        ]
+      ],
+      "refs": {
+        "parent_id": "Classes.id",
+        "child_id": "Classes.id",
+        "layer_id": "Layers.id"
+      },
+      "roles": {
+        "parent_id": "@role",
+        "child_id": "@role"
+      }
+    },
+    "Relations": {
+      "columns": {
+        "id": "key",
+        "from_id": "key",
+        "from_role": "role",
+        "to_id": "key",
+        "to_role": "role",
+        "relation": "key",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "unique": [
+        [
+          "from_id",
+          "relation",
+          "to_id"
+        ]
+      ],
+      "refs": {
+        "from_id": "Classes.id",
+        "to_id": "Classes.id",
+        "layer_id": "Layers.id"
+      },
+      "roles": {
+        "from_id": "@from_role",
+        "to_id": "@to_role"
+      }
+    },
+    "Attributes": {
+      "columns": {
+        "id": "key",
+        "name": "key",
+        "definition": "text?",
+        "data_type": "kind",
+        "format": "text?",
+        "length": "positive?",
+        "minimum": "decimal?",
+        "maximum": "decimal?",
+        "unit_id": "key?",
+        "list_id": "key?",
+        "status": "status",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "refs": {
+        "unit_id": "Units.id",
+        "list_id": "Lists.id",
+        "layer_id": "Layers.id"
+      }
+    },
+    "Units": {
+      "columns": {
+        "id": "key",
+        "symbol": "key",
+        "name": "key",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "refs": {
+        "layer_id": "Layers.id"
+      }
+    },
+    "Lists": {
+      "columns": {
+        "id": "key",
+        "name": "key",
+        "closed": "boolean",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "refs": {
+        "layer_id": "Layers.id"
+      }
+    },
+    "ListValues": {
+      "columns": {
+        "id": "key",
+        "list_id": "key",
+        "code": "key",
+        "name": "key",
+        "status": "status",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "unique": [
+        [
+          "list_id",
+          "code"
+        ]
+      ],
+      "refs": {
+        "list_id": "Lists.id",
+        "layer_id": "Layers.id"
+      }
+    },
+    "Translations": {
+      "columns": {
+        "id": "key",
+        "target_table": "key",
+        "target_id": "key",
+        "language": "key",
+        "name": "text?",
+        "definition": "text?",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "unique": [
+        [
+          "target_table",
+          "target_id",
+          "language"
+        ]
+      ],
+      "targets": [
+        "Classes",
+        "Attributes",
+        "Units",
+        "Lists",
+        "ListValues",
+        "Stages",
+        "Disciplines",
+        "Rules",
+        "Blocks"
+      ],
+      "refs": {
+        "layer_id": "Layers.id"
+      }
+    },
+    "Stages": {
+      "columns": {
+        "id": "key",
+        "name": "key",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "refs": {
+        "layer_id": "Layers.id"
+      }
+    },
+    "Disciplines": {
+      "columns": {
+        "id": "key",
+        "name": "key",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "refs": {
+        "layer_id": "Layers.id"
+      }
+    },
+    "Requirements": {
+      "columns": {
+        "id": "key",
+        "class_id": "key",
+        "role": "role",
+        "attribute_id": "key",
+        "stage_id": "key",
+        "discipline_id": "key",
+        "state": "state",
+        "data_source": "text?",
+        "fixed_value": "text?",
+        "format": "text?",
+        "minimum": "decimal?",
+        "maximum": "decimal?",
+        "list_id": "key?",
+        "unit_id": "key?",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "unique": [
+        [
+          "class_id",
+          "attribute_id",
+          "stage_id",
+          "discipline_id"
+        ]
+      ],
+      "refs": {
+        "class_id": "Classes.id",
+        "attribute_id": "Attributes.id",
+        "stage_id": "Stages.id",
+        "discipline_id": "Disciplines.id",
+        "list_id": "Lists.id",
+        "unit_id": "Units.id",
+        "layer_id": "Layers.id"
+      },
+      "roles": {
+        "class_id": "@role"
+      }
+    },
+    "DocumentRequirements": {
+      "columns": {
+        "id": "key",
+        "class_id": "key",
+        "role": "role",
+        "document_id": "key",
+        "stage_id": "key",
+        "state": "state",
+        "condition": "text?",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "refs": {
+        "class_id": "Classes.id",
+        "document_id": "Classes.id",
+        "stage_id": "Stages.id",
+        "layer_id": "Layers.id"
+      },
+      "roles": {
+        "class_id": "@role",
+        "document_id": "document"
+      }
+    },
+    "Rules": {
+      "columns": {
+        "id": "key",
+        "name": "key",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "refs": {
+        "layer_id": "Layers.id"
+      }
+    },
+    "Blocks": {
+      "columns": {
+        "id": "key",
+        "name": "key",
+        "attribute_id": "key?",
+        "regex": "key?",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "refs": {
+        "attribute_id": "Attributes.id",
+        "layer_id": "Layers.id"
+      },
+      "exactly_one": [
+        "attribute_id",
+        "regex"
+      ]
+    },
+    "RuleBlocks": {
+      "columns": {
+        "id": "key",
+        "rule_id": "key",
+        "position": "positive",
+        "block_id": "key",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "unique": [
+        [
+          "rule_id",
+          "position"
+        ]
+      ],
+      "refs": {
+        "rule_id": "Rules.id",
+        "block_id": "Blocks.id",
+        "layer_id": "Layers.id"
+      }
+    },
+    "ClassRules": {
+      "columns": {
+        "id": "key",
+        "class_id": "key",
+        "role": "role",
+        "rule_id": "key",
+        "assigned_at_id": "key",
+        "expression": "key",
+        "dialect": "key",
+        "match_mode": "mode",
+        "case_sensitive": "boolean",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "unique": [
+        [
+          "class_id"
+        ]
+      ],
+      "refs": {
+        "class_id": "Classes.id",
+        "rule_id": "Rules.id",
+        "assigned_at_id": "Classes.id",
+        "layer_id": "Layers.id"
+      },
+      "roles": {
+        "class_id": "@role",
+        "assigned_at_id": "@role"
+      }
+    },
+    "Mappings": {
+      "columns": {
+        "id": "key",
+        "target_table": "key",
+        "target_id": "key",
+        "external_name": "key",
+        "layer_id": "key"
+      },
+      "primary": [
+        "id"
+      ],
+      "unique": [
+        [
+          "target_table",
+          "target_id"
+        ]
+      ],
+      "targets": [
+        "Classes",
+        "Attributes",
+        "Units",
+        "Lists",
+        "ListValues"
+      ],
+      "refs": {
+        "layer_id": "Layers.id"
+      }
+    },
+    "Definitions": {
+      "primary": [
+        "id"
+      ],
+      "columns": {
+        "id": "key",
+        "kind": "key",
+        "payload": "key"
+      }
+    },
+    "DefinitionChunks": {
+      "primary": [
+        "id"
+      ],
+      "unique": [
+        [
+          "definition_id",
+          "position"
+        ]
+      ],
+      "columns": {
+        "id": "key",
+        "definition_id": "key",
+        "position": "positive",
+        "payload": "key"
+      },
+      "refs": {
+        "definition_id": "Definitions.id"
+      }
+    },
+    "ClassProperties": {
+      "primary": [
+        "id"
+      ],
+      "unique": [
+        [
+          "class_id",
+          "attribute_id"
+        ]
+      ],
+      "columns": {
+        "id": "key",
+        "class_id": "key",
+        "role": "role",
+        "attribute_id": "key",
+        "assigned_at_id": "key",
+        "definition_id": "key"
+      },
+      "refs": {
+        "class_id": "Classes.id",
+        "assigned_at_id": "Classes.id",
+        "attribute_id": "Attributes.id",
+        "definition_id": "Definitions.id"
+      },
+      "roles": {
+        "class_id": "@role",
+        "assigned_at_id": "@role"
+      }
+    },
+    "ClassTemplates": {
+      "primary": [
+        "id"
+      ],
+      "unique": [
+        [
+          "class_id",
+          "position"
+        ],
+        [
+          "class_id",
+          "template_id"
+        ]
+      ],
+      "columns": {
+        "id": "key",
+        "class_id": "key",
+        "role": "role",
+        "assigned_at_id": "key",
+        "assignment_id": "key",
+        "template_id": "key",
+        "position": "positive",
+        "purpose": "purpose",
+        "expression": "key?",
+        "limitation": "key?"
+      },
+      "refs": {
+        "class_id": "Classes.id",
+        "assigned_at_id": "Classes.id",
+        "assignment_id": "Definitions.id",
+        "template_id": "Definitions.id"
+      },
+      "roles": {
+        "class_id": "@role",
+        "assigned_at_id": "@role"
+      }
+    },
+    "TemplateParts": {
+      "primary": [
+        "id"
+      ],
+      "unique": [
+        [
+          "owner_id",
+          "position"
+        ],
+        [
+          "owner_id",
+          "occurrence_id"
+        ]
+      ],
+      "columns": {
+        "id": "key",
+        "owner_id": "key",
+        "position": "positive",
+        "occurrence_id": "key",
+        "element_id": "key",
+        "attribute_id": "key?",
+        "sequence_id": "key?",
+        "sequence_scope": "key?",
+        "settings": "key"
+      },
+      "refs": {
+        "owner_id": "ClassTemplates.id",
+        "occurrence_id": "Definitions.id",
+        "element_id": "Definitions.id",
+        "attribute_id": "Attributes.id"
+      }
+    }
+  },
+  "enums": {
+    "role": [
+      "tag",
+      "equipment",
+      "document",
+      "general"
+    ],
+    "state": [
+      "required",
+      "optional",
+      "notApplicable",
+      "undetermined"
+    ],
+    "status": [
+      "active",
+      "retired"
+    ],
+    "level": [
+      "base",
+      "corporate",
+      "customer",
+      "project"
+    ],
+    "kind": [
+      "text",
+      "integer",
+      "decimal",
+      "boolean",
+      "date",
+      "datetime"
+    ],
+    "profile": [
+      "Synapse"
+    ],
+    "mode": [
+      "full"
+    ],
+    "purpose": [
+      "None",
+      "Validation",
+      "Allocation",
+      "Validation Allocation"
+    ]
+  }
+}

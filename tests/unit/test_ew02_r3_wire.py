@@ -58,7 +58,7 @@ class R3WireTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         verify_closure(checked, lambda ref: stale, training=True)
         if INTEGRATION:
-            from edwall_contracts.standard import inspect_standard
+            from src.exchange._wire.standard import inspect_standard
             native = inspect_standard(path.read_bytes(), "xlsx", expected_version="1.1.0", expected_project=self.key)
             self.assertEqual((native.revision, native.publication_sha256), ("R3", R3_PUBLICATION))
 

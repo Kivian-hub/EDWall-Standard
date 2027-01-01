@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Fact",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "factId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "entityId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "propertyId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "raw": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "state": {
+        "enum": [
+          "value",
+          "empty",
+          "unknown",
+          "na",
+          "restricted"
+        ]
+      },
+      "typedValue": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "unit": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "evidenceId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "effectiveAt": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+      }
+    },
+    "required": [
+      "factId",
+      "entityId",
+      "propertyId",
+      "raw",
+      "state",
+      "typedValue",
+      "unit",
+      "evidenceId",
+      "effectiveAt"
+    ],
+    "additionalProperties": false
+  }
+}
