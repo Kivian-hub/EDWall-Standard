@@ -46,7 +46,9 @@ def main():
     for cmd, args in {"init": [], "check": [], "issue": ["name"], "rotate": ["name"],
                       "role": ["name", "role"], "grant": ["project", "name", "role"], "import": ["file"],
                       "export": ["project", "folder"], "backup": ["file"],
-                      "support": ["number"], "restore": ["file", "sha256"]}.items():
+                      "register-ranges": ["project", "folder", "sha256"],
+                      "setup-ranges": ["folder"], "replace-range-key": [],
+                      "register": ["file"], "support": ["number"], "restore": ["file", "sha256"]}.items():
         sub = commands.add_parser(cmd)
         for name in args:
             sub.add_argument(name)
@@ -56,6 +58,9 @@ def main():
     args = parser.parse_args()
     cmd = args.command
     root = local(args.root)
+    if cmd in ("setup-ranges", "replace-range-key"):
+        from src.server.range_setup import launch
+        return launch(root, local(args.folder) if cmd == "setup-ranges" else None)
     if cmd == "restore":
         restore(root, local(args.file), args.sha256)
         return
@@ -70,6 +75,13 @@ def main():
     with exclusive(root) as office:
         if cmd in ("issue", "rotate"):
             print(office.issue(args.name, rotate=cmd == "rotate"))
+        elif cmd == "register-ranges":
+            from src.server import authority, range_control
+            print(authority.encode(range_control.provision(office.db, args.project, local(args.folder), args.sha256)))
+        elif cmd == "register":
+            from src.exchange.recheck import parse
+            from src.server import authority
+            authority.configure(office.db, parse(local(args.file).read_bytes()))
         elif cmd == "role":
             office.set_role(args.name, args.role)
         elif cmd == "grant":

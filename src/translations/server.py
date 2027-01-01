@@ -1,6 +1,19 @@
 """Russian interface strings for server."""
 
 MESSAGES = {
+    "Select a withdrawn training account.": "Выберите учебную учётную запись с отозванным доступом.",
+    "Replace a withdrawn key": "Заменить отозванный ключ",
+    "Replace key": "Заменить ключ",
+    "Check the account and withdrawal status.": "Проверьте имя сотрудника и статус отзыва прав.",
+    "New training office": "Новый учебный проект",
+    "Choose a new office folder.": "Выберите новую папку проекта.",
+    "Check both source digests.": "Проверьте обе контрольные суммы исходных данных.",
+    "Setup timed out.": "Истекло время настройки.",
+    "Verify both manifests. The owner and administrator grant access separately.": "Сверьте обе описи. Владелец и администратор назначают права отдельно.",
+    "Create profiles": "Создать профили",
+    "Setup failed. Verify the folder and both manifest digests.": "Не удалось создать проект. Проверьте папку и контрольные суммы обеих описей.",
+    "Private sign-in keys": "Личные ключи входа",
+    "Give each key only to its holder. Close this window.": "Передайте каждый ключ только его владельцу. Закройте это окно.",
     "A group with this name already exists. Check the group list.": "Группа с таким именем уже есть. Проверьте список групп.",
     "If a reply was lost, check the change log before retrying. If the model is unavailable, ask an administrator to confirm the result.": "Если ответ не получен, перед повтором проверьте журнал изменений. Если модель недоступна, попросите администратора проверить результат.",
     "Check the request identifier and try again.": "Проверьте номер запроса и повторите попытку.",

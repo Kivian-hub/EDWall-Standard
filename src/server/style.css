@@ -795,3 +795,15 @@ th[aria-sort=descending]::after{content:" ↓"}
 @media(max-width:900px){
     #relationGraph .line button{max-width:100%}
 }
+
+#personalRegister {overflow:auto; padding:clamp(14px,3vw,36px); width:min(100%,1100px); margin-inline:auto}
+#personalRegister :is(h2,h3,p,.line) {margin-block:10px}
+#personalRegister section {background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--accent); margin-block:12px; padding:14px; overflow-wrap:anywhere}
+#personalRegister button {margin:3px}
+#personalRegister :is(pre,input,select) {max-width:100%; overflow:auto}
+#personalRegister :focus-visible {outline:3px solid currentColor; outline-offset:2px}
+#personalRegister pre {white-space:pre-wrap; overflow-wrap:anywhere}
+#personalRegister #regDetail,#regReport pre,#ruleOutput pre {color:inherit;line-height:1.6}
+#ruleOutput {display:flex;flex-wrap:wrap;gap:6px}
+#ruleOutput pre {flex-basis:100%;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+#ruleMessage {margin-block:12px;font-weight:600}

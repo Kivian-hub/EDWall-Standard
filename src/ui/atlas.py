@@ -58,6 +58,10 @@ def _stylesheet(source):
     source = re.sub(r"#[0-9a-fA-F]{6}\b", lambda item: color(item[0]), source)
     source = re.sub(r"(?<![-\w])color:\s*white\b", "color:" + theme.colors["on"], source)
     source = re.sub(r":\s*white\b", ":" + theme.colors["surface"], source)
+    # Inline declarations cannot be followed by a selector in Qt stylesheets.
+    # Keep widget-local overrides intact. The parent styles the title.
+    if "{" not in source:
+        return source
     if theme.appearance == "eims":
         return source + '\nQLabel#title { font-family: "Segoe UI"; font-weight: 600; }'
     source += '\nQLabel#title { font-family: "Georgia", "Times New Roman"; font-weight: 400; }'

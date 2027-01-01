@@ -464,7 +464,7 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     if(el('palette')?.open)el('palette').close();
     const serial=++refreshSerial;
     const previous = preferred || el('projects').value, prior=current, attr = el('attribute').value;
-    const {user, projects, create, teaching, reference, capacity:role} = await api({op:'list'});
+    const {user, projects, create, teaching, reference, register, capacity:role} = await api({op:'list'});
     if(serial!==refreshSerial)return;
     el('sampleGuide').hidden = true;
     availableProjects=projects;
@@ -476,7 +476,9 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     if (el('openPalette')) el('openPalette').hidden = false;
     el('viewFile').hidden = !create&&!projects.some(p=>p.role!=='reviewer');
     el('importDefinitions').hidden = !create;
-    el('emptyWorkspace').hidden = !!projects.length;
+    el('emptyWorkspace').hidden = !!projects.length || !!register;
+    el('personalRegister').hidden = !register;
+    if(register) await renderRegister(register);
     el('emptyActions').hidden = !create;
     el('emptyAccess').hidden = create;
     el('bar').hidden = !projects.length;
@@ -1175,7 +1177,7 @@ async function refreshAttachmentList(){
     }
     return true;
 }
-el('totals').onclick=run(async()=>{if(!canCollaborate())return; const r=await api({op:'totals',project:current.id}); el('totalsText').textContent=Object.entries(r.counts).map(([k,v])=>(totalLabels[k]||k)+': '+v).join('\n')+'\n\n[[t:Total]]: '+r.total; el('totalsDialog').showModal();});
+el('totals').onclick=run(async()=>{if(!canCollaborate())return; const r=await api({op:'totals',project:current.id}); el('totalsText').textContent='[[t:Saved model]] · '+r.generation+' · [[t:Excludes pending changes]]\n'+Object.entries(r.counts).map(([k,v])=>(totalLabels[k]||k)+': '+v).join('\n')+'\n\n[[t:Total]]: '+r.total; el('totalsDialog').showModal();});
 el('totalsClose').onclick=()=>el('totalsDialog').close();
 el('attachments').onclick=run(async()=>{
     if(await refreshAttachmentList())el('attachmentsDialog').showModal();

@@ -4,6 +4,14 @@
 
 The Portable application works in Edge or Chrome. Try the temporary example or choose a writable project folder to keep your edits. The Server edition is for shared work and independent review. Existing Desktop installations have [separate instructions](DESKTOP.md).
 
+## Local development build
+
+[Named RDL changes](acceptance/ST-AC17.md) describes project-bound calculation, a replacement proposal linked to a returned record, independent rechecks and the approved E02 issue in Standard Server.
+
+[Contract reviews and training returns](acceptance/ST-EPC.md) covers the named Server review of E24, the applicable contract conditions and the price-free DEV-04 response for one assigned order line.
+
+[Scoped access and project rule checks](acceptance/ST-EWMOD.md) documents the controlled Server issue, the offline preview, independent draft copies and the verification limits of the local training build. Public downloads have their own version history.
+
 ## Exchange
 
 | Route | Scope |
