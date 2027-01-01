@@ -59,7 +59,7 @@ try {
     assert.match(await p.innerText('#canvas h1'),/Центробежный насос/);
     await shot('reference');
     await checkLinkedProperties(p);
-    await p.setViewportSize({width:390,height:844});await shot('referencePhone');
+    await p.setViewportSize({width:800,height:768});await shot('referenceWindow');
     await p.setViewportSize({width:1440,height:900});
     await action('create');
     await change('name','Копия насоса');
@@ -119,7 +119,7 @@ try {
     await click('.children [data-act=neighbor]');
     assert.match(await p.innerText('.hub'),/Насос 2/);
     await click('.parent [data-act=neighbor]');
-    await p.setViewportSize({width:390,height:844});await shot('phoneNetwork');
+    await p.setViewportSize({width:800,height:768});await shot('windowNetwork');
     await p.setViewportSize({width:1440,height:900});
     await click('.hub [data-key=properties]');
     await go('matrix');await action('transpose');
@@ -144,7 +144,7 @@ try {
     assert.ok(await p.locator('#mappings .entry').count()>0);
     await p.keyboard.press('Escape');
     await go('classes');
-    await p.setViewportSize({width:390,height:844});await shot('phone');
+    await p.setViewportSize({width:800,height:768});await shot('window');
     await p.setViewportSize({width:1440,height:900});
     await go('revision');
     await click('#compareRev');
@@ -161,7 +161,7 @@ try {
     await shot('delta');
     await p.selectOption('#revGroup','attributes');
     assert.equal(await p.locator('#delta tbody tr').count(),2);
-    await p.setViewportSize({width:390,height:844});await shot('phoneDiff');
+    await p.setViewportSize({width:800,height:768});await shot('windowDiff');
     await p.setViewportSize({width:1440,height:900});
     await click('#newProject');
     await change('name','Проект от R1');

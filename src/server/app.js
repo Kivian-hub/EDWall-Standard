@@ -24,6 +24,13 @@ let signedInUser = '';
 function ownsCheckout(lock) {
     return !!lock && lock.owner === signedInUser;
 }
+function syncLaunchPreference(key,value) {
+    if(globalThis.standardPortable)return;
+    const url=new URL(location.href);
+    if(!url.searchParams.has(key))return;
+    url.searchParams.set(key,value);
+    history.replaceState(history.state,'',url);
+}
 function launchPreference(name, choices, key) {
     const values = new URLSearchParams(location.search).getAll(name);
     if (values.length === 1 && choices.includes(values[0])) return values[0];
@@ -39,6 +46,7 @@ function launchPreference(name, choices, key) {
         document.documentElement.dataset.theme=resolve(mode);
         document.documentElement.dataset.themePref=mode;
         el('headerTheme').value=mode;
+        if(remember)syncLaunchPreference('theme',mode==='system'?'auto':mode);
         if(globalThis.standardPortable) standardPortable.setTheme(mode,remember);
         else if(remember)try{localStorage.setItem(key,mode);}catch{}
     };
@@ -49,31 +57,30 @@ function launchPreference(name, choices, key) {
         : launchPreference('theme', ['auto','light','dark'], key), false);
     try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(get()==='system')apply('system',false);});}catch{}
 })();
-const appearanceKey = 'edwall.interface.v1';
 const compactHeader = matchMedia('(max-width:900px)');
 function projectActionsLayout() {
-    el('projectActions').open = !compactHeader.matches || document.documentElement.dataset.appearance!=='atlas';
+    el('projectActions').open = !compactHeader.matches;
 }
 compactHeader.addEventListener('change',projectActionsLayout);
 el('moreActions').onclick = event => {
     const button = event.currentTarget;
     button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
 };
-function setAppearance(value, remember = true) {
-    const mode = value === 'eims' ? 'eims' : 'atlas';
+const densityKey = 'edwall.studio.density.v1';
+const density = el('studioDensity');
+try { density.checked = localStorage.getItem(densityKey) === 'compact'; } catch {}
+function syncDensity() {
     const root = document.documentElement;
-    root.toggleAttribute('data-portable', Boolean(globalThis.standardPortable));
-    root.dataset.interface = mode;
-    el('headerInterface').value = mode;
-    if (globalThis.standardPortable) standardPortable.setAppearance(mode, remember);
-    else if (remember) try { localStorage.setItem(appearanceKey, mode); } catch { /* Optional preference. */ }
+    el('studioDensityLabel').hidden = false;
+    root.dataset.density = density.checked ? 'compact' : 'normal';
 }
-// The Atlas workbench includes responsive panels, actions and requirement cards in both interfaces.
-document.documentElement.dataset.appearance = 'atlas';
+density.onchange = () => {
+    syncDensity();
+    try { localStorage.setItem(densityKey, document.documentElement.dataset.density); } catch {}
+};
+document.documentElement.toggleAttribute('data-portable', Boolean(globalThis.standardPortable));
+syncDensity();
 projectActionsLayout();
-el('headerInterface').onchange = event => setAppearance(event.target.value);
-setAppearance(globalThis.standardPortable ? standardPortable.getAppearance()
-    : launchPreference('ui', ['atlas','eims'], appearanceKey), false);
 let token, current, prepared;
 let availableProjects=[], canCreate=false;
 function warn(msg) {
@@ -478,7 +485,10 @@ async function refresh(preferred,{discard=false,applied=null}={}) {
     el('importDefinitions').hidden = !create;
     el('emptyWorkspace').hidden = !!projects.length || !!register;
     el('personalRegister').hidden = !register;
-    if(register) await renderRegister(register);
+    if(register) {
+        await renderRegister(register);
+        if (!projects.length) el('openPalette').hidden = el('regQuery').closest('.line').hidden;
+    }
     el('emptyActions').hidden = !create;
     el('emptyAccess').hidden = create;
     el('bar').hidden = !projects.length;
@@ -698,7 +708,6 @@ if (resume && !location.hash) {
 el('settings').onclick = () => {
     el('language').value = document.documentElement.lang;
     if (el('theme')) el('theme').value = globalThis.tectumTheme.get();
-    el('appearance').value = document.documentElement.dataset.interface;
     el('preferences').showModal();
 };
 el('cancelLanguage').onclick = () => el('preferences').close();
@@ -706,7 +715,6 @@ el('saveLanguage').onclick = run(async () => {
     const code = el('language').value;
     if (code !== document.documentElement.lang && !confirmLeaveModel()) return;
     if (el('theme') && el('theme').value !== globalThis.tectumTheme.get()) globalThis.tectumTheme.apply(el('theme').value);
-    if (el('appearance').value !== document.documentElement.dataset.interface) setAppearance(el('appearance').value);
     el('preferences').close();
     if (code === document.documentElement.lang) return;
     if(globalThis.standardPortable) {
@@ -719,6 +727,7 @@ el('saveLanguage').onclick = run(async () => {
         sessionStorage.setItem('soma.resume',JSON.stringify({ticket,project:current?.id,generation:current?.generation,view:current?relationships.save():null}));
     }
     leaving=true;
+    syncLaunchPreference('lang',code);
     document.cookie = 'soma_ui='+code+'; Path=/; Max-Age=31536000; SameSite=Strict';
     location.reload();
 });
@@ -907,6 +916,11 @@ el('sampleProject').onclick = run(async () => {
         if(el('workspace').hidden)return;
         if(dlg.open){dlg.close();return;}
         if(document.querySelector('dialog[open]'))return;
+        const search=el('regQuery');
+        if(!el('personalRegister').hidden && !availableProjects.length) {
+            if(search?.getClientRects().length){ search.focus(); search.select(); }
+            return;
+        }
         input.value='';
         activeIndex=0;
         renderList();
@@ -929,7 +943,7 @@ el('sampleProject').onclick = run(async () => {
     };
     dlg.onclick=e=>{if(e.target===dlg)dlg.close();};
     document.addEventListener('keydown',e=>{
-        if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.code==='KeyK'||e.key.toLowerCase()==='k')){
+        if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&!e.isComposing&&(e.code==='KeyK'||e.key.toLowerCase()==='k')){
             if(!el('workspace').hidden){e.preventDefault();open();}
         }
     });

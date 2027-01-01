@@ -12,8 +12,6 @@ function open3DTransfer(selection, exportWorkbook, fresh, report) {
     const target = new URL(suite ? '../3D/EDWall-3D.html' : 'EDWall-3D.html', location.href);
     target.searchParams.set('lang', document.documentElement.lang === 'ru' ? 'ru' : 'en');
     target.searchParams.set('theme', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-    const family = document.documentElement.dataset.interface;
-    if (family === 'atlas' || family === 'eims') target.searchParams.set('ui', family);
     target.hash = 'edwall-standard=' + nonce;
 
     let child, port, timer, closed = false, sent = false;

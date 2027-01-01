@@ -1,5 +1,5 @@
 """Desktop editor for the local draft standard."""
-from src.ui.atlas import apply_style
+from src.ui.theme import apply_style
 from src.i18n import tr, labels
 import sqlite3
 from copy import deepcopy

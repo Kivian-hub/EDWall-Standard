@@ -1,0 +1,37 @@
+/* Desktop and print fallback colours */
+:root[data-interface=studio]{
+ color-scheme:light;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Courier New",monospace;
+ --step:4px;--gutter:clamp(24px,4.3vw,80px);--gap:clamp(25px,3vw,56px);
+ --radius:1px;--control:42px;--focus:#126f9c;
+ --warn:#935607;--warnbg:#fff0cf;--bad:#a93633;--badbg:#ffebe8;--good:#126953;--goodbg:#dff5eb;
+ --bluebg:#e4f3fc;--select3d:#d95d24;
+ --paper:#f8f7ef;--surface:#fdfcf6;--ink:#173b34;--muted:#51685f;--line:#c9d1c6;--wash:#edf1e9;
+ --accent:#124f43;--active:#a14021;--tint:#e3eee4;--link:#095b4f;--sheet:#f6f7ee;--tone:#dce6da;
+ --dim:#af4a24;--rule:#647d72;--grid:#47745915;--on:#fff;--row:49px;--serif:Georgia,'Times New Roman',serif;
+}
+:root[data-interface=studio][data-theme=dark]{
+ color-scheme:dark;--focus:#86d1f7;--bluebg:#183d53;--select3d:#ff8a4e;
+ --paper:#101f20;--surface:#162829;--ink:#e1eee5;--muted:#abc1b8;--line:#394f4e;--wash:#1a3131;--accent:#a7ddc4;--on:#102b25;
+ --active:#ffb685;--link:#a6dfcb;--tint:#22433f;--sheet:#14292b;--tone:#244443;--dim:#ffab75;--rule:#7a9a92;--grid:#8edec514;
+ --good:#94dfbd;--goodbg:#204139;--warn:#ffcf87;--warnbg:#49371e;--bad:#ffb19b;--badbg:#512f2a;
+}
+:root[data-interface=studio][data-density=compact]{--row:41px}
+
+
+
+/* Spatial Studio · shared desktop palette */
+:root[data-interface=studio]{
+ --sans:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;--mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+ --serif:var(--sans);--paper:#f6f7f9;--surface:#ffffff;--sheet:#ffffff;--ink:#09090b;--muted:#4b5563;
+ --rule:#929cac;--line:#dce0e7;--accent:#111317;--on:#ffffff;--link:#174fb7;--focus:#2563eb;
+ --active:#2563eb;--wash:#f6f7f9;--tint:#eaf1ff;--tone:#dce7ff;--good:#15803d;--bad:#b91c1c;--warn:#974100;
+ --radius:8px;--control:32px;--row:30px;--gutter:clamp(12px,1.4vw,28px);--gap:14px;
+}
+:root[data-interface=studio][data-density=compact]{--row:24px;--control:26px;--gap:8px}
+@media screen {
+ :root[data-interface=studio][data-theme=dark]{
+  --paper:#0d0e12;--surface:#171920;--sheet:#171920;--ink:#f3f4f6;--muted:#b5bdca;--rule:#737e93;
+  --line:#343943;--accent:#f3f4f6;--on:#111317;--focus:#60a5fa;--link:#93bcff;--active:#60a5fa;
+  --wash:#0d0e12;--tint:#1e3251;--tone:#2b436a;--good:#4ade80;--bad:#fca5a5;--warn:#fbbf24;
+ }
+}

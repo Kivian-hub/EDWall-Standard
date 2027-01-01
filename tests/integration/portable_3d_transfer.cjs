@@ -59,10 +59,10 @@ function launch(options = {}) {
 
 async function check() {
     const atlas = launch({family:'atlas'});
-    assert.equal(atlas.opened.search,'?lang=ru&theme=dark&ui=atlas');
+    assert.equal(atlas.opened.search,'?lang=ru&theme=dark');
     atlas.cancel();
     const eims = launch({family:'eims'});
-    assert.equal(eims.opened.search,'?lang=ru&theme=dark&ui=eims');
+    assert.equal(eims.opened.search,'?lang=ru&theme=dark');
     eims.cancel();
     const test = launch();
     assert.match(test.nonce,/^[0-9a-f]{32}$/);

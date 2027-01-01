@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: standard-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   repository:
     strategy:
@@ -26,6 +30,8 @@ jobs:
         with:
           python-version: '3.14'
           cache: pip
+      - name: Scan tracked text for credentials
+        run: python -B tools/scan_secrets.py
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -66,7 +72,7 @@ jobs:
         shell: pwsh
         run: |
           $testRoot = (New-Item -ItemType Directory -Force .local/editor-check).FullName
-          npm install --prefix "$testRoot" --no-package-lock --no-audit --no-fund playwright-core@1.58.2
+          npm install --ignore-scripts --prefix "$testRoot" --no-package-lock --no-audit --no-fund playwright-core@1.65.2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:NODE_PATH = Join-Path $testRoot 'node_modules'
           $env:EDWALL_TEST_ROOT = $testRoot

@@ -9,7 +9,8 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 from urllib.parse import parse_qsl
 
-from src.i18n import tr
+from src.i18n import tr, using_language
+from src.server.local_window import window, words
 from src.server.access import exclusive
 from src.server.range_control import OFFICERS, PROFILE, SEATS, account, provision
 
@@ -47,6 +48,11 @@ def rotate(root, name):
     return {name: token}, {name: row[0]}
 
 
+def _label(message):
+    with using_language("ru"):
+        return words(message, tr(message))
+
+
 class Installer(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -59,15 +65,14 @@ class Installer(BaseHTTPRequestHandler):
         return self.path == self.server.route and self.headers.get("Host") == self.server.host
 
     def html(self, content, status=200):
-        data = ('<!doctype html><meta charset=utf-8><title>EDWall Standard</title>'
-                '<h1>EDWall Standard</h1>' + content).encode()
+        page = '<main><h1>EDWall Standard</h1>' + content + '</main>'
+        data, policy = window("Standard", page, "#2358cf", "#90b6ff")
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "strict-origin")
-        self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; "
-                            "base-uri 'none'; form-action 'self'")
+        self.send_header("Content-Security-Policy", policy)
         self.end_headers()
         self.wfile.write(data)
 
@@ -75,16 +80,16 @@ class Installer(BaseHTTPRequestHandler):
         if not self.valid():
             return self.html("", 404)
         if self.server.source is None:
-            self.html(f'<h2>{tr("Replace a withdrawn key")}</h2>'
-                      f'<form method="post" autocomplete="off"><label>{tr("Account")}'
+            self.html(f'<h2>{_label("Replace a withdrawn key")}</h2>'
+                      f'<form method="post" autocomplete="off"><label>{_label("Account")}'
                       ' <input name="account" maxlength="40" required></label> '
-                      f'<button>{tr("Replace key")}</button></form>')
+                      f'<button>{_label("Replace key")}</button></form>')
             return
         fields = "".join(f'<p><label>{code} · SHA-256 <input name="{code}" size="68" '
                          'pattern="[0-9a-f]{64}" required></label></p>' for code in ("NPS", "KOT"))
-        self.html(f'<h2>{tr("New training office")}</h2><p>{escape(str(self.server.source))}</p>'
-                  f'<p>{tr("Verify both manifests. The owner and administrator grant access separately.")}</p>'
-                  f'<form method="post" autocomplete="off">{fields}<button>{tr("Create profiles")}</button></form>')
+        self.html(f'<h2>{_label("New training office")}</h2><p>{escape(str(self.server.source))}</p>'
+                  f'<p>{_label("Verify both manifests. The owner and administrator grant access separately.")}</p>'
+                  f'<form method="post" autocomplete="off">{fields}<button>{_label("Create profiles")}</button></form>')
 
     def do_POST(self):
         if (not self.valid() or self.headers.get("Origin") != "http://" + self.server.host
@@ -103,12 +108,12 @@ class Installer(BaseHTTPRequestHandler):
                 accounts, grants = install(self.server.root, self.server.source, pins)
         except (ValueError, OSError, sqlite3.Error):
             if self.server.source is None:
-                return self.html(tr("Check the account and withdrawal status."), 400)
-            return self.html(tr("Setup failed. Verify the folder and both manifest digests."), 400)
+                return self.html(_label("Check the account and withdrawal status."), 400)
+            return self.html(_label("Setup failed. Verify the folder and both manifest digests."), 400)
         self.server.done = True
         rows = "".join(f"<tr><th>{escape(user)}</th><td>{escape(token)}</td><td>{escape(grants.get(user, ''))}</td></tr>"
                        for user, token in accounts.items())
-        self.html(f'<h2>{tr("Private sign-in keys")}</h2><p>{tr("Give each key only to its holder. Close this window.")}</p>'
+        self.html(f'<h2>{_label("Private sign-in keys")}</h2><p>{_label("Give each key only to its holder. Close this window.")}</p>'
                   f'<table>{rows}</table>')
 
 

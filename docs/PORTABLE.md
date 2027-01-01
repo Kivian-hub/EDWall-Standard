@@ -29,7 +29,7 @@ In **Attachments**, type a note or open a UTF-8 `.txt` file of up to 40,000 byte
 
 ## Choose your workspace
 
-Before opening a folder, select **Atlas** or **EIMS**, your language and **System**, **Light** or **Dark**. The initial selection is Atlas with system colors. A saved color choice is retained. Older Classic settings fall back to Atlas. Switch interface and theme in the editor toolbar without reloading the project. Save changes before changing language, which reloads the editor. If browser storage is unavailable, changes remain effective for this opening.
+Before opening a folder, select your language and **System**, **Light** or **Dark**. Spatial Studio keeps a saved color choice and otherwise uses system colors. Switch theme in the editor toolbar without reloading the project. Save changes before changing language, which reloads the editor. If browser storage is unavailable, changes remain effective for this opening.
 
 In a narrow window, use **Folder actions** to close the folder or import history. **Sample actions** closes a temporary sample. **Project actions** includes file and sample commands. **More** reveals revision and validation controls. Use the lower tabs for the model, explorer and properties. Properties is disabled for sections without an inspector. Saved projects require a browser that supports writable folders.
 
@@ -43,7 +43,7 @@ Open **Revision comparison** to compare the two selected revisions. **Name histo
 
 ## Open from Hub
 
-A launch link such as `EDWall-Standard%20Portable.html?lang=ru&theme=dark&ui=eims` sets preferences for this opening. Use `lang=en` or `lang=ru`, `ui=atlas` or `ui=eims`, and `theme=light`, `theme=dark` or `theme=auto`. Missing, repeated or unknown options leave that preference unchanged. Opening the file normally uses your saved choices. Select a different language, interface or theme in the application to keep it. The link cannot select a project folder or grant access.
+A launch link such as `EDWall-Standard%20Portable.html?lang=ru&theme=dark` sets preferences for this opening. Use `lang=en` or `lang=ru`, and `theme=light`, `theme=dark` or `theme=auto`. Missing, repeated or unknown options leave that preference unchanged. Opening the file normally uses your saved choices. Select a different language or theme in the application to keep it. The link cannot select a project folder or grant access.
 
 ### Check a published requirement
 

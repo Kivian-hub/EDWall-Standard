@@ -204,9 +204,9 @@ def build(output, pyodide, packages, third_party_notices=None):
             mark = (ROOT / "docs/images/edwall.svg").read_text("utf-8").strip()
             mark = mark.replace('="240"', '="46"').replace('role="img" aria-label="EDWall"', 'aria-hidden="true"')
             html.write(f'<template id="product-mark">{mark}</template>\n')
-            atlas = "\n".join((SERVER / name).read_text(encoding="utf-8")
-                              for name in ("atlas-tokens.css", "atlas.css", "atlas-print.css"))
-            html.write(inline_script(f"globalThis.portableAtlasCss = {json.dumps(atlas)};") + "\n")
+            workbench = "\n".join((SERVER / name).read_text(encoding="utf-8")
+                              for name in ("tokens.css", "workbench.css", "print.css"))
+            html.write(inline_script(f"globalThis.portableWorkbenchCss = {json.dumps(workbench)};") + "\n")
             html.write('<template id="portable-licenses">' + escape("\n\n".join(notices)) + '</template>\n')
             for name in (*PYODIDE_FILES, "LICENSE"):
                 html.write(data_tag(name, assets[name]) + "\n")

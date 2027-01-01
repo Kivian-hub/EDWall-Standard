@@ -120,7 +120,7 @@
 body,h1,h2,h3,p,ol,fieldset{margin:0}
 body{background:var(--bg);color:var(--text)}
 [hidden]{display:none!important}
-.atlasMark{display:none}
+.workspaceMark{display:none}
 .skip-link{
     position:absolute;left:-9999px;top:0;
     background:var(--primary-fill);color:var(--primary-text,#fff);

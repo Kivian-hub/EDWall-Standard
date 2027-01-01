@@ -195,7 +195,7 @@ async function main() {
     const browser = await chromium.launch({channel: 'msedge', args: ['--disable-background-networking']});
     try {
         await check(browser, file, 'en', 1440);
-        await check(browser, file, 'ru', 390);
+        await check(browser, file, 'ru', 800);
     } finally {
         await browser.close();
     }

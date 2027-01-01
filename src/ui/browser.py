@@ -1,5 +1,5 @@
 """Read-only CFIHOS browser with persistent search and related-class history."""
-from src.ui.atlas import apply_style
+from src.ui.theme import apply_style
 from src.i18n import tr
 
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt, QSignalBlocker

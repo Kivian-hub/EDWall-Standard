@@ -184,6 +184,24 @@ def printable(data):
     return ("".join(result) + "</table></section><aside>" + "".join(sources) + "</aside></html>").encode("utf8")
 
 
+def _check_workbook(raw, *, budget=192 * 1024**2):
+    """Check every member, including its CRC, before openpyxl sees the upload."""
+    with ZipFile(BytesIO(raw)) as archive:
+        items = archive.infolist()
+        check(len(items) <= 1000 and sum(entry.file_size for entry in items) <= budget,
+              tr("Workbook too large."))
+        check(len({entry.filename for entry in items}) == len(items),
+              tr("Check project, worksheet names and the RDL field mapping."))
+        for entry in items:
+            size = 0
+            with archive.open(entry) as member:
+                while chunk := member.read(min(65536, budget + 1)):
+                    budget -= len(chunk)
+                    size += len(chunk)
+                    check(budget >= 0, tr("Workbook too large."))
+            check(size == entry.file_size, tr("Check project, worksheet names and the RDL field mapping."))
+
+
 def from_files(root, request):
     project, revision = request["project"], request["revision"]
     check(re.fullmatch("[A-Za-z0-9_-]{1,60}", project) and re.fullmatch(r"\d{1,4}\.\d{1,4}", revision),
@@ -199,10 +217,7 @@ def from_files(root, request):
                 path = pending.pop(name)
                 raw = base64.b64decode(file["data"], validate=True)
                 if path.suffix == ".xlsx":
-                    with ZipFile(BytesIO(raw)) as archive:
-                        check(len(archive.infolist()) <= 1000 and
-                              sum(f.file_size for f in archive.infolist()) <= 192*1024**2,
-                              tr("Workbook too large."))
+                    _check_workbook(raw)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(raw)
             check(not pending, tr("Missing files: ") + ", ".join(pending))

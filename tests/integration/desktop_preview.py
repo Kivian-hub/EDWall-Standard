@@ -16,7 +16,7 @@ def exercise(app, folder, lang, ui, theme):
     from src.demo import sample_plant
     from src.ui.standard import Editor
     name = f"{lang}-{ui}-{theme}"
-    app.atlas_theme.configure(appearance=ui, mode=theme)
+    app.workspace_theme.configure(density=ui, mode=theme)
     store = ProjectStore(folder / name)
     project = sample_plant(store)
     with store.edit_classes(project) as classes:
@@ -163,7 +163,7 @@ def main():
             QFontDatabase.addApplicationFont(str(font))
     app.setFont(QFont("Segoe UI", 10))
     configure_app(app)
-    for ui in ("atlas", "eims"):
+    for ui in ("regular", "compact"):
         for theme in ("light", "dark"):
             exercise(app, folder, lang, ui, theme)
 

@@ -26,24 +26,24 @@ def exercise(home, expected):
     menu = window.menuBar().actions()[1].menu()
     assert menu.title() == ("Settings" if expected == "en" else "Настройки")
     assert window.grab().save(str(home / (expected + ".png")))
-    family = menu.actions()[1].menu().actions()
+    spacing = menu.actions()[1].menu().actions()
     theme = menu.actions()[2].menu().actions()
-    assert [item.text() for item in family] == ["Atlas", "EIMS"]
+    assert [item.text() for item in spacing] == (["Regular spacing", "Compact layout"] if expected == "en" else ["Обычная", "Компактно"])
     palettes = set()
-    for index, name in enumerate(("atlas", "eims")):
-        family[index].trigger()
+    for index, name in enumerate(("regular", "compact")):
+        spacing[index].trigger()
         for choice, mode in enumerate(("light", "dark"), start=1):
             theme[choice].trigger()
             app.processEvents()
-            current = app.atlas_theme
-            assert (current.appearance, current.mode) == (name, mode)
-            assert current.settings.value("appearance") == name
+            current = app.workspace_theme
+            assert (current.density, current.mode) == (name, mode)
+            assert current.settings.value("density") == name
             assert current.settings.value("theme") == mode
             palettes.add(current.colors["paper"])
             assert window.grab().save(str(home / f"{expected}-{name}-{mode}.png"))
-    assert len(palettes) == 4
+    assert len(palettes) == 2
     theme[0].trigger()
-    assert app.atlas_theme.mode == "system"
+    assert app.workspace_theme.mode == "system"
     actions = menu.actions()[0].menu().actions()
     assert actions[expected == "ru"].isChecked()
     with patch.object(QMessageBox, "information"):

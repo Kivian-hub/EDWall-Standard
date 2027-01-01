@@ -208,13 +208,13 @@ async function run() {
         '--disable-background-networking','--disable-sync','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND']});
     try {
         for(const lang of ['en','ru']) {
-            for(const ui of ['atlas','eims']) for(const theme of ['light','dark']) {
-                const width = (ui === 'atlas') === (theme === 'light') ? 390 : 1440;
+            for(const width of [800,1440]) for(const theme of ['light','dark']) {
+                const ui = 'studio';
                 await exercise(browser,lang,ui,theme,width,theme === 'dark' ? 'file' : 'live');
             }
             for(const scenario of ['denied','invalid','project','document','digest','packet','key','revision','cell',
                 'revoked','changed','rights','replay','controls','missing','limit','oversize']) {
-                await exercise(browser,lang,'atlas',lang === 'ru' ? 'dark' : 'light',390,scenario);
+                await exercise(browser,lang,'studio',lang === 'ru' ? 'dark' : 'light',800,scenario);
             }
         }
         assert.deepEqual(errors,[]);

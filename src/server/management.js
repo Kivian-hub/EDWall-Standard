@@ -315,7 +315,7 @@ const management=(()=>{
                 function show(limit=100){
                     const flag=el('fileFlag').value,query=el('fileSearch').value.toLowerCase();
                     const filtered=result.rows.filter(r=>(!flag||r.flags.includes(flag))&&JSON.stringify(r).toLowerCase().includes(query));
-                    const cell=v=>esc(typeof v==='string'?v:JSON.stringify(v));
+                    const cell=v=>escdescribe(k,v);
                     el('fileChanges').innerHTML=hint('[[t:Records]] · '+filtered.length)+tableView(
                         ['[[t:Changes]]','[[t:Section and item]]','[[t:Field]]','A','B'],
                         filtered.slice(0,limit).flatMap(r=>r.fields.map(f=>[esc(r.flags.map(k=>flags[k]).join(' · ')),
@@ -465,6 +465,99 @@ function leadingAggregateCard(l){
     return card;
 }
 let registerWatch;
+function employeeTitle(code) {
+    const titles = [
+        ["Designer","Проектировщик"],
+        ["Standards reviewer","Нормоконтролёр"],
+        ["Information management specialist","Эксперт по управлению данными"],
+        ["3D specialist","Эксперт по 3D"],
+        ["Information manager","Менеджер по управлению данными"],
+        ["Lead engineer","Ведущий инженер"],
+        ["Reference data administrator","Администратор справочников"],
+        ["Project manager","Руководитель проекта"],
+        ["Procurement specialist","Специалист по закупкам"],
+        ["Equipment supplier","Поставщик оборудования"],
+        ["Design contractor","Проектный подрядчик"],
+        ["Construction specialist","Специалист строительства"],
+        ["Handover coordinator","Координатор передачи"],
+        ["Customer representative","Представитель заказчика"],
+        ["Asset owner","Владелец активов"],
+        ["Contract manager","Менеджер договоров"],
+        ["System administrator","Системный администратор"],
+        ["Warehouse and logistics","Склад и логистика"],
+        ["Construction contractor","Подрядчик по строительно-монтажным работам"],
+        ["Construction inspector","Строительный контроль"],
+        ["Design supervisor","Авторский надзор"],
+        ["Commissioning lead","Руководитель пусконаладочных работ"],
+        ["Document controller","Специалист по документообороту"],
+        ["Technical client","Технический заказчик"]
+    ];
+    const title = /^R\d{2}$/.test(code) && titles[Number(code.slice(1))-1];
+    return title ? title[Number(document.documentElement.lang==="ru")] : code;
+}
+function registerDisplay(caption) {
+    const ru=document.documentElement.lang==='ru';
+    const fields={
+        actor:['Employee','Сотрудник'],at:['Time','Время'],version:['Version','Версия'],receipt:['Receipt','Квитанция'],
+        complaint:['Review comment','Замечание'],source:['Source','Источник'],report:['Check results','Результаты проверки'],
+        sha256:['SHA-256','SHA-256'],author:['Author','Автор'],checked:['Checked','Проверено'],
+        collisions:['Overlaps','Пересечения'],count:['Count','Количество'],start:['First number','Первый номер'],
+        end:['Last number','Последний номер'],left:['First range','Первый диапазон'],right:['Second range','Второй диапазон'],
+        reason:['Reason','Основание'],record:['Record','Запись'],reviewer:['Reviewer','Проверяющий'],
+        revision:['Revision','Редакция'],project:['Project','Проект'],sources:['Source checksums','Контрольные суммы источников'],
+        proposal:['Proposal','Предложение'],changesApplied:['Changes applied','Изменения внесены'],
+        rule:['Rule','Правило'],effective:['Effective from','Действует с'],classId:['Class','Класс'],code:['Code','Код'],
+        slot:['Slot','Позиция'],propertyId:['Property','Свойство'],unit:['Unit','Единица измерения'],
+        dn:['DN','DN'],ranges:['Number ranges','Диапазоны номеров'],sourceMask:['Original mask','Исходная маска'],
+        id:['Identifier','Идентификатор'],prefix:['Prefix','Префикс'],recipient:['Recipient','Получатель'],
+        status:['Status','Статус'],decision:['Decision','Решение'],decisionDate:['Decision date','Дата решения'],
+        digest:['Checksum','Контрольная сумма'],boundary:['Effective dates','Даты применения'],
+        date:['Date','Дата'],errors:['Findings','Замечания'],replacement:['Replacement range','Новый диапазон'],
+        overlapsWithReplacement:['Overlaps after replacement','Пересечения после замены'],
+        results:['Checked rows','Проверенные строки'],document:['Document','Документ'],
+        documentRevision:['Document revision','Редакция документа'],projectId:['Project','Проект'],line:['Row','Строка'],
+        delivery:['Delivery','Поставка'],tag:['Tag','Тег'],pbs:['Project breakdown','Структура объекта'],
+        finalPassed:['Passed at recheck','Прошли повторную проверку'],parent:['Previous record','Предыдущая запись'],
+        reply:['Reply','Ответ'],impact:['Affected records','Затронутые записи'],change:['Change request','Запрос на изменение'],
+        kind:['Change type','Тип изменения'],owner:['Discipline','Дисциплина'],module:['Module','Модуль'],
+        field:['Field','Поле'],value:['Value','Значение'],issue:['Assessment','Оценка'],owners:['Records per discipline and module','Записи по дисциплинам и модулям'],
+        request:['Request','Заявка'],occupied:['Numbers already issued','Занятые номера'],events:['Events','События'],
+        action:['Action','Действие'],detail:['Details','Подробности'],history:['History','История'],
+        time:['Time','Время'],from:['Previous status','Предыдущий статус'],to:['New status','Новый статус']
+    };
+    const problems={
+        MASK:'[[t:Invalid tag format]]',DN:'[[t:Missing or invalid DN]]',RANGE:'[[t:Number outside the issued range]]',
+        PBS:'[[t:Unknown project prefix]]',RECIPIENT:'[[t:Different recipient]]',DUPLICATE:'[[t:Repeated tag]]',
+        code:'[[t:Code mismatch]]',unit:'[[t:Unit mismatch]]',classId:'[[t:Class mismatch]]',
+        projectId:'[[t:Different project]]',propertyId:'[[t:Different property]]',revision:'[[t:Different rule revision]]',
+        NO_RULE:'[[t:No rule in effect on this date]]'
+    };
+    const values={
+        hold:['Needs correction','Требуется исправление'],ok:['Passed','Проверка пройдена'],
+        candidate:['Ready for review','К проверке'],issued:['Issued','Выдано'],proposed:['Proposed','Предложено'],
+        review:['Needs review','Требуется проверка'],missing:['Missing value','Нет значения'],
+        unit:['Unit change','Изменение единицы измерения'],class:['Class change','Изменение класса']
+    };
+    const word=(labels,key)=>Object.hasOwn(labels,key)?labels[key][Number(ru)]:key;
+    function describe(key,value) {
+        if(value==null||value==='')return '—';
+        if(typeof value==='boolean')return value?(ru?'Да':'Yes'):(ru?'Нет':'No');
+        if(Array.isArray(value)){
+            if(!value.length)return ru?'Нет':'None';
+            return value.map(v=>describe(key,v)).join(typeof value[0]==='object'?'\n':', ');
+        }
+        if(typeof value==='object'){
+            const rows=Object.entries(value).map(([field,item])=>word(fields,field)+' · '+describe(field,item));
+            return rows.join(['impact','results','ranges','collisions','boundary'].includes(key)?'  /  ':'\n');
+        }
+        if(key==='errors')return Object.hasOwn(problems,value)?problems[value]:value;
+        if(['action','status'].includes(key)&&Object.hasOwn(caption,value))return caption[value];
+        if(['status','kind','issue'].includes(key))return word(values,value);
+        return String(value);
+    }
+    return describe;
+}
+
 async function renderRegister({epoch,roles,ranges=[]}){
     clearInterval(registerWatch);
     const host=el('personalRegister');
@@ -482,6 +575,7 @@ async function renderRegister({epoch,roles,ranges=[]}){
         draft:'[[t:Draft]]',approved:'[[t:Approved]]',published:'[[t:Published]]',
         reviewed:'[[t:Reviewed]]',returned:'[[t:Returned]]'
     };
+    const describe=registerDisplay(caption);
     const downloads={compare_contract:'Requirements',inspect_return:'E24-review',issue_technical:'DEV-04',answer_e24:'E24'};
     function showTraining(name,data){
         const doc=JSON.parse(data.document);
@@ -524,7 +618,7 @@ async function renderRegister({epoch,roles,ranges=[]}){
     const request=(action,data={})=>api({op:'standard',generation:epoch,action,...data});
     const operator=roles.includes('R17');
     const owner=roles.includes('R05');
-    host.innerHTML='<h2 id="registerHeading" tabindex="-1">[[t:Assigned standards]] · '+roles.join(' / ')+'</h2>'+
+    host.innerHTML='<h2 id="registerHeading" tabindex="-1">[[t:Assigned standards]] · '+roles.map(employeeTitle).join(' / ')+'</h2>'+
         '<div class="line"><label>[[t:Search]] <input id="regQuery" type="search"></label>'+
         '<button id="regSearch" class="primary">[[t:Search]]</button>'+
         '<button id="regSave">[[t:Save view]]</button><select id="regViews" aria-label="[[t:Saved views]]"></select>'+
@@ -537,7 +631,26 @@ async function renderRegister({epoch,roles,ranges=[]}){
         '<div id="regCalculate"></div><div id="regReport"></div>'+
         '<p id="regStatus" role="status"></p><div id="regRows"></div><pre tabindex="0" id="regDetail"></pre>';
     const query=el('regQuery'),status=el('regStatus'),rows=el('regRows'),detail=el('regDetail');
-    const clear=()=>{rows.replaceChildren();detail.textContent='';status.textContent='';};
+    let view=0;
+    function clear(){
+        ++view;
+        rows.replaceChildren();
+        detail.textContent=status.textContent='';
+        el('regReport').replaceChildren();
+    }
+    query.oninput=()=>{
+        clear();
+        for(const id of ['regReason','regGroup']){
+            el(id).value='';
+            el(id).parentElement.hidden=true;
+        }
+    };
+    detail.onkeydown=event=>{
+        if(event.key==='Escape'&&!operator){
+            detail.textContent='';
+            query.focus();
+        }
+    };
     const value=k=>el(k).value.trim();
     async function views(){
         const options=await request('views');
@@ -557,10 +670,20 @@ async function renderRegister({epoch,roles,ranges=[]}){
             ...data.collisions.map(c=>['[[t:Overlaps]]',c.left,c.right,c.start+'–'+c.end,c.count].join(' · ')),
             ...Object.entries(r.impacts).map(([cr,n])=>cr+' · [[t:Affected records]] '+n),
             '[[t:Mapped]] · '+r.mapped+' / '+r.tags+' · '+r.mappingPercent+'%',
-            ...r.boundary.map(x=>['L14',x.date,x.revision,x.errors.join(', ')||'[[t:Rule matched]]'].join(' · '))].join('\n');
+            ...r.boundary.map(x=>['L14',x.date,x.revision,x.errors.length?describe('errors',x.errors):'[[t:Rule matched]]'].join(' · '))].join('\n');
         if(r.leading)overview.textContent+=['','[[t:Leading aggregate card]] · '+r.leading.tag,
             ...leadingAggregateLines(r.leading).map(parts=>parts.join(' · '))].join('\n');
-        report.append(overview);
+        const chart=document.createElement('div');
+        chart.className='range-overview';
+        const measure=(label,value,max)=>{
+            const card=document.createElement('label'),bar=document.createElement('meter');
+            bar.min=0;bar.max=Math.max(1,max);bar.value=value;
+            card.append(label+' · '+value+' / '+max,bar);
+            chart.append(card);
+        };
+        measure('[[t:Mapped]]',r.mapped,r.tags);
+        for(const [name,count] of Object.entries(r.impacts))measure(name+' · [[t:Affected records]]',count,r.tags);
+        report.append(chart,overview);
         if(r.leading)report.append(leadingAggregateCard(r.leading));
         function download(title,ext,body){
             const button=document.createElement('button');button.textContent=title;
@@ -584,8 +707,10 @@ async function renderRegister({epoch,roles,ranges=[]}){
             button.disabled=true;
             status.textContent='[[t:Checking inventory and references]]…';
             try{
+                const started=view;
                 const report=await request('calculate_ranges',{project});
-                query.value='';await draw();showCalculation(report);
+                if(view!==started||!button.isConnected)return;
+                query.value='';if(await draw())showCalculation(report);
             }finally{button.disabled=false;}
         });
         el('regCalculate').append(button);
@@ -599,7 +724,9 @@ async function renderRegister({epoch,roles,ranges=[]}){
         }
         if(name==='approve')input.decisionDate=item.fields.decisionDate;
         if(name==='propose_fix')input.receipt=item.receipt;
+        const started=view;
         const data=await request(name,input);
+        if(view!==started||!host.contains(rows))return;
         if(name==='issue_range'){
             const link=document.createElement('a');
             link.href=URL.createObjectURL(new Blob([data.document],{type:'application/json'}));
@@ -609,7 +736,7 @@ async function renderRegister({epoch,roles,ranges=[]}){
         }else{
             if(data.record&&name==='propose_fix')query.value='';
             if(input.reason)el('regReason').value='';
-            await draw();
+            if(!await draw())return;
             const summary=[caption[name]+' · '+item.id];
             const r=data.report||data.complaint;
             if(r){
@@ -621,11 +748,11 @@ async function renderRegister({epoch,roles,ranges=[]}){
                 for(const c of r.collisions||[])summary.push([c.left,c.right,c.start+'–'+c.end,c.count].join(' · '));
                 if(r.replacement)summary.push([r.replacement.id,r.replacement.recipient,r.replacement.start+'–'+r.replacement.end,
                     r.decision,r.decisionDate,'[[t:Effective date]] '+r.effective].join(' · '));
-                for(const x of r.boundary||[])summary.push(['L14',x.date,x.revision,x.errors.join(', ')||'[[t:Rule matched]]'].join(' · '));
+                for(const x of r.boundary||[])summary.push(['L14',x.date,x.revision,x.errors.length?describe('errors',x.errors):'[[t:Rule matched]]'].join(' · '));
                 if(r.finalPassed)summary.push('8101 / 02 · [[t:Rule matched]] · '+r.finalPassed);
             }
             if(data.saved)summary.push('[[t:Saved]] · '+(data.record||item.id)+' · '+caption[data.status]);
-            else summary.push('',JSON.stringify(data,null,2));
+            else summary.push('',describe('details',data));
             detail.textContent=summary.join('\n');
         }
         detail.focus();
@@ -633,10 +760,21 @@ async function renderRegister({epoch,roles,ranges=[]}){
     async function draw(action='search'){
         clear();
         if(operator){
-            detail.textContent=(await request('technical')).events.map(e=>e.join(' · ')).join('\n');
+            const {events}=await request('technical');
+            if(!detail.isConnected)return;
+            const actions={configure:'[[t:Access configured]]',authorize:'[[t:Assignment approved]]',
+                activate:'[[t:Access activated]]',withdraw:'[[t:Access withdrawn]]'};
+            detail.textContent=events.map(([account,operation,time])=>{
+                const title=Object.hasOwn(actions,operation)?actions[operation]:
+                    operation.startsWith('register-ranges ')?'[[t:Number ranges registered]] · '+operation.slice(16):
+                    '[[t:Access control]]';
+                return [account==='offline'?'[[t:Local setup]]':account,title,time].join(' · ');
+            }).join('\n');
             return;
         }
+        const active=view;
         const result=await request(action,{query:query.value,title:value('regViews')});
+        if(active!==view||!host.contains(rows))return false;
         if(action==='reopen')query.value=result.query;
         status.textContent='[[t:Records in scope]] · '+result.count;
         el('regReason').parentElement.hidden=!result.rows.some(r=>r.actions?.some(a=>['prepare','approve','review','return','publish_approved','propose_fix'].includes(a)));
@@ -657,7 +795,7 @@ async function renderRegister({epoch,roles,ranges=[]}){
                 author:'[[t:Author]]',created:'[[t:Created]]'};
             for(const [field,content] of Object.entries(item.fields)){
                 const line=document.createElement('p');
-                line.textContent=(fieldNames[field]||field)+' · '+(typeof content==='string'?content:JSON.stringify(content));
+                line.textContent=(fieldNames[field]||field)+' · '+describe(field,content);
                 div.append(line);
             }
             for(const name of item.actions||[]){
@@ -666,12 +804,15 @@ async function renderRegister({epoch,roles,ranges=[]}){
                 button.textContent=item.rangeKind&&name==='share'?'[[t:Send title to readers]]':caption[name];
                 button.dataset.action=name;
                 button.onclick=run(async()=>{
+                    if(active!==view||!button.isConnected)return;
                     const args={record:item.id,version:String(item.version)};
                     if(item.rangeKind&&!['card','export','history','share'].includes(name))return rangeAction(item,name,args);
                     const data=await request(name,downloads[name]?{...args,source:item.fields.source}:
                         {...args,reason:value('regReason'),recipients:JSON.stringify(value('regGroup').split(',').map(v=>v.trim()).filter(Boolean))});
+                    if(active!==view||!button.isConnected)return;
                     if(data.saved){
-                        await draw();status.textContent=caption[name]+' · [[t:Saved]]';el('registerHeading').focus();
+                        if(!await draw())return;
+                        status.textContent=caption[name]+' · [[t:Saved]]';el('registerHeading').focus();
                     }else if(name==='export'||name==='issue_range'||downloads[name]){
                         if(downloads[name])showTraining(name,data);
                         const link=document.createElement('a');
@@ -683,7 +824,7 @@ async function renderRegister({epoch,roles,ranges=[]}){
                         detail.textContent=data.rows.map(r=>[r.id+' · '+r.revision+' · '+(caption[r.status]||r.status),
                             ...Object.entries(r.fields).map(([k,v])=>k==='history'?v.map(e=>
                                 [e.time,e.actor,caption[e.action]||e.action,caption[e.status]||e.status,e.reason].join(' · ')).join('\n'):
-                                (fieldNames[k]||k)+' · '+(typeof v==='string'?v:JSON.stringify(v)))].join('\n')).join('\n\n');
+                                (fieldNames[k]||k)+' · '+describe(k,v))].join('\n')).join('\n\n');
                         detail.focus();
                     }
                 });
@@ -691,6 +832,7 @@ async function renderRegister({epoch,roles,ranges=[]}){
             }
             rows.append(div);
         }
+        return true;
     }
     el('regSearch').onclick=run(()=>draw());
     query.onkeydown=event=>{if(event.key==='Enter')el('regSearch').click();};

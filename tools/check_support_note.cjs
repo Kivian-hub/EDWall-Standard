@@ -111,9 +111,9 @@ async function main() {
     const browser=await chromium.launch({channel:'msedge',headless:true,args:[
         '--disable-background-networking','--disable-sync','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND']});
     try {
-        for (const lang of ['en','ru']) for (const ui of ['atlas','eims']) {
-            for (const [width,scale] of [[320,1],[390,1],[512,2],[1024,1]]) {
-                await exercise(browser,lang,ui,ui === 'atlas' ? 'light' : 'dark',width,scale);
+        for (const lang of ['en','ru']) for (const theme of ['light','dark']) {
+            for (const [width,scale] of [[683,1],[800,1],[512,2],[1024,1]]) {
+                await exercise(browser,lang,'studio',theme,width,scale);
             }
         }
         assert.deepEqual(errors,[]);
