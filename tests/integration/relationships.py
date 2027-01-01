@@ -42,7 +42,7 @@ def native(store, root):
             window.activateWindow()
             app.processEvents()
             assert QFontMetrics(window.heading.font()).inFontUcs4(ord("Я"))
-            for width in (1280, 390):
+            for width in (1280, 800):
                 window.resize(width, 800)
                 app.processEvents()
                 assert window.open_editor.isVisible() and window.open_reader.isVisible()

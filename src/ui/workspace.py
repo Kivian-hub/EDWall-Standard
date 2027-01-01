@@ -92,7 +92,7 @@ class Workspace(QMainWindow):
         theme = getattr(QApplication.instance(), "atlas_theme", None)
         if theme:
             for title, property_name, modes in (
-                ("Appearance", "appearance", (("atlas", "Atlas"), ("eims", "EIMS"))),
+                ("Appearance", "appearance", (("atlas", "Atlas"), ("eims", "EIMS"), ("studio", "Spatial Studio"))),
                 ("Theme", "mode", (("system", "System"), ("light", "Light"), ("dark", "Dark"))),
             ):
                 menu = settings_menu.addMenu(tr(title))
@@ -102,7 +102,7 @@ class Workspace(QMainWindow):
                     item.setCheckable(True)
                     item.setChecked(value == getattr(theme, property_name))
                     group.addAction(item)
-                    item.triggered.connect(lambda checked, key=property_name, mode=value: theme.configure(**{key: mode}))
+                    item.triggered.connect(lambda checked, key=property_name, mode=value: self.configure_theme(key, mode))
         files.addAction(tr('Back up…'), lambda: self.copy_project(False))
         files.addAction(tr('Restore backup…'), lambda: self.copy_project(True))
         files.addSeparator()
@@ -117,17 +117,25 @@ class Workspace(QMainWindow):
         self.switch_panel = self.menuBar().addAction(tr("Projects"), self.toggle_panel)
         self.switch_panel.setVisible(False)
         for shortcut, action in (("Ctrl+N", self.new_project), ("Ctrl+S", self.save),
-                                 ("Ctrl+F", self.find_project), ("F5", self.refresh)):
+                                 ("Ctrl+K", self.find_project), ("Ctrl+F", self.find_project), ("F5", self.refresh)):
             QShortcut(QKeySequence(shortcut), self).activated.connect(action)
         self.reload_list()
         first = self.listing.item(0)
         self.display(first.data(Qt.UserRole) if first else None)
 
+    def configure_theme(self, key, value):
+        QApplication.instance().atlas_theme.configure(**{key: value})
+        self.update_panels(self.width())
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if not hasattr(self, "switch_panel"):
             return
-        compact = event.size().width() < 800
+        self.update_panels(event.size().width())
+
+    def update_panels(self, width):
+        theme = getattr(QApplication.instance(), "atlas_theme", None)
+        compact = width < 800 or bool(theme and theme.appearance == "studio")
         if compact != self.compact:
             self.compact = compact
             self.art.setVisible(not compact)

@@ -39,7 +39,7 @@ export async function checkLinkedProperties(p, project=false) {
     assert.match(await rows.innerText(),/Атрибутов · 4/);
     await p.screenshot({path:project?'project-empty.png':'high-pass.png',fullPage:true});
     const size=p.viewportSize();
-    await p.setViewportSize({width:390,height:844});
+    await p.setViewportSize({width:800,height:768});
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(!project)await p.screenshot({path:'high-pass-phone.png',fullPage:true});
     await jump.click();

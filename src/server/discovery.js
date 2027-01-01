@@ -20,6 +20,20 @@ const discovery=(()=>{
     const narrowScreen=matchMedia('(max-width:900px)');
     const narrowAtlas=()=>narrowScreen.matches&&document.documentElement.dataset.appearance==='atlas';
     let panelTrigger=null;
+    const inspectorToggle=el('studioInspector');
+    function setInspector(open) {
+        article.classList.toggle('studioFolded',!open);
+        inspectorToggle.setAttribute('aria-expanded',String(open));
+    }
+    inspectorToggle.onclick=()=>setInspector(article.classList.contains('studioFolded'));
+    el('inspector').addEventListener('keydown',event=>{
+        if(event.key!=='Escape'||event.defaultPrevented||event.isComposing||narrowAtlas()||
+            document.documentElement.dataset.interface!=='studio'||document.querySelector('dialog[open]')||
+            event.target.closest('textarea,input,select,[contenteditable=true]'))return;
+        event.preventDefault();
+        setInspector(false);
+        inspectorToggle.focus();
+    });
 
     // A browser may focus a partially visible field beneath either fixed bar.
     el('inspector').addEventListener('focusin',({target})=>{
@@ -39,6 +53,7 @@ const discovery=(()=>{
     });
 
     function revealPane(next, trigger=null) {
+        if(next==='properties')setInspector(true);
         if(!narrowAtlas())return false;
         if(trigger&&next!=='model')panelTrigger=trigger;
         workspace.dataset.atlasPane=next;
@@ -81,6 +96,7 @@ const discovery=(()=>{
     function setPanels(hidden){
         article.classList.toggle('hidePanels',hidden);
         if(hidden)revealPane('model');
+        else if(article.classList.contains('studioFolded')&&panels.getAttribute('aria-expanded')==='false')setInspector(true);
         panels.textContent=hidden?'[[t:Show panels]]':'[[t:Hide panels]]';
         panels.setAttribute('aria-expanded',String(!hidden));
     }
@@ -100,7 +116,10 @@ const discovery=(()=>{
         for(const element of [panel,strip,catalogue]){element.replaceChildren();element.hidden=true;}
         el('favTop').hidden=true;
         issueRows=null;favs=null;results=[];mode=active=origin='';panelPage=0;
-        if(!keepDrafts)dirty.clear();
+        if(!keepDrafts){
+            dirty.clear();
+            setInspector(true);
+        }
         revealPane('model');
         setPanels(false);
         for(const id of ['fieldIssues','attribute','origin','format'])el(id).replaceChildren();

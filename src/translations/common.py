@@ -1,6 +1,12 @@
 """Russian interface strings for common."""
 
 MESSAGES = {
+    "Access configured": "Доступ настроен",
+    "Access activated": "Доступ активирован",
+    "Access withdrawn": "Доступ отозван",
+    "Assignment approved": "Назначение согласовано",
+    "Local setup": "Локальная настройка",
+    "Number ranges registered": "Диапазоны номеров зарегистрированы",
     "Abstract": "Абстрактный",
     "Access": "Доступ",
     "Access denied. Check your key and permissions.": "Нет доступа. Проверьте ключ и права.",
@@ -18,6 +24,7 @@ MESSAGES = {
     "All types": "Все типы",
     "Allocation": "Присвоение",
     "Allow": "Разрешить",
+    "Compact layout": "Компактно",
     "Appearance": "Оформление",
     "Applicability": "Применимость",
     "Applicable": "Применимо",

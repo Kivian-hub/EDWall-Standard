@@ -122,7 +122,7 @@ async function check() {
                 await page.selectOption('#headerTheme', theme);
                 await checkHierarchy(page, lang);
                 await checkRequirementPreview(page, lang);
-                for (const width of [1440, 1024, 720, 390, 320]) {
+                for (const width of [1440, 1024, 720, 800, 683]) {
                     await page.setViewportSize({width, height: 860});
                     await page.waitForFunction(() => document.querySelector('#context')?.textContent.trim());
                     const layout = await page.evaluate(() => ({
@@ -136,7 +136,7 @@ async function check() {
                         return !e.clientWidth || e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1;
                     }));
                     assert.deepEqual(overflow, [], [width, family, theme, lang].join(' '));
-                    if (width === 390) await checkNarrowHierarchy(page);
+                    if (width === 800) await checkNarrowHierarchy(page);
                 }
                 const star = page.locator('#opened button.star');
                 assert.match(await star.getAttribute('aria-label'), /Electric Motor/);

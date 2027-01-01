@@ -708,3 +708,62 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     :root[data-interface] .grid[data-overflow] > .gridTools + table th { top: 57px; }
     :root[data-interface] #inspector :is(input,select,textarea) { scroll-margin-block: 88px; }
 }
+
+@media screen {
+ :root[data-interface=studio] body { font:13px/1.42 var(--sans);font-variant-numeric:tabular-nums }
+ :root[data-interface=studio][data-density=compact] body {font-size:12px}
+ :root[data-interface=studio] :focus-visible {outline:2px solid var(--focus);outline-offset:2px}
+ :root[data-interface=studio] :is(h1,h2,h3) {font:650 15px/1.35 var(--sans);letter-spacing:normal}
+ :root[data-interface=studio] h1 {font-size:20px;letter-spacing:-.02em}
+ :root[data-interface=studio] :is(button,select,input[type=search]) {border-radius:999px;min-height:var(--control);padding:4px 11px;font:inherit;max-width:100%}
+ :root[data-interface=studio] :is(input,textarea,select) {min-width:0}
+ :root[data-interface=studio] :is(th,td) {height:var(--row);padding-block:3px}
+ :root[data-interface=studio] th {color:var(--muted);font-size:12px;font-weight:600}
+ :root[data-interface=studio] :is(.panel,.card,article,dialog) {border-radius:12px}
+ :root[data-interface=studio] :is(button,select):hover:enabled {border-color:var(--focus)}
+}
+@media print {
+ @page {size:A4;margin:15mm}
+ :root[data-interface=studio] {color-scheme:light;--paper:#fff;--ink:#111;--surface:#fff;--muted:#333;--accent:#111;--wash:#fff;--line:#aaa}
+ :root[data-interface=studio] :is(header .settings,nav,.studio-tools) {display:none!important}
+ :root[data-interface=studio] tr {break-inside:avoid}
+}
+
+#studioInspector {display:none}
+@media screen {
+ :root[data-interface=studio] #studioDensityLabel:not([hidden]) {display:inline-flex;gap:4px;align-items:center}
+ :root[data-interface=studio] #studioDensity {width:1rem;min-height:1rem;accent-color:var(--focus)}
+ :root[data-interface=studio] :is(#tree,#inspector,#canvas,#historyPanel,#exchange) {padding:var(--gap)}
+ :root[data-interface=studio] #canvas .grid {border:1px solid var(--line);border-radius:var(--radius)}
+ :root[data-interface=studio] #canvas tbody tr:hover td {background:var(--tint);color:var(--ink)}
+ :root[data-interface=studio] :is(#navigation,#bar) {padding-inline:var(--gutter);gap:4px}
+ :root[data-interface=studio] #navigation button[aria-pressed=true] {background:var(--accent);color:var(--on)}
+ :root[data-interface=studio] #portable-home {border-radius:16px;box-shadow:0 8px 24px #0001}
+ :root[data-interface=studio] #portable :is(button,select) {border-radius:999px}
+}
+@media screen and (min-width:901px) {
+ :root[data-interface=studio] #workspace:has(article:not([hidden],.hidePanels) #inspector:not([hidden])) #studioInspector {display:inline-flex}
+ :root[data-interface=studio] #studioInspector[aria-expanded=true] {color:var(--link);background:var(--tint)}
+ :root[data-interface=studio] article.studioFolded #inspector {display:none}
+ :root[data-interface=studio] #rail {width:48px;flex-direction:column;gap:4px;padding:4px;background:var(--surface);border-right:1px solid var(--line)}
+ :root[data-interface=studio] #rail button {min-width:0;width:100%;padding:8px;min-height:36px;color:var(--muted)}
+ :root[data-interface=studio] #rail button span {display:none}
+ :root[data-interface=studio] #rail button:is(:hover,[aria-pressed=true]) {background:var(--tint);color:var(--link)}
+}
+.range-overview {display:none}
+@media screen {
+ :root[data-interface=studio] #personalRegister {width:100%;max-width:1440px;padding:var(--gutter)}
+ :root[data-interface=studio] #personalRegister :is(input,select) {min-width:0;max-width:100%}
+ :root[data-interface=studio] #personalRegister .line label {max-width:100%;overflow-wrap:anywhere}
+ :root[data-interface=studio] #regRows section {padding:var(--gap);margin-block:var(--gap);border-left-color:var(--focus)}
+ :root[data-interface=studio] #regRows p {margin:3px 0}
+ :root[data-interface=studio] #regDetail:not(:empty) {border:1px solid var(--line);padding:var(--gap);background:var(--sheet);border-radius:var(--radius)}
+ :root[data-interface=studio] .range-overview {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:var(--gap)}
+ :root[data-interface=studio] .range-overview label {display:grid;background:var(--sheet);padding:var(--gap);border:1px solid var(--line);border-radius:var(--radius)}
+ :root[data-interface=studio] .range-overview meter {width:100%}
+}
+@media screen and (min-width:1100px) {
+ :root[data-interface=studio] #personalRegister:has(#regRows section):has(#regDetail:not(:empty)) {display:grid;grid-template-columns:minmax(0,3fr) minmax(320px,2fr);column-gap:var(--gap);align-items:start}
+ :root[data-interface=studio] #personalRegister > :not(#regDetail,#regRows) {grid-column:1/-1}
+ :root[data-interface=studio] #regDetail {position:sticky;top:8px;max-height:60vh}
+}

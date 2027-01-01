@@ -86,11 +86,28 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         self.choose_language()
-        if not self.valid() or self.path not in ASSETS:
+        path, separator, query = self.path.partition("?")
+        if not self.valid() or path not in ASSETS:
             return self.reply(404, {})
-        name, mime = ASSETS[self.path]
+        name, mime = ASSETS[path]
+        preferences = {}
+        if separator:
+            allowed = {"lang": ("en", "ru")}
+            if path == "/":
+                allowed.update(ui=("atlas", "eims", "studio"), theme=("light", "dark", "auto"))
+            elif mime != "text/javascript":
+                return self.reply(404, {})
+            for field in query.split("&"):
+                key, _, value = field.partition("=")
+                if key in preferences or value not in allowed.get(key, ()):
+                    return self.reply(404, {})
+                preferences[key] = value
+            if "lang" in preferences:
+                select_language(preferences["lang"])
         # Resolve fixed placeholders before any project content reaches the client.
         source = (Path(__file__).parent / name).read_text("utf-8")
+        if path == "/" and "lang" in preferences:
+            source = source.replace('.js"></script>', '.js?lang=' + language() + '"></script>')
         source = source.replace("[[language]]", language())
         source = re.sub(r"\[\[t:([^\]]+)\]\]", lambda m: tr(m[1]), source)
         self.reply(200, source.encode(), mime + "; charset=utf-8")

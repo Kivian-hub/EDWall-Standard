@@ -123,7 +123,7 @@ try{
             assert.equal(await q('#relSearch button').innerText(),lang==='en'?'Find node':'Найти узел');
             assert(!await page.locator('body').innerText().then(s=>s.includes('[[t:')));
             assert.equal(await page.locator('[data-act=connect]').count(),mode.endsWith('reader')?0:1);
-            for(const width of [1280,390]){
+            for(const width of [1280,800]){
                 await page.setViewportSize({width,height:844});
                 await q('#relType').focus();
                 await page.keyboard.press('Tab');

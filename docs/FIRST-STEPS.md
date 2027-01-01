@@ -19,6 +19,12 @@ Keep original files and work in a new folder. Before installing, compare each do
 
 Сохраните оригиналы, работайте в новой папке. Если сервер уже развёрнут, откройте адрес от администратора и используйте свою учётную запись. Проверки обмена встроены. При самостоятельной установке скачайте файлы одного выпуска и проверьте их командой `sha256sum -c SHA256SUMS.txt`. Для полной проверки в каталоге должны быть все файлы из описи.
 
+## Spatial Studio
+
+Choose **Spatial Studio**. Select a project and revision, then check the class and range in the requirements matrix. Review affected rows before publishing. Preserve the published file for the receiving team.
+
+Выберите **Spatial Studio**, проект и редакцию. В матрице требований проверьте класс и диапазон. Перед публикацией просмотрите затронутые строки. Сохраните опубликованный файл для получателей.
+
 ## Releases · Выпуски
 
 [Standard](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v2027.01.01.2) · [Audit](https://github.com/Kivian-hub/EDWall-Audit/releases/tag/v2027.01.01.2) · [3D](https://github.com/Kivian-hub/EDWall-3D/releases/tag/v2027.01.01.2) · [Handover](https://github.com/Kivian-hub/EDWall-Handover/releases/tag/v2027.01.01.2) · [Hub](https://github.com/Kivian-hub/EDWall-Hub/releases/tag/v2027.01.01.2)

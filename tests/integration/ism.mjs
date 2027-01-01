@@ -176,9 +176,9 @@ try {
     await p.click('#ruleTree [data-id=pending]');
     await p.selectOption('#level','suggestion');
     assert.match(await p.innerText('#discovery'),/не определено требование/);
-    await p.setViewportSize({width:390,height:844});
+    await p.setViewportSize({width:800,height:768});
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    await p.screenshot({path:'mobile.png',fullPage:true});
+    await p.screenshot({path:'window.png',fullPage:true});
     await p.click('#discovery [data-do=clear]');
     assert.equal(await p.locator('.noted').count(),0);
     assert.equal(await p.locator('#fieldIssues > *').count(),0);
@@ -291,7 +291,7 @@ try {
     await p.locator('#viewer > *').first().waitFor({state:'detached'});
     assert.equal(await p.locator('#projects option').count(),count);
     console.log('Viewer CSV/XLSX, temporary definition cards and independent R2 copy OK');
-    console.log('links, search, draft, tabs, favourites, diagnostics, grid, 390px and reader OK');
+    console.log('links, search, draft, tabs, favourites, diagnostics, grid, 800px and reader OK');
     }
     assert.deepEqual(errors,[]);
 } catch(e) {

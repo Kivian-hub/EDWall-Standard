@@ -28,3 +28,20 @@
  --rule:#7387a4;--accent:#93befe;--on:#081b37;--link:#97c1ff;--tint:#203a61;
  --sheet:#101925;--tone:#293e5d;--dim:#9fcaff;--grid:#89b6f014;
 }
+
+/* Spatial Studio · shared desktop palette */
+:root[data-interface=studio]{
+ --sans:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;--mono:"Cascadia Mono",Consolas,ui-monospace,monospace;
+ --serif:var(--sans);--paper:#f6f7f9;--surface:#ffffff;--sheet:#ffffff;--ink:#09090b;--muted:#4b5563;
+ --rule:#929cac;--line:#dce0e7;--accent:#111317;--on:#ffffff;--link:#174fb7;--focus:#2563eb;
+ --active:#2563eb;--wash:#f6f7f9;--tint:#eaf1ff;--tone:#dce7ff;--good:#15803d;--bad:#b91c1c;--warn:#974100;
+ --radius:8px;--control:32px;--row:30px;--gutter:clamp(12px,1.4vw,28px);--gap:14px;
+}
+:root[data-interface=studio][data-density=compact]{--row:24px;--control:26px;--gap:8px}
+@media screen {
+ :root[data-interface=studio][data-theme=dark]{
+  --paper:#0d0e12;--surface:#171920;--sheet:#171920;--ink:#f3f4f6;--muted:#b5bdca;--rule:#737e93;
+  --line:#343943;--accent:#f3f4f6;--on:#111317;--focus:#60a5fa;--link:#93bcff;--active:#60a5fa;
+  --wash:#0d0e12;--tint:#1e3251;--tone:#2b436a;--good:#4ade80;--bad:#fca5a5;--warn:#fbbf24;
+ }
+}

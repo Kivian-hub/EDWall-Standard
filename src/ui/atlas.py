@@ -1,4 +1,4 @@
-"""Apply the bundled Atlas and EIMS role colors to the existing Qt controls."""
+"""Apply the bundled interface role colors to the existing Qt controls."""
 from functools import lru_cache
 from pathlib import Path
 import re
@@ -8,13 +8,14 @@ from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
 
-@lru_cache(maxsize=4)
+@lru_cache(maxsize=6)
 def tokens(scheme, appearance="atlas"):
     source = (Path(__file__).resolve().parents[1] / "server/atlas-tokens.css").read_text("utf-8")
     rules = re.findall(r"(:root[^{}]+)\{([^{}]+)\}", source)
     values = {}
     for selector, declarations in rules:
-        if "data-interface=eims" in selector and appearance != "eims":
+        family = re.search(r"data-interface=(\w+)", selector)
+        if family and family[1] != appearance:
             continue
         if selector.endswith("[data-density=compact]") or ("data-theme=dark" in selector and scheme != "dark"):
             continue
@@ -62,6 +63,12 @@ def _stylesheet(source):
     # Keep widget-local overrides intact. The parent styles the title.
     if "{" not in source:
         return source
+    if theme.appearance == "studio":
+        focus = theme.colors["focus"]
+        return source + (
+            '\nQLabel#title { font-weight: 650; font-size: 21px; }'
+            f'\nQPushButton:focus, QLineEdit:focus, QListWidget:focus {{ border: 2px solid {focus}; }}'
+        )
     if theme.appearance == "eims":
         return source + '\nQLabel#title { font-family: "Segoe UI"; font-weight: 600; }'
     source += '\nQLabel#title { font-family: "Georgia", "Times New Roman"; font-weight: 400; }'
@@ -79,7 +86,7 @@ class Theme:
         self.settings = QSettings(str(root / "appearance.ini"), QSettings.Format.IniFormat) if root is not None else None
         self.appearance = self.settings.value("appearance", "atlas") if self.settings else "atlas"
         self.mode = self.settings.value("theme", "system") if self.settings else "system"
-        if self.appearance not in ("eims", "atlas"):
+        if self.appearance not in ("eims", "atlas", "studio"):
             self.appearance = "atlas"
         if self.mode not in ("light", "dark", "system"):
             self.mode = "system"
@@ -88,7 +95,7 @@ class Theme:
 
     def configure(self, *, appearance=None, mode=None):
         if appearance is not None:
-            self.appearance = "eims" if appearance == "eims" else "atlas"
+            self.appearance = appearance if appearance in ("studio", "eims") else "atlas"
         if mode is not None:
             self.mode = mode if mode in ("light", "dark") else "system"
         if self.settings:

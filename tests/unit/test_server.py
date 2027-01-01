@@ -58,6 +58,26 @@ class Server(unittest.TestCase):
         self.addCleanup(thread.join)
         self.addCleanup(server.shutdown)
 
+    def test_display_links_are_limited_to_translated_ui_assets(self):
+        def read(path, status):
+            connection = HTTPConnection("127.0.0.1", self.port, timeout=10)
+            try:
+                connection.request("GET", path)
+                response = connection.getresponse()
+                self.assertEqual(response.status, status, path)
+                return response.read().decode()
+            finally:
+                connection.close()
+
+        for ui in ("atlas", "eims", "studio"):
+            html = read("/?ui=" + ui + "&theme=auto&lang=ru", 200)
+            self.assertIn('lang="ru"', html)
+            self.assertIn('/app.js?lang=ru"', html)
+        self.assertNotEqual(read("/app.js?lang=en", 200), read("/app.js?lang=ru", 200))
+        for path in ("/?ui=other", "/?ui=studio&ui=atlas", "/?token=test", "/app.js?ui=studio",
+                     "/api?lang=en", "/style.css?lang=ru"):
+            read(path, 404)
+
     def call(self, user, op, status=200, **data):
         return request(self.port, self.keys[user], op, status, **data)
 

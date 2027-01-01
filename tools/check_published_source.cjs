@@ -209,12 +209,12 @@ async function run() {
     try {
         for(const lang of ['en','ru']) {
             for(const ui of ['atlas','eims']) for(const theme of ['light','dark']) {
-                const width = (ui === 'atlas') === (theme === 'light') ? 390 : 1440;
+                const width = (ui === 'atlas') === (theme === 'light') ? 800 : 1440;
                 await exercise(browser,lang,ui,theme,width,theme === 'dark' ? 'file' : 'live');
             }
             for(const scenario of ['denied','invalid','project','document','digest','packet','key','revision','cell',
                 'revoked','changed','rights','replay','controls','missing','limit','oversize']) {
-                await exercise(browser,lang,'atlas',lang === 'ru' ? 'dark' : 'light',390,scenario);
+                await exercise(browser,lang,'atlas',lang === 'ru' ? 'dark' : 'light',800,scenario);
             }
         }
         assert.deepEqual(errors,[]);

@@ -20,8 +20,8 @@ async function setAppearance(page, frame, lang, theme, mode) {
     await frame.locator('#language').selectOption(lang);
     await frame.locator('#theme').selectOption(theme);
     await frame.locator('#saveLanguage').click();
-    // The previous language finishes at 390 px, where the section picker replaces the navigation buttons.
-    const navigation=page.viewportSize().width===390?'#sectionPicker':'#navigation button';
+    // The previous language finishes at 800 px, where the section picker replaces the navigation buttons.
+    const navigation=page.viewportSize().width===800?'#sectionPicker':'#navigation button';
     const selector='html[lang='+lang+'][data-theme='+theme+'] '+navigation;
     await (mode==='portable'?page.frameLocator('iframe'):frame).locator(selector).first().waitFor();
     return mode==='portable'?page.frames()[1]:frame;
@@ -178,8 +178,8 @@ async function exercise(page, frame, mode, output) {
         frame=await setAppearance(page,frame,lang,lang==='ru'?'dark':'light',mode);
         assert.equal(await frame.locator('html').getAttribute('data-interface'),family);
         assert.match(await frame.locator('#nodes').innerText(),/Synthetic pump/);
-        for(const width of [1366,390]){
-            const narrow=width===390;
+        for(const width of [1366,800]){
+            const narrow=width===800;
             const variant=lang+'-'+width;
             await page.setViewportSize({width,height:narrow?844:768});
             const section=frame.locator('#navigation [data-page=classes]');
@@ -235,7 +235,7 @@ async function exercise(page, frame, mode, output) {
     assert.equal(await frame.locator('article').getAttribute('data-page'),'revision');
     await frame.locator('#reason:visible').waitFor();
     assert.equal(await frame.locator('#narrowPanes [data-pane=properties]').getAttribute('aria-pressed'),'true');
-    await snap('ru-390-review');
+    await snap('ru-800-review');
     await frame.locator('#sectionPicker').selectOption('classes');
     await frame.locator('#narrowPanes [data-pane=browse]').click();
     await frame.locator('#nodes:visible').waitFor();

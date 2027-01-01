@@ -13,7 +13,7 @@ function open3DTransfer(selection, exportWorkbook, fresh, report) {
     target.searchParams.set('lang', document.documentElement.lang === 'ru' ? 'ru' : 'en');
     target.searchParams.set('theme', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
     const family = document.documentElement.dataset.interface;
-    if (family === 'atlas' || family === 'eims') target.searchParams.set('ui', family);
+    if (['atlas', 'eims', 'studio'].includes(family)) target.searchParams.set('ui', family);
     target.hash = 'edwall-standard=' + nonce;
 
     let child, port, timer, closed = false, sent = false;

@@ -1,8 +1,8 @@
 # EDWall contributors, Apache-2.0. Adapted for in-package exchange.
 """Local directory transport. No path from a manifest is opened before validation."""
+import errno
 import os
 import re
-import shutil
 import stat
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -137,10 +137,10 @@ def write_directory(root, raw, files, project, training):
                 "DIGEST_MISMATCH")
         try:
             stage.rename(root)
-        except FileExistsError:
+        except OSError as exc:
+            # A concurrent publication reports EEXIST on Windows and can
+            # report ENOTEMPTY on Linux. Revalidate the winner in both cases.
+            if exc.errno not in {errno.EEXIST, errno.ENOTEMPTY}:
+                raise ContractError(locator="directory", expected="writable package target") from exc
             existing = read_directory(root, project, training)
             require(existing == (raw, files), "target", "identical retry", "IDEMPOTENCY_CONFLICT")
-        except OSError as exc:
-            if stage.exists():
-                shutil.rmtree(stage, ignore_errors=True)
-            raise ContractError(locator="directory", expected=f"writable package target ({type(exc).__name__})") from exc

@@ -31,7 +31,8 @@
 <div class="workbenchTools">
 <button id="openPalette" type="button" hidden aria-haspopup="dialog" aria-keyshortcuts="Control+K" title="Ctrl+K">[[t:Search and commands]] <span class="kbdHint" aria-hidden="true">Ctrl+K</span></button>
 <span id="identity"></span><button id="exit" hidden>[[t:Sign out]]</button>
-<select id="headerInterface" aria-label="[[t:Appearance]]"><option value="atlas">Atlas</option><option value="eims">EIMS</option></select>
+<select id="headerInterface" aria-label="[[t:Appearance]]"><option value="atlas">Atlas</option><option value="eims">EIMS</option><option value="studio">Spatial Studio</option></select>
+<label id="studioDensityLabel" hidden><input type="checkbox" id="studioDensity"> [[t:Compact layout]]</label>
 <select id="headerTheme" aria-label="[[t:Theme]]"><option value="system">[[t:System]]</option><option value="light">[[t:Light]]</option><option value="dark">[[t:Dark]]</option></select>
 <button id="settings" aria-label="[[t:Settings]]" title="[[t:Settings]]">⚙ [[t:Settings]]</button>
 </div>
@@ -40,7 +41,7 @@
 <h2 id="settingsTitle">[[t:Settings]]</h2>
 <label>[[t:Interface language]]<select id="language"><option value="en">English</option><option value="ru">Русский</option></select></label>
 <label>[[t:Theme]]<select id="theme"><option value="system">[[t:System]]</option><option value="light">[[t:Light]]</option><option value="dark">[[t:Dark]]</option></select></label>
-<label>[[t:Appearance]]<select id="appearance"><option value="atlas">Atlas</option><option value="eims">EIMS</option></select></label>
+<label>[[t:Appearance]]<select id="appearance"><option value="atlas">Atlas</option><option value="eims">EIMS</option><option value="studio">Spatial Studio</option></select></label>
 <p>[[t:Changing language reloads the editor. Save edits first.]]</p>
 <div class="line"><button id="cancelLanguage">[[t:Cancel]]</button><button class="primary" id="saveLanguage">[[t:Save]]</button></div>
 </dialog>
@@ -79,6 +80,7 @@
 <button id="usePart" hidden>[[t:Select subset]]</button>
 <button id="useAll" class="primary" hidden>[[t:Use entire standard]]</button>
 <button type="button" id="moreActions" aria-expanded="false">[[t:More]]</button>
+<button type="button" id="studioInspector" aria-expanded="true" aria-controls="inspector">[[t:Properties]]</button>
 <button id="panels" aria-controls="tree inspector discovery catalogue" aria-expanded="true" aria-keyshortcuts="Shift+F8" title="Shift+F8">[[t:Hide panels]]</button>
 <button id="refresh">[[t:Refresh]]</button>
 <button id="validate" aria-keyshortcuts="F8" title="F8">[[t:Validate model]]</button>

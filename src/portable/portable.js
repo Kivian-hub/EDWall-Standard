@@ -116,14 +116,14 @@
     });
     const appearanceKey = 'edwall.interface.v1';
     function applyAppearance(value, remember = true) {
-        const mode = value === 'eims' ? 'eims' : 'atlas';
-        document.documentElement.dataset.appearance = 'atlas'; // Both families use the accessible workbench.
+        const mode = ['eims','studio'].includes(value) ? value : 'atlas';
+        document.documentElement.dataset.appearance = 'atlas'; // All families use the accessible workbench.
         document.documentElement.dataset.interface = mode;
         if (remember) {
             try { localStorage.setItem(appearanceKey, mode); } catch { /* Optional preference. */ }
         }
     }
-    applyAppearance(initialPreference('ui', ['atlas', 'eims'], appearanceKey, 'atlas'), false);
+    applyAppearance(initialPreference('ui', ['atlas', 'eims', 'studio'], appearanceKey, 'atlas'), false);
     const css = document.createElement('style');
     css.textContent = [
         ':root{color-scheme:light;font:14px "Inter","Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:#142033;background:#f4f6fa;--p-surface:#fff;--p-bar:#f8fafc;--p-border:#dbe2ec;--p-muted:#55657d;--p-accent:#2563eb;--p-accent-hover:#1d4ed8;--p-warn-bg:#fff5ed;--p-warn-fg:#803011}',
@@ -260,7 +260,7 @@
         languageText.textContent = labels.language;
         licensesLabel.textContent = labels.licenses;
         languageSelect.value = language;
-        familyOption(labels.family, {atlas: 'Atlas', eims: 'EIMS'}, document.documentElement.dataset.interface);
+        familyOption(labels.family, {atlas: 'Atlas', eims: 'EIMS', studio: 'Spatial Studio'}, document.documentElement.dataset.interface);
         themeOption(labels.theme, {system: labels.system, light: labels.light, dark: labels.dark}, theme);
         openButton.disabled = sampleButton.disabled = languageSelect.disabled = !!opening;
         openButton.textContent = opening === 'folder' ? labels.opening : labels.open;
