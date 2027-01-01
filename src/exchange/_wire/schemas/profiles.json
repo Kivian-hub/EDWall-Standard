@@ -1,0 +1,1145 @@
+{
+  "meta": {
+    "asOf": [
+      "t",
+      false
+    ],
+    "engine": [
+      "s",
+      false
+    ],
+    "profile": [
+      "s",
+      false
+    ],
+    "scope": [
+      "s",
+      false
+    ],
+    "mode": [
+      "s",
+      false
+    ],
+    "snapshot": [
+      "s",
+      true
+    ]
+  },
+  "kinds": {
+    "standard": {
+      "producer": "tectum-standard",
+      "parents": [],
+      "tables": {
+        "rules": {
+          "id": [
+            "s",
+            false
+          ],
+          "target": [
+            "s",
+            false
+          ],
+          "field": [
+            "s",
+            false
+          ],
+          "relation": [
+            "s",
+            false
+          ],
+          "argument": [
+            "s",
+            false
+          ],
+          "unit": [
+            "s",
+            false
+          ],
+          "severity": [
+            [
+              "block",
+              "warn"
+            ],
+            false
+          ],
+          "supported": [
+            "b",
+            false
+          ]
+        },
+        "decisions": {
+          "id": [
+            "s",
+            false
+          ],
+          "subject": [
+            "s",
+            false
+          ],
+          "action": [
+            "s",
+            false
+          ],
+          "actor": [
+            "s",
+            false
+          ],
+          "reason": [
+            "s",
+            false
+          ],
+          "at": [
+            "t",
+            false
+          ],
+          "expires": [
+            "s",
+            true
+          ],
+          "version": [
+            "n",
+            false
+          ],
+          "replaces": [
+            "s",
+            true
+          ]
+        },
+        "attributes": {
+          "id": [
+            "s",
+            false
+          ],
+          "parent": [
+            "s",
+            false
+          ],
+          "name": [
+            "s",
+            false
+          ],
+          "type": [
+            [
+              "text",
+              "decimal",
+              "utc",
+              "boolean",
+              "ref",
+              "json"
+            ],
+            false
+          ],
+          "value": [
+            "s",
+            false
+          ],
+          "origin": [
+            "s",
+            false
+          ]
+        }
+      }
+    },
+    "delivery": {
+      "producer": "tectum-handover",
+      "parents": [],
+      "tables": {
+        "files": {
+          "id": [
+            "s",
+            false
+          ],
+          "path": [
+            "s",
+            false
+          ],
+          "type": [
+            "s",
+            false
+          ],
+          "tab": [
+            "s",
+            false
+          ]
+        },
+        "facts": {
+          "id": [
+            "s",
+            false
+          ],
+          "subject": [
+            "s",
+            false
+          ],
+          "field": [
+            "s",
+            false
+          ],
+          "raw": [
+            "s",
+            true
+          ],
+          "value": [
+            "s",
+            true
+          ],
+          "unit": [
+            "s",
+            true
+          ],
+          "state": [
+            [
+              "value",
+              "empty",
+              "unknown",
+              "na",
+              "restricted"
+            ],
+            false
+          ],
+          "op": [
+            [
+              "upsert",
+              "remove"
+            ],
+            false
+          ],
+          "source": [
+            "s",
+            false
+          ],
+          "cell": [
+            "s",
+            false
+          ]
+        },
+        "decisions": {
+          "id": [
+            "s",
+            false
+          ],
+          "subject": [
+            "s",
+            false
+          ],
+          "action": [
+            "s",
+            false
+          ],
+          "actor": [
+            "s",
+            false
+          ],
+          "reason": [
+            "s",
+            false
+          ],
+          "at": [
+            "t",
+            false
+          ],
+          "expires": [
+            "s",
+            true
+          ],
+          "version": [
+            "n",
+            false
+          ],
+          "replaces": [
+            "s",
+            true
+          ]
+        },
+        "attributes": {
+          "id": [
+            "s",
+            false
+          ],
+          "parent": [
+            "s",
+            false
+          ],
+          "name": [
+            "s",
+            false
+          ],
+          "type": [
+            [
+              "text",
+              "decimal",
+              "utc",
+              "boolean",
+              "ref",
+              "json"
+            ],
+            false
+          ],
+          "value": [
+            "s",
+            false
+          ],
+          "origin": [
+            "s",
+            false
+          ]
+        }
+      }
+    },
+    "reconciliation": {
+      "producer": "tectum-audit",
+      "parents": [
+        "delivery"
+      ],
+      "tables": {
+        "contributions": {
+          "id": [
+            "s",
+            false
+          ],
+          "source": [
+            "d",
+            false
+          ],
+          "unit": [
+            "s",
+            false
+          ],
+          "matches": [
+            "n",
+            false
+          ],
+          "joined": [
+            "d",
+            false
+          ],
+          "distribution": [
+            [
+              "unique",
+              "ambiguous",
+              "unassigned",
+              "allocated"
+            ],
+            false
+          ],
+          "locators": [
+            "a",
+            false
+          ]
+        },
+        "totals": {
+          "id": [
+            "s",
+            false
+          ],
+          "source": [
+            "d",
+            false
+          ],
+          "joined": [
+            "d",
+            false
+          ],
+          "assigned": [
+            "d",
+            false
+          ],
+          "ambiguous": [
+            "d",
+            false
+          ],
+          "unassigned": [
+            "d",
+            false
+          ]
+        },
+        "decisions": {
+          "id": [
+            "s",
+            false
+          ],
+          "subject": [
+            "s",
+            false
+          ],
+          "action": [
+            "s",
+            false
+          ],
+          "actor": [
+            "s",
+            false
+          ],
+          "reason": [
+            "s",
+            false
+          ],
+          "at": [
+            "t",
+            false
+          ],
+          "expires": [
+            "s",
+            true
+          ],
+          "version": [
+            "n",
+            false
+          ],
+          "replaces": [
+            "s",
+            true
+          ]
+        },
+        "attributes": {
+          "id": [
+            "s",
+            false
+          ],
+          "parent": [
+            "s",
+            false
+          ],
+          "name": [
+            "s",
+            false
+          ],
+          "type": [
+            [
+              "text",
+              "decimal",
+              "utc",
+              "boolean",
+              "ref",
+              "json"
+            ],
+            false
+          ],
+          "value": [
+            "s",
+            false
+          ],
+          "origin": [
+            "s",
+            false
+          ]
+        }
+      }
+    },
+    "links": {
+      "producer": "tectum-portal",
+      "parents": [
+        "delivery"
+      ],
+      "tables": {
+        "matches": {
+          "id": [
+            "s",
+            false
+          ],
+          "subject": [
+            "s",
+            true
+          ],
+          "object": [
+            "s",
+            false
+          ],
+          "state": [
+            [
+              "confirmed",
+              "candidate",
+              "unmatched",
+              "revoked"
+            ],
+            false
+          ],
+          "evidence": [
+            "s",
+            false
+          ]
+        },
+        "anchors": {
+          "id": [
+            "s",
+            false
+          ],
+          "subject": [
+            "s",
+            false
+          ],
+          "source": [
+            "s",
+            false
+          ],
+          "locator": [
+            "s",
+            false
+          ]
+        },
+        "decisions": {
+          "id": [
+            "s",
+            false
+          ],
+          "subject": [
+            "s",
+            false
+          ],
+          "action": [
+            "s",
+            false
+          ],
+          "actor": [
+            "s",
+            false
+          ],
+          "reason": [
+            "s",
+            false
+          ],
+          "at": [
+            "t",
+            false
+          ],
+          "expires": [
+            "s",
+            true
+          ],
+          "version": [
+            "n",
+            false
+          ],
+          "replaces": [
+            "s",
+            true
+          ]
+        },
+        "attributes": {
+          "id": [
+            "s",
+            false
+          ],
+          "parent": [
+            "s",
+            false
+          ],
+          "name": [
+            "s",
+            false
+          ],
+          "type": [
+            [
+              "text",
+              "decimal",
+              "utc",
+              "boolean",
+              "ref",
+              "json"
+            ],
+            false
+          ],
+          "value": [
+            "s",
+            false
+          ],
+          "origin": [
+            "s",
+            false
+          ]
+        }
+      }
+    },
+    "findings": {
+      "producer": "tectum-handover",
+      "parents": [
+        "standard",
+        "delivery",
+        "reconciliation"
+      ],
+      "tables": {
+        "cases": {
+          "id": [
+            "s",
+            false
+          ],
+          "subject": [
+            "s",
+            false
+          ],
+          "field": [
+            "s",
+            false
+          ],
+          "rule": [
+            "s",
+            false
+          ],
+          "state": [
+            [
+              "new",
+              "persisting",
+              "corrected",
+              "absent_pending_review",
+              "reopened",
+              "retired",
+              "exempt",
+              "unverified"
+            ],
+            false
+          ],
+          "severity": [
+            [
+              "block",
+              "warn"
+            ],
+            false
+          ],
+          "owner": [
+            "s",
+            false
+          ],
+          "due": [
+            "t",
+            false
+          ],
+          "evidence": [
+            "a",
+            false
+          ]
+        },
+        "decisions": {
+          "id": [
+            "s",
+            false
+          ],
+          "subject": [
+            "s",
+            false
+          ],
+          "action": [
+            "s",
+            false
+          ],
+          "actor": [
+            "s",
+            false
+          ],
+          "reason": [
+            "s",
+            false
+          ],
+          "at": [
+            "t",
+            false
+          ],
+          "expires": [
+            "s",
+            true
+          ],
+          "version": [
+            "n",
+            false
+          ],
+          "replaces": [
+            "s",
+            true
+          ]
+        },
+        "attributes": {
+          "id": [
+            "s",
+            false
+          ],
+          "parent": [
+            "s",
+            false
+          ],
+          "name": [
+            "s",
+            false
+          ],
+          "type": [
+            [
+              "text",
+              "decimal",
+              "utc",
+              "boolean",
+              "ref",
+              "json"
+            ],
+            false
+          ],
+          "value": [
+            "s",
+            false
+          ],
+          "origin": [
+            "s",
+            false
+          ]
+        }
+      }
+    },
+    "baseline": {
+      "producer": "tectum-impact",
+      "parents": [
+        "standard",
+        "delivery",
+        "reconciliation",
+        "links",
+        "findings"
+      ],
+      "tables": {
+        "edges": {
+          "id": [
+            "s",
+            false
+          ],
+          "src": [
+            "s",
+            false
+          ],
+          "dst": [
+            "s",
+            false
+          ],
+          "relation": [
+            "s",
+            false
+          ],
+          "state": [
+            [
+              "confirmed",
+              "candidate",
+              "revoked"
+            ],
+            false
+          ],
+          "fields": [
+            "a",
+            false
+          ],
+          "evidence": [
+            "s",
+            false
+          ],
+          "start": [
+            "t",
+            false
+          ],
+          "end": [
+            "t",
+            false
+          ]
+        },
+        "conditions": {
+          "id": [
+            "s",
+            false
+          ],
+          "work": [
+            "s",
+            false
+          ],
+          "key": [
+            "s",
+            false
+          ],
+          "required": [
+            "b",
+            false
+          ],
+          "value": [
+            [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            false
+          ],
+          "plan": [
+            "t",
+            false
+          ],
+          "evidence": [
+            "s",
+            false
+          ]
+        },
+        "decisions": {
+          "id": [
+            "s",
+            false
+          ],
+          "subject": [
+            "s",
+            false
+          ],
+          "action": [
+            "s",
+            false
+          ],
+          "actor": [
+            "s",
+            false
+          ],
+          "reason": [
+            "s",
+            false
+          ],
+          "at": [
+            "t",
+            false
+          ],
+          "expires": [
+            "s",
+            true
+          ],
+          "version": [
+            "n",
+            false
+          ],
+          "replaces": [
+            "s",
+            true
+          ]
+        },
+        "attributes": {
+          "id": [
+            "s",
+            false
+          ],
+          "parent": [
+            "s",
+            false
+          ],
+          "name": [
+            "s",
+            false
+          ],
+          "type": [
+            [
+              "text",
+              "decimal",
+              "utc",
+              "boolean",
+              "ref",
+              "json"
+            ],
+            false
+          ],
+          "value": [
+            "s",
+            false
+          ],
+          "origin": [
+            "s",
+            false
+          ]
+        }
+      }
+    },
+    "readiness": {
+      "producer": "tectum-ready",
+      "parents": [
+        "baseline"
+      ],
+      "tables": {
+        "packages": {
+          "id": [
+            "s",
+            false
+          ],
+          "status": [
+            [
+              "ready",
+              "unknown",
+              "blocked"
+            ],
+            false
+          ],
+          "blockers": [
+            "a",
+            false
+          ],
+          "gaps": [
+            "a",
+            false
+          ],
+          "plan": [
+            "t",
+            false
+          ]
+        },
+        "results": {
+          "id": [
+            "s",
+            false
+          ],
+          "work": [
+            "s",
+            false
+          ],
+          "result": [
+            [
+              "yes",
+              "no",
+              "unknown",
+              "na",
+              "waived"
+            ],
+            false
+          ],
+          "evidence": [
+            "s",
+            false
+          ]
+        },
+        "decisions": {
+          "id": [
+            "s",
+            false
+          ],
+          "subject": [
+            "s",
+            false
+          ],
+          "action": [
+            "s",
+            false
+          ],
+          "actor": [
+            "s",
+            false
+          ],
+          "reason": [
+            "s",
+            false
+          ],
+          "at": [
+            "t",
+            false
+          ],
+          "expires": [
+            "s",
+            true
+          ],
+          "version": [
+            "n",
+            false
+          ],
+          "replaces": [
+            "s",
+            true
+          ]
+        },
+        "attributes": {
+          "id": [
+            "s",
+            false
+          ],
+          "parent": [
+            "s",
+            false
+          ],
+          "name": [
+            "s",
+            false
+          ],
+          "type": [
+            [
+              "text",
+              "decimal",
+              "utc",
+              "boolean",
+              "ref",
+              "json"
+            ],
+            false
+          ],
+          "value": [
+            "s",
+            false
+          ],
+          "origin": [
+            "s",
+            false
+          ]
+        }
+      }
+    },
+    "impact": {
+      "producer": "tectum-impact",
+      "parents": [
+        "baseline",
+        "baseline",
+        "readiness",
+        "readiness"
+      ],
+      "tables": {
+        "changes": {
+          "id": [
+            "s",
+            false
+          ],
+          "subject": [
+            "s",
+            false
+          ],
+          "field": [
+            "s",
+            false
+          ],
+          "kind": [
+            "s",
+            false
+          ],
+          "before": [
+            "s",
+            true
+          ],
+          "after": [
+            "s",
+            true
+          ],
+          "evidence": [
+            "a",
+            false
+          ]
+        },
+        "paths": {
+          "id": [
+            "s",
+            false
+          ],
+          "change": [
+            "s",
+            false
+          ],
+          "target": [
+            "s",
+            false
+          ],
+          "edges": [
+            "a",
+            false
+          ],
+          "revision": [
+            "s",
+            false
+          ],
+          "evidence": [
+            "a",
+            false
+          ],
+          "cut": [
+            "s",
+            true
+          ]
+        },
+        "actions": {
+          "id": [
+            "s",
+            false
+          ],
+          "change": [
+            "s",
+            false
+          ],
+          "target": [
+            "s",
+            false
+          ],
+          "discipline": [
+            "s",
+            false
+          ],
+          "state": [
+            "s",
+            false
+          ],
+          "owner": [
+            "s",
+            false
+          ],
+          "due": [
+            "t",
+            false
+          ]
+        },
+        "decisions": {
+          "id": [
+            "s",
+            false
+          ],
+          "subject": [
+            "s",
+            false
+          ],
+          "action": [
+            "s",
+            false
+          ],
+          "actor": [
+            "s",
+            false
+          ],
+          "reason": [
+            "s",
+            false
+          ],
+          "at": [
+            "t",
+            false
+          ],
+          "expires": [
+            "s",
+            true
+          ],
+          "version": [
+            "n",
+            false
+          ],
+          "replaces": [
+            "s",
+            true
+          ]
+        },
+        "attributes": {
+          "id": [
+            "s",
+            false
+          ],
+          "parent": [
+            "s",
+            false
+          ],
+          "name": [
+            "s",
+            false
+          ],
+          "type": [
+            [
+              "text",
+              "decimal",
+              "utc",
+              "boolean",
+              "ref",
+              "json"
+            ],
+            false
+          ],
+          "value": [
+            "s",
+            false
+          ],
+          "origin": [
+            "s",
+            false
+          ]
+        }
+      }
+    }
+  }
+}

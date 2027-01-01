@@ -1,0 +1,194 @@
+{
+  "envelopeVersion": "0.1.0",
+  "types": {
+    "standard": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "nativeVersion": "text",
+        "format": "text",
+        "publicationSha256": "sha256",
+        "rules": "array",
+        "unsupportedRules": "array"
+      }
+    },
+    "delivery": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "supplierId": "id",
+        "sources": "nonempty-array",
+        "mode": "text"
+      }
+    },
+    "model-facts": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "modelRevision": "id",
+        "snapshot": "object",
+        "objects": "array"
+      }
+    },
+    "observations": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "sourceRevisions": "nonempty-array",
+        "observations": "array"
+      }
+    },
+    "reconciliation": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "profileId": "id",
+        "contributions": "array",
+        "totals": "array"
+      }
+    },
+    "quality": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "ruleRevision": "id",
+        "coverage": "object",
+        "findings": "array"
+      }
+    },
+    "links": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "snapshot": "object",
+        "links": "array"
+      }
+    },
+    "validated": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "values": "array",
+        "links": "array"
+      }
+    },
+    "model-release": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "snapshot": "object",
+        "modelRevision": "id",
+        "objects": "array",
+        "checks": "array"
+      }
+    },
+    "register": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "equipment": "array",
+        "passports": "array",
+        "documents": "array"
+      }
+    },
+    "baseline": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "decisions": "array",
+        "algorithms": "nonempty-array"
+      }
+    },
+    "handover-set": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "recipientId": "id",
+        "registerId": "id",
+        "documents": "array",
+        "reports": "array",
+        "exceptions": "array",
+        "entrypoint": "text"
+      }
+    },
+    "proposal": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "subjectId": "id",
+        "actorId": "id",
+        "reason": "text",
+        "changes": "nonempty-array"
+      }
+    },
+    "finding": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "subjectId": "id",
+        "actorId": "id",
+        "reason": "text",
+        "status": "text"
+      }
+    },
+    "response": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "subjectId": "id",
+        "actorId": "id",
+        "outcome": "text"
+      }
+    },
+    "receipt": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "transferId": "id",
+        "requestId": "id",
+        "recipientId": "id",
+        "status": "text",
+        "sourceSha256": "sha256"
+      }
+    },
+    "data-inventory": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "sourceRevisions": "array",
+        "rules": "array",
+        "profiles": "array",
+        "resultHashes": "array",
+        "limitations": "array",
+        "agreedFacts": "array"
+      }
+    },
+    "conflict-review": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "reviewedInputs": "nonempty-array",
+        "returnedObservations": "array",
+        "conflictChecks": "array",
+        "notReturned": "array",
+        "limitations": "array"
+      }
+    },
+    "return-data": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "releaseId": "id",
+        "releaseRevision": "id",
+        "baselineId": "id",
+        "baselineRevision": "id",
+        "subject": "object",
+        "reason": "text",
+        "responsibleId": "id",
+        "dueAt": "text",
+        "status": "text",
+        "evidence": "nonempty-array"
+      }
+    },
+    "return-model": {
+      "payloadVersion": "0.1.0",
+      "required": {
+        "releaseId": "id",
+        "releaseRevision": "id",
+        "baselineId": "id",
+        "baselineRevision": "id",
+        "snapshotId": "id",
+        "modelRevision": "id",
+        "elementId": "id",
+        "savedViewId": "id",
+        "requirement": "text",
+        "reason": "text",
+        "responsibleId": "id",
+        "dueAt": "text",
+        "status": "text",
+        "evidence": "nonempty-array"
+      }
+    }
+  }
+}

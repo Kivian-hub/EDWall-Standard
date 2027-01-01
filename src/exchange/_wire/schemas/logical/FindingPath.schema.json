@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FindingPath",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "changeId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "targetId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "edgeIds": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "evidenceRefs": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "revision": {
+        "type": "string",
+        "minLength": 1
+      },
+      "cutReason": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "changeId",
+      "targetId",
+      "edgeIds",
+      "evidenceRefs",
+      "revision",
+      "cutReason"
+    ],
+    "additionalProperties": false
+  }
+}

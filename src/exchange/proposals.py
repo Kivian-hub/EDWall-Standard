@@ -1,6 +1,6 @@
 """Standard recipient intake for training E22/E23/E24 proposal returns.
 
-The shared Contracts package owns envelope/profile validation.  This module only
+The built-in exchange validator handles envelope/profile validation.  This module only
 records the received_for_review receipt and protects its identity.  It is not a
 decision on a proposed amendment.
 """

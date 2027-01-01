@@ -1,5 +1,7 @@
 # EDWall Standard
 
+[First steps · Первые шаги](docs/FIRST-STEPS.md) · [Linux v2027.01.01.2](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v2027.01.01.2)
+
 <a href="#russian">Русский</a> · [All downloads](https://github.com/Kivian-hub/EDWall-Standard/releases/latest) · [Checksums](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/SHA256SUMS.txt) · [Help](SUPPORT.md)
 
 EDWall Standard helps project owners define the engineering data they need from designers and suppliers. You can create **numbering rules for functional positions and physical equipment**, specify which properties each class needs and decide when they become mandatory. Everyone works from the same published requirements, even across different engineering systems.

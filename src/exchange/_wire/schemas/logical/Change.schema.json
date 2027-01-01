@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Change",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "changeId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "beforeRef": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "afterRef": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "entityId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "field": {
+        "type": "string",
+        "minLength": 1
+      },
+      "kind": {
+        "type": "string",
+        "minLength": 1
+      },
+      "normalizedDelta": {
+        "anyOf": [
+          {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "object",
+                "minProperties": 1
+              }
+            ]
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "ruleSet": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "required": [
+      "changeId",
+      "beforeRef",
+      "afterRef",
+      "entityId",
+      "field",
+      "kind",
+      "normalizedDelta",
+      "ruleSet"
+    ],
+    "additionalProperties": false
+  }
+}

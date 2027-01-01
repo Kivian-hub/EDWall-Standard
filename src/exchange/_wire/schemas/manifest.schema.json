@@ -1,0 +1,193 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Tectum Impact package manifest 1.0.0",
+  "definitions": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "kind": {
+      "enum": [
+        "standard",
+        "delivery",
+        "findings",
+        "reconciliation",
+        "links",
+        "readiness",
+        "baseline",
+        "impact"
+      ]
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "input": {
+      "type": "object",
+      "required": [
+        "kind",
+        "projectId",
+        "packageId",
+        "revision",
+        "manifestSha256"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/definitions/kind"
+        },
+        "projectId": {
+          "$ref": "#/definitions/id"
+        },
+        "packageId": {
+          "$ref": "#/definitions/id"
+        },
+        "revision": {
+          "$ref": "#/definitions/id"
+        },
+        "manifestSha256": {
+          "$ref": "#/definitions/sha256"
+        }
+      },
+      "additionalProperties": false
+    },
+    "file": {
+      "type": "object",
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^data/(?:[A-Za-z0-9][A-Za-z0-9_-]*/)*[A-Za-z0-9][A-Za-z0-9._-]*[A-Za-z0-9]$",
+          "maxLength": 240
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "sha256": {
+          "$ref": "#/definitions/sha256"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "kind",
+    "projectId",
+    "packageId",
+    "revision",
+    "payloadVersion",
+    "producer",
+    "createdAt",
+    "inputs",
+    "files",
+    "completeness",
+    "limitations",
+    "synthetic"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "kind": {
+      "$ref": "#/definitions/kind"
+    },
+    "projectId": {
+      "$ref": "#/definitions/id"
+    },
+    "packageId": {
+      "$ref": "#/definitions/id"
+    },
+    "revision": {
+      "$ref": "#/definitions/id"
+    },
+    "payloadVersion": {
+      "$ref": "#/definitions/version"
+    },
+    "producer": {
+      "type": "object",
+      "required": [
+        "name",
+        "build"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/id"
+        },
+        "build": {
+          "$ref": "#/definitions/id"
+        }
+      },
+      "additionalProperties": false
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/input"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/file"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "completeness": {
+      "enum": [
+        "complete",
+        "partial"
+      ]
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "synthetic": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "completeness": {
+        "const": "partial"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "limitations": {
+        "minItems": 1
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "limitations": {
+        "maxItems": 0
+      }
+    }
+  }
+}

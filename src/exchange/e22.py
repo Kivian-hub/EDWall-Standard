@@ -1,6 +1,6 @@
 """Minimal Standard recipient slice for an E22 rule proposal in envelope 0.1.0.
 
-The shared Contracts package remains the authority for the envelope and the
+The embedded exchange validator remains the authority for the envelope and the
 registered E22 profile.  This module only turns a successful inspection into a
 deterministic receipt and protects that receipt from a conflicting repeat.
 It does not approve or apply a rule change: that is the methodologist's
@@ -12,7 +12,6 @@ import hashlib
 import json
 import os
 import stat
-import sys
 from pathlib import Path
 
 RECEIPT_VERSION = "0.1.0"
@@ -31,20 +30,8 @@ class IntakeConflict(ValueError):
 
 
 def _contracts():
-    try:
-        from edwall_contracts.package import inspect_package
-        from edwall_contracts.profiles import resolve_profile
-    except ModuleNotFoundError:
-        candidate = Path(os.environ.get(
-            "EDWALL_CONTRACTS_SRC",
-            Path(__file__).resolve().parents[4] / "Contracts" / "src",
-        ))
-        if not candidate.is_dir():
-            raise
-        if str(candidate) not in sys.path:
-            sys.path.insert(0, str(candidate))
-        from edwall_contracts.package import inspect_package
-        from edwall_contracts.profiles import resolve_profile
+    from ._wire.package import inspect_package
+    from ._wire.profiles import resolve_profile
     return inspect_package, resolve_profile
 
 
@@ -161,7 +148,7 @@ class E22Inbox(_ReceiptRegister):
     def accept(self, raw_manifest, files, *, project_id, training=False):
         """Return accepted/duplicate and the stable receipt, or reject the input.
 
-        The Contracts validator rejects malformed envelopes and syntax errors.
+        The built-in validator rejects malformed envelopes and syntax errors.
         A repeat with the same manifest digest returns the original receipt.
         A different manifest for the same identity raises IntakeConflict.
         """

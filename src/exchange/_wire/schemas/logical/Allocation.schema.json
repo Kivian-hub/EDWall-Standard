@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Allocation",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "workId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "pathIds": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "recipient": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "share": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "amount": {
+        "type": "string",
+        "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+      },
+      "state": {
+        "type": "string",
+        "minLength": 1
+      },
+      "evidenceId": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "required": [
+      "workId",
+      "pathIds",
+      "recipient",
+      "share",
+      "amount",
+      "state",
+      "evidenceId"
+    ],
+    "additionalProperties": false
+  }
+}

@@ -101,8 +101,8 @@ def fixture_closure(root, lookup, *, training):
 
 
 if INTEGRATION:
-    from edwall_contracts.package import inspect_package, verify_closure
-    from edwall_contracts.profiles import resolve_profile
+    from src.exchange._wire.package import inspect_package, verify_closure
+    from src.exchange._wire.profiles import resolve_profile
 else:
     inspect_package, verify_closure, resolve_profile = fixture_inspection, fixture_closure, resolve
 

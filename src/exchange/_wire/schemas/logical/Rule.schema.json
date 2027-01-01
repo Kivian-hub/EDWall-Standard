@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Rule",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "ruleId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "version": {
+        "type": "string",
+        "minLength": 1
+      },
+      "classRole": {
+        "type": "string",
+        "minLength": 1
+      },
+      "stage": {
+        "type": "string",
+        "minLength": 1
+      },
+      "discipline": {
+        "type": "string",
+        "minLength": 1
+      },
+      "applicability": {
+        "anyOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "object",
+            "minProperties": 1
+          }
+        ]
+      },
+      "severity": {
+        "enum": [
+          "block",
+          "warn"
+        ]
+      },
+      "evaluator": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "relation": {
+            "type": "string",
+            "minLength": 1
+          },
+          "argument": {
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "supported": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "field",
+          "relation",
+          "argument",
+          "unit",
+          "supported"
+        ],
+        "additionalProperties": false
+      },
+      "evidenceId": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "required": [
+      "ruleId",
+      "version",
+      "classRole",
+      "stage",
+      "discipline",
+      "applicability",
+      "severity",
+      "evaluator",
+      "evidenceId"
+    ],
+    "additionalProperties": false
+  }
+}

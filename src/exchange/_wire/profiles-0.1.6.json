@@ -1,0 +1,275 @@
+{
+  "registryVersion": "0.1.6",
+  "profiles": [
+    {
+      "kind": "standard",
+      "producer": "edwall-standard",
+      "profileVersion": "0.1.0",
+      "purpose": "E02",
+      "recipient": "Audit",
+      "description": "Published requirements for audit",
+      "state": "draft"
+    },
+    {
+      "kind": "standard",
+      "producer": "edwall-standard",
+      "profileVersion": "0.1.0",
+      "purpose": "E03",
+      "recipient": "3D",
+      "description": "Native requirements for the 3D importer",
+      "state": "draft"
+    },
+    {
+      "kind": "standard",
+      "producer": "edwall-standard",
+      "profileVersion": "0.1.0",
+      "purpose": "E04",
+      "recipient": "Handover",
+      "description": "Published requirements for handover",
+      "state": "draft"
+    },
+    {
+      "kind": "standard",
+      "producer": "edwall-standard",
+      "profileVersion": "0.1.0",
+      "purpose": "E25",
+      "recipient": "Hub",
+      "description": "Publication inventory",
+      "state": "draft"
+    },
+    {
+      "kind": "delivery",
+      "producer": "edwall-audit",
+      "profileVersion": "0.1.0",
+      "purpose": "source-revision",
+      "recipient": "Audit",
+      "description": "Pinned source inventory and files",
+      "state": "draft"
+    },
+    {
+      "kind": "model-facts",
+      "producer": "edwall-3d",
+      "profileVersion": "0.1.0",
+      "purpose": "E10",
+      "recipient": "Audit",
+      "description": "Observed attributes from the model",
+      "state": "accepted"
+    },
+    {
+      "kind": "observations",
+      "producer": "edwall-audit",
+      "profileVersion": "0.1.0",
+      "purpose": "E11",
+      "recipient": "3D",
+      "description": "Source observations and alternatives",
+      "state": "accepted"
+    },
+    {
+      "kind": "reconciliation",
+      "producer": "edwall-audit",
+      "profileVersion": "0.1.0",
+      "purpose": "reconciliation-evidence",
+      "recipient": "Audit",
+      "description": "Calculation evidence by unit",
+      "state": "draft"
+    },
+    {
+      "kind": "quality",
+      "producer": "edwall-audit",
+      "profileVersion": "0.1.0",
+      "purpose": "E13",
+      "recipient": "3D",
+      "description": "Coverage and findings for a pinned revision",
+      "state": "accepted"
+    },
+    {
+      "kind": "links",
+      "producer": "edwall-3d",
+      "profileVersion": "0.1.0",
+      "purpose": "E14",
+      "recipient": "Audit",
+      "description": "Geometry link decisions",
+      "state": "accepted"
+    },
+    {
+      "kind": "validated",
+      "producer": "edwall-audit",
+      "profileVersion": "0.1.0",
+      "purpose": "E12",
+      "recipient": "3D",
+      "description": "Checked or agreed projection",
+      "state": "accepted"
+    },
+    {
+      "kind": "validated",
+      "producer": "edwall-audit",
+      "profileVersion": "0.1.0",
+      "purpose": "E16",
+      "recipient": "Handover",
+      "description": "Agreed values and links",
+      "state": "accepted"
+    },
+    {
+      "kind": "model-release",
+      "producer": "edwall-3d",
+      "profileVersion": "0.1.0",
+      "purpose": "E17",
+      "recipient": "Handover",
+      "description": "Pinned geometry release",
+      "state": "draft"
+    },
+    {
+      "kind": "register",
+      "producer": "edwall-handover",
+      "profileVersion": "0.1.0",
+      "purpose": "register",
+      "recipient": "Handover",
+      "description": "Register of accepted records",
+      "state": "draft"
+    },
+    {
+      "kind": "baseline",
+      "producer": "edwall-hub",
+      "profileVersion": "0.1.0",
+      "purpose": "E29",
+      "recipient": "Handover",
+      "description": "Pinned project baseline",
+      "state": "draft"
+    },
+    {
+      "kind": "baseline",
+      "producer": "edwall-handover",
+      "profileVersion": "0.1.0",
+      "purpose": "local-baseline",
+      "recipient": "Handover",
+      "description": "Pinned baseline for direct exchange",
+      "state": "draft"
+    },
+    {
+      "kind": "handover-set",
+      "producer": "edwall-handover",
+      "profileVersion": "0.1.0",
+      "purpose": "E20",
+      "recipient": "Customer",
+      "description": "Handover set for the named recipient",
+      "state": "draft"
+    },
+    {
+      "kind": "proposal",
+      "producer": "edwall-audit",
+      "profileVersion": "0.1.0",
+      "purpose": "E22",
+      "recipient": "Standard",
+      "description": "Rule amendment",
+      "state": "accepted"
+    },
+    {
+      "kind": "proposal",
+      "producer": "edwall-3d",
+      "profileVersion": "0.1.0",
+      "purpose": "E23",
+      "recipient": "Standard",
+      "description": "Property amendment",
+      "state": "draft"
+    },
+    {
+      "kind": "proposal",
+      "producer": "edwall-handover",
+      "profileVersion": "0.1.0",
+      "purpose": "E24",
+      "recipient": "Standard",
+      "description": "Deliverable amendment",
+      "state": "draft"
+    },
+    {
+      "kind": "finding",
+      "producer": "edwall-3d",
+      "profileVersion": "0.1.0",
+      "purpose": "E15",
+      "recipient": "Audit",
+      "description": "Scene finding",
+      "state": "accepted"
+    },
+    {
+      "kind": "finding",
+      "producer": "edwall-handover",
+      "profileVersion": "0.1.0",
+      "purpose": "E18",
+      "recipient": "Audit",
+      "description": "Data correction",
+      "state": "draft"
+    },
+    {
+      "kind": "finding",
+      "producer": "edwall-handover",
+      "profileVersion": "0.1.0",
+      "purpose": "E19",
+      "recipient": "3D",
+      "description": "Model correction",
+      "state": "draft"
+    },
+    {
+      "kind": "response",
+      "producer": "customer",
+      "profileVersion": "0.1.0",
+      "purpose": "E21",
+      "recipient": "Handover",
+      "description": "Customer response",
+      "state": "draft"
+    },
+    {
+      "kind": "receipt",
+      "producer": "edwall-handover",
+      "profileVersion": "0.1.0",
+      "purpose": "E30",
+      "recipient": "Hub",
+      "description": "Handover receipt or status",
+      "state": "draft"
+    },
+    {
+      "kind": "data-inventory",
+      "producer": "edwall-audit",
+      "profileVersion": "0.1.0",
+      "purpose": "E26",
+      "recipient": "Hub",
+      "description": "Data and checks inventory for the Hub",
+      "state": "accepted"
+    },
+    {
+      "kind": "conflict-review",
+      "producer": "edwall-3d",
+      "profileVersion": "0.1.0",
+      "purpose": "training-conflict-return",
+      "recipient": "Audit",
+      "description": "Training-only 3D return for Audit observations and POWER_CONFLICTS",
+      "state": "draft"
+    },
+    {
+      "kind": "conflict-review",
+      "producer": "edwall-3d",
+      "profileVersion": "0.1.0",
+      "purpose": "E31",
+      "recipient": "Audit",
+      "description": "Simulated training-only E31 conflict-review route; not production accepted",
+      "state": "draft"
+    },
+    {
+      "kind": "return-data",
+      "producer": "edwall-handover",
+      "profileVersion": "0.1.0",
+      "purpose": "training-return-data",
+      "recipient": "Audit",
+      "description": "Training-only data return with exact release, baseline, subject, owner and due date",
+      "state": "draft"
+    },
+    {
+      "kind": "return-model",
+      "producer": "edwall-handover",
+      "profileVersion": "0.1.0",
+      "purpose": "training-return-model",
+      "recipient": "3D",
+      "description": "Training-only model return with baseline, snapshot, element, saved view, requirement and reason",
+      "state": "draft"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Case",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "caseId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "deliveryScope": {
+        "type": "string",
+        "minLength": 1
+      },
+      "ruleId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "subjectId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "propertyId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "occurrenceId": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "required": [
+      "caseId",
+      "deliveryScope",
+      "ruleId",
+      "subjectId",
+      "propertyId",
+      "occurrenceId"
+    ],
+    "additionalProperties": false
+  }
+}
