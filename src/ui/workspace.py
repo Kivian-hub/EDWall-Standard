@@ -93,6 +93,7 @@ class Workspace(QMainWindow):
         if theme:
             for title, property_name, modes in (
                 ("Appearance", "appearance", (("atlas", "Atlas"), ("eims", "EIMS"), ("studio", "Spatial Studio"))),
+                ("Density", "density", (("regular", "Regular spacing"), ("compact", "Compact layout"))),
                 ("Theme", "mode", (("system", "System"), ("light", "Light"), ("dark", "Dark"))),
             ):
                 menu = settings_menu.addMenu(tr(title))

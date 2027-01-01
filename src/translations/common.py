@@ -24,6 +24,8 @@ MESSAGES = {
     "All types": "Все типы",
     "Allocation": "Присвоение",
     "Allow": "Разрешить",
+    "Density": "Плотность",
+    "Regular spacing": "Обычная",
     "Compact layout": "Компактно",
     "Appearance": "Оформление",
     "Applicability": "Применимость",

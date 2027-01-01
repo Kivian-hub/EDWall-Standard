@@ -63,11 +63,17 @@ def _stylesheet(source):
     # Keep widget-local overrides intact. The parent styles the title.
     if "{" not in source:
         return source
+    if theme.density == "compact":
+        source += (
+            "\nQPushButton { height: 30px; padding: 0 10px; }"
+            "\nQLineEdit, QPlainTextEdit { padding: 5px 8px; }"
+            "\nQLineEdit:focus, QPlainTextEdit:focus { padding: 4px 7px; }"
+        )
     if theme.appearance == "studio":
         focus = theme.colors["focus"]
         return source + (
             '\nQLabel#title { font-weight: 650; font-size: 21px; }'
-            f'\nQPushButton:focus, QLineEdit:focus, QListWidget:focus {{ border: 2px solid {focus}; }}'
+            f'\nQPushButton:focus, QLineEdit:focus, QListWidget:focus {{ border: 3px solid {focus}; }}'
         )
     if theme.appearance == "eims":
         return source + '\nQLabel#title { font-family: "Segoe UI"; font-weight: 600; }'
@@ -90,17 +96,21 @@ class Theme:
             self.appearance = "atlas"
         if self.mode not in ("light", "dark", "system"):
             self.mode = "system"
+        self.density = "compact" if self.settings and self.settings.value("density") == "compact" else "regular"
         self.colors = {}
         app.styleHints().colorSchemeChanged.connect(self.apply)
 
-    def configure(self, *, appearance=None, mode=None):
+    def configure(self, *, appearance=None, mode=None, density=None):
         if appearance is not None:
             self.appearance = appearance if appearance in ("studio", "eims") else "atlas"
+        if density is not None:
+            self.density = "compact" if density == "compact" else "regular"
         if mode is not None:
             self.mode = mode if mode in ("light", "dark") else "system"
         if self.settings:
             self.settings.setValue("appearance", self.appearance)
             self.settings.setValue("theme", self.mode)
+            self.settings.setValue("density", self.density)
             self.settings.sync()
         self.apply()
 
