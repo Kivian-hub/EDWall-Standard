@@ -1,6 +1,6 @@
 """Qt drawing and typography for the local workspace."""
 from src.i18n import tr
-from src.ui.atlas import Theme, color
+from src.ui.theme import Theme, color
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QSize
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF
@@ -13,8 +13,8 @@ MUTED = "#586986"
 
 def configure_app(app, root=None):
     app.setStyle("Fusion")
-    app.atlas_theme = Theme(app, root)
-    app.atlas_theme.apply()
+    app.workspace_theme = Theme(app, root)
+    app.workspace_theme.apply()
 
 
 def polygon(painter, points, fill, outline=None):
@@ -28,16 +28,6 @@ def mark(size):
     pix.fill(Qt.transparent)
     p = QPainter(pix)
     p.setRenderHint(QPainter.Antialiasing)
-    ink = color("ink")
-    if ink != "ink" and QApplication.instance().atlas_theme.appearance == "atlas":
-        p.scale(size / 36, size / 36)
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor(ink))
-        for x, y, width in ((2, 3, 19), (2, 14, 9), (14, 14, 20), (2, 25, 19), (24, 25, 10)):
-            p.drawRect(x, y, width, 8)
-        polygon(p, [(24, 3), (29, 3), (34, 8), (34, 11), (24, 11)], color("dim"))
-        p.end()
-        return pix
     p.scale(size / 40, size / 40)
     p.setPen(Qt.NoPen)
     p.setBrush(QColor("#1749ae"))
@@ -50,7 +40,7 @@ def mark(size):
 
 
 def themed_image(widget, refresh):
-    widget.atlas_refresh_image = refresh
+    widget.refresh_icon = refresh
     refresh()
 
 

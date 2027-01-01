@@ -70,7 +70,7 @@ async function checkNarrowHierarchy(page) {
     await toggle.press('Enter');
     await page.locator('#findClass').fill('Electric Motor');
     await page.locator('#findClass').press('Enter');
-    assert.equal(await page.locator('#workspace').getAttribute('data-atlas-pane'), 'model');
+    assert.equal(await page.locator('#workspace').getAttribute('data-active-pane'), 'model');
     assert.ok(await page.evaluate(() => document.querySelector('#canvas').contains(document.activeElement)));
     await page.locator('#narrowPanes [data-pane=browse]').press('Enter');
     await page.locator('#findClass').fill('');
@@ -80,7 +80,7 @@ async function checkNarrowHierarchy(page) {
 async function check() {
     const env = { cwd: path.resolve(__dirname, '..'), windowsHide: true };
     const python = process.env.PYTHON || 'python';
-    const folder = mkdtempSync(path.join(tmpdir(), 'standard-atlas-'));
+    const folder = mkdtempSync(path.join(tmpdir(), 'standard-workbench-'));
     const args = ['-B', 'soma_server.py', path.join(folder, 'office')];
     const cli = (...params) => execFileSync(python, args.concat(params), env).toString().trim();
     cli('init');
@@ -115,10 +115,10 @@ async function check() {
                 await page.click('#saveLanguage');
                 await page.waitForFunction(() => document.documentElement.lang === 'ru');
             }
-            for (const family of ['atlas', 'eims']) for (const theme of ['light', 'dark']) {
-                await page.selectOption('#headerInterface', family);
+            for (const family of ['studio']) for (const theme of ['light', 'dark']) {
+                assert.equal(await page.locator('#headerInterface').count(),0);
                 assert.equal(await page.locator('html').getAttribute('data-interface'), family);
-                assert.equal(await page.evaluate(() => localStorage.getItem('edwall.interface.v1')), family);
+                assert.equal(await page.evaluate(() => localStorage.getItem('edwall.interface.v1')), null);
                 await page.selectOption('#headerTheme', theme);
                 await checkHierarchy(page, lang);
                 await checkRequirementPreview(page, lang);
@@ -127,7 +127,7 @@ async function check() {
                     await page.waitForFunction(() => document.querySelector('#context')?.textContent.trim());
                     const layout = await page.evaluate(() => ({
                         width: document.documentElement.scrollWidth,
-                        height: document.querySelector('#headerInterface').offsetHeight,
+                        height: document.querySelector('#headerTheme').offsetHeight,
                     }));
                     assert.ok(layout.width <= width + 1, JSON.stringify({width, family, theme, lang, layout}));
                     if (width <= 740) assert.ok(layout.height >= 48);
@@ -153,7 +153,7 @@ async function check() {
                 assert.match(pathText, /Process Unit.*Rotating Equipment/s);
                 await page.pdf({format: 'A4', path: path.join(folder, lang + '-' + family + '-' + theme + '.pdf')});
                 await page.emulateMedia({media: 'screen'});
-                if (lang === 'ru' && family === 'atlas' && theme === 'light') {
+                if (lang === 'ru' && family === 'studio' && theme === 'light') {
                     await page.screenshot({path:path.join(folder, 'server-ru.png')});
                 }
                 console.log('PASS', lang, family, theme);

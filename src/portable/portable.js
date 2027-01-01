@@ -6,7 +6,7 @@
             title: 'EDWall-Standard', edition: 'Portable',
             open: 'Open or create a project folder', opening: 'Opening project folder…',
             close: 'Close project folder', language: 'Language', folder: 'Folder actions',
-            family: 'Interface', theme: 'Theme', system: 'System', light: 'Light', dark: 'Dark',
+            theme: 'Theme', system: 'System', light: 'Light', dark: 'Dark',
             importHistory: 'Import Desktop history',
             importingHistory: 'Importing Desktop history…',
             historySaved: 'Desktop history imported.',
@@ -37,7 +37,7 @@
             title: 'EDWall-Standard', edition: 'Portable',
             open: 'Открыть или создать папку проекта', opening: 'Открывается папка проекта…',
             close: 'Закрыть папку проекта', language: 'Язык', folder: 'Действия с папкой',
-            family: 'Интерфейс', theme: 'Тема', system: 'Системная', light: 'Светлая', dark: 'Тёмная',
+            theme: 'Тема', system: 'Системная', light: 'Светлая', dark: 'Тёмная',
             importHistory: 'Перенести историю Desktop',
             importingHistory: 'Переносится история Desktop…',
             historySaved: 'История Desktop перенесена.',
@@ -114,16 +114,7 @@
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
         if (theme === 'system') applyTheme(theme, false);
     });
-    const appearanceKey = 'edwall.interface.v1';
-    function applyAppearance(value, remember = true) {
-        const mode = ['eims','studio'].includes(value) ? value : 'atlas';
-        document.documentElement.dataset.appearance = 'atlas'; // All families use the accessible workbench.
-        document.documentElement.dataset.interface = mode;
-        if (remember) {
-            try { localStorage.setItem(appearanceKey, mode); } catch { /* Optional preference. */ }
-        }
-    }
-    applyAppearance(initialPreference('ui', ['atlas', 'eims', 'studio'], appearanceKey, 'atlas'), false);
+    document.documentElement.dataset.interface = 'studio';
     const css = document.createElement('style');
     css.textContent = [
         ':root{color-scheme:light;font:14px "Inter","Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:#142033;background:#f4f6fa;--p-surface:#fff;--p-bar:#f8fafc;--p-border:#dbe2ec;--p-muted:#55657d;--p-accent:#2563eb;--p-accent-hover:#1d4ed8;--p-warn-bg:#fff5ed;--p-warn-fg:#803011}',
@@ -154,9 +145,9 @@
         '#portable iframe{grid-row:3;border:0;width:100%;height:100%;min-height:0}',
         '#portable [hidden]{display:none!important}',
     ].join('\n');
-    const atlas = document.createElement('style');
-    atlas.textContent = portableAtlasCss;
-    document.head.append(css, atlas);
+    const workbench = document.createElement('style');
+    workbench.textContent = portableWorkbenchCss;
+    document.head.append(css, workbench);
 
     const wrapper = document.createElement('div');
     wrapper.id = 'portable';
@@ -193,7 +184,6 @@
             select.value = selected;
         };
     }
-    const familyOption = preference('portableInterface', applyAppearance);
     const themeOption = preference('portableTheme', applyTheme);
     const notice = document.createElement('div');
     notice.id = 'portable-status';
@@ -253,14 +243,13 @@
         document.documentElement.lang = language;
         document.title = labels.title + ' · ' + labels.edition;
         const logo = document.getElementById('product-mark').content.cloneNode(true);
-        const atlasLogo = document.createElement('template');
-        atlasLogo.innerHTML = '<svg class="atlasMark" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M2 3h19v8H2zm0 11h9v8H2zm12 0h20v8H14zM2 25h19v8H2zm22 0h10v8H24z"/><path fill="var(--dim)" d="M24 3h5l5 5v3H24z"/></svg>';
-        title.replaceChildren(logo, atlasLogo.content, document.createTextNode(document.title));
+        const workspaceLogo = document.createElement('template');
+        workspaceLogo.innerHTML = '<svg class="workspaceMark" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path d="M2 3h19v8H2zm0 11h9v8H2zm12 0h20v8H14zM2 25h19v8H2zm22 0h10v8H24z"/><path fill="var(--dim)" d="M24 3h5l5 5v3H24z"/></svg>';
+        title.replaceChildren(logo, workspaceLogo.content, document.createTextNode(document.title));
         instructions.textContent = labels.noFolder;
         languageText.textContent = labels.language;
         licensesLabel.textContent = labels.licenses;
         languageSelect.value = language;
-        familyOption(labels.family, {atlas: 'Atlas', eims: 'EIMS', studio: 'Spatial Studio'}, document.documentElement.dataset.interface);
         themeOption(labels.theme, {system: labels.system, light: labels.light, dark: labels.dark}, theme);
         openButton.disabled = sampleButton.disabled = languageSelect.disabled = !!opening;
         openButton.textContent = opening === 'folder' ? labels.opening : labels.open;
@@ -472,7 +461,6 @@
 
     globalThis.standardPortable = {
         request, changeLanguage, close, setTheme: applyTheme, getTheme: () => theme,
-        setAppearance: applyAppearance, getAppearance: () => document.documentElement.dataset.interface,
         send3D(editor, data, fresh, report) {
             const owner = session;
             const current = () => owner && session === owner && !owner.stopped &&
@@ -489,7 +477,6 @@
         attach(editor) {
             if (!session || frame?.contentWindow !== editor) return;
             editor.document.documentElement.dataset.theme = resolveTheme(theme);
-            editor.document.documentElement.dataset.appearance = document.documentElement.dataset.appearance;
             editor.document.documentElement.dataset.interface = document.documentElement.dataset.interface;
             editor.document.getElementById('login').hidden = true;
             editor.document.getElementById('exit').style.display = 'none';

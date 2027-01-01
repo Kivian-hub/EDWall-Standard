@@ -10,7 +10,7 @@ from src.adapters.projects import ProjectStore
 from src.i18n import using_language, tr
 from src.ui.appearance import configure_app
 from src.ui.workspace import Workspace
-from src.ui.atlas import Theme, tokens
+from src.ui.theme import Theme, tokens
 
 
 def choose_spacing(window, label):
@@ -59,34 +59,30 @@ def exercise():
                 window.show()
                 assert QTest.qWaitForWindowExposed(window)
                 app.processEvents()
-                for family in ("atlas", "eims", "studio"):
-                    window.configure_theme("appearance", family)
-                    for mode in ("light", "dark"):
-                        window.configure_theme("mode", mode)
-                        assert app.atlas_theme.colors == tokens(mode, family)
-                        choose_spacing(window, "Regular spacing")
-                        height = window.search.sizeHint().height()
-                        choose_spacing(window, "Compact layout")
-                        assert window.search.sizeHint().height() < height
-                        assert app.atlas_theme.density == "compact"
-                        assert app.atlas_theme.settings.value("density") == "compact"
-                        assert app.atlas_theme.mode == mode
-                        for width in (1440, 1366, 1024, 760):
-                            window.resize(width, 768)
-                            app.processEvents()
-                            assert window.compact == (family == "studio" or width < 800)
-                            assert window.card.isVisible()
-                        if family == "studio":
-                            QTest.keyClick(window, Qt.Key_K, Qt.ControlModifier)
-                            app.processEvents()
-                            assert window.search.hasFocus()
-                            window.show_panel(False)
+                for mode in ("light", "dark"):
+                    window.configure_theme("mode", mode)
+                    assert app.workspace_theme.colors == tokens(mode)
+                    choose_spacing(window, "Regular spacing")
+                    height = window.search.sizeHint().height()
+                    choose_spacing(window, "Compact layout")
+                    assert window.search.sizeHint().height() < height
+                    assert app.workspace_theme.density == "compact"
+                    assert app.workspace_theme.settings.value("density") == "compact"
+                    assert app.workspace_theme.mode == mode
+                    for width in (1440, 1366, 1024, 760):
+                        window.resize(width, 768)
+                        app.processEvents()
+                        assert window.compact
+                        assert window.card.isVisible()
+                    QTest.keyClick(window, Qt.Key_K, Qt.ControlModifier)
+                    app.processEvents()
+                    assert window.search.hasFocus()
+                    window.show_panel(False)
                 restored = Theme(app, home)
-                assert restored.appearance == "studio" and restored.density == "compact"
+                assert restored.density == "compact"
                 window.close()
-        assert [tokens("light", f)["paper"] for f in ("atlas", "eims", "studio")] == [
-            "#f8f7ef", "#edf2f8", "#f6f7f9"]
-        assert tokens("dark", "studio")["paper"] == "#0d0e12"
+        assert tokens("light")["paper"] == "#f6f7f9"
+        assert tokens("dark")["paper"] == "#0d0e12"
     print("Standard Desktop · Qt palettes, compact navigation, keyboard, language and persistence OK")
 
 

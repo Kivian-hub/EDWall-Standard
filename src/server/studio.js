@@ -303,7 +303,7 @@ function renderContent() {
 }
 function updateRequirementCard() {
     const host=el('requirementCard');
-    if(document.documentElement.dataset.appearance!=='atlas'||!current||M!==current.model){
+    if(!current||M!==current.model){
         host.hidden=true;
         return;
     }

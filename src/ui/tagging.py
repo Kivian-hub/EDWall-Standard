@@ -1,5 +1,5 @@
 """Qt editor of reusable blocks and their occurrences in the draft."""
-from src.ui.atlas import apply_style
+from src.ui.theme import apply_style
 from src.i18n import tr
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (

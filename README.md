@@ -1,6 +1,6 @@
 # EDWall Standard
 
-[First steps · Первые шаги](docs/FIRST-STEPS.md) · [Linux v2027.01.01.2](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v2027.01.01.2)
+[First steps · Первые шаги](docs/FIRST-STEPS.md) · [Linux v2027.01.02.1](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v2027.01.02.1)
 
 <a href="#russian">Русский</a> · [All downloads](https://github.com/Kivian-hub/EDWall-Standard/releases/latest) · [Checksums](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/SHA256SUMS.txt) · [Help](SUPPORT.md)
 
@@ -52,7 +52,7 @@ For separate editors and reviewers, use [Server on Windows x64](docs/STANDARD.md
 
 ## Screenshots
 
-[Watch the sample walkthrough (GIF)](docs/images/demo-walkthrough.gif) to see how to check a pump tag, compare R1 and R2 and prepare the export. The screenshots show Portable in the light Atlas theme.
+[Watch the sample walkthrough (GIF)](docs/images/demo-walkthrough.gif) to see how to check a pump tag, compare R1 and R2 and prepare the export. The screenshots show Portable in a previous release with the light theme.
 
 - [Find the pump](docs/images/editor-palette.png), [inspect its properties](docs/images/editor-en.png) and [explore its relationships](docs/images/feature-graph.png).
 - [Check the tag](docs/images/feature-tagging.png), [compare requirements at FEED](docs/images/feature-matrix.png) and [export R2](docs/images/feature-export.png).

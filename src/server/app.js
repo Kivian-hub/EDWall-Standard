@@ -57,10 +57,9 @@ function launchPreference(name, choices, key) {
         : launchPreference('theme', ['auto','light','dark'], key), false);
     try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(get()==='system')apply('system',false);});}catch{}
 })();
-const appearanceKey = 'edwall.interface.v1';
 const compactHeader = matchMedia('(max-width:900px)');
 function projectActionsLayout() {
-    el('projectActions').open = !compactHeader.matches || document.documentElement.dataset.appearance!=='atlas';
+    el('projectActions').open = !compactHeader.matches;
 }
 compactHeader.addEventListener('change',projectActionsLayout);
 el('moreActions').onclick = event => {
@@ -72,31 +71,16 @@ const density = el('studioDensity');
 try { density.checked = localStorage.getItem(densityKey) === 'compact'; } catch {}
 function syncDensity() {
     const root = document.documentElement;
-    el('studioDensityLabel').hidden = root.dataset.interface !== 'studio';
-    if (root.dataset.interface === 'studio') root.dataset.density = density.checked ? 'compact' : 'normal';
-    else delete root.dataset.density;
+    el('studioDensityLabel').hidden = false;
+    root.dataset.density = density.checked ? 'compact' : 'normal';
 }
 density.onchange = () => {
     syncDensity();
     try { localStorage.setItem(densityKey, document.documentElement.dataset.density); } catch {}
 };
-function setAppearance(value, remember = true) {
-    const mode = ['eims','studio'].includes(value) ? value : 'atlas';
-    const root = document.documentElement;
-    root.toggleAttribute('data-portable', Boolean(globalThis.standardPortable));
-    root.dataset.interface = mode;
-    syncDensity();
-    el('headerInterface').value = mode;
-    if(remember)syncLaunchPreference('ui',mode);
-    if (globalThis.standardPortable) standardPortable.setAppearance(mode, remember);
-    else if (remember) try { localStorage.setItem(appearanceKey, mode); } catch { /* Optional preference. */ }
-}
-// The Atlas workbench includes responsive panels, actions and requirement cards in all interfaces.
-document.documentElement.dataset.appearance = 'atlas';
+document.documentElement.toggleAttribute('data-portable', Boolean(globalThis.standardPortable));
+syncDensity();
 projectActionsLayout();
-el('headerInterface').onchange = event => setAppearance(event.target.value);
-setAppearance(globalThis.standardPortable ? standardPortable.getAppearance()
-    : launchPreference('ui', ['atlas','eims','studio'], appearanceKey), false);
 let token, current, prepared;
 let availableProjects=[], canCreate=false;
 function warn(msg) {
@@ -724,7 +708,6 @@ if (resume && !location.hash) {
 el('settings').onclick = () => {
     el('language').value = document.documentElement.lang;
     if (el('theme')) el('theme').value = globalThis.tectumTheme.get();
-    el('appearance').value = document.documentElement.dataset.interface;
     el('preferences').showModal();
 };
 el('cancelLanguage').onclick = () => el('preferences').close();
@@ -732,7 +715,6 @@ el('saveLanguage').onclick = run(async () => {
     const code = el('language').value;
     if (code !== document.documentElement.lang && !confirmLeaveModel()) return;
     if (el('theme') && el('theme').value !== globalThis.tectumTheme.get()) globalThis.tectumTheme.apply(el('theme').value);
-    if (el('appearance').value !== document.documentElement.dataset.interface) setAppearance(el('appearance').value);
     el('preferences').close();
     if (code === document.documentElement.lang) return;
     if(globalThis.standardPortable) {

@@ -1,5 +1,5 @@
-/* Standard uses Atlas tokens with the existing workbench layout. */
-:root[data-appearance=atlas] {
+/* Spatial Studio workspace and project controls. */
+:root[data-interface=studio] {
     font: 14px/1.45 var(--sans);
     --font-mono: var(--mono);
     --bg: var(--paper);
@@ -56,40 +56,40 @@
     --shadow: none;
     --shadow-sm: none;
 }
-:root[data-appearance=atlas] :is(button,input,select,textarea,dialog) {
+:root[data-interface=studio] :is(button,input,select,textarea,dialog) {
     border-radius: var(--radius);
 }
-:root[data-appearance=atlas] :is(h1,h2) {
+:root[data-interface=studio] :is(h1,h2) {
     font-family: var(--serif);
     font-weight: 400;
     letter-spacing: normal;
 }
-:root[data-appearance=atlas] h1 { font-size: clamp(21px,2vw,30px); }
-:root[data-appearance=atlas] h2 { font-size: 19px; }
-:root[data-appearance=atlas] :focus-visible {
+:root[data-interface=studio] h1 { font-size: clamp(21px,2vw,30px); }
+:root[data-interface=studio] h2 { font-size: 19px; }
+:root[data-interface=studio] :focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
 }
-:root[data-appearance=atlas] #paletteInput:focus-visible { outline-offset: -3px; }
-:root[data-appearance=atlas] header button:hover {
+:root[data-interface=studio] #paletteInput:focus-visible { outline-offset: -3px; }
+:root[data-interface=studio] header button:hover {
     background: var(--tint);
     border-color: var(--rule);
     color: var(--ink);
 }
-:root[data-appearance=atlas] :is(button.primary,#commit,#actions [data-op=edit],#work [data-command=accept]):hover {
+:root[data-interface=studio] :is(button.primary,#commit,#actions [data-op=edit],#work [data-command=accept]):hover {
     box-shadow: inset 0 0 0 1px currentColor;
 }
-:root[data-appearance=atlas] thead { background: var(--wash); }
-:root[data-appearance=atlas] th, :root[data-appearance=atlas] td {
+:root[data-interface=studio] thead { background: var(--wash); }
+:root[data-interface=studio] th, :root[data-interface=studio] td {
     border-color: var(--line);
 }
 @media (pointer: coarse) {
-    :root[data-appearance=atlas] :is(button,select) { min-height: 44px; }
+    :root[data-interface=studio] :is(button,select) { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    :root[data-appearance=atlas] * { transition: none !important; }
+    :root[data-interface=studio] * { transition: none !important; }
 }
-:root[data-appearance=atlas] .skip-link {
+:root[data-interface=studio] .skip-link {
     position: absolute;
     left: -9999px;
     top: 0;
@@ -98,18 +98,18 @@
     padding: 8px 12px;
     z-index: 100;
 }
-:root[data-appearance=atlas] .skip-link:focus { left: 12px; top: 12px; }
-header strong .atlasMark, #portable .atlasMark { display: none; }
-:root[data-appearance=atlas] :is(header strong,#portable h1) svg:not(.atlasMark) { display: none; }
-:root[data-appearance=atlas] :is(header strong,#portable h1) .atlasMark { display: block; width: 32px; height: 32px; }
+:root[data-interface=studio] .skip-link:focus { left: 12px; top: 12px; }
+header strong .workspaceMark, #portable .workspaceMark { display: none; }
+:root[data-interface=studio] :is(header strong,#portable h1) svg:not(.workspaceMark) { display: none; }
+:root[data-interface=studio] :is(header strong,#portable h1) .workspaceMark { display: block; width: 32px; height: 32px; }
 @media(max-width:900px) {
-    :root[data-appearance=atlas] :is(header strong,#portable h1) .atlasMark { width: 25px; height: 25px; }
+    :root[data-interface=studio] :is(header strong,#portable h1) .workspaceMark { width: 25px; height: 25px; }
 }
-:root[data-appearance=atlas] :is(#catalogue,#catalogue button,.hub small,.hub code) { color: var(--ink); }
-:root[data-appearance=atlas] #catalogue .shortcut button:last-child:not(:first-child),
-:root[data-appearance=atlas] #catalogue details .line button { color: var(--link); }
-:root[data-appearance=atlas][data-theme] :is(.star,.result[data-severity=warning] strong) { color: var(--warn); }
-:root[data-appearance=atlas][data-theme] {
+:root[data-interface=studio] :is(#catalogue,#catalogue button,.hub small,.hub code) { color: var(--ink); }
+:root[data-interface=studio] #catalogue .shortcut button:last-child:not(:first-child),
+:root[data-interface=studio] #catalogue details .line button { color: var(--link); }
+:root[data-interface=studio][data-theme] :is(.star,.result[data-severity=warning] strong) { color: var(--warn); }
+:root[data-interface=studio][data-theme] {
     --p-surface: var(--surface);
     --p-bar: var(--paper);
     --p-border: var(--rule);
@@ -121,64 +121,64 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     color: var(--ink);
     background: var(--paper);
 }
-:root[data-appearance=atlas][data-theme] #portable button.primary {
+:root[data-interface=studio][data-theme] #portable button.primary {
     background: var(--accent);
     border-color: var(--accent);
     color: var(--on);
 }
-:root[data-appearance=atlas][data-theme] #portable button.primary:hover {
+:root[data-interface=studio][data-theme] #portable button.primary:hover {
     background: var(--accent);
     border-color: var(--accent);
     box-shadow: inset 0 0 0 1px currentColor;
 }
-:root[data-appearance=atlas] :is(#totalsDialog,#attachmentsDialog,#jobsDialog,.columnDialog) {
+:root[data-interface=studio] :is(#totalsDialog,#attachmentsDialog,#jobsDialog,.columnDialog) {
     border-color: var(--rule);
     border-top: 3px solid var(--accent);
     padding: calc(var(--step)*5);
 }
-:root[data-appearance=atlas] #portable-home { border-radius: var(--radius); box-shadow: none; }
-:root[data-appearance=atlas] #portable :focus-visible { outline: 3px solid var(--focus); }
+:root[data-interface=studio] #portable-home { border-radius: var(--radius); box-shadow: none; }
+:root[data-interface=studio] #portable :focus-visible { outline: 3px solid var(--focus); }
 
-:root[data-appearance=atlas] #portable { font-family: var(--sans); }
-:root[data-appearance=atlas] :is(.hub,.hub h2,#catalogue h2,#catalogue summary:hover) { color: var(--ink); }
-:root[data-appearance=atlas] .paletteItem.active .paletteKind { color: var(--on); }
-:root[data-appearance=atlas] #exit:hover { color: var(--ink); }
-/* Keep the pre-Atlas source order and render grouped controls in Atlas. */
+:root[data-interface=studio] #portable { font-family: var(--sans); }
+:root[data-interface=studio] :is(.hub,.hub h2,#catalogue h2,#catalogue summary:hover) { color: var(--ink); }
+:root[data-interface=studio] .paletteItem.active .paletteKind { color: var(--on); }
+:root[data-interface=studio] #exit:hover { color: var(--ink); }
+/* Group controls without changing keyboard order. */
 .projectStrip,.workbenchTools { display: contents; }
 #headerTheme,#narrowPanes { display: none; }
-:root[data-appearance=atlas] header {
+:root[data-interface=studio] header {
     display: grid;
     grid-template-columns: max-content minmax(0,1fr);
     gap: 0 calc(var(--step)*4);
     padding: 0 calc(var(--step)*6);
 }
-:root[data-appearance=atlas] header strong {
+:root[data-interface=studio] header strong {
     grid-row: 1;
     align-self: center;
     padding-block: calc(var(--step)*2);
 }
-:root[data-appearance=atlas] .workbenchTools,
-:root[data-appearance=atlas] .projectStrip {
+:root[data-interface=studio] .workbenchTools,
+:root[data-interface=studio] .projectStrip {
     display: flex;
     min-width: 0;
     flex-wrap: wrap;
     align-items: center;
     gap: calc(var(--step)*2);
 }
-:root[data-appearance=atlas] .workbenchTools {
+:root[data-interface=studio] .workbenchTools {
     grid-column: 2;
     grid-row: 1;
     justify-content: flex-end;
     padding-block: calc(var(--step)*1.5);
 }
-:root[data-appearance=atlas] .projectStrip {
+:root[data-interface=studio] .projectStrip {
     grid-column: 1 / -1;
     grid-row: 2;
     border-top: 1px solid var(--line);
     padding-block: calc(var(--step)*1.5);
 }
-:root[data-appearance=atlas] .projectStrip:not(:has(> :not([hidden]))) { display: none; }
-:root[data-appearance=atlas] #headerTheme {
+:root[data-interface=studio] .projectStrip:not(:has(> :not([hidden]))) { display: none; }
+:root[data-interface=studio] #headerTheme {
     display: block;
     order: 0;
     width: auto;
@@ -186,162 +186,162 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     padding-inline-end: 26px;
     white-space: nowrap;
 }
-:root[data-appearance=atlas] .projectStrip #projects {
+:root[data-interface=studio] .projectStrip #projects {
     order: 0;
     min-width: min(100%,260px);
     max-width: 100%;
 }
-:root[data-appearance=atlas] #bar {
+:root[data-interface=studio] #bar {
     background: var(--surface);
     border-bottom: 1px solid var(--rule);
     padding-inline: calc(var(--step)*6);
 }
-:root[data-appearance=atlas] #title { color: var(--ink); font-weight: 650; }
-:root[data-appearance=atlas] #navigation {
+:root[data-interface=studio] #title { color: var(--ink); font-weight: 650; }
+:root[data-interface=studio] #navigation {
     padding-inline: calc(var(--step)*5);
     flex-wrap: nowrap;
     scroll-padding-inline: calc(var(--step)*5);
 }
-:root[data-appearance=atlas] #opened .docTab.picked {
+:root[data-interface=studio] #opened .docTab.picked {
     box-shadow: inset 0 -2px var(--accent);
 }
-:root[data-appearance=atlas] #paletteList [aria-selected=true] {
+:root[data-interface=studio] #paletteList [aria-selected=true] {
     border-inline-start: 3px solid var(--accent);
 }
-:root[data-appearance=atlas] #tree,
-:root[data-appearance=atlas] #inspector {
+:root[data-interface=studio] #tree,
+:root[data-interface=studio] #inspector {
     padding-inline: calc(var(--step)*4);
 }
 @media screen and (max-width:900px) {
-    :root[data-appearance=atlas] header {
+    :root[data-interface=studio] header {
         grid-template-columns: minmax(0,1fr);
         padding-inline: calc(var(--step)*3);
     }
-    :root[data-appearance=atlas] .workbenchTools {
+    :root[data-interface=studio] .workbenchTools {
         grid-column: 1;
         grid-row: 2;
         justify-content: start;
         padding-top: 0;
     }
-    :root[data-appearance=atlas] .projectStrip { grid-row: 3; }
-    :root[data-appearance=atlas] .projectStrip #projects { flex: 1 1 100%; }
-    :root[data-appearance=atlas] :is(#bar,#navigation) { padding-inline: calc(var(--step)*3); }
-    :root[data-appearance=atlas] #narrowPanes {
+    :root[data-interface=studio] .projectStrip { grid-row: 3; }
+    :root[data-interface=studio] .projectStrip #projects { flex: 1 1 100%; }
+    :root[data-interface=studio] :is(#bar,#navigation) { padding-inline: calc(var(--step)*3); }
+    :root[data-interface=studio] #narrowPanes {
         display: flex;
         gap: calc(var(--step)*2);
         padding: calc(var(--step)*2) calc(var(--step)*3);
         background: var(--paper);
         border-bottom: 1px solid var(--line);
     }
-    :root[data-appearance=atlas] #workspace:has(article[hidden]) #narrowPanes { display: none; }
-    :root[data-appearance=atlas] #narrowPanes button {
+    :root[data-interface=studio] #workspace:has(article[hidden]) #narrowPanes { display: none; }
+    :root[data-interface=studio] #narrowPanes button {
         flex: 1 1 0;
         min-height: 44px;
         padding-inline: 4px;
         overflow-wrap: anywhere;
     }
-    :root[data-appearance=atlas] #narrowPanes [aria-pressed=true] {
+    :root[data-interface=studio] #narrowPanes [aria-pressed=true] {
         background: var(--tint);
         border-color: var(--accent);
         box-shadow: inset 0 -2px var(--accent);
     }
-    :root[data-appearance=atlas] #workspace:not([data-atlas-pane=browse]) :is(#catalogue,#discovery,#tree),
-    :root[data-appearance=atlas] #workspace:not([data-atlas-pane=properties]) #inspector,
-    :root[data-appearance=atlas] #workspace:is([data-atlas-pane=browse],[data-atlas-pane=properties]) :is(#canvas,#historyPanel,#exchange) {
+    :root[data-interface=studio] #workspace:not([data-active-pane=browse]) :is(#catalogue,#discovery,#tree),
+    :root[data-interface=studio] #workspace:not([data-active-pane=properties]) #inspector,
+    :root[data-interface=studio] #workspace:is([data-active-pane=browse],[data-active-pane=properties]) :is(#canvas,#historyPanel,#exchange) {
         display: none;
     }
-    :root[data-appearance=atlas] #workspace[data-atlas-pane=browse]:has(#discovery:not([hidden])) :is(#tree,#catalogue) { display: none; }
+    :root[data-interface=studio] #workspace[data-active-pane=browse]:has(#discovery:not([hidden])) :is(#tree,#catalogue) { display: none; }
 }
 @media print {
-    :root[data-appearance=atlas] :is(#narrowPanes,#headerTheme) { display: none; }
+    :root[data-interface=studio] :is(#narrowPanes,#headerTheme) { display: none; }
 }
 @media screen and (max-width:900px) {
-    :root[data-appearance=atlas] #workspace[data-atlas-pane=browse]:has(#catalogue:not([hidden])) #tree { display: none; }
+    :root[data-interface=studio] #workspace[data-active-pane=browse]:has(#catalogue:not([hidden])) #tree { display: none; }
 }
 #projectActions,.fileActions { display: contents; }
 #projectActions summary { display: none; }
-:root[data-appearance=atlas] .projectStrip:not(:has(button:not([hidden]),select:not([hidden]))) { display: none; }
+:root[data-interface=studio] .projectStrip:not(:has(button:not([hidden]),select:not([hidden]))) { display: none; }
 
 @media screen and (max-width:900px) {
-    :root[data-appearance=atlas] #projectActions:has(button:not([hidden])) { display: block; }
-    :root[data-appearance=atlas] #projectActions[open] { flex-basis: 100%; }
-    :root[data-appearance=atlas] #projectActions summary {
+    :root[data-interface=studio] #projectActions:has(button:not([hidden])) { display: block; }
+    :root[data-interface=studio] #projectActions[open] { flex-basis: 100%; }
+    :root[data-interface=studio] #projectActions summary {
         display: list-item;
         width: fit-content;
         padding: 5px 8px;
         border: 1px solid var(--rule);
         background: var(--surface);
     }
-    :root[data-appearance=atlas] #projectActions:not([open]) .fileActions { display: none; }
-    :root[data-appearance=atlas] #projectActions[open] .fileActions {
+    :root[data-interface=studio] #projectActions:not([open]) .fileActions { display: none; }
+    :root[data-interface=studio] #projectActions[open] .fileActions {
         display: flex;
         flex-wrap: wrap;
         gap: calc(var(--step)*2);
         padding-block: calc(var(--step)*2);
     }
-    :root[data-appearance=atlas] #rail button[data-id=browse] { display: none; }
+    :root[data-interface=studio] #rail button[data-id=browse] { display: none; }
 }
 /* Requirement record and ledgers share the same unit, stage and source typography. */
-:root[data-appearance=atlas] .ledgerHeading {
+:root[data-interface=studio] .ledgerHeading {
     margin-block: calc(var(--step)*2) calc(var(--step)*4);
     padding-block: calc(var(--step)*2);
     border-bottom: 1px solid var(--rule);
     align-items: baseline;
 }
-:root[data-appearance=atlas] .ledgerHeading h1 { margin-inline-end: auto; }
-:root[data-appearance=atlas] .classSections { margin-top: calc(var(--step)*3); }
-:root[data-appearance=atlas] #canvas .grid { border-radius: var(--radius); }
-:root[data-appearance=atlas] #canvas th { font-weight: 600; text-align: start; }
-:root[data-appearance=atlas] #canvas th:focus-visible { outline-offset: -3px; }
-:root[data-appearance=atlas] #canvas td {
+:root[data-interface=studio] .ledgerHeading h1 { margin-inline-end: auto; }
+:root[data-interface=studio] .classSections { margin-top: calc(var(--step)*3); }
+:root[data-interface=studio] #canvas .grid { border-radius: var(--radius); }
+:root[data-interface=studio] #canvas th { font-weight: 600; text-align: start; }
+:root[data-interface=studio] #canvas th:focus-visible { outline-offset: -3px; }
+:root[data-interface=studio] #canvas td {
     padding-block: calc(var(--step)*2);
     font-variant-numeric: tabular-nums;
 }
-:root[data-appearance=atlas] #canvas :is(td,th):first-child { border-inline-start: 2px solid transparent; }
-:root[data-appearance=atlas] #canvas .selectedRow td:first-child { border-inline-start-color: var(--accent); }
+:root[data-interface=studio] #canvas :is(td,th):first-child { border-inline-start: 2px solid transparent; }
+:root[data-interface=studio] #canvas .selectedRow td:first-child { border-inline-start-color: var(--accent); }
 #requirementCard { display: none; }
-:root[data-appearance=atlas] #requirementCard:not([hidden]) {
+:root[data-interface=studio] #requirementCard:not([hidden]) {
     display: block;
     margin-block: calc(var(--step)*3);
     padding-block: calc(var(--step)*3);
     border-block: 1px solid var(--rule);
     color: var(--ink);
 }
-:root[data-appearance=atlas] #requirementCard h3 {
+:root[data-interface=studio] #requirementCard h3 {
     font: 400 19px/1.25 var(--serif);
     margin-bottom: calc(var(--step)*2);
 }
-:root[data-appearance=atlas] .requirementIdentity {
+:root[data-interface=studio] .requirementIdentity {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: var(--step) calc(var(--step)*2);
 }
-:root[data-appearance=atlas] .requirementValues {
+:root[data-interface=studio] .requirementValues {
     display: grid;
     gap: var(--step);
     margin-block: calc(var(--step)*2);
 }
-:root[data-appearance=atlas] .requirementValues > div,
-:root[data-appearance=atlas] .requirementStages li {
+:root[data-interface=studio] .requirementValues > div,
+:root[data-interface=studio] .requirementStages li {
     display: grid;
     grid-template-columns: minmax(0,1fr) minmax(0,1.25fr);
     gap: var(--step);
     padding-block: var(--step);
     border-bottom: 1px solid var(--line);
 }
-:root[data-appearance=atlas] .requirementValues dt,
-:root[data-appearance=atlas] .requirementStages small { color: var(--muted); }
-:root[data-appearance=atlas] .requirementValues dd { margin: 0; overflow-wrap: anywhere; }
-:root[data-appearance=atlas] .requirementStages { padding: 0; margin: 0; list-style: none; }
-:root[data-appearance=atlas] .requirementStages strong { color: var(--link); }
-:root[data-appearance=atlas] .requirementStages li[data-rule-state=required] strong { color: var(--active); }
-:root[data-appearance=atlas] .requirementStages small { grid-column: 1 / -1; }
-:root[data-appearance=atlas] .requirementChanges { margin-top: calc(var(--step)*2); }
-:root[data-appearance=atlas] .requirementChanges td { white-space: pre-wrap; overflow-wrap: anywhere; }
+:root[data-interface=studio] .requirementValues dt,
+:root[data-interface=studio] .requirementStages small { color: var(--muted); }
+:root[data-interface=studio] .requirementValues dd { margin: 0; overflow-wrap: anywhere; }
+:root[data-interface=studio] .requirementStages { padding: 0; margin: 0; list-style: none; }
+:root[data-interface=studio] .requirementStages strong { color: var(--link); }
+:root[data-interface=studio] .requirementStages li[data-rule-state=required] strong { color: var(--active); }
+:root[data-interface=studio] .requirementStages small { grid-column: 1 / -1; }
+:root[data-interface=studio] .requirementChanges { margin-top: calc(var(--step)*2); }
+:root[data-interface=studio] .requirementChanges td { white-space: pre-wrap; overflow-wrap: anywhere; }
 .matrixLegend { display: none; }
-:root[data-appearance=atlas] .matrixLegend {
+:root[data-interface=studio] .matrixLegend {
     display: flex;
     flex-wrap: wrap;
     gap: var(--step) calc(var(--step)*3);
@@ -349,38 +349,38 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     margin-block: calc(var(--step)*2);
     list-style: none;
 }
-:root[data-appearance=atlas] .matrixLegend li {
+:root[data-interface=studio] .matrixLegend li {
     border-inline-start: 3px solid var(--rule);
     padding: var(--step) calc(var(--step)*2);
     background: var(--wash);
     color: var(--ink);
 }
-:root[data-appearance=atlas] .matrixLegend [data-rule-state=required] { border-color: var(--accent); background: var(--goodbg); }
-:root[data-appearance=atlas] .matrixLegend [data-rule-state=optional] { border-color: var(--link); background: var(--bluebg); }
-:root[data-appearance=atlas] .matrixLegend [data-rule-state=notApplicable] { border-style: dashed; }
-:root[data-appearance=atlas] article[data-page=matrix] :is(thead,th:first-child) { color: var(--ink); background: var(--wash); }
-:root[data-appearance=atlas] .relList > li { border-color: var(--line); border-radius: var(--radius); }
-:root[data-appearance=atlas] .relNode { border-inline-start: 2px solid var(--rule); padding-inline-start: calc(var(--step)*2); }
-:root[data-appearance=atlas] .relRole b { color: var(--active); font-weight: 700; }
-:root[data-appearance=atlas] #netView { background: var(--sheet); border-radius: var(--radius); }
-:root[data-appearance=atlas] #netView svg [data-graph-root=true] rect {
+:root[data-interface=studio] .matrixLegend [data-rule-state=required] { border-color: var(--accent); background: var(--goodbg); }
+:root[data-interface=studio] .matrixLegend [data-rule-state=optional] { border-color: var(--link); background: var(--bluebg); }
+:root[data-interface=studio] .matrixLegend [data-rule-state=notApplicable] { border-style: dashed; }
+:root[data-interface=studio] article[data-page=matrix] :is(thead,th:first-child) { color: var(--ink); background: var(--wash); }
+:root[data-interface=studio] .relList > li { border-color: var(--line); border-radius: var(--radius); }
+:root[data-interface=studio] .relNode { border-inline-start: 2px solid var(--rule); padding-inline-start: calc(var(--step)*2); }
+:root[data-interface=studio] .relRole b { color: var(--active); font-weight: 700; }
+:root[data-interface=studio] #netView { background: var(--sheet); border-radius: var(--radius); }
+:root[data-interface=studio] #netView svg [data-graph-root=true] rect {
     fill: var(--tint);
     stroke: var(--accent);
     stroke-width: 3px;
 }
-:root[data-appearance=atlas] #netView svg g rect { rx: var(--radius); }
-:root[data-appearance=atlas] #netView svg g:focus-visible rect { stroke: var(--focus); stroke-width: 3px; }
-:root[data-appearance=atlas] .maskSegments {
+:root[data-interface=studio] #netView svg g rect { rx: var(--radius); }
+:root[data-interface=studio] #netView svg g:focus-visible rect { stroke: var(--focus); stroke-width: 3px; }
+:root[data-interface=studio] .maskSegments {
     display: flex;
     flex-wrap: wrap;
     gap: var(--step);
     align-items: center;
 }
-:root[data-appearance=atlas] .maskSegments button {
+:root[data-interface=studio] .maskSegments button {
     border-inline-start: 2px solid var(--rule);
     font-family: var(--mono);
 }
-:root[data-appearance=atlas] .tagTest pre {
+:root[data-interface=studio] .tagTest pre {
     background: var(--sheet);
     border-inline-start: 3px solid var(--active);
     color: var(--ink);
@@ -388,82 +388,82 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
-:root[data-appearance=atlas] .tagTest [role=status]:not(:empty) {
+:root[data-interface=studio] .tagTest [role=status]:not(:empty) {
     padding-block: var(--step);
     color: var(--ink);
     font-weight: 600;
 }
 @media print {
-    :root[data-appearance=atlas] .requirementChanges { break-inside: avoid; }
+    :root[data-interface=studio] .requirementChanges { break-inside: avoid; }
 }
 
-:root[data-appearance=atlas] .cellState,
-:root[data-appearance=atlas] button.cell {
+:root[data-interface=studio] .cellState,
+:root[data-interface=studio] button.cell {
     display: inline-block;
     padding: var(--step) calc(var(--step)*2);
     border-radius: var(--radius);
     color: var(--ink);
 }
-:root[data-appearance=atlas] :is(.cell.optional,.cellState[data-rule-state=optional]) { background: var(--bluebg); }
-:root[data-appearance=atlas] :is(.cell.required,.cellState[data-rule-state=required]) { background: var(--goodbg); }
-:root[data-appearance=atlas] :is(.cell.notApplicable,.cellState[data-rule-state=notApplicable]) { border: 1px dashed var(--rule); }
-:root[data-appearance=atlas] :is(.cell.undetermined,.cellState[data-rule-state=undetermined]) { background: var(--wash); }
+:root[data-interface=studio] :is(.cell.optional,.cellState[data-rule-state=optional]) { background: var(--bluebg); }
+:root[data-interface=studio] :is(.cell.required,.cellState[data-rule-state=required]) { background: var(--goodbg); }
+:root[data-interface=studio] :is(.cell.notApplicable,.cellState[data-rule-state=notApplicable]) { border: 1px dashed var(--rule); }
+:root[data-interface=studio] :is(.cell.undetermined,.cellState[data-rule-state=undetermined]) { background: var(--wash); }
 @media print {
-    :root[data-appearance=atlas] td :is(button.cell,.cellState) {
+    :root[data-interface=studio] td :is(button.cell,.cellState) {
         min-height: 0;
         color: var(--ink);
         background: transparent;
     }
 }
-.atlasWorkflowLabel,#compareTitle { display: none; }
-:root[data-appearance=atlas] :is(.atlasWorkflowLabel,#compareTitle) { display: block; }
-:root[data-appearance=atlas] #login {
+.workflowLabel,#compareTitle { display: none; }
+:root[data-interface=studio] :is(.workflowLabel,#compareTitle) { display: block; }
+:root[data-interface=studio] #login {
     border-block-start: 3px solid var(--accent);
     border-radius: var(--radius);
     padding: calc(var(--step)*6);
 }
-:root[data-appearance=atlas] #login input { min-height: var(--control); }
-:root[data-appearance=atlas] #workflow {
+:root[data-interface=studio] #login input { min-height: var(--control); }
+:root[data-interface=studio] #workflow {
     border-block-start: 2px solid var(--rule);
     padding-block: calc(var(--step)*3);
 }
-:root[data-appearance=atlas] #publishSummary:not([hidden]) {
+:root[data-interface=studio] #publishSummary:not([hidden]) {
     border-inline-start: 3px solid var(--accent);
     background: var(--tint);
     padding: calc(var(--step)*2);
     margin-block: calc(var(--step)*2);
 }
-:root[data-appearance=atlas] .revisionCompare {
+:root[data-interface=studio] .revisionCompare {
     border-top: 1px solid var(--rule);
     padding-top: calc(var(--step)*3);
 }
-:root[data-appearance=atlas] #events { margin-top: calc(var(--step)*2); max-width: none; }
-:root[data-appearance=atlas] #events li {
+:root[data-interface=studio] #events { margin-top: calc(var(--step)*2); max-width: none; }
+:root[data-interface=studio] #events li {
     border-inline-start: 3px solid var(--line);
     padding-inline: calc(var(--step)*3);
     margin-bottom: var(--step);
     white-space: normal;
 }
-:root[data-appearance=atlas] #events time { display: block; color: var(--muted); font: 12px/1.5 var(--mono); }
-:root[data-appearance=atlas] #events li[data-event-state=published] { border-color: var(--accent); }
-:root[data-appearance=atlas] #events li[data-event-state=returned] { border-color: var(--warn); }
-:root[data-appearance=atlas] #events li[data-event-state=approved] { border-color: var(--good); }
-:root[data-appearance=atlas] #events li[data-event-state=review] { border-color: var(--link); }
-:root[data-appearance=atlas] #events li p { white-space: pre-wrap; overflow-wrap: anywhere; }
-:root[data-appearance=atlas] #accessDialog { width: min(870px,96vw); }
-:root[data-appearance=atlas] .accessGroup {
+:root[data-interface=studio] #events time { display: block; color: var(--muted); font: 12px/1.5 var(--mono); }
+:root[data-interface=studio] #events li[data-event-state=published] { border-color: var(--accent); }
+:root[data-interface=studio] #events li[data-event-state=returned] { border-color: var(--warn); }
+:root[data-interface=studio] #events li[data-event-state=approved] { border-color: var(--good); }
+:root[data-interface=studio] #events li[data-event-state=review] { border-color: var(--link); }
+:root[data-interface=studio] #events li p { white-space: pre-wrap; overflow-wrap: anywhere; }
+:root[data-interface=studio] #accessDialog { width: min(870px,96vw); }
+:root[data-interface=studio] .accessGroup {
     padding: calc(var(--step)*3);
     margin-block: calc(var(--step)*3);
     border: 1px solid var(--line);
     min-width: 0;
 }
-:root[data-appearance=atlas] .accessGroup legend {
+:root[data-interface=studio] .accessGroup legend {
     font: 17px/1.4 var(--serif);
     color: var(--ink);
     padding-inline: var(--step);
 }
-:root[data-appearance=atlas] #accessDialog output:not(:empty) { display: block; padding: var(--step); color: var(--muted); }
-:root[data-appearance=atlas] #downloads {
+:root[data-interface=studio] #accessDialog output:not(:empty) { display: block; padding: var(--step); color: var(--muted); }
+:root[data-interface=studio] #downloads {
     border-top: 1px solid var(--rule);
     padding-top: calc(var(--step)*3);
 }
@@ -476,7 +476,7 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     text-align: end;
     font-variant-numeric: tabular-nums;
 }
-:root[data-appearance=atlas] #exchange #downloads .downloadActions {
+:root[data-interface=studio] #exchange #downloads .downloadActions {
     margin-top: calc(var(--step)*3);
     align-items: baseline;
 }
@@ -491,42 +491,38 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
 .exchangeOptions > label:has(#schemaVersion) { flex-basis: 185px; }
 
 @media screen {
-    :root[data-appearance=atlas] :is(#navigation,#bar) button { font-size: 14px; min-height: 32px; }
-    :root[data-appearance=atlas] #navigation {
+    :root[data-interface=studio] :is(#navigation,#bar) button { font-size: 14px; min-height: 32px; }
+    :root[data-interface=studio] #navigation {
         overflow-x: auto; scrollbar-width: thin; scroll-snap-type: x proximity;
     }
-    :root[data-appearance=atlas] #navigation > * { flex-shrink: 0; scroll-snap-align: start; }
+    :root[data-interface=studio] #navigation > * { flex-shrink: 0; scroll-snap-align: start; }
 }
 @media screen and (max-width:900px), screen and (pointer:coarse) {
-    :root[data-appearance=atlas] :is(#navigation,#bar,.workbenchTools,#narrowPanes) :is(button,select) {
+    :root[data-interface=studio] :is(#navigation,#bar,.workbenchTools,#narrowPanes) :is(button,select) {
         min-height: 44px; min-width: 44px;
     }
-    :root[data-appearance=atlas] #bar { gap: 4px; max-height: 26dvh; overflow-y: auto; }
-    :root[data-appearance=atlas] #bar #context:empty { display:none; }
+    :root[data-interface=studio] #bar { gap: 4px; max-height: 26dvh; overflow-y: auto; }
+    :root[data-interface=studio] #bar #context:empty { display:none; }
 }
 @media screen {
-    :root[data-appearance=atlas] button.link[data-act=bind] { min-width:32px; min-height:32px; }
-    :root[data-appearance=atlas] #bar { flex-wrap:wrap; }
-    :root[data-appearance=atlas] #bar :is(#title,#context) {
+    :root[data-interface=studio] button.link[data-act=bind] { min-width:32px; min-height:32px; }
+    :root[data-interface=studio] #bar { flex-wrap:wrap; }
+    :root[data-interface=studio] #bar :is(#title,#context) {
         white-space:normal; overflow-wrap:anywhere; overflow:visible; max-width:100%;
     }
-    :root[data-appearance=atlas] :is(input,textarea)::placeholder {
+    :root[data-interface=studio] :is(input,textarea)::placeholder {
         color:var(--muted); opacity:1;
     }
-    :root[data-appearance=atlas] :is(#opened,#discovery) button.star {
+    :root[data-interface=studio] :is(#opened,#discovery) button.star {
         min-width:44px; min-height:44px; flex-shrink:0;
     }
 }
 
 /* Shared appearance controls. No new editor state or duplicate commands. */
 @media print {
-    #headerInterface { display: none; }
 }
 @media screen {
-    :root[data-interface] #headerInterface {
-        width: auto; min-width: 92px; order: 0; padding-inline-end: 22px;
-    }
-    :root[data-interface] #portable-home {
+:root[data-interface] #portable-home {
         width: min(510px,100%); min-width: 0; border-top: 4px solid var(--accent);
         font-size: 1.08rem;
     }
@@ -546,63 +542,8 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     :root[data-interface] #portable-home h1 { overflow-wrap: anywhere; }
     :root[data-interface] :is(#rail,#tree,#inspector) { overflow-y: auto; }
     :root[data-interface] #rail button { overflow-wrap: anywhere; }
-    :root[data-interface=atlas] #canvas h1 { border-bottom: 1px solid var(--line); padding-bottom: 6px; }
-    :root[data-interface=eims] :is(h1,h2) { font-weight: 650; letter-spacing: -.015em; }
-    :root[data-interface=eims] :is(header strong,#portable h1) svg:not(.atlasMark) {
-        display: block; width: 32px; height: 32px;
-    }
-    :root[data-interface=eims] :is(header strong,#portable h1) .atlasMark { display: none; }
-    :root[data-interface=eims] #portable-home {
-        border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 38px #10254715;
-    }
-    :root[data-interface=eims] #portable-home .controls {
-        padding: 12px; background: var(--wash); border-radius: 12px;
-    }
-    :root[data-interface=eims] header { background: var(--surface); border-bottom-color: var(--line); }
-    :root[data-interface=eims] :is(#openPalette,#headerInterface,#headerTheme) {
-        background: var(--wash); border-color: var(--line);
-    }
-    :root[data-interface=eims] #openPalette { color: var(--link); text-align: start; }
-    :root[data-interface=eims] #navigation { gap: 4px; background: var(--paper); padding-block: 6px; }
-    :root[data-interface=eims] #navigation button {
-        border: 1px solid transparent; font-weight: 600; min-height: 34px; padding-block: 6px;
-    }
-    :root[data-interface=eims] #navigation .active,
-    :root[data-interface=eims] #narrowPanes [aria-pressed=true] {
-        background: var(--accent); color: var(--on); border-color: var(--accent);
-    }
-    :root[data-interface=eims] #rail button[aria-pressed=true] { box-shadow: inset 3px 0 var(--accent); }
-    :root[data-interface=eims] #canvas :is(h1,h2) { font-size: 1.25rem; }
-    :root[data-interface=eims] #canvas :is(code,th) { font-family: var(--mono); }
-    :root[data-interface=eims] #canvas .grid { border: 1px solid var(--line); }
-    :root[data-interface=eims] #canvas tbody tr:hover { background: var(--wash); }
-    :root[data-interface=eims] #requirementCard { border-radius: var(--radius); border-left: 3px solid var(--accent); }
-    :root[data-interface=eims] #bar { border-color: var(--line); }
 }
 @media screen and (min-width:1100px) {
-    :root[data-interface=eims] article { padding: 8px; gap: 8px; background: var(--paper); }
-    :root[data-interface=eims] article > :is(aside,section,#rail) {
-        background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
-    }
-    :root[data-interface=eims] #rail { padding: 4px; width: 80px; }
-    :root[data-interface=eims] #rail button { font-size: .875rem; }
-    :root[data-interface=eims] #inspector { width: clamp(252px,20vw,360px); }
-    :root[data-interface=eims] #workspace { container-type: inline-size; }
-    @container (max-width: 960px) {
-        :root[data-interface=eims] article { flex-wrap: wrap; overflow: auto; min-height: 240px; }
-        :root[data-interface=eims] #inspector { width: 100%; max-height: 300px; }
-        :root[data-interface=eims] #rail { width: 80px; }
-        :root[data-interface=eims] #canvas { min-width: min(260px,100%); }
-    }
-    :root[data-interface=eims] #openPalette { min-width: min(24vw,380px); }
-    :root[data-interface=eims] .kbdHint { float: right; }
-}
-@media screen and (min-width:1440px) {
-    :root[data-interface=eims] #rail { width: 144px; gap: 4px; }
-    :root[data-interface=eims] #rail button {
-        min-height: 44px; grid-template-columns: 24px 1fr; align-items: center;
-        justify-items: start; gap: 6px; font-size: .95rem; padding-inline: 10px;
-    }
 }
 @media screen and (max-width:900px), screen and (pointer:coarse) {
     :root[data-interface] :is(#portable-toolbar,#navigation,#projectActions,.projectStrip,
@@ -630,8 +571,7 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     :root[data-interface] .workbenchTools { gap: 6px; }
     :root[data-interface] .workbenchTools #identity:empty,
     :root[data-interface][data-portable] .workbenchTools #identity { display: none; }
-    :root[data-interface] #headerInterface { min-width: 76px; padding-inline-end: 6px; }
-    :root[data-interface] #headerTheme { min-width: 95px; padding-inline-end: 6px; }
+:root[data-interface] #headerTheme { min-width: 95px; padding-inline-end: 6px; }
     :root[data-interface] #portable-home { padding: clamp(14px,4vw,30px); }
 }
 @media screen and (max-width:340px) {
@@ -661,7 +601,7 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
         display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 6px; padding-bottom: 6px;
     }
     :root[data-interface] #portable-review { flex: 1 1 100%; white-space: normal; }
-    :root[data-interface] #workspace:not([data-atlas-pane=browse]) #rail { display: none; }
+    :root[data-interface] #workspace:not([data-active-pane=browse]) #rail { display: none; }
     :root[data-interface] #narrowPanes button:disabled { opacity: .6; border-style: dashed; }
     :root[data-interface] #moreActions {
         display: inline-block; background: var(--surface); color: var(--link);
@@ -677,7 +617,7 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     :root[data-interface] #rail { order: -1; }
     :root[data-interface] #openPalette { flex-grow: 1; }
     :root[data-interface] .workbenchTools #settings { flex-grow: 1; }
-    :root[data-interface] #headerInterface, :root[data-interface] #headerTheme { flex-grow: 1; }
+    :root[data-interface] #headerTheme { flex-grow: 1; }
 }
 
 /* A single compact selector contains every permitted section, including revisions and export. */

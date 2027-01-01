@@ -73,13 +73,13 @@ $number = Read-Host "Номер обращения"
 
 Stop the original server before making a backup. Keep the archive checksum in a separate trusted record. Restore to a new folder and run the server check before using the recovered installation. Verify the project list, assignments, publication history, attachments, last completed job and any saved private checkout. Reapply key rotations and access changes made since the backup. Compare a fresh export with the saved publication before admitting users.
 
-Interface and theme preferences belong to the browser profile. Moving the server to another address does not transfer those browser preferences. On the same address existing light, dark, Atlas and EIMS choices continue to work. An unknown theme follows the operating system. An unknown interface opens Atlas.
+Density and theme preferences belong to the browser profile. Moving the server to another address does not transfer those browser preferences. On the same address existing light and dark themes continue to work. An unknown theme follows the operating system.
 
 ### Проверка восстановленной копии
 
 Остановите исходный сервер перед резервным копированием. Храните контрольную сумму архива отдельно. Восстановите данные в новой папке. До открытия доступа сверьте проекты, права, публикации, вложения, последний результат фоновой задачи и сохранённые личные правки. Повторите отзывы доступа и замену ключей, сделанные после копирования. Сравните новую выгрузку с сохранённой публикацией.
 
-Тема и интерфейс сохраняются в профиле браузера для конкретного адреса. При смене адреса выберите их заново. Известные настройки сохраняются. Если сохранённая тема неизвестна, приложение использует системную тему. Если не удалось определить интерфейс, откроется Atlas.
+Тема и плотность сохраняются в профиле браузера для конкретного адреса. При смене адреса выберите их заново. Известные настройки сохраняются. Если сохранённая тема неизвестна, приложение использует системную тему.
 
 
 ## Working with the editor

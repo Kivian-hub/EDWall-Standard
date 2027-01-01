@@ -16,7 +16,7 @@ async function run(){
  const url=new URL(line.toString().trim());assert.equal(url.hostname,'127.0.0.1');
  browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking','--disable-component-update','--disable-sync','--host-resolver-rules=MAP * ~NOTFOUND,EXCLUDE 127.0.0.1','--no-proxy-server']});
  for (const lang of ['en','ru']){
-  const ru=lang==='ru',view=ru?'eims':'atlas',tone=ru?'dark':'auto';
+  const ru=lang==='ru',view='studio',tone=ru?'dark':'auto';
   const context=await browser.newContext({serviceWorkers:'block',colorScheme:'light',viewport:{width:1440,height:930},storageState:{cookies:[],origins:[{origin:url.origin,localStorage:[{name:'tectum.ui.theme',value:tone},{name:'edwall.interface.v1',value:view}]}]}});
   await context.addCookies([{url:url.href,name:'soma_ui',value:lang}]);
   const api=async(who,operation,data={},status=200)=>{

@@ -37,8 +37,6 @@ MESSAGES = {
     "Assignment": "Назначение",
     "Association": "Ассоциация",
     "Association type": "Тип ассоциации",
-    "Atlas": "Atlas",
-    "EIMS": "EIMS",
     "Attribute": "Атрибут",
     "Attribute defaults": "Значения атрибутов по умолчанию",
     "Attributes": "Атрибуты",

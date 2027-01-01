@@ -27,10 +27,11 @@ function launch(search, storage = prefs) {
         setItem: (name, value) => storage.set(name, value),
     };
     const context = {
-        document, location: { search }, URLSearchParams, localStorage, portableAtlasCss: '',
+        document, location: { search }, URLSearchParams, localStorage, portableWorkbenchCss: '',
         window: element(), Option: function () {}, matchMedia: element,
     };
     vm.runInNewContext(code, context);
+    assert.equal(document.documentElement.dataset.interface, "studio");
     return [document.documentElement.lang, document.documentElement.dataset.theme, context.standardPortable];
 }
 
@@ -49,13 +50,10 @@ app.changeLanguage('en');
 app.setTheme('light');
 assert.deepEqual(launch('').slice(0, 2), ['en', 'light']);
 const family = 'edwall.interface.v1';
-assert.equal(app.getAppearance(), 'atlas');
-app.setAppearance('eims');
-assert.equal(prefs.get(family), 'eims');
-assert.equal(launch('?ui=atlas')[2].getAppearance(), 'atlas');
-assert.equal(launch('?ui=atlas&ui=eims')[2].getAppearance(), 'eims');
-assert.equal(launch('?ui=classic')[2].getAppearance(), 'eims');
+prefs.set(family, 'eims');
+for (const query of ['?ui=atlas','?ui=atlas&ui=eims','?ui=classic','']) {
+    assert.deepEqual(launch(query).slice(0,2), ['en','light']);
+    assert.equal(prefs.get(family),'eims');
+}
 assert.equal(launch('?ui=eims&theme=auto', null)[2].getTheme(), 'system');
-assert.equal(launch('?ui=eims', null)[2].getAppearance(), 'eims');
-assert.equal(launch('', null)[2].getAppearance(), 'atlas');
-assert.equal(launch('')[2].getAppearance(), 'eims');
+launch('', null);

@@ -173,8 +173,8 @@ async function exercise(page, frame, mode, output) {
     await frame.locator('[data-command=accept]').waitFor();
 
     for(const lang of ['en','ru']){
-        const family=lang==='ru'?'eims':'atlas';
-        await frame.locator('#headerInterface').selectOption(family);
+        const family='studio';
+        assert.equal(await frame.locator('#headerInterface').count(),0);
         frame=await setAppearance(page,frame,lang,lang==='ru'?'dark':'light',mode);
         assert.equal(await frame.locator('html').getAttribute('data-interface'),family);
         assert.match(await frame.locator('#nodes').innerText(),/Synthetic pump/);

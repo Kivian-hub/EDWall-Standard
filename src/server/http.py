@@ -30,7 +30,7 @@ ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
           "/style.css": ("style.css", "text/css")}
 
 
-for asset in ('atlas-tokens.css', 'atlas.css', 'atlas-print.css'):
+for asset in ('tokens.css', 'workbench.css', 'print.css'):
     ASSETS["/" + asset] = (asset, "text/css")
 for asset in ("registers.js", "dependencies.js", "relationships.js", "discovery.js", "management.js", "search.js"):
     ASSETS["/" + asset] = (asset, "text/javascript")

@@ -1,5 +1,5 @@
 """Project-specific classes. Each explicit action commits one draft transaction."""
-from src.ui.atlas import apply_style
+from src.ui.theme import apply_style
 from src.i18n import tr
 
 import sqlite3

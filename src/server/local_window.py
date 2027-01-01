@@ -12,7 +12,6 @@ _STYLE = """
 *{box-sizing:border-box}
 :root{color-scheme:light;--paper:#f0f4fa;--card:#fff;--ink:#16243b;--line:#bbc6d3;--accent:LIGHT;--on:#fff;--gap:1rem}
 :root[data-tone=dark]{color-scheme:dark;--paper:#101824;--card:#192738;--ink:#eef5ff;--line:#566881;--accent:DARK;--on:#0d1925}
-:root[data-interface=eims]{--paper:var(--card);--radius:0;font-family:Arial,sans-serif}
 :root[data-interface=studio]{--radius:12px}
 :root[data-density=compact]{--gap:.5rem}
 html[lang=en] [lang=ru],html[lang=ru] [lang=en],[hidden]{display:none!important}
@@ -38,12 +37,11 @@ _SCRIPT = """
   const root=document.documentElement, system=matchMedia("(prefers-color-scheme: dark)");
   const choices=[...document.querySelectorAll("header select")];
   function update(){
-    const [lang,ui,theme,density]=choices.map(control=>control.value);
+    const [lang,theme,density]=choices.map(control=>control.value);
     root.lang=lang;
-    root.dataset.interface=ui;
+    root.dataset.interface="studio";
     root.dataset.tone=theme==="auto"?(system.matches?"dark":"light"):theme;
-    root.dataset.density=ui==="studio"?density:"normal";
-    choices[3].parentNode.hidden=ui!=="studio";
+    root.dataset.density=density;
     for (const item of document.querySelectorAll("option[data-en]")) item.textContent=item.dataset[lang];
   }
   for(const control of choices){
@@ -63,7 +61,6 @@ _SCRIPT = """
 """
 _SETTINGS = (
     ("edwall.setup.language.v1", "Language", "Язык", (("en","English","English"),("ru","Русский","Русский"))),
-    ("edwall.interface.v1", "Interface", "Интерфейс", (("atlas","Atlas","Atlas"),("eims","EIMS","EIMS"),("studio","Spatial Studio","Spatial Studio"))),
     ("edwall.setup.theme.v1", "Theme", "Тема", (("auto","System","Системная"),("light","Light","Светлая"),("dark","Dark","Тёмная"))),
     ("edwall.studio.density.v1", "Density", "Плотность", (("normal","Regular","Обычная"),("compact","Compact","Компактная"))),
 )

@@ -18,7 +18,7 @@ const discovery=(()=>{
     const currentSet=()=>favs?.lists[list]||[];
     const panels=el('panels'), narrowPanes=el('narrowPanes'), workspace=el('workspace');
     const narrowScreen=matchMedia('(max-width:900px)');
-    const narrowAtlas=()=>narrowScreen.matches&&document.documentElement.dataset.appearance==='atlas';
+    const narrowWindow=()=>narrowScreen.matches;
     let panelTrigger=null;
     const inspectorToggle=el('studioInspector');
     function setInspector(open) {
@@ -27,7 +27,7 @@ const discovery=(()=>{
     }
     inspectorToggle.onclick=()=>setInspector(article.classList.contains('studioFolded'));
     el('inspector').addEventListener('keydown',event=>{
-        if(event.key!=='Escape'||event.defaultPrevented||event.isComposing||narrowAtlas()||
+        if(event.key!=='Escape'||event.defaultPrevented||event.isComposing||narrowWindow()||
             document.documentElement.dataset.interface!=='studio'||document.querySelector('dialog[open]')||
             event.target.closest('textarea,input,select,[contenteditable=true]'))return;
         event.preventDefault();
@@ -37,7 +37,7 @@ const discovery=(()=>{
 
     // A browser may focus a partially visible field beneath either fixed bar.
     el('inspector').addEventListener('focusin',({target})=>{
-        if(!narrowAtlas())return;
+        if(!narrowWindow())return;
         requestAnimationFrame(()=>{
             if(target!==document.activeElement || !target.matches(':focus-visible'))return;
             const tabs=narrowPanes.getBoundingClientRect();
@@ -54,16 +54,16 @@ const discovery=(()=>{
 
     function revealPane(next, trigger=null) {
         if(next==='properties')setInspector(true);
-        if(!narrowAtlas())return false;
+        if(!narrowWindow())return false;
         if(trigger&&next!=='model')panelTrigger=trigger;
-        workspace.dataset.atlasPane=next;
+        workspace.dataset.activePane=next;
         for(const button of narrowPanes.children)button.setAttribute('aria-pressed',String(button.dataset.pane===next));
         return true;
     }
 
     narrowPanes.onclick=event=>{
         const trigger=event.target.closest('[data-pane]');
-        if(!trigger||!narrowAtlas())return;
+        if(!trigger||!narrowWindow())return;
         const next=trigger.dataset.pane;
         if(next!=='model')setPanels(false);
         if(next==='browse'){
@@ -71,7 +71,7 @@ const discovery=(()=>{
             show('');
             if(el('tree').hidden)catalogueView(true);
         }
-        const prior=workspace.dataset.atlasPane;
+        const prior=workspace.dataset.activePane;
         revealPane(next,trigger);
         if(next==='model'&&prior==='properties'&&panelTrigger?.matches('[data-act=focus]')&&panelTrigger.isConnected){
             panelTrigger.focus({preventScroll:true});
@@ -84,7 +84,7 @@ const discovery=(()=>{
     };
 
     document.addEventListener('keydown',event=>{
-        if(event.key!=='Escape'||!narrowAtlas()||!['browse','properties'].includes(workspace.dataset.atlasPane)||
+        if(event.key!=='Escape'||!narrowWindow()||!['browse','properties'].includes(workspace.dataset.activePane)||
            document.querySelector('dialog[open]'))return;
         event.preventDefault();
         revealPane('model');
@@ -162,7 +162,7 @@ const discovery=(()=>{
         if(!graph)return;
         const properties = narrowPanes.querySelector('[data-pane=properties]');
         properties.disabled = el('inspector').hidden;
-        if(properties.disabled && workspace.dataset.atlasPane === 'properties')revealPane('model');
+        if(properties.disabled && workspace.dataset.activePane === 'properties')revealPane('model');
         active=page==='classes'&&selected?'classes/'+selected:page==='attributes'&&el('attribute').value?'attributes/'+el('attribute').value:'';
         if(active&&!tabs.has(active))tabs.set(active,{filter,search,tab,attr:el('attribute').value});
         drawTabs();
@@ -547,7 +547,7 @@ const discovery=(()=>{
             else {
                 show(k==='browse'||mode===k?'':k);
                 if(k==='browse'){
-                    if(narrowAtlas())catalogue.hidden=true;
+                    if(narrowWindow())catalogue.hidden=true;
                     revealPane('browse',b);
                 }
                 else if(mode)revealPane('browse',b);

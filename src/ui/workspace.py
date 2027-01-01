@@ -1,5 +1,5 @@
 """EDWall-Standard Desktop project list and editor."""
-from src.ui.atlas import apply_style
+from src.ui.theme import apply_style
 from src.i18n import tr, LANGUAGES, preference, save_language
 
 import sqlite3
@@ -89,10 +89,9 @@ class Workspace(QMainWindow):
             choice.setChecked(code == preference(store.folder.parent))
             choices.addAction(choice)
             choice.triggered.connect(lambda checked, value=code: self.set_language(value))
-        theme = getattr(QApplication.instance(), "atlas_theme", None)
+        theme = getattr(QApplication.instance(), "workspace_theme", None)
         if theme:
             for title, property_name, modes in (
-                ("Appearance", "appearance", (("atlas", "Atlas"), ("eims", "EIMS"), ("studio", "Spatial Studio"))),
                 ("Density", "density", (("regular", "Regular spacing"), ("compact", "Compact layout"))),
                 ("Theme", "mode", (("system", "System"), ("light", "Light"), ("dark", "Dark"))),
             ):
@@ -125,7 +124,7 @@ class Workspace(QMainWindow):
         self.display(first.data(Qt.UserRole) if first else None)
 
     def configure_theme(self, key, value):
-        QApplication.instance().atlas_theme.configure(**{key: value})
+        QApplication.instance().workspace_theme.configure(**{key: value})
         self.update_panels(self.width())
 
     def resizeEvent(self, event):
@@ -135,8 +134,7 @@ class Workspace(QMainWindow):
         self.update_panels(event.size().width())
 
     def update_panels(self, width):
-        theme = getattr(QApplication.instance(), "atlas_theme", None)
-        compact = width < 800 or bool(theme and theme.appearance == "studio")
+        compact = True
         if compact != self.compact:
             self.compact = compact
             self.art.setVisible(not compact)

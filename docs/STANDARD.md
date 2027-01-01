@@ -31,7 +31,7 @@ Use a single browser profile for an open project. The same person reviews and ap
 
 ### Editor
 
-Choose **Atlas** or **EIMS** and the light, dark or system theme separately. In a compact window, use **More** for secondary actions and the lower tabs to switch panels. **Search and commands** (Ctrl+K) shows the actions your role allows. **Import definitions** previews Excel and CSV files.
+Choose a light, dark or system theme. In a compact window, use **More** for secondary actions and the lower tabs to switch panels. **Search and commands** (Ctrl+K) shows the actions your role allows. **Import definitions** previews Excel and CSV files.
 
 **Totals** counts the entries in the model. Use **Background jobs → Run totals job** to keep a result in the project history. Portable runs the calculation in your browser, so keep the project open until it finishes.
 
@@ -102,7 +102,7 @@ Use Relationships to explore the selected class. Reference data → Measure unit
 
 ### Редактор
 
-Выберите **Atlas** или **EIMS** и отдельно светлую, тёмную или системную тему. В узком окне дополнительные команды находятся в разделе **«Ещё»**, а нижняя панель переключает модель, обзор и свойства. **«Поиск и команды»** (Ctrl+K) показывает доступные вам действия. **«Импорт определений»** открывает предварительный просмотр файлов Excel и CSV.
+Выберите светлую, тёмную или системную тему. В узком окне дополнительные команды находятся в разделе **«Ещё»**, а нижняя панель переключает модель, обзор и свойства. **«Поиск и команды»** (Ctrl+K) показывает доступные вам действия. **«Импорт определений»** открывает предварительный просмотр файлов Excel и CSV.
 
 Раздел **«Итоги»** показывает количество записей в модели. Чтобы сохранить результат в истории проекта, выберите **«Фоновые задания» → «Рассчитать итоги в фоне»**. В Portable расчёт выполняется в браузере. Дождитесь его завершения, прежде чем закрывать проект.
 

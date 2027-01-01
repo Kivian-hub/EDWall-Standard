@@ -1,7 +1,7 @@
 /* Print the current workbench view with a light A4 palette in either theme. */
 @media print {
     @page { size: A4; margin: 15mm; }
-    :root, :root[data-theme=dark], :root[data-appearance=atlas], :root[data-appearance=atlas][data-theme=dark] {
+    :root, :root[data-theme=dark], :root[data-interface=studio], :root[data-interface=studio][data-theme=dark] {
         color-scheme: light;
         --bg: #fff;
         --surface: #fff;

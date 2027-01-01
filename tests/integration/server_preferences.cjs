@@ -97,8 +97,8 @@ async function run(){
     }
     assert.equal(recovery.length,6);
     assert.equal(new Set(references.map(item=>item.number)).size,2);
-    const settings=[['eims','dark','eims','dark'],['atlas','light','atlas','light'],
-        ['eims','auto','eims','system'],['unknown','unknown','atlas','system']];
+    const settings=[['eims','dark','studio','dark'],['atlas','light','studio','light'],
+        ['eims','auto','studio','system'],['unknown','unknown','studio','system']];
     for(const lang of ['ru','en'])for(const role of ['author','reader']){
         for(const [storedUi,storedTone,family,theme] of settings){
             const label=[lang,role,storedUi,storedTone].join('-');
@@ -150,16 +150,16 @@ async function run(){
                 assert.equal(before.device,scale);
                 assert.ok(before.zoom>1.2);
                 const changes=[];
-                for(const [appearance,mode,system] of [
-                    ['atlas','dark','light'],['eims','light','dark'],
-                    ['atlas','system','dark'],['eims','system','light']]){
-                    await page.selectOption('#headerInterface',appearance);
+                for(const [mode,system] of [
+                    ['dark','light'],['light','dark'],
+                    ['system','dark'],['system','light']]){
+                    assert.equal(await page.locator('#headerInterface').count(),0);
                     await page.selectOption('#headerTheme',mode);
                     await page.emulateMedia({colorScheme:system});
                     const visible=mode==='system'?system:mode;
                     await page.waitForFunction(v=>document.documentElement.dataset.theme===v,visible);
                     const actual=await prefs();
-                    assert.deepEqual(actual,[lang,appearance,mode,visible,appearance,mode]);
+                    assert.deepEqual(actual,[lang,'studio',mode,visible,storedUi,mode]);
                     assert.deepEqual(await read(),before,label);
                     changes.push(actual);
                 }
