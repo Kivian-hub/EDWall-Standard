@@ -587,6 +587,13 @@ header strong .atlasMark, #portable .atlasMark { display: none; }
     :root[data-interface=eims] #rail { padding: 4px; width: 80px; }
     :root[data-interface=eims] #rail button { font-size: .875rem; }
     :root[data-interface=eims] #inspector { width: clamp(252px,20vw,360px); }
+    :root[data-interface=eims] #workspace { container-type: inline-size; }
+    @container (max-width: 960px) {
+        :root[data-interface=eims] article { flex-wrap: wrap; overflow: auto; min-height: 240px; }
+        :root[data-interface=eims] #inspector { width: 100%; max-height: 300px; }
+        :root[data-interface=eims] #rail { width: 80px; }
+        :root[data-interface=eims] #canvas { min-width: min(260px,100%); }
+    }
     :root[data-interface=eims] #openPalette { min-width: min(24vw,380px); }
     :root[data-interface=eims] .kbdHint { float: right; }
 }

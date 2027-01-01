@@ -47,6 +47,8 @@ def exclusive(root):
             """)
             from src.server.catalogue import install
             install(db)
+            from src.server import authority
+            authority.install(db)
             yield Office(root, db)
 
 
@@ -67,12 +69,16 @@ class Office:
                 if not db.execute("UPDATE users SET digest=? WHERE name=?",
                                   (fingerprint(token), name)).rowcount:
                     raise ValueError(tr('Unknown user.'))
+                from src.server import range_control
+                range_control.rotated(db, name)
             else:
                 db.execute("INSERT INTO users VALUES(?,?)", (name, fingerprint(token)))
         return token
 
     def grant(self, key, name, role):
         self.store.open(key)
+        if role != "none" and self.db.execute("SELECT 1 FROM principals WHERE name=?", (name,)).fetchone():
+            raise Denied
         with self.db as db:
             db.execute("DELETE FROM grants WHERE project=? AND name=?", (key, name))
             if role != "none":

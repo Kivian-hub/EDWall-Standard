@@ -160,6 +160,38 @@ class ProposalsApiTests(unittest.TestCase):
         self.svc.request(self.editor_tok, dict(request, project=other.id))
         self.assertEqual(self.svc.request(self.reader_tok, {"op": "proposalsList"})["count"], 0)
 
+    def test_review_is_independent_revision_bound_and_idempotent(self):
+        key = self.project.id
+        for purpose in ("E22", "E23", "E24"):
+            self.svc.request(self.editor_tok, dict(op="proposalSubmit", purpose=purpose,
+                             project=key, packageId=purpose, revision="01", changes=[{"value":7}]))
+        generation = self.office.store.open(key).generation
+        data = dict(op="proposalReview", project=key, generation=generation, packageId="E22",
+                    revision="01", decision="recommend", reason="Reviewed source")
+        with self.assertRaises(Denied):
+            self.svc.request(self.reviewer_tok, data)
+        self.svc.request(self.editor_tok, dict(op="review", project=key, generation=generation, reason="Ready"))
+        generation = self.office.store.open(key).generation
+        data["generation"] = generation
+        before = list(self.office.db.iterdump())
+        for token in (self.reader_tok, self.editor_tok):
+            with self.assertRaises(Denied):
+                self.svc.request(token, data)
+        with self.assertRaises(Denied):
+            self.svc.request(self.reviewer_tok, dict(data, revision="02"))
+        self.assertEqual(before, list(self.office.db.iterdump()))
+        for purpose in ("E22", "E23", "E24"):
+            request = dict(data, packageId=purpose, decision="return" if purpose == "E23" else "recommend")
+            result = self.svc.request(self.reviewer_tok, request)
+            self.assertEqual(result["actor"], "rev1")
+            self.assertEqual(result["submittedBy"], "editor1")
+            self.assertEqual(result, self.svc.request(self.reviewer_tok, request))
+            with self.assertRaises(srv.Conflict):
+                self.svc.request(self.reviewer_tok, dict(request, reason="Replace review"))
+        items = self.svc.request(self.reader_tok, dict(op="proposalsList", project=key))["proposals"]
+        self.assertEqual([x["review"]["decision"] for x in items], ["recommend", "return", "recommend"])
+        self.assertEqual(self.office.store.open(key).generation, generation)
+
     def test_conflicting_project_cannot_be_saved_to_shared_inbox(self):
         with self.assertRaises((Denied, ValueError)):
             self.svc.request(self.editor_tok, dict(op="proposalSubmit", purpose="E24",

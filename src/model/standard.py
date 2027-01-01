@@ -172,6 +172,8 @@ class Standard(Tagging):
             _, previous = effective_cell(self, ancestors(catalog, obj), attr, stage)
         policy = for_edit(state, previous.get("evidencePolicy"), evidence, criticality)
         self.requirements[key] = dict(state=state, reason=reason, local=local)
+        if "assignment" in previous:
+            self.requirements[key]["assignment"] = previous["assignment"]
         if policy:
             self.requirements[key]["evidencePolicy"] = policy
         if author.strip():

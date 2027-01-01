@@ -54,7 +54,11 @@ def read_upload(raw, root):
             return read_package(target)
         except PackageError as exc:
             detail = str(exc)
-            if "mixed package_id" in detail or detail.startswith("Manifest[") and "inconsistent" in detail:
+            if detail.startswith("CSV: missing [") and target.is_dir():
+                missing = [name+".csv" for name in sorted(UPLOAD_TABLES)
+                           if repr(name+".csv") in detail.partition("unexpected")[0]]
+                message = tr("Missing tables. Add files from the same export: ") + ", ".join(missing)
+            elif "mixed package_id" in detail or detail.startswith("Manifest[") and "inconsistent" in detail:
                 message = tr("The files belong to different exports. Select files from a single revision.")
             elif detail == "EDWall-3D · package_id":
                 message = tr("This export contains changes. Open the original files or export the revision again.")
@@ -87,12 +91,20 @@ def restore_attributes(model, rows):
     english = {r["target_id"]:r for r in rows["Translations"]
                if r["target_table"]=="Attributes" and r["language"]=="en"}
     for r in rows["Attributes"]:
-        fmt = json.loads(r["format"])
+        try:
+            if r["format"] is None and r["data_type"] == "text" and not r["unit_id"]:
+                fmt = dict(code=r["id"], kind="list" if r["list_id"] else "text", example="")
+            else:
+                fmt = json.loads(r["format"])
+                if not isinstance(fmt, dict) or not {"code", "kind", "example"} <= fmt.keys():
+                    raise ValueError
+        except (ValueError, TypeError) as exc:
+            raise ValueError(tr("Attributes[{0}].format: check the value and export again.").format(r["id"])) from exc
         en = english.get(r["id"], {})
         quantity = fmt.get("quantity", units.get(r["unit_id"], ""))
         if fmt["kind"]=="decimal" and not quantity and "cfihos" in fmt:
             quantity = "CFIHOS · " + (fmt["cfihos"].get("dimension") or "Number")
-        model.attributes[r["id"]] = Attribute(fmt["code"],r["name"],r["definition"],
+        model.attributes[r["id"]] = Attribute(fmt["code"],r["name"],r["definition"] or r["name"],
             en=en.get("name",""),english=en.get("definition",""),kind=fmt["kind"],
             quantity=quantity,unit=r["unit_id"] or "",low=r["minimum"] or "",high=r["maximum"] or "",
             length=str(r["length"] or ""),values=values.get(r["list_id"],{}),example=fmt["example"])
@@ -133,6 +145,10 @@ def build_copy(model, writer, rows):
     model.stages = {r["id"]:r["name"] for r in rows["Stages"] if r["id"]!="@tag"}
     model.disciplines = {r["id"]:r["name"] for r in rows["Disciplines"] if r["id"] not in ("@tag","@unassigned")}
     reasons = {r["target_id"]:r for r in rows["Overrides"] if r["target_table"]=="Requirements"}
+    sources = defaultdict(set)
+    for row in rows["Requirements"]:
+        if row["data_source"]:
+            sources[row["attribute_id"], row["stage_id"]].add((row["discipline_id"], row["data_source"]))
     for r in rows["Requirements"]:
         obj, attr, stage = r["class_id"],r["attribute_id"],r["stage_id"]
         fmt = json.loads(r["format"] or "{}")
@@ -146,12 +162,22 @@ def build_copy(model, writer, rows):
         key = "/".join((obj,attr,stage))
         reason = reasons.get(r["id"],{})
         model.decide(key,r["state"],reason.get("reason") or "Импорт Soma",author=reason.get("author",""))
+        if r["data_source"] and len(sources[attr, stage]) > 1:
+            # Slot names can be reused with different property IDs in different classes.
+            model.requirements[key]["assignment"] = dict(model.assignments[attr + "/" + stage])
         if "si" in fmt:
             model.requirements[key]["copied"] = fmt
     for r in rows["DocumentRequirements"]:
         model.documents["/".join((r["class_id"],r["document_id"],r["stage_id"]))] = json.loads(r["condition"])
     for r in rows["Blocks"]:
-        model.blocks[r["id"]] = Block(r["name"],r["attribute_id"] or "",r["regex"] or "")
+        regex = r["regex"] or ""
+        if regex.startswith("^") and regex.endswith("$"):
+            # The model adds full-match anchors. Check the rebuilt expression below.
+            regex = regex[1:-1]
+        try:
+            model.blocks[r["id"]] = Block(r["name"], r["attribute_id"] or "", regex)
+        except ValueError as exc:
+            raise ValueError(tr("Blocks[{0}].regex: {1}").format(r["id"], exc)) from exc
     order = defaultdict(list)
     for r in sorted(rows["RuleBlocks"],key=lambda row:row["position"]):
         order[r["rule_id"]].append(r["block_id"])

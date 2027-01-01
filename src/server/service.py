@@ -229,12 +229,23 @@ class Service:
             return result
         return dict(saved=True, key=key)
 
+    def _decisions(self, store, key, user, events, item):
+        if getattr(self.office, "desktop", False) or getattr(self.office, "teaching", False):
+            return
+        if not {"approved", "published"}.intersection(item["actions"]):
+            return
+        participants = {row["author"] for row in trail(store, key, events)
+                        if row["revision"] == item["revision"] and row["state"] in ("edit", "review", "approved")}
+        if user in participants:
+            item["actions"] = [a for a in item["actions"] if a not in ("approved", "published")]
+
     def _projects(self, user, grants, assigned):
         store, db = self.office.store, self.office.db
         projects = []
         for key, role in grants.items():
             try:
-                project, _, item = describe(store, key, role, user)
+                project, events, item = describe(store, key, role, user)
+                self._decisions(store, key, user, events, item)
             except Denied:
                 continue
             item["sample"] = (project.code == "DEMO-01" and
@@ -386,6 +397,11 @@ class Service:
             store = self.office.store
             op = data["op"]
             db = self.office.db
+            from src.server import authority
+            principal = authority.identify(db, user)
+            if principal:
+                # Named recipients never fall through to whole-project APIs or Everyone.
+                return authority.dispatch(db, user, principal, data, self.office.root)
             # Read the assigned role once per locked request. The fallback role
             # must reflect the effective grants after permission rules run.
             assigned = catalogue.capacity(db, user)
@@ -402,6 +418,8 @@ class Service:
                 return catalogue.catalogue(self.office,user,visible,role_name,data)
             if op == "proposalSubmit":
                 return self._submit_proposal(db, user, grants, admin, data)
+            if op == "proposalReview":
+                return self._review_proposal(db, user, grants, data)
             if op == "proposalsList":
                 return self._list_proposals(grants, admin, data)
             readable = create or bool({"editor","reader"}.intersection(grants.values()))
@@ -410,6 +428,11 @@ class Service:
                 return dict(user=user, projects=projects, create=create, capacity=role_name,
                             reference=rdl.REFERENCE if readable and rdl.LIBRARY.is_file() else None,
                             teaching=getattr(self.office, "teaching", False))
+            if op == "projectRules":
+                if not create:
+                    raise Denied
+                from src.exchange.rule_report import upload
+                return upload(self.office.root, data)
             if op in ("ismPreview", "ismApply"):
                 return self._import_definitions(user, grants, data, readable, create)
             if op in ("viewFile", "copyFile", "convertFile"):
@@ -551,6 +574,7 @@ class Service:
     def project_request(self, store, user, grants, key, data, lock, active, profile, assigned):
         db, op = self.office.db, data["op"]
         project, events, info = describe(store, key, grants[key], user)
+        self._decisions(store, key, user, events, info)
         info.update(lock=lock, profile=profile, take="edit" in info["actions"])
         if lock or assigned and info["take"]:
             info["actions"] = ["edit"] if active else ([] if lock else [
@@ -799,11 +823,49 @@ class Service:
             catalogue.log(db, key, user, "proposalSubmit", note)
         return receipt
 
+    def _review_proposal(self, db, user, grants, data):
+        """Record a recommendation on one receipt. Only a separate publication can change a rule."""
+        key = data["project"]
+        if grants.get(key) != "reviewer" or versions.retired(db, key):
+            raise Denied
+        project, events, item = describe(self.office.store, key, "reviewer", user)
+        self._decisions(self.office.store, key, user, events, item)
+        if "approved" not in item["actions"] or data["generation"] != project.generation:
+            raise Denied
+        package, revision = data["packageId"], data["revision"]
+        outcome, reason = data["decision"], data["reason"].strip()
+        if not package or not revision or not reason or outcome not in ("recommend", "return"):
+            raise ValueError(tr("Check the proposal details and the number of changes."))
+        with db:
+            matches = list(db.execute("""SELECT seq, submitted_by, digest FROM proposal_receipts
+                WHERE project=? AND identity IN (?,?)""", (key, *(
+                    json.dumps([kind, package, revision], separators=(",", ":")) for kind in ("summary", "wire")))))
+            if len(matches) != 1 or user == matches[0][1]:
+                raise Denied
+            seq, submitter, digest = matches[0]
+            decision = dict(actor=user, submittedBy=submitter, decision=outcome, reason=reason,
+                            standardRevision=item["revision"], generation=project.generation,
+                            submissionSha256=digest)
+            prior = db.execute("SELECT review FROM proposal_reviews WHERE submission=?", (seq,)).fetchone()
+            if prior:
+                if decision != json.loads(prior[0]):
+                    raise Conflict(tr("This proposal was already received with different contents. Check the original or submit a new revision."))
+                return decision
+            db.execute("INSERT INTO proposal_reviews VALUES(?,?)", (seq, json.dumps(decision)))
+            catalogue.log(db, key, user, "proposalReview", " · ".join((package, revision, outcome, reason)))
+        return decision
+
     def _list_proposals(self, grants, admin, data):
         key = data.get("project")
         if key and not admin and key not in grants:
             raise Denied
-        rows = self.office.db.execute("SELECT project, receipt FROM proposal_receipts ORDER BY seq")
-        items = [json.loads(raw) for project, raw in rows
-                 if (not key or project == key) and (admin or project in grants)]
+        rows = self.office.db.execute("""SELECT project, receipt, review FROM proposal_receipts
+                                      LEFT JOIN proposal_reviews ON submission=seq ORDER BY seq""")
+        items = []
+        for project, raw, review in rows:
+            if (not key or project == key) and (admin or project in grants):
+                receipt = json.loads(raw)
+                if review:
+                    receipt["review"] = json.loads(review)
+                items.append(receipt)
         return {"proposals": items, "count": len(items)}

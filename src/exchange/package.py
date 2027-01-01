@@ -189,7 +189,7 @@ class Package:
             self.add("Disciplines", id="@unassigned", name="Not assigned")
         for key, row in self.expanded(m.requirements).items():
             obj, attr, stage = key.split("/")
-            assignment = m.assignments.get(attr + "/" + stage, {})
+            assignment = row.get("assignment", m.assignments.get(attr + "/" + stage, {}))
             self.add("Requirements", id=key, class_id=obj, role=self.roles[obj],
                      attribute_id=attr, stage_id=stage, state=row["state"],
                      discipline_id=assignment.get("discipline", "@unassigned"),

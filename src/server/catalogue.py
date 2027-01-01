@@ -56,6 +56,8 @@ def install(db):
             seq INTEGER PRIMARY KEY, project TEXT NOT NULL, identity TEXT NOT NULL, digest TEXT NOT NULL,
             submitted_by TEXT NOT NULL, received TEXT NOT NULL, receipt TEXT NOT NULL,
             UNIQUE(project, identity)) STRICT;
+        CREATE TABLE IF NOT EXISTS proposal_reviews(
+            submission INTEGER PRIMARY KEY REFERENCES proposal_receipts(seq), review TEXT NOT NULL) STRICT;
         CREATE TABLE IF NOT EXISTS archives(id TEXT PRIMARY KEY, project TEXT, owner TEXT,
             saved TEXT, label TEXT, body BLOB);
     """)

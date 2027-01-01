@@ -206,6 +206,7 @@ class Server(unittest.TestCase):
             step("ira", op, 403)
         self.call("alex", "edit", 403, **edit(info, "Исправление"))
         step("ira", "approved")
+        step("alex", "published", 403)
         step("bob", "edit", 403)
         step("ira", "published", 403)
         step("bob", "published")

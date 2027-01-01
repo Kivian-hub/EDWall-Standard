@@ -741,6 +741,8 @@ el('viewFile').onclick=()=>{
         packageInstructions()+hint('[[t:Data stays outside the catalogue until you save a copy]].')+
         packageInput('fileInput','[[t:Choose files]]')+
         '<p id="fileError" role="alert"></p><section id="filePreview"></section>';
+    if(canCreate)dialog.insertAdjacentHTML('afterbegin','<button id="projectRules">[[t:Check RDL, PBS and number ranges]]</button>');
+    if(el('projectRules'))el('projectRules').onclick=()=>checkProjectRules(dialog);
     dialog.showModal();
     if(el('ismWizard'))el('ismWizard').onclick=()=>ismWizard(dialog);
     const input=bindPackageInput('fileInput'),choose=el('fileInputChoose'),area=el('filePreview'),error=el('fileError');
@@ -997,5 +999,69 @@ function ismWizard(dialog){
             const result=await api({...request,op:'ismApply',name:el('newTitle').value},'/files');
             dialog.close();resetStudio();page='definitions';await refresh(result.id);
         }catch(e){error.textContent=e.message;}finally{apply.disabled=false;}
+    };
+}
+
+function checkProjectRules(dialog){
+    dialog.innerHTML='<div class="line"><h2 id="viewerTitle">[[t:Check RDL, PBS and number ranges]]</h2>'+
+        '<button id="rulesClose">[[t:Close]]</button></div><p>EDWall-RDL-*.xlsx · PBS.xlsx · Control.xlsx · Tags.csv</p>'+
+        '<form id="rulesForm"><div class="line"><label>[[t:Project]] <input id="ruleProject" required></label>'+
+        '<label>[[t:Rules revision]] <input id="rulesRevision" required></label></div>'+
+        '<label>[[t:Choose files]] <input id="rulesBooks" type="file" multiple required accept=".xlsx,.csv"></label>'+
+        '<button class="primary">[[t:Check rules]]</button></form>'+
+        '<p id="ruleMessage" role="status"></p><div id="ruleOutput"></div>';
+    const output=el('ruleOutput'),message=el('ruleMessage'),form=el('rulesForm');
+    el('rulesClose').onclick=()=>dialog.close();
+    el('ruleProject').focus();
+    form.oninput=()=>{output.replaceChildren();message.textContent='';};
+    form.onsubmit=async event=>{
+        event.preventDefault();
+        output.replaceChildren();message.textContent='[[t:Checking inventory and references]]…';
+        for(const input of form.elements)input.disabled=true;
+        try{
+            const selected=Array.from(el('rulesBooks').files);
+            if(selected.length!==4||selected.reduce((n,f)=>n+f.size,0)>32*1024*1024)throw Error('[[t:Select the four original files from one project.]]');
+            const files=await Promise.all(selected.map(file=>new Promise((resolve,reject)=>{
+                const reader=new FileReader();
+                reader.onerror=()=>reject(Error('[[t:Cannot read file]].'));
+                reader.onload=()=>resolve({name:file.name,data:reader.result.split(',')[1]});
+                reader.readAsDataURL(file);
+            })));
+            const project=el('ruleProject').value.trim(),revision=el('rulesRevision').value.trim();
+            const {data,excel,print,labels}=await api({op:'projectRules',project,revision,files:JSON.stringify(files)},'/files');
+            if(!form.isConnected)return;
+            message.textContent=[project,data.E02.versions.map(v=>v.revision).join(' / '),'[[t:Tags]] '+data.mapping.tags,
+                '[[t:Overlaps]] '+data.collisions.reduce((s,c)=>s+c.count,0),
+                '[[t:Requires review]] '+data.results.filter(r=>r.errors.length).length].join(' · ');
+            function download(label,ext,raw){
+                const button=document.createElement('button');button.textContent=label;
+                button.onclick=()=>{
+                    const link=document.createElement('a');
+                    link.href=URL.createObjectURL(new Blob([raw]));link.download=project+'-'+revision+ext;
+                    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+                };
+                output.append(button);
+            }
+            const bytes=b64=>Uint8Array.from(atob(b64),v=>v.charCodeAt(0));
+            download('Excel','.xlsx',bytes(excel));
+            download('[[t:Printable report]]','.html',bytes(print));
+            download('[[t:Preview]] · E02','-E02.json',JSON.stringify(data.E02,null,2));
+            download('[[t:All results]]','.json',JSON.stringify(data,null,2));
+            const detail=document.createElement('pre');
+            detail.tabIndex=0;
+            const lead=data.leading;
+            detail.textContent=['[[t:Preflight only. Audit decides whether evidence is accepted.]]',
+                ...(lead?[['[[t:Leading aggregate card]]',lead.tag].join(' · '),
+                    ['[[t:Code]]',lead.code,'[[t:Number in tag]]',lead.number+(lead.suffix?' · '+lead.suffix:''),'[[t:Class]]',lead.name,lead.classId].join(' · '),
+                    ['PBS',lead.pbs.prefix,lead.pbs.area+' / '+lead.pbs.unit+' / '+lead.pbs.system,lead.pbs.territory,'[[t:Plant]]',lead.pbs.plant].join(' · '),
+                    ['[[t:Matches RDL]]','[[t:Code]] '+(lead.checks.code?'[[t:Yes]]':'[[t:No]]'),'[[t:Number in tag]] '+(lead.checks.number?'[[t:Yes]]':'[[t:No]]'),'[[t:Class]] '+(lead.checks.class?'[[t:Yes]]':'[[t:No]]'),'[[t:Site belongs to the project]] '+(lead.checks.project?'[[t:Yes]]':'[[t:No]]')].join(' · ')]:[]),
+                ...Array.from(new Set(data.impact.map(r=>r.change))).map(id=>
+                    [id,'[[t:Affected records]]',data.impact.filter(r=>r.change===id).length].join(' · ')),
+                ...data.collisions.map(c=>[c.left,c.right,c.start+'–'+c.end,c.count].join(' · ')),
+                ...data.results.filter(r=>r.errors.length).map(r=>[r.documentRevision,r.line,r.tag,r.errors.map(e=>labels[e]||e).join(', ')].join(' · ')),
+                ...data.mapping.tables.map(t=>[t.file,t.sheet,t.target,t.rows].join(' · '))].join('\n');
+            output.append(detail);output.querySelector('button').focus();
+        }catch(e){message.textContent=e.message;}
+        finally{for(const input of form.elements)input.disabled=false;}
     };
 }

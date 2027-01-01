@@ -74,6 +74,30 @@ class EdwallExchange(unittest.TestCase):
         with self.assertRaisesRegex(PackageError, "publication checksum"):
             validate(damaged)
 
+    def test_e03_uses_the_native_id_and_keeps_the_code_outside_the_envelope(self):
+        from src.exchange.addressed import local_parent, reference
+        from src.exchange.issued import encode
+        path = Path(self.enterContext(TemporaryDirectory()))
+        store = ProjectStore(path / "projects")
+        key = plant(store).id
+        rows = package(store, key, "R1", EDWALL_PROFILE, EDWALL)
+        native = save(rows, path / "standard.xlsx", "XLSX").read_bytes()
+        checksum = publication(store, key, "R1").checksum
+
+        def issue(project):
+            e04 = encode(dict(projectId=project, purpose="E04", packageId="inspection",
+                              scope="local-RDL", revision="R1", kind="standard"))
+            fields = encode(dict(projectCode="local", reference=reference(e04), classes=[]))
+            return local_parent("local", e04, fields, native, checksum, "2026-12-30T10:00:00Z", "revision-2")
+
+        raw, files, external = issue(key)
+        self.assertEqual(reference(raw)["projectId"], key)
+        self.assertEqual(json.loads(external)["projectCode"], "local")
+        self.assertEqual(json.loads(external)["reference"], reference(raw))
+        self.assertEqual(files["data/native.xlsx"], native)
+        with self.assertRaisesRegex(ValueError, "Native publication"):
+            issue("local")
+
     @staticmethod
     def visible_rules(rows, obj):
         return [(r["position"], r["assigned_at_id"]) for r in rows["ClassRules"] if r["class_id"] == obj]

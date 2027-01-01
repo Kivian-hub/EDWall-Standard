@@ -235,7 +235,7 @@ const management=(()=>{
             (v.tags.length?tableView(['[[t:Version]]','[[t:Publication]]','[[t:Author]]','UTC','[[t:Checksum]]'],
                 v.tags.map(t=>[t.version,t.revision,actorLabel(t.author),utc(t.time),t.checksum].map(esc))):'')+
             (v.archives.length?'<h2>[[t:Saved change sets]]</h2>'+v.archives.map(a=>
-                '<p><button data-archive="'+esc(a.id)+'">'+esc(a.label)+'</button> '+esc(actorLabel(a.owner)+' · '+utc(a.time))+'</p>').join('')+
+                '<p><button data-archive="'+esc(a.id)+'">'+esc(a.label==='Accepted'?'[[t:Accepted]]':a.label)+'</button> '+esc(actorLabel(a.owner)+' · '+utc(a.time))+'</p>').join('')+
                 '<div id="archiveDetails"></div>':'');
         const request=data=>api({project:p.id,generation:p.generation,...data});
         if(p.role!=="reviewer"){
@@ -444,3 +444,279 @@ const management=(()=>{
     }
     return {work,catalogue,versions};
 })();
+
+function leadingAggregateLines(l){
+    const yn=v=>v?'[[t:Yes]]':'[[t:No]]';
+    return [
+        ['[[t:Project]]',l.project,'[[t:Module]]',l.module.id+' · '+l.module.name],
+        ['[[t:Tag]]',l.tag,'[[t:Code]]',l.code,'[[t:Number in tag]]',l.number+(l.suffix?' · '+l.suffix:'')],
+        ['[[t:Class]]',l.name+' · '+l.classId+' · '+l.discipline],
+        ['PBS',l.pbs.prefix+' · '+l.pbs.area+' / '+l.pbs.unit+' / '+l.pbs.system+' · '+l.pbs.territory+' · '+l.pbs.purpose+' · '+l.pbs.technology],
+        ['[[t:Plant]]',l.pbs.plant+' · [[t:Site belongs to the project]] · '+yn(l.checks.project)],
+        ['RDL',l.rdl.file+' · '+l.rdl.revision+' · [[t:Mask]] · '+l.rdl.mask],
+        ['[[t:Matches RDL]]','[[t:Code]] · '+yn(l.checks.code)+' · [[t:Number in tag]] · '+yn(l.checks.number)+' · [[t:Class]] · '+yn(l.checks.class)]
+    ];
+}
+function leadingAggregateCard(l){
+    const card=document.createElement('section');card.className='leadingCard';
+    const heading=document.createElement('h3');heading.textContent='[[t:Leading aggregate card]] · '+l.tag;
+    card.append(heading);
+    for(const parts of leadingAggregateLines(l)){const p=document.createElement('p');p.textContent=parts.join(' · ');card.append(p);}
+    return card;
+}
+let registerWatch;
+async function renderRegister({epoch,roles,ranges=[]}){
+    clearInterval(registerWatch);
+    const host=el('personalRegister');
+    const caption={
+        check_ranges:'[[t:Recheck against original files]]',receive_return:'[[t:Receive review comment]]',
+        propose_fix:'[[t:Create corrected proposal with reply]]',range_trace:'[[t:Checks and transfers]]',
+        prepare:'[[t:Send for review]]',review:'[[t:Review]]',approve:'[[t:Approve]]',
+        return:'[[t:Return for changes]]',publish_approved:'[[t:Publish]]',
+        card:'[[t:Source record]]',attachment:'[[t:Attachment]]',history:'[[t:History]]',
+        export:'[[t:Export]]',share:'[[t:Send to recipients]]',issue_range:'[[t:Issue number ranges to Audit]]',
+        compare_contract:'[[t:Check contract conditions]]',
+        inspect_return:'[[t:Check the return and field history]]',
+        issue_technical:'[[t:Save technical response]]',
+        answer_e24:'[[t:Save response to Handover]]',
+        draft:'[[t:Draft]]',approved:'[[t:Approved]]',published:'[[t:Published]]',
+        reviewed:'[[t:Reviewed]]',returned:'[[t:Returned]]'
+    };
+    const downloads={compare_contract:'Requirements',inspect_return:'E24-review',issue_technical:'DEV-04',answer_e24:'E24'};
+    function showTraining(name,data){
+        const doc=JSON.parse(data.document);
+        const lines=['[[t:Training copy]] · '+doc.projectCode+' · '+doc.objectId+' · '+caption[name]];
+        if(name==='compare_contract'){
+            const d=doc.design,t=data.comparison,[first,last]=t.proposals;
+            lines.push(doc.contract+' / '+doc.line+' · '+doc.supplier+' · '+doc.package,
+                t.change+' · '+t.model+' · '+t.slot+' · '+t.approval,
+                '[[t:Previous proposal]] · '+first.revision+' · '+first.value+' '+t.unit,
+                '[[t:Agreed value]] · '+last.revision+' · '+last.value+' '+t.unit,
+                '[[t:Reply deadline]] · '+t.replyDue,'',
+                d.contract+' · '+d.zone+' · '+d.package+' → '+d.recipient,
+                d.formats+' · '+d.frequency,d.key,d.sourceRule,d.response,d.exclusions,
+                '[[t:Due date]] · '+d.planned,'','[[t:Conditions]]');
+            for(const term of doc.terms){
+                const active=doc.obligations.find(r=>r.termRow===term.row);
+                lines.push([term.code+' / '+term.revision,term.document,term.format,term.effective,
+                    active?'[[t:Due date]] '+active.due:term.dueRule].join(' · '),term.criterion,'');
+            }
+        }else if(name==='inspect_return'){
+            lines.push(doc.request.packageId,doc.tag+' · '+doc.sourceCode+' · '+doc.classId,
+                doc.parent.packageId+' → '+doc.current.packageId,
+                '[[t:Withdrawn examples]] · '+doc.checks.removed.join(', '),'');
+            for(const f of doc.history)lines.push(f.slot+' · '+f.propertyId+' · '+f.value+' '+(f.unit||''),
+                f.document+' · [[t:Document revision]] '+f.revision+' · '+f.page+' · '+f.decisionId,'');
+        }else if(name==='issue_technical'){
+            lines.push(doc.contract+' · '+doc.line+' · '+doc.model,doc.tag+' · '+doc.slot,
+                '[[t:Previous proposal]] · '+doc.proposals[0].revision+' · '+doc.proposals[0].value+' '+doc.unit,
+                '[[t:Agreed value]] · '+doc.revision+' · '+doc.approvedValue+' '+doc.unit+' · '+doc.approval,
+                '[[t:Reply deadline]] · '+doc.replyDue);
+        }else{
+            const route=doc.routes[0];
+            lines.push(doc.ds+' · '+doc.edition,route.actor+' · '+route.at,route.reason,route.requestSha256,
+                route.parentSha256+' → '+route.currentSha256);
+        }
+        lines.push('','SHA-256 · '+data.sha256);
+        detail.textContent=lines.join('\n');detail.focus();
+        status.textContent=data.duplicate?'[[t:Already recorded]]':'[[t:Saved]]';
+    }
+    const request=(action,data={})=>api({op:'standard',generation:epoch,action,...data});
+    const operator=roles.includes('R17');
+    const owner=roles.includes('R05');
+    host.innerHTML='<h2 id="registerHeading" tabindex="-1">[[t:Assigned standards]] · '+roles.join(' / ')+'</h2>'+
+        '<div class="line"><label>[[t:Search]] <input id="regQuery" type="search"></label>'+
+        '<button id="regSearch" class="primary">[[t:Search]]</button>'+
+        '<button id="regSave">[[t:Save view]]</button><select id="regViews" aria-label="[[t:Saved views]]"></select>'+
+        '<button id="regReopen">[[t:Reopen view]]</button><button id="regInbox">[[t:Received reports]]</button></div>'+
+        '<div class="line"><label>[[t:Reason]] <input id="regReason"></label>'+
+        '<label>[[t:Recipient accounts]] <input id="regGroup"></label></div>'+
+        (operator||owner?'<div class="line"><label>[[t:Assignment ID]] <input id="regGrant"></label>'+
+            (owner?'<button id="regAuthorize">[[t:Approve assignment]]</button>':'')+
+            (operator?'<button id="regActivate">[[t:Activate]]</button><button id="regWithdraw">[[t:Withdraw access]]</button>':'')+'</div>':'')+
+        '<div id="regCalculate"></div><div id="regReport"></div>'+
+        '<p id="regStatus" role="status"></p><div id="regRows"></div><pre tabindex="0" id="regDetail"></pre>';
+    const query=el('regQuery'),status=el('regStatus'),rows=el('regRows'),detail=el('regDetail');
+    const clear=()=>{rows.replaceChildren();detail.textContent='';status.textContent='';};
+    const value=k=>el(k).value.trim();
+    async function views(){
+        const options=await request('views');
+        el('regViews').replaceChildren(...options.titles.map(t=>new Option(t,t)));
+        el('regReopen').disabled=!options.titles.length;
+    }
+    function showCalculation(result){
+        const {dashboard:r,baseline:b,data,excel,print}=result;
+        const report=el('regReport');
+        report.replaceChildren();
+        const overview=document.createElement('pre');
+        overview.tabIndex=0;
+        const rule=b.rule;
+        overview.textContent=['[[t:Preflight only. Audit decides whether evidence is accepted.]]',
+            [r.project,rule.revision,rule.effective,rule.code,rule.classId,rule.slot,rule.propertyId,rule.unit,'DN '+rule.dn.join(', ')].join(' · '),
+            ...r.ranges.map(x=>[x.id,x.prefix,x.start+'–'+x.end,x.recipient,x.effective,x.decision].join(' · ')),
+            ...data.collisions.map(c=>['[[t:Overlaps]]',c.left,c.right,c.start+'–'+c.end,c.count].join(' · ')),
+            ...Object.entries(r.impacts).map(([cr,n])=>cr+' · [[t:Affected records]] '+n),
+            '[[t:Mapped]] · '+r.mapped+' / '+r.tags+' · '+r.mappingPercent+'%',
+            ...r.boundary.map(x=>['L14',x.date,x.revision,x.errors.join(', ')||'[[t:Rule matched]]'].join(' · '))].join('\n');
+        if(r.leading)overview.textContent+=['','[[t:Leading aggregate card]] · '+r.leading.tag,
+            ...leadingAggregateLines(r.leading).map(parts=>parts.join(' · '))].join('\n');
+        report.append(overview);
+        if(r.leading)report.append(leadingAggregateCard(r.leading));
+        function download(title,ext,body){
+            const button=document.createElement('button');button.textContent=title;
+            button.onclick=()=>{
+                const a=document.createElement('a');
+                a.href=URL.createObjectURL(new Blob([body]));a.download=r.project+'-RDL-1.1.'+ext;
+                a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+            };
+            report.append(button);
+        }
+        const bytes=raw=>Uint8Array.from(atob(raw),v=>v.charCodeAt(0));
+        download('Excel · [[t:Charts]]','xlsx',bytes(excel));
+        download('[[t:Printable report]]','html',bytes(print));
+        download('[[t:All results]]','json',JSON.stringify({dashboard:r,baseline:b,data},null,2));
+        overview.focus();
+    }
+    for(const project of ranges){
+        const button=document.createElement('button');
+        button.textContent=project+' · [[t:Check RDL, PBS and number ranges]]';
+        button.onclick=run(async()=>{
+            button.disabled=true;
+            status.textContent='[[t:Checking inventory and references]]…';
+            try{
+                const report=await request('calculate_ranges',{project});
+                query.value='';await draw();showCalculation(report);
+            }finally{button.disabled=false;}
+        });
+        el('regCalculate').append(button);
+    }
+    async function rangeAction(item,name,args){
+        const reason=value('regReason');
+        const input={...args,source:item.fields.source};
+        if(['prepare','review','return','approve','publish_approved','propose_fix'].includes(name)){
+            if(!reason){status.textContent='[[t:Enter the reason for this decision.]]';el('regReason').focus();return;}
+            input.reason=reason;
+        }
+        if(name==='approve')input.decisionDate=item.fields.decisionDate;
+        if(name==='propose_fix')input.receipt=item.receipt;
+        const data=await request(name,input);
+        if(name==='issue_range'){
+            const link=document.createElement('a');
+            link.href=URL.createObjectURL(new Blob([data.document],{type:'application/json'}));
+            link.download='E02-'+item.id+'.json';link.click();
+            setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+            detail.textContent=data.recipient+' · SHA-256 · '+data.sha256;
+        }else{
+            if(data.record&&name==='propose_fix')query.value='';
+            if(input.reason)el('regReason').value='';
+            await draw();
+            const summary=[caption[name]+' · '+item.id];
+            const r=data.report||data.complaint;
+            if(r){
+                if(r.rule)summary.push([r.rule.revision,r.rule.code,r.rule.classId,r.rule.slot,
+                    r.rule.propertyId,r.rule.unit,'DN '+r.rule.dn.join(', ')].join(' · '));
+                if(r.count)summary.push('[[t:Affected records]] · '+r.count);
+                if(r.reason)summary.push(r.reviewer+' · '+r.reason);
+                if(r.reply)summary.push('[[t:Response to review]] · '+r.reply);
+                for(const c of r.collisions||[])summary.push([c.left,c.right,c.start+'–'+c.end,c.count].join(' · '));
+                if(r.replacement)summary.push([r.replacement.id,r.replacement.recipient,r.replacement.start+'–'+r.replacement.end,
+                    r.decision,r.decisionDate,'[[t:Effective date]] '+r.effective].join(' · '));
+                for(const x of r.boundary||[])summary.push(['L14',x.date,x.revision,x.errors.join(', ')||'[[t:Rule matched]]'].join(' · '));
+                if(r.finalPassed)summary.push('8101 / 02 · [[t:Rule matched]] · '+r.finalPassed);
+            }
+            if(data.saved)summary.push('[[t:Saved]] · '+(data.record||item.id)+' · '+caption[data.status]);
+            else summary.push('',JSON.stringify(data,null,2));
+            detail.textContent=summary.join('\n');
+        }
+        detail.focus();
+    }
+    async function draw(action='search'){
+        clear();
+        if(operator){
+            detail.textContent=(await request('technical')).events.map(e=>e.join(' · ')).join('\n');
+            return;
+        }
+        const result=await request(action,{query:query.value,title:value('regViews')});
+        if(action==='reopen')query.value=result.query;
+        status.textContent='[[t:Records in scope]] · '+result.count;
+        el('regReason').parentElement.hidden=!result.rows.some(r=>r.actions?.some(a=>['prepare','approve','review','return','publish_approved','propose_fix'].includes(a)));
+        el('regGroup').parentElement.hidden=!result.rows.some(r=>r.actions?.includes('share'));
+        for(const item of result.rows){
+            const div=document.createElement('section'),head=document.createElement('h3');
+            head.textContent=[item.id,item.revision,caption[item.status]||item.status].join(' · ');
+            div.append(head);
+            div.dataset.record=item.id;
+            if(item.rangeKind&&item.actions?.includes('share')){
+                const hint=document.createElement('p');
+                const prefix=item.id.split('-')[0].toLowerCase();
+                hint.textContent='[[t:Recipient accounts]] · '+prefix+'-r01, '+prefix+'-r02';
+                div.append(hint);
+            }
+            const fieldNames={title:'[[t:Name]]',source:'[[t:Source]]',attachment:caption.attachment,
+                count:'[[t:Affected records]]',decisionDate:'[[t:Decision date]]',effective:'[[t:Effective date]]',
+                author:'[[t:Author]]',created:'[[t:Created]]'};
+            for(const [field,content] of Object.entries(item.fields)){
+                const line=document.createElement('p');
+                line.textContent=(fieldNames[field]||field)+' · '+(typeof content==='string'?content:JSON.stringify(content));
+                div.append(line);
+            }
+            for(const name of item.actions||[]){
+                if(!caption[name])continue;
+                const button=document.createElement('button');
+                button.textContent=item.rangeKind&&name==='share'?'[[t:Send title to readers]]':caption[name];
+                button.dataset.action=name;
+                button.onclick=run(async()=>{
+                    const args={record:item.id,version:String(item.version)};
+                    if(item.rangeKind&&!['card','export','history','share'].includes(name))return rangeAction(item,name,args);
+                    const data=await request(name,downloads[name]?{...args,source:item.fields.source}:
+                        {...args,reason:value('regReason'),recipients:JSON.stringify(value('regGroup').split(',').map(v=>v.trim()).filter(Boolean))});
+                    if(data.saved){
+                        await draw();status.textContent=caption[name]+' · [[t:Saved]]';el('registerHeading').focus();
+                    }else if(name==='export'||name==='issue_range'||downloads[name]){
+                        if(downloads[name])showTraining(name,data);
+                        const link=document.createElement('a');
+                        const body=data.document??JSON.stringify(data.rows,null,2);
+                        link.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));
+                        link.download=(downloads[name]|| (name==='issue_range'?'E02':'Standard'))+'-'+item.id+'.json';link.click();
+                        setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+                    }else{
+                        detail.textContent=data.rows.map(r=>[r.id+' · '+r.revision+' · '+(caption[r.status]||r.status),
+                            ...Object.entries(r.fields).map(([k,v])=>k==='history'?v.map(e=>
+                                [e.time,e.actor,caption[e.action]||e.action,caption[e.status]||e.status,e.reason].join(' · ')).join('\n'):
+                                (fieldNames[k]||k)+' · '+(typeof v==='string'?v:JSON.stringify(v)))].join('\n')).join('\n\n');
+                        detail.focus();
+                    }
+                });
+                div.append(button);
+            }
+            rows.append(div);
+        }
+    }
+    el('regSearch').onclick=run(()=>draw());
+    query.onkeydown=event=>{if(event.key==='Enter')el('regSearch').click();};
+    el('regSave').onclick=run(async()=>{
+        const title=query.value.trim()||'[[t:All assigned records]]';
+        await request('save',{title,query:query.value});await views();el('regViews').value=title;
+        status.textContent='[[t:Saved]]';
+    });
+    el('regReopen').onclick=run(()=>draw('reopen'));
+    el('regInbox').onclick=run(()=>draw('inbox'));
+    if(operator)for(const bar of host.querySelectorAll('.line:not(:has(#regGrant))'))bar.hidden=true;
+    for(const [id,op] of [['regAuthorize','authorize'],['regActivate','activate'],['regWithdraw','withdraw']]){
+        if(el(id))el(id).onclick=run(async()=>{
+            await api({op,generation:epoch,assignment:value('regGrant')});
+            if(op==='withdraw'){
+                epoch=(await api({op:'list'})).register.epoch;
+                el('regGrant').value='';
+            }
+            await draw();status.textContent='[[t:Saved]]';
+        });
+    }
+    await views();await draw();
+    registerWatch=setInterval(async()=>{
+        try{
+            if((await api({op:'list'})).register?.epoch===epoch)return;
+        }catch{}
+        clearInterval(registerWatch);host.replaceChildren();location.reload();
+    },1200);
+}

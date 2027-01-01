@@ -23,7 +23,7 @@ from src.support import server as support
 
 LOG = logging.getLogger(__name__)
 FILE_OPERATIONS = frozenset(("matrixReport", "viewFile", "compareFiles", "copyFile",
-                             "convertFile", "ismPreview", "ismApply"))
+                             "convertFile", "projectRules", "ismPreview", "ismApply"))
 
 ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/studio.js": ("studio.js", "text/javascript"), "/forms.js": ("forms.js", "text/javascript"),
@@ -165,6 +165,11 @@ class Handler(BaseHTTPRequestHandler):
                 event = self.server.cancellations.begin(token, key) if key else None
                 try:
                     with scope(event):
+                        if data["op"] in ("standard", "authorize", "activate", "withdraw", "projectRules"):
+                            # Serialize final disclosure with withdrawal, including the response write.
+                            with self.server.service.lock:
+                                result = self.server.service.request(token, data)
+                                return self.reply(200, result)
                         result = self.server.service.request(token, data)
                 finally:
                     self.server.cancellations.end(key)
