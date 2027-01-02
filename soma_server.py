@@ -37,6 +37,9 @@ def local(value):
 
 
 def main():
+    if len(sys.argv) == 1 and sys.platform == "win32":
+        from src.server.first_run import start_training
+        sys.exit(start_training())
     options = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     options.add_argument("--language", choices=LANGUAGES, default="en")
     select_language(options.parse_known_args()[0].language)
