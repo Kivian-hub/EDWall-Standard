@@ -12,7 +12,7 @@ Double-click **EDWall-Standard-Server.exe** to open a private practice workspace
 
 ### Team deployment for administrators
 
-**Server for Windows x64 is unsigned.** Follow your organization’s software policy. Check the archive against `SHA256SUMS.txt`, then extract the whole ZIP to a new local folder. Keep the executable and its supporting files together. The computer needs [Microsoft Visual C++ Redistributable v14 for x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/). The download excludes CFIHOS Extended data.
+**Server for Windows x64 is unsigned.** Follow your organization’s software policy. Check the archive against `SHA256SUMS.txt`, then extract the whole ZIP to a new local folder. Keep the executable and its supporting files together. Keep the supplied runtime files in `_internal`. The download excludes CFIHOS Extended data.
 
 Open PowerShell in the folder containing **EDWall-Standard-Server.exe**. Run the following commands one at a time and stop if any command fails. `DATA` is a new local folder for this server. To use another location, replace `DATA` throughout. The second command displays the personal key for the account `engineer` once. Store it privately before continuing.
 
@@ -87,7 +87,7 @@ Use Relationships to explore the selected class. Reference data → Measure unit
 
 ### Развёртывание для администратора
 
-**Server для Windows x64 распространяется без цифровой подписи.** Соблюдайте правила установки ПО вашей организации. Сверьте контрольную сумму архива с `SHA256SUMS.txt`. Распакуйте архив целиком в новую локальную папку. Оставьте программу и все её файлы вместе. На компьютере должен быть установлен [Microsoft Visual C++ Redistributable v14 для x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/). Справочник CFIHOS Extended в комплект не входит.
+**Server для Windows x64 распространяется без цифровой подписи.** Соблюдайте правила установки ПО вашей организации. Сверьте контрольную сумму архива с `SHA256SUMS.txt`. Распакуйте архив целиком в новую локальную папку. Оставьте программу и все её файлы вместе. Оставьте библиотеки в папке `_internal`. Справочник CFIHOS Extended в комплект не входит.
 
 Откройте PowerShell в папке с **EDWall-Standard-Server.exe**. Выполняйте команды по одной. Если команда завершилась с ошибкой, остановитесь. `DATA` — новая папка для данных. Чтобы разместить её в другом месте, замените `DATA` во всех командах на нужный путь. Вторая команда один раз покажет личный ключ пользователя `engineer`. Сохраните его в защищённом месте.
 

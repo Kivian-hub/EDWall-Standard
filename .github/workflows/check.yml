@@ -82,6 +82,13 @@ jobs:
           Expand-Archive -LiteralPath $serverZip.FullName -DestinationPath "$testRoot/package"
           python -B tools/check_links.py "$testRoot/package"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # A hosted runner can silently satisfy missing DLLs from System32.
+          $pythonHome = python -c "import sys; print(sys.base_prefix)"
+          foreach ($dll in 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            $source = Get-FileHash -LiteralPath (Join-Path $pythonHome $dll) -ErrorAction Stop
+            $copy = Get-FileHash -LiteralPath (Join-Path $testRoot "package/EDWall-Standard-Server/_internal/$dll") -ErrorAction Stop
+            if ($copy.Hash -ne $source.Hash) { throw "Incorrect CPython runtime file $dll" }
+          }
           $exe = Join-Path $testRoot 'package/EDWall-Standard-Server/EDWall-Standard-Server.exe'
           node tests/integration/editor_shell.cjs $exe
       - name: Verify local practice startup and restart

@@ -58,6 +58,10 @@ def main():
         subprocess.run(cmd + ["soma_server.py"], cwd=src, env=env, check=True)
         folder = src / "dist/EDWall-Standard-Server"
         write_distribution_metadata(src, folder, revision, include_reference)
+        # The generic desktop packager removes all redistributable DLLs, including
+        # the interpreter's own dependencies. Ship only CPython's app-local copies.
+        for dll in ("vcruntime140.dll", "vcruntime140_1.dll"):
+            shutil.copyfile(Path(sys.base_prefix) / dll, folder / "_internal" / dll)
         shutil.copyfile(src / "docs/THIRD-PARTY-NOTICES-Server.txt", folder / "THIRD-PARTY-NOTICES.txt")
         out.mkdir(parents=True, exist_ok=True)
         name = f"EDWall-Standard-Server-{VERSION}-win64" + ("" if include_reference else "-no-rdl")

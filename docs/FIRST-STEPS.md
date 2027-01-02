@@ -24,7 +24,7 @@
 
 ### [Windows x64](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v2027.01.02.2/EDWall-Standard-Server.zip)
 
-В Windows-архиве v2027.01.02.2 администратор выполняет начальную настройку по README.md внутри архива. Получите у него адрес и личный ключ. Откройте адрес в браузере. Введите свой ключ. Для резервной копии остановите сервер и сохраните его папку данных.
+Для версии v2027.01.02.2 нужен [компонент Microsoft Visual C++ v14 x64](https://learn.microsoft.com/ru-ru/cpp/windows/latest-supported-vc-redist/). Если окно сразу закрывается, обратитесь к администратору. В Windows-архиве v2027.01.02.2 администратор выполняет начальную настройку по README.md внутри архива. Получите у него адрес и личный ключ. Откройте адрес в браузере. Введите свой ключ. Для резервной копии остановите сервер и сохраните его папку данных.
 
 ### [Все пять приложений](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip)
 
@@ -69,7 +69,7 @@ Reloading resets the temporary sample. For persistent work, choose **Open or cre
 
 ### [Windows x64](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v2027.01.02.2/EDWall-Standard-Server.zip)
 
-The Windows archive for v2027.01.02.2 requires an administrator to follow README.md inside the archive. Obtain the server address and your personal key. Open the address in your browser. Enter the key. Stop the server before backing up its data directory.
+For v2027.01.02.2 ask your administrator to check [Microsoft Visual C++ v14 x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/) if the window closes immediately. The Windows archive for v2027.01.02.2 requires an administrator to follow README.md inside the archive. Obtain the server address and your personal key. Open the address in your browser. Enter the key. Stop the server before backing up its data directory.
 
 ### [All five applications](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip)
 
