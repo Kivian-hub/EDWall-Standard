@@ -2992,11 +2992,10 @@ ElementTree / et_xmlfile incremental_tree.py
 # OF THIS SOFTWARE.
 # --------------------------------------------------------------------
 
-Microsoft runtime prerequisite
-==============================
+Microsoft runtime files
+=======================
 
-This distribution relies on Windows for the Universal CRT and on the Microsoft
-Visual C++ v14 Redistributable for x64. Microsoft provides that separately under
-its own terms. The Microsoft installer and its runtime DLLs are absent from
-this ZIP. Obtain the supported version from Microsoft.
-https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/
+The Windows server includes vcruntime140.dll and vcruntime140_1.dll from
+the Windows x64 CPython distribution, alongside its interpreter. See the
+Microsoft Distributable Code conditions in the CPython notice above.
+Windows provides the Universal CRT.

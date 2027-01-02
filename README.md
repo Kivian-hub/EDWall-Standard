@@ -1,6 +1,34 @@
 # EDWall Standard
 
-[First steps · Первые шаги](docs/FIRST-STEPS.md) · [Linux v2027.01.02.1](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v2027.01.02.1)
+### Согласуйте требования к оборудованию
+
+Для центробежного насоса сравните, в какой редакции расчётная температура стала обязательной. На входе нужны класс, стадия и перечень свойств. Опубликованные правила используют в Audit.
+
+**[Скачать для Windows](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v2027.01.02.2/EDWall-Standard-Server.zip) · [Запустить без установки](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v2027.01.02.2/EDWall-Standard-Portable.zip) · [Все пять приложений](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip) · [Другие версии](docs/DOWNLOADS.md) · [Первый запуск](docs/FIRST-STEPS.md#ru)**
+
+[![В R2 расчётная температура насоса стала обязательной на стадии базового проектирования (FEED). Изменились два поля одной записи, включая обоснование выбора уплотнения.](docs/images/windows-practice-ru.png)](docs/FIRST-STEPS.md#ru)
+
+В R2 расчётная температура насоса стала обязательной на стадии базового проектирования (FEED). Изменились два поля одной записи, включая обоснование выбора уплотнения.
+
+Для знакомства выберите отдельный Portable. Для работы с коллегами получите адрес сервера и личные права. Учебные данные храните отдельно.
+
+### Define equipment requirements
+
+Compare two revisions to see when design temperature became mandatory for a centrifugal pump. Start with the class, stage and property list. Audit uses the published rules.
+
+**[Download for Windows](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v2027.01.02.2/EDWall-Standard-Server.zip) · [Run without installing](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v2027.01.02.2/EDWall-Standard-Portable.zip) · [All five applications](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip) · [Other versions](docs/DOWNLOADS.md) · [First steps](docs/FIRST-STEPS.md#en)**
+
+[![At front-end engineering design (FEED), revision R2 requires pump design temperature for seal selection. The comparison shows two changed fields in one record.](docs/images/windows-practice-en.png)](docs/FIRST-STEPS.md#en)
+
+At front-end engineering design (FEED), revision R2 requires pump design temperature for seal selection. The comparison shows two changed fields in one record.
+
+Choose Portable for practice. Ask the administrator for the server address and individual permissions for team work. Keep practice data separate.
+
+**Инженеру** — [пример](docs/FIRST-STEPS.md#ru) и [файлы всех версий](docs/DOWNLOADS.md). **Администратору** — [настройка доступа](docs/SERVER.md). **Разработчику** — [сборка и проверки](CONTRIBUTING.md). Для запуска не нужны исходники, тесты или файлы автоматизации.
+
+**Engineers** can use the [worked example](docs/FIRST-STEPS.md#en). **Administrators** manage [server access](docs/SERVER.md). **Developers** use [build and test instructions](CONTRIBUTING.md). Source files, tests and automation are optional for engineers.
+
+[Linux v2027.01.02.1](https://github.com/Kivian-hub/EDWall-Standard/releases/tag/v2027.01.02.1)
 
 <a href="#russian">Русский</a> · [All downloads](https://github.com/Kivian-hub/EDWall-Standard/releases/latest) · [Checksums](https://github.com/Kivian-hub/EDWall-Standard/releases/latest/download/SHA256SUMS.txt) · [Help](SUPPORT.md)
 
@@ -48,7 +76,7 @@ Closing or reloading a temporary sample discards edits, including those saved in
 
 To save a project on disk, start with **Open or create a project folder**. Choose an empty folder, allow reading and writing, then select **New model** or **Sample model**. Use one browser profile at a time. Close the project before copying the whole folder, including hidden files. [Portable guide](docs/PORTABLE.md)
 
-For separate editors and reviewers, use [Server on Windows x64](docs/STANDARD.md#english). The executable is unsigned and requires Microsoft Visual C++ Redistributable v14 x64. [Verify the archive](SECURITY.md#verify-a-download) before extracting it. The host accepts local connections by default. [Set up HTTPS](docs/STANDARD.md#team-access) for colleagues on a private network.
+For separate editors and reviewers, use [Server on Windows x64](docs/STANDARD.md#english). The executable is unsigned. Keep the included _internal folder beside it. [Verify the archive](SECURITY.md#verify-a-download) before extracting it. The host accepts local connections by default. [Set up HTTPS](docs/STANDARD.md#team-access) for colleagues on a private network.
 
 ## Screenshots
 
@@ -113,7 +141,7 @@ EDWall Standard помогает заказчику задать требова�
 
 ### Для команды
 
-[Server](docs/STANDARD.md#russian) позволяет разделить работу редактора и согласующего. Для него нужны Windows x64 и Microsoft Visual C++ Redistributable v14 x64. Программа без цифровой подписи. До распаковки [проверьте архив](SECURITY.md#russian). По умолчанию подключиться можно только с компьютера, где запущен сервер. Для коллег [настройте HTTPS в локальной сети](docs/STANDARD.md#team-access-ru).
+[Server](docs/STANDARD.md#russian) позволяет разделить работу редактора и согласующего. Для него нужна Windows x64. Оставьте папку _internal рядом с программой. Программа без цифровой подписи. До распаковки [проверьте архив](SECURITY.md#russian). По умолчанию подключиться можно только с компьютера, где запущен сервер. Для коллег [настройте HTTPS в локальной сети](docs/STANDARD.md#team-access-ru).
 
 Для справочника CFIHOS Extended нужны отдельные права доступа. Для первого запуска и работы с примером он не нужен.
 

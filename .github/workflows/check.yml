@@ -82,5 +82,23 @@ jobs:
           Expand-Archive -LiteralPath $serverZip.FullName -DestinationPath "$testRoot/package"
           python -B tools/check_links.py "$testRoot/package"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # A hosted runner can silently satisfy missing DLLs from System32.
+          $pythonHome = python -c "import sys; print(sys.base_prefix)"
+          foreach ($dll in 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            $source = Get-FileHash -LiteralPath (Join-Path $pythonHome $dll) -ErrorAction Stop
+            $copy = Get-FileHash -LiteralPath (Join-Path $testRoot "package/EDWall-Standard-Server/_internal/$dll") -ErrorAction Stop
+            if ($copy.Hash -ne $source.Hash) { throw "Incorrect CPython runtime file $dll" }
+          }
           $exe = Join-Path $testRoot 'package/EDWall-Standard-Server/EDWall-Standard-Server.exe'
           node tests/integration/editor_shell.cjs $exe
+      - name: Verify local practice startup and restart
+        run: python -B -m unittest tests.unit.test_first_run
+      - name: Keep the Windows package for manual acceptance
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Standard-Windows
+          path: artifacts/server/**/*-no-rdl.zip
+          retention-days: 5
+          compression-level: 0
+          if-no-files-found: error
