@@ -15,12 +15,20 @@
 3. Выберите новую папку с правом записи.
 4. Откройте `EDWall-Standard Portable.html` в Microsoft Edge.
 5. Выберите русский язык.
-6. Выберите **Открыть пример без папки**.
-7. Откройте класс центробежных насосов.
-8. Выберите расчётную температуру.
-9. Сравните R1 и R2 на стадии FEED (базовое проектирование). В R2 температура обязательна.
+6. Нажмите **Открыть или создать папку проекта**.
+7. Выберите пустую папку для упражнения.
+8. Разрешите запись в неё.
+9. Нажмите **Пример модели**.
+10. Выберите **Редакции**.
+11. Оставьте R1 слева и текущую R2 справа.
+12. Нажмите **Сравнить**.
+13. Введите `DES_T` в поле поиска над таблицей.
 
-Пример сбрасывается при перезагрузке. Для сохранения нажмите **Открыть или создать папку проекта**. Выберите пустую папку и разрешите запись. Создайте модель из примера. Для продолжения откройте ту же папку. Копируйте её целиком, включая скрытый файл истории. Передайте коллеге только утверждённую редакцию правил.
+В R2 расчётная температура насоса стала обязательной на стадии базового проектирования (FEED). Изменились два поля одной записи, включая обоснование выбора уплотнения.
+
+![В R2 расчётная температура насоса стала обязательной на стадии базового проектирования (FEED). Изменились два поля одной записи, включая обоснование выбора уплотнения.](images/windows-practice-ru.png)
+
+При работе без папки перезагрузка сбрасывает пример. Нажмите **Закрыть папку проекта** перед выходом. Для продолжения откройте ту же папку. Копируйте её целиком, включая скрытый файл истории. Передайте коллеге только утверждённую редакцию правил.
 
 ### [Windows x64](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v2027.01.02.2/EDWall-Standard-Server.zip)
 
@@ -60,12 +68,20 @@ Compare two revisions to see when design temperature became mandatory for a cent
 2. In File Explorer, choose **Extract All**.
 3. Choose a new writable folder.
 4. Open `EDWall-Standard Portable.html` in Microsoft Edge.
-5. Choose **Try a sample without a folder**.
-6. Open the centrifugal pump class.
-7. Select design temperature.
-8. Compare R1 and R2 at FEED (front-end engineering design). In R2 the temperature is required.
+5. Select **Open or create a project folder**.
+6. Choose an empty practice folder.
+7. Allow write access.
+8. Select **Sample model**.
+9. Select **Revisions**.
+10. Keep R1 on the left and the current R2 on the right.
+11. Select **Compare**.
+12. Type `DES_T` in the search field above the table.
 
-Reloading resets the temporary sample. For persistent work, choose **Open or create a project folder**. Select a new folder and allow writes. Choose **Sample model**. Reopen the same folder to resume. Back up the whole folder including hidden history. Send only the published rules to a colleague.
+At front-end engineering design (FEED), revision R2 requires pump design temperature for seal selection. The comparison shows two changed fields in one record.
+
+![At front-end engineering design (FEED), revision R2 requires pump design temperature for seal selection. The comparison shows two changed fields in one record.](images/windows-practice-en.png)
+
+The temporary example without a folder resets on reload. Select **Close project folder** before leaving. Reopen the same folder to resume. Back up the whole folder including hidden history. Send only the published rules to a colleague.
 
 ### [Windows x64](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v2027.01.02.2/EDWall-Standard-Server.zip)
 

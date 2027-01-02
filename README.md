@@ -6,6 +6,10 @@
 
 **[Скачать для Windows](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v2027.01.02.2/EDWall-Standard-Server.zip) · [Запустить без установки](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v2027.01.02.2/EDWall-Standard-Portable.zip) · [Все пять приложений](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip) · [Другие версии](docs/DOWNLOADS.md) · [Первый запуск](docs/FIRST-STEPS.md#ru)**
 
+[![В R2 расчётная температура насоса стала обязательной на стадии базового проектирования (FEED). Изменились два поля одной записи, включая обоснование выбора уплотнения.](docs/images/windows-practice-ru.png)](docs/FIRST-STEPS.md#ru)
+
+В R2 расчётная температура насоса стала обязательной на стадии базового проектирования (FEED). Изменились два поля одной записи, включая обоснование выбора уплотнения.
+
 Для знакомства выберите отдельный Portable. Для работы с коллегами получите адрес сервера и личные права. Учебные данные храните отдельно.
 
 ### Define equipment requirements
@@ -13,6 +17,10 @@
 Compare two revisions to see when design temperature became mandatory for a centrifugal pump. Start with the class, stage and property list. Audit uses the published rules.
 
 **[Download for Windows](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v2027.01.02.2/EDWall-Standard-Server.zip) · [Run without installing](https://github.com/Kivian-hub/EDWall-Standard/releases/download/v2027.01.02.2/EDWall-Standard-Portable.zip) · [All five applications](https://github.com/Kivian-hub/EDWall-Hub/releases/download/v2027.01.02.2/EDWall-Portable.zip) · [Other versions](docs/DOWNLOADS.md) · [First steps](docs/FIRST-STEPS.md#en)**
+
+[![At front-end engineering design (FEED), revision R2 requires pump design temperature for seal selection. The comparison shows two changed fields in one record.](docs/images/windows-practice-en.png)](docs/FIRST-STEPS.md#en)
+
+At front-end engineering design (FEED), revision R2 requires pump design temperature for seal selection. The comparison shows two changed fields in one record.
 
 Choose Portable for practice. Ask the administrator for the server address and individual permissions for team work. Keep practice data separate.
 
